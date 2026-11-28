@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Candidate for emulator only. Never deploy this standalone ruleset.
+    function role(r) {
+      return request.auth != null
+        && request.auth.uid == (r == 'triage' ? 'fixture_triage' : 'fixture_activation')
+        && request.auth.token.get('guardianQaRole', '') == r
+        && get(/databases/$(database)/documents/qa_guardian_principals/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/qa_guardian_principals/$(request.auth.uid)).data.role == r;
+    }
+    function moderator() {
+      return request.auth != null && request.auth.uid == 'qa-nav-moderador'
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == 'moderador.navegacao@qa.invalid'
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.get('email_verified', false) == true
+        && ((uid == 'qa-nav-alice' && request.auth.token.get('email','') == 'alice.navegacao@qa.invalid')
+          || (uid == 'qa-nav-bob' && request.auth.token.get('email','') == 'bob.navegacao@qa.invalid'));
+    }
+    function validId(id) {
+      return id in ['guard_8f6bdd706bb1253c343a0cd4872cb34c','guard_44a2885b6d1522d8a4b381da80b947ef','guard_853658cb657fcef6f407218a9ab67cee'];
+    }
+    function isReply(id) { return id == 'guard_853658cb657fcef6f407218a9ab67cee'; }
+    function postId(id) {
+      return id == 'guard_44a2885b6d1522d8a4b381da80b947ef' ? 'qa-guardian-post-b' : 'qa-guardian-post-a';
+    }
+    function sourcePath(id) {
+      return isReply(id)
+        ? /databases/$(database)/documents/posts/qa-guardian-post-a/replies/qa-guardian-reply-b
+        : /databases/$(database)/documents/posts/$(postId(id));
+    }
+    function sourceOwner(id) {
+      return id == 'guard_8f6bdd706bb1253c343a0cd4872cb34c' ? 'qa-nav-alice' : 'qa-nav-bob';
+    }
+    function approved(id,d) {
+      let a = get(/databases/$(database)/documents/qa_guardian_sources/$(id)).data;
+      return validId(id) && a.active == true && a.synthetic == true
+        && a.ownerUid == sourceOwner(id) && d.uid == sourceOwner(id)
+        && a.revision == d.get('updatedAt', d.createdAt)
+        && a.revision is timestamp;
+    }
+    function policyPath() { return /databases/$(database)/documents/qa_guardian_control/policy; }
+    function budgetPath() { return /databases/$(database)/documents/qa_guardian_control/budget; }
+    function casePath(id) { return /databases/$(database)/documents/qa_guardian_cases/$(id); }
+    function policyOpen() {
+      let p = get(policyPath()).data;
+      return p.enabled == true && p.approved == true && p.emergencyStop == false && p.allowHold == false;
+    }
+    function validAudit(d,id) {
+      return d.keys().hasAll(['caseId','event','actor','at'])
+        && d.keys().hasOnly(['caseId','event','actor','at'])
+        && d.caseId == id && d.event == 'review_requested'
+        && d.actor == request.auth.uid && d.at == request.time;
+    }
+    function validNotice(d,id) {
+      return d.keys().hasAll(['caseId','recipient','event','at'])
+        && d.keys().hasOnly(['caseId','recipient','event','at'])
+        && d.caseId == id && d.recipient == sourceOwner(id)
+        && d.event == 'review_requested' && d.at == request.time;
+    }
+    function validCase(id,d) {
+      let src = get(sourcePath(id)).data;
+      let b = get(budgetPath()).data;
+      let a = getAfter(budgetPath()).data;
+      return validId(id) && policyOpen() && approved(id,src)
+        && d.keys().hasAll(['ownerUid','postId','replyId','sourceRevision','status','ruleCode','createdAt'])
+        && d.keys().hasOnly(['ownerUid','postId','replyId','sourceRevision','status','ruleCode','createdAt'])
+        && d.ownerUid == sourceOwner(id) && d.postId == postId(id)
+        && d.replyId == (isReply(id) ? 'qa-guardian-reply-b' : '')
+        && d.sourceRevision == src.get('updatedAt',src.createdAt)
+        && d.status == 'review' && d.createdAt == request.time
+        && d.ruleCode in ['personal_data','possible_phishing','possible_threat','links_excessive','recurrence','repeated_content']
+        && b.used is int && b.used >= 0 && b.used < 12
+        && a.used == b.used + 1 && a.lastCase == id && a.updatedAt == request.time
+        && validAudit(getAfter(/databases/$(database)/documents/qa_guardian_audit/$(id)).data,id)
+        && validNotice(getAfter(/databases/$(database)/documents/qa_guardian_notices/$(id)).data,id);
+    }
+    match /posts/{id} {
+      allow get: if role('triage') && policyOpen() && (
+        (id == 'qa-guardian-post-a' && approved('guard_8f6bdd706bb1253c343a0cd4872cb34c',resource.data))
+        || (id == 'qa-guardian-post-b' && approved('guard_44a2885b6d1522d8a4b381da80b947ef',resource.data)));
+      match /replies/{reply} {
+        allow get: if role('triage') && policyOpen() && id == 'qa-guardian-post-a'
+          && reply == 'qa-guardian-reply-b'
+          && approved('guard_853658cb657fcef6f407218a9ab67cee',resource.data);
+      }
+    }
+    match /qa_guardian_control/policy {
+      allow get: if role('triage') || role('activation');
+      allow update: if role('activation')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.enabled != resource.data.enabled
+        && (request.resource.data.enabled == false ||
+          (resource.data.approved == true && resource.data.emergencyStop == false && resource.data.allowHold == false));
+    }
+    match /qa_guardian_control/budget {
+      allow get: if role('triage');
+      allow update: if role('triage') && policyOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used','lastCase','updatedAt'])
+        && resource.data.used is int && resource.data.used >= 0 && resource.data.used < 12
+        && request.resource.data.used is int && request.resource.data.used == resource.data.used + 1
+        && validId(request.resource.data.lastCase) && request.resource.data.updatedAt == request.time
+        && !exists(casePath(request.resource.data.lastCase))
+        && getAfter(casePath(request.resource.data.lastCase)).data.createdAt == request.time;
+    }
+    match /qa_guardian_cases/{id} {
+      allow get: if validId(id) && (role('triage') || moderator());
+      allow create: if role('triage') && validCase(id,request.resource.data);
+    }
+    match /qa_guardian_audit/{id} {
+      allow get: if validId(id) && moderator();
+      allow create: if role('triage') && validId(id) && !exists(casePath(id))
+        && getAfter(casePath(id)).data.createdAt == request.time && validAudit(request.resource.data,id);
+    }
+    match /qa_guardian_notices/{id} {
+      allow get: if validId(id) && owner(resource.data.recipient);
+      allow create: if role('triage') && validId(id) && !exists(casePath(id))
+        && getAfter(casePath(id)).data.createdAt == request.time && validNotice(request.resource.data,id);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
