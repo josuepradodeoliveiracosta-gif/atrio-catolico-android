@@ -46,3 +46,7 @@ Captura Debian às 15:57: projeto QA Geral confirmado, billing desativado, IAM C
 ### Evidência do operador — preparação da identidade de autenticação QA Geral
 
 Captura do terminal às 16:07 confirma criação de guardian-general-auth-signer exclusivamente no QA Geral, faturamento desativado, ausência de chaves gerenciadas pelo usuário, vínculos IAM diretos na conta e papéis diretos no projeto. Saída AUTH_SIGNER_PREPARED / NO_GO_DEPLOY. Evidência fornecida pelo operador, não verificação administrativa independente. A ausência de privilégios herdados ou indiretos não foi comprovada. Nenhuma concessão de assinatura, ativação Auth ou publicação autorizada nesta etapa. Próximo gate: avaliar privilégios efetivos, alternativas de autenticação e revogação antes de qualquer concessão específica. Marco 05 permanece parcial; Marco 06 bloqueado.
+
+### Evidência do operador — auditoria parcial do signer QA Geral
+
+Captura às 16:10: projeto confirmado, billing desativado, hierarquia limitada ao projeto, ausência de bindings diretos na conta e chaves de usuário. Análise ampliada indisponível; ANALISE QA SEM VINCULOS: False indica ausência de comprovação, não descoberta de privilégios. Nenhuma API habilitada nem permissão concedida. Não inferir isolamento efetivo. Próximo passo: verificar disponibilidade e requisitos do Cloud Asset Inventory ou alternativa de auditoria somente leitura, sem ampliar autoridade do leitor WIF. NO_GO_DEPLOY permanece.
