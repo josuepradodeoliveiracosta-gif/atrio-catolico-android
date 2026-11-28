@@ -3,7 +3,7 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1 e 2 concluídos no candidato QA; Marco 3 iniciado na PR empilhada #489, sem integração na main.  
+**Estado:** Marcos 1 e 2 concluídos no candidato QA; Marco 3 em homologação cumulativa na PR #489, base temporária main, draft, sem integração.  
 **Progresso ponderado estimado:** 32% (2 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
@@ -247,6 +247,14 @@ CI: consulta do SHA 104f64890a522745360f54920115efa0cc112288 retornou 0 workflow
 
 Marco 3 permanece 80%, geral 32%, até homologação efetiva. Main 9ad345aafda3504a5f2812213edc6622c8189e9c; PR #488 preservada, PR #489 draft. Sem merge/deploy/publicação.
 
+### 6.14. Marco 3 — CI automático retomado (28/11/2026)
+
+Referência: [Prompt — Fluxo de desenvolvimento](https://drive.google.com/file/d/1mNqSnkmv1XG4Bvn8Xn8LGqjFkGYanxpC/view), reaberto localmente. Reexecução local real: Python 84/84 verificações de contraste e parser Kotlin PSI sem erros em três trechos (compacto com capturas, paleta, título). Sem checkout completo, SDK, Gradle ou acesso DNS ao GitHub; não equivale a compilação Android.
+
+Após solicitação de retomada segundo o prompt, [PR #489](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/489) teve base temporariamente alterada para main (9ad345a), foi fechada e reaberta mantendo draft e head 104f64890a522745360f54920115efa0cc112288; nenhum commit funcional novo. Retarget sozinho não acionou CI; evento reopened acionou os workflows existentes. Comparação cumulativa com main: nove commits, 12 arquivos, zero mudanças de workflow, configuração Firebase ou dependências; inclui o candidato Marco 2 já homologado da PR #488. PR #488 permanece aberta/draft no mesmo SHA a0fed62. Não integrar duas PRs sobrepostas: rever base, escopo e dependência antes de qualquer merge autorizado.
+
+Consulta do candidato retornou 18 execuções (incluindo eventos duplicados de proteção do repositório): quatro success, três skipped, onze in_progress. Confirmados [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46194563004) e [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46194563131), ambos em execução no SHA 104f64890a522745360f54920115efa0cc112288. Não há aceite da compilação, testes instrumentados ou capturas até o resultado. Marco 3 permanece 80%, geral 32%. Main intacta; nenhuma publicação, deploy, integração ou alteração de permissões.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -291,4 +299,4 @@ Marco 3 permanece 80%, geral 32%, até homologação efetiva. Main 9ad345aafda35
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3: disparar manualmente os dois workflows existentes na branch feature/atrio-perfil-v4-marco-03 (candidato 104f648), conferir CI, artefatos de captura e TalkBack; preservar as PRs #488 e #489, sem merge ou publicação sem autorização específica.
+Prosseguir Marco 3: acompanhar CI automático do candidato 104f648 na PR #489, conferir relatórios e capturas e corrigir falhas comprovadas localmente antes de consolidar. Reavaliar base/escopo da PR #489 e dependência da PR #488 antes de solicitar integração específica. Não mesclar ou publicar sem autorização.
