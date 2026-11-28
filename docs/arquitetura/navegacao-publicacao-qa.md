@@ -23,3 +23,9 @@ Compilação e testes CI; sessão sintética com a flag ligada, cinco abas, perf
 ## Testes adicionados
 - AtrioNavigationPreviewTest: ordem, oito combinações de visibilidade, seleção, isolamento em 40 combinações de build/flag.
 - AtrioTypographyAccessibilityUiTest: seleção na nova barra com fonte 160% e ação Publicar com fonte 200%. A execução real desses testes deve ser comprovada por relatório CI; testes isolados não substituem fluxo autenticado.
+
+## Rodada 2
+- Preservar byte a byte AtrioConversations.kt (contrato item 13). A barra e o cabeçalho externo usam Chat; o título interno legado permanece até revisão específica do arquivo auditado.
+- Reter imagem em memória da sessão do editor em Início; bloquear a navegação da candidata enquanto o envio estiver em andamento. Não prometer restauração do anexo após recriação do processo.
+- Suíte focal opt-in: cinco destinos, seleção, Loja simulada, Canais, volta do editor, texto de rascunho e retorno após publicação. Não substitui homologação física, testes de anexos e notificações.
+- Falha anterior do Item 15: Maven Central HTTP 429 no download de hamcrest-integration:1.3; não alterar dependências nem o gate por esse erro.

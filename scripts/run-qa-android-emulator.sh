@@ -425,6 +425,14 @@ if [[ "${ATRIO_QA_SUITE:-}" == AtrioConversasCompostasEmulatorUiTest ]]; then
   run_suite "$ATRIO_QA_SUITE"
   exit "$qa_failed"
 fi
+if [[ "${ATRIO_QA_SUITE:-}" == AtrioNavigationPreviewEmulatorUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_NAVIGATION_PREVIEW:-}" == 1 &&
+     "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 && "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" != 1 ]] || {
+    echo "Navegacao experimental exige QA Geral local opt-in" >&2; exit 2;
+  }
+  run_suite AtrioNavigationPreviewEmulatorUiTest
+  exit "$qa_failed"
+fi
 if [[ -n "${ATRIO_QA_SUITE:-}" ]]; then
   echo "Suite seletiva desconhecida; negando execucao" >&2
   exit 2

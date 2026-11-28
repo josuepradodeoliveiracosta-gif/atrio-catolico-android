@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentSnapshot
@@ -41,15 +43,19 @@ internal fun ProfilePublicationComposer(
     destination: String = "timeline",
     initiallyOpen: Boolean = false,
     onExit: (() -> Unit)? = null,
+    retainedImage: MutableState<Blob?>? = null,
+    retainedBusy: MutableState<Boolean>? = null,
 ) {
     var open by rememberSaveable(uid, destination) { mutableStateOf(initiallyOpen) }
     var target by rememberSaveable(uid, destination) { mutableStateOf(destination) }
     var question by rememberSaveable(uid, destination) { mutableStateOf(false) }
     var title by rememberSaveable(uid, destination) { mutableStateOf("") }
     var body by rememberSaveable(uid, destination) { mutableStateOf("") }
-    var image by remember(uid, destination) { mutableStateOf<Blob?>(null) }
+    val localImage = remember(uid, destination) { mutableStateOf<Blob?>(null) }
+    var image by (retainedImage ?: localImage)
     var draftId by rememberSaveable(uid, destination) { mutableStateOf<String?>(null) }
-    var busy by remember(uid, destination) { mutableStateOf(false) }
+    val localBusy = remember(uid, destination) { mutableStateOf(false) }
+    var busy by (retainedBusy ?: localBusy)
     var notice by remember(uid, destination) { mutableStateOf("") }
     var channelError by remember(uid, destination) { mutableStateOf(false) }
     var channelAttempt by remember(uid, destination) { mutableStateOf(0) }
@@ -128,7 +134,7 @@ internal fun ProfilePublicationComposer(
             enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(body, { body = it.take(8000) },
             label = { Text(if (question) "Contexto opcional" else "Texto") },
-            enabled = !busy, modifier = Modifier.fillMaxWidth())
+            enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-feed-composer-body"))
         FeedThumbnail(image)
         OutlinedButton(enabled = !busy, onClick = {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -140,7 +146,8 @@ internal fun ProfilePublicationComposer(
             else "Todos no Átrio poderão ver esta publicação.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-        Button(enabled = canPublish && !busy && if (question) title.isNotBlank() else body.isNotBlank(),
+        Button(modifier = Modifier.testTag("atrio-feed-composer-submit"),
+            enabled = canPublish && !busy && if (question) title.isNotBlank() else body.isNotBlank(),
             onClick = {
                 confirmSend(title + "\n" + body) {
                     val posts = db.collection("feed_posts")
@@ -197,7 +204,8 @@ internal fun ProfilePublicationComposer(
                 }
             },
         ) { Text(if (busy) "Publicando…" else "Publicar") }
-        TextButton(enabled = !busy, onClick = { if (onExit == null) open = false else onExit() }) { Text("Fechar editor") }
+        TextButton(modifier = Modifier.testTag("atrio-feed-composer-close"), enabled = !busy,
+            onClick = { if (onExit == null) open = false else onExit() }) { Text("Fechar editor") }
         if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
     }
 }

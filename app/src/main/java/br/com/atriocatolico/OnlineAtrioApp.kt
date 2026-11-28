@@ -1053,6 +1053,10 @@ private fun OnlineCommunity(
         }
     }
     var working by remember { mutableStateOf(false) }
+    val previewImageState = remember(uid) { mutableStateOf<com.google.firebase.firestore.Blob?>(null) }
+    val previewBusyState = remember(uid) { mutableStateOf(false) }
+    fun previewNavigationLocked() = navigationPreview && tab == Tab.PUBLISH &&
+        (working || previewBusyState.value)
     var feedLimit by remember(uid) { mutableStateOf(30) }
     var feedLoading by remember(uid) { mutableStateOf(true) }
     var feedMore by remember(uid) { mutableStateOf(false) }
@@ -1241,6 +1245,7 @@ private fun OnlineCommunity(
                 savePending = id in pendingSaveIds)
     }
     fun navigate(destination: Tab) {
+        if (previewNavigationLocked()) return
         if (BuildConfig.DEBUG &&
             com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-atrio-v11") {
             android.util.Log.d("AtrioQaNavigation", "request_${destination.name}_from_${tab.name}")
@@ -1256,7 +1261,7 @@ private fun OnlineCommunity(
         // ao contexto em que estava lendo.
     }
     fun selectNavigation(destination: AtrioNavigationDestination) {
-        if (!navigationPreview || destination !in availableNavigation) return
+        if (!navigationPreview || destination !in availableNavigation || previewNavigationLocked()) return
         when (destination) {
             AtrioNavigationDestination.HOME -> navigate(Tab.HOME)
             AtrioNavigationDestination.PROFILE -> navigate(Tab.PROFILE)
@@ -1557,6 +1562,7 @@ private fun OnlineCommunity(
             }
     }
     fun closeNoticeDestination() {
+        if (previewNavigationLocked()) return
         if (feedNoticePost != null) {
             feedNoticePost = null
         } else if (showConversations) {
@@ -1597,16 +1603,18 @@ private fun OnlineCommunity(
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(otaSnackbar) }, topBar = {
         AtrioTopBar(
             details = showConversations || publicProfileTarget != null || detailId != null ||
-                noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen,
+                noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen || (navigationPreview && tab == Tab.PUBLISH),
             detailsTitle = if (showConversations) (if (navigationPreview) "Chat" else "Conversas")
+                else if (navigationPreview && tab == Tab.PUBLISH) "Publicar"
                 else if (publicProfileTarget != null && !profilePostOpen) "Perfil público"
                 else if (guardiaoAppealsOpen) "Minhas revisões" else if (noticeBadgesOpen) "Meus selos"
                 else if (noticesOpen) "Notificações" else "Discussão",
             unreadCount = inbox.groups(notificationAdmin).count { it.unread },
             profileMode = tab == Tab.PROFILE,
             onBack = ::closeNoticeDestination,
-            onSearch = { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open },
-            onNotification = {
+            onSearch = { if (!previewNavigationLocked()) { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open } },
+            onNotification = notification@{
+                if (previewNavigationLocked()) return@notification
                 closeConversations()
                 publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
                 feedNoticePost = null
@@ -1817,7 +1825,9 @@ private fun OnlineCommunity(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             ProfilePublicationComposer(db, uid, initiallyOpen = true,
-                                onExit = if (navigationPreview) ({ if (tab == Tab.PUBLISH) navigate(Tab.HOME) }) else null)
+                                onExit = if (navigationPreview) ({ if (tab == Tab.PUBLISH) navigate(Tab.HOME) }) else null,
+                                retainedImage = if (navigationPreview) previewImageState else null,
+                                retainedBusy = if (navigationPreview) previewBusyState else null)
                         }
                     }
                 } else draftStateHolder.SaveableStateProvider("$uid:publish:$publishDraftEpoch") {

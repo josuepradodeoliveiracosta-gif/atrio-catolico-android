@@ -350,7 +350,7 @@ private fun AtrioConversationsForSession(
             CircularProgressIndicator(Modifier.padding(24.dp))
         } else if (!enabled) {
             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW) "Chat" else "Átrio Conversas", color = Wine, style = MaterialTheme.typography.headlineSmall)
+                Text("Átrio Conversas", color = Wine, style = MaterialTheme.typography.headlineSmall)
                 Text("As conversas ainda não foram liberadas. " +
                     "A implantação exige aprovação das regras e política de proteção de menores.")
                 OutlinedButton(onClick = onBack) { Text("Voltar") }
@@ -400,7 +400,7 @@ private fun AtrioConversationsForSession(
         } else {
             Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),
                 verticalAlignment=Alignment.CenterVertically) {
-                Text(if (BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW) "Chat" else "Átrio Conversas",fontWeight=FontWeight.SemiBold,
+                Text("Átrio Conversas",fontWeight=FontWeight.SemiBold,
                     color=Wine,modifier=Modifier.weight(1f))
                 TextButton(onClick={groupsOpen=true},
                     modifier=Modifier.testTag("atrio-open-groups")) {
