@@ -30,3 +30,7 @@ Evidências verificadas diretamente nos logs:
 - Marco 05: regressão privada aprovada; staging real, autenticação e ensaio sombra remoto não confirmados.
 - Marco 06: bloqueado.
 - NO_GO_DEPLOY / NO_GO_ESCRITA_REAL. Nenhum APK, merge, IAM/WIF, ativação Auth ou alteração produtiva autorizado por este registro.
+
+### Evidência do operador — preflight 28/11/2026
+
+Captura do terminal Debian às 15:47 mostra checkout do commit aprovado `358fe22d0f5f5fdad8062e4b0366b807c163e0a1`, execução sem argumentos e saída `BASELINE E CANDIDATO CONFERIDOS; ALLOWS: 124`, `DUAS IDENTIDADES AUTH DESATIVADAS`, `OITO CAMINHOS SINTETICOS LIVRES`, `FEED ABERTO; FORUM APOSENTADO: True`, `PREFLIGHT_OK; NO_GO_DEPLOY`. Evidência fornecida pelo operador, não consulta administrativa direta. Nenhum Ruleset novo foi solicitado pelo comando mostrado. Staging inativo ainda pendente de confirmação e execução pelo operador, autenticação real e ensaio sombra igualmente pendentes. Marcos 01–04 completos; Marco 05 parcial; Marco 06 bloqueado. Preservar SHA WIF, main e produção.
