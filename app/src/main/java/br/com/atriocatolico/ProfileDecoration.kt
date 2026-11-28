@@ -1,10 +1,12 @@
 package br.com.atriocatolico
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -55,5 +57,42 @@ internal fun ProfileBasilicaFooter() {
             quadraticTo(w * 0.45f, h * 1.18f, w, h * 0.77f)
         }
         drawPath(lower, color = wineTint, style = Stroke(width = 6f))
+    }
+}
+
+/** Capa ornamental local: sem conteúdo informativo, rede, imagem externa ou estado de conta. */
+@Composable
+internal fun ProfileIdentityCover() {
+    val line = Wine.copy(alpha = 0.72f)
+    val accent = Gold
+    Canvas(
+        Modifier.fillMaxWidth().height(76.dp)
+            .background(WineSoft)
+            .testTag("atrio-profile-identity-cover")
+    ) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.dp.toPx()
+        // Arcos de vitral, proporcionais à largura disponível.
+        for (index in -2..2) {
+            val center = w * (0.5f + index * 0.20f)
+            val radius = w * 0.10f
+            val arch = Path().apply {
+                moveTo(center - radius, h * 0.94f)
+                lineTo(center - radius, h * 0.52f)
+                quadraticTo(center - radius, h * 0.31f, center, h * 0.10f)
+                quadraticTo(center + radius, h * 0.31f, center + radius, h * 0.52f)
+                lineTo(center + radius, h * 0.94f)
+                close()
+            }
+            drawPath(arch, line, style = Stroke(stroke))
+            drawLine(line.copy(alpha = 0.36f), Offset(center, h * 0.33f),
+                Offset(center, h * 0.94f), stroke)
+        }
+        val center = w * 0.5f
+        drawLine(accent, Offset(center, h * 0.36f), Offset(center, h * 0.73f), 2.dp.toPx())
+        drawLine(accent, Offset(center - h * 0.12f, h * 0.49f),
+            Offset(center + h * 0.12f, h * 0.49f), 2.dp.toPx())
+        drawLine(accent, Offset(0f, h - stroke), Offset(w, h - stroke), stroke)
     }
 }

@@ -376,17 +376,13 @@ internal fun PerfilQaPilotContent(
                     item {
                         Text(state.email, style = MaterialTheme.typography.bodyMedium)
                         if (editing) {
-                            OutlinedTextField(
-                                value = name, onValueChange = { name = it.take(35) },
-                                label = { Text("Nome de exibição") },
-                                modifier = Modifier.fillMaxWidth().testTag("perfilqa-name"),
-                                singleLine = true, enabled = !state.working
-                            )
-                            OutlinedTextField(
-                                value = bio, onValueChange = { bio = it.take(180) },
-                                label = { Text("Apresentação privada") },
-                                modifier = Modifier.fillMaxWidth().testTag("perfilqa-bio"),
-                                enabled = !state.working, minLines = 3
+                            ProfileIdentityFields(
+                                name = name, onNameChange = { name = it },
+                                bio = bio, onBioChange = { bio = it },
+                                enabled = !state.working,
+                                nameLabel = "Nome de exibição", bioLabel = "Apresentação privada",
+                                nameTag = "perfilqa-name", bioTag = "perfilqa-bio",
+                                showCounters = false, maxBioLines = Int.MAX_VALUE
                             )
                             Button(
                                 onClick = {

@@ -22,6 +22,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import java.text.DateFormat
 
 /** Apenas atributos publicados voluntariamente; nunca lê profiles/{uid} de terceiros. */
@@ -96,35 +97,40 @@ internal fun PublicMemberProfileScreen(
     val viewer = session?.takeIf { it.uid == viewerUid && auth.currentUser === it }
     val resolver = discussionResolver ?: remember(auth) { ProfileV3DiscussionClient(auth) }
     var info by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
-    var infoLoading by remember(db, viewerUid, uid) { mutableStateOf(true) }
-    var infoError by remember(db, viewerUid, uid) { mutableStateOf(false) }
+    var infoLoading by remember(db, viewer, viewerUid, uid) { mutableStateOf(viewer != null) }
+    var infoError by remember(db, viewer, viewerUid, uid) { mutableStateOf(false) }
     var viewerInfo by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
-    val entries = remember(uid) { mutableStateListOf<PublicMemberDiscussion>() }
-    var last by remember(uid) { mutableStateOf<DocumentSnapshot?>(null) }
-    var nextPage by remember(uid) { mutableIntStateOf(0) }
-    var loading by remember(uid) { mutableStateOf(true) }
-    var failed by remember(uid) { mutableStateOf(false) }
-    var more by remember(uid) { mutableStateOf(false) }
     val managed = BuildConfig.ATRIO_QA_INBOX_DISCOVERY
     val blocked = if (managed) {
         managedBlocks?.confirmed(uid)?.blocked != false || uid in managedBlocks.hiddenPeers()
     } else uid in rememberBlockedMembers(db, viewerUid)
-    var actionBusy by remember(viewerUid, uid) { mutableStateOf(false) }
-    var reportOpen by remember(viewerUid, uid) { mutableStateOf(false) }
-    var reportReason by remember(viewerUid, uid) { mutableStateOf("") }
-    var reportMessage by remember(viewerUid, uid) { mutableStateOf("") }
+    // Paginação e ações pertencem à sessão atual, não apenas ao perfil visitado.
+    val entries = remember(db, viewer, viewerUid, uid, blocked, forumRetired) {
+        mutableStateListOf<PublicMemberDiscussion>()
+    }
+    var last by remember(db, viewer, viewerUid, uid, blocked, forumRetired) { mutableStateOf<DocumentSnapshot?>(null) }
+    var nextPage by remember(db, viewer, viewerUid, uid, blocked, forumRetired) { mutableIntStateOf(0) }
+    var loading by remember(db, viewer, viewerUid, uid, blocked, forumRetired) {
+        mutableStateOf(viewer != null && !blocked && !forumRetired)
+    }
+    var failed by remember(db, viewer, viewerUid, uid, blocked, forumRetired) { mutableStateOf(false) }
+    var more by remember(db, viewer, viewerUid, uid, blocked, forumRetired) { mutableStateOf(false) }
+    var actionBusy by remember(db, viewer, viewerUid, uid) { mutableStateOf(false) }
+    var reportOpen by remember(db, viewer, viewerUid, uid) { mutableStateOf(false) }
+    var reportReason by remember(db, viewer, viewerUid, uid) { mutableStateOf("") }
+    var reportMessage by remember(db, viewer, viewerUid, uid) { mutableStateOf("") }
 
     BackHandler(onBack = onBack)
     DisposableEffect(db, viewer, viewerUid, uid) {
         var active = true
-        val listener = db.collection("public_profiles").document(uid)
+        val listener = if (viewer == null) null else db.collection("public_profiles").document(uid)
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                if (!active) return@addSnapshotListener
+                if (!active || auth.currentUser !== viewer) return@addSnapshotListener
                 infoLoading = false
                 infoError = error != null
-                info = snapshot?.toPublicMemberInfo()
+                info = if (error == null) snapshot?.toPublicMemberInfo() else null
             }
-        onDispose { active = false; listener.remove() }
+        onDispose { active = false; listener?.remove() }
     }
     DisposableEffect(db, viewer, viewerUid, uid) {
         var active = true
@@ -135,15 +141,15 @@ internal fun PublicMemberProfileScreen(
                 }
         onDispose { active = false; listener?.remove() }
     }
-    DisposableEffect(db, uid, nextPage, forumRetired) {
+    DisposableEffect(db, viewer, viewerUid, uid, nextPage, forumRetired, blocked) {
         var active = true
-        loading = true
+        loading = viewer != null && !blocked && !forumRetired
         failed = false
         val query = db.collection("posts").whereEqualTo("uid", uid)
             .orderBy("createdAt", Query.Direction.DESCENDING).limit(20)
         val page = if (last == null) query else query.startAfter(last!!)
-        if (!forumRetired) page.get().addOnCompleteListener { task ->
-            if (!active) return@addOnCompleteListener
+        if (viewer != null && !forumRetired && !blocked) page.get(Source.SERVER).addOnCompleteListener { task ->
+            if (!active || auth.currentUser !== viewer) return@addOnCompleteListener
             loading = false
             failed = !task.isSuccessful
             if (task.isSuccessful) {
@@ -279,7 +285,7 @@ internal fun PublicMemberProfileScreen(
                 }
             }
         }
-        if (viewerUid.isNotBlank() && uid != viewerUid) item {
+        if (viewer != null && uid != viewerUid) item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!blocked && onConverse != null) {
                     Button(onClick = onConverse,
@@ -295,12 +301,14 @@ internal fun PublicMemberProfileScreen(
                 } else OutlinedButton(
                     enabled = !actionBusy,
                     onClick = {
+                        if (auth.currentUser !== viewer) return@OutlinedButton
                         actionBusy = true
                         val ref = db.collection("users").document(viewerUid)
                             .collection("blockedMembers").document(uid)
                         val task = if (blocked) ref.delete()
                             else ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
                         task.addOnCompleteListener { result ->
+                            if (auth.currentUser !== viewer) return@addOnCompleteListener
                             actionBusy = false
                             reportMessage = if (result.isSuccessful) {
                                 if (blocked) "Participante desbloqueado." else "Participante bloqueado."
@@ -326,14 +334,14 @@ internal fun PublicMemberProfileScreen(
                     ownerName = info?.name ?: target.nameFromPublication)
             }
         }
-        if (!forumRetired) item {
+        if (!forumRetired && viewer != null && !blocked) item {
             Text("Discussões", style = MaterialTheme.typography.titleLarge)
             Text("${entries.size} discussões carregadas · lista paginada",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (!forumRetired && !blocked) items(entries, key = { "public-post-${it.id}" }) { post ->
-            Card(onClick = { onOpenDiscussion(post.id) }, modifier = Modifier.fillMaxWidth()
+        if (!forumRetired && viewer != null && !blocked) items(entries, key = { "public-post-${it.id}" }) { post ->
+            Card(onClick = { if (auth.currentUser === viewer) onOpenDiscussion(post.id) }, modifier = Modifier.fillMaxWidth()
                 .testTag("atrio-public-post-${post.id}")) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(post.title, style = MaterialTheme.typography.titleMedium)
@@ -344,21 +352,21 @@ internal fun PublicMemberProfileScreen(
                 }
             }
         }
-        if (!forumRetired && loading) item { CircularProgressIndicator(Modifier.testTag("atrio-public-posts-loading")) }
-        if (!forumRetired && failed) item {
+        if (!forumRetired && viewer != null && !blocked && loading) item { CircularProgressIndicator(Modifier.testTag("atrio-public-posts-loading")) }
+        if (!forumRetired && viewer != null && !blocked && failed) item {
             Text("Não foi possível carregar as discussões. Confira a conexão ou o índice necessário.",
                 color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = { nextPage++ }) { Text("Tentar novamente") }
         }
-        if (!forumRetired && !blocked && !loading && !failed && entries.isEmpty()) item {
+        if (!forumRetired && viewer != null && !blocked && !loading && !failed && entries.isEmpty()) item {
             Text("Este participante ainda não publicou discussões disponíveis.")
         }
-        if (!forumRetired && !blocked && !loading && !failed && more) item {
+        if (!forumRetired && viewer != null && !blocked && !loading && !failed && more) item {
             OutlinedButton(onClick = { nextPage++ }, modifier = Modifier.fillMaxWidth()
                 .testTag("atrio-public-load-more")) { Text("Carregar mais discussões") }
         }
     }
-    if (reportOpen && viewerUid.isNotBlank() && uid != viewerUid) {
+    if (reportOpen && viewer != null && uid != viewerUid) {
         AlertDialog(
             onDismissRequest = { if (!actionBusy) reportOpen = false },
             title = { Text("Denunciar participante") },
@@ -379,6 +387,7 @@ internal fun PublicMemberProfileScreen(
                 TextButton(
                     enabled = !actionBusy && reportReason.trim().length in 10..500,
                     onClick = {
+                        if (auth.currentUser !== viewer) return@TextButton
                         actionBusy = true
                         val id = viewerUid + "__" + uid
                         db.collection("user_reports").document(id).set(mapOf(
@@ -387,6 +396,7 @@ internal fun PublicMemberProfileScreen(
                             "reason" to reportReason.trim(),
                             "createdAt" to FieldValue.serverTimestamp()
                         )).addOnCompleteListener { result ->
+                            if (auth.currentUser !== viewer) return@addOnCompleteListener
                             actionBusy = false
                             reportOpen = false
                             reportMessage = if (result.isSuccessful)

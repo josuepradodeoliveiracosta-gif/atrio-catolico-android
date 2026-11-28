@@ -15,6 +15,37 @@ import org.junit.Test
 class ProfileEditorUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun sharedIdentityFieldsKeepPilotLabelsLimitsAndBusyState() {
+        val name = mutableStateOf("Maria")
+        val bio = mutableStateOf("")
+        val enabled = mutableStateOf(true)
+        compose.setContent {
+            AtrioTheme {
+                androidx.compose.foundation.layout.Column {
+                    ProfileIdentityFields(
+                        name = name.value, onNameChange = { name.value = it },
+                        bio = bio.value, onBioChange = { bio.value = it },
+                        enabled = enabled.value,
+                        nameLabel = "Nome de exibição", bioLabel = "Apresentação privada",
+                        nameTag = "perfilqa-name", bioTag = "perfilqa-bio",
+                        showCounters = false, maxBioLines = Int.MAX_VALUE
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Nome de exibição").assertExists()
+        compose.onNodeWithText("Apresentação privada").assertExists()
+        compose.onNodeWithTag("perfilqa-name").performTextReplacement("A".repeat(36))
+        compose.onNodeWithTag("perfilqa-bio").performTextReplacement("B".repeat(181))
+        compose.runOnIdle {
+            assertEquals("A".repeat(35), name.value)
+            assertEquals("B".repeat(180), bio.value)
+            enabled.value = false
+        }
+        compose.onNodeWithTag("perfilqa-name").assertIsNotEnabled()
+        compose.onNodeWithTag("perfilqa-bio").assertIsNotEnabled()
+    }
+
     @Test fun validatesNameAndPreventsDuplicateSave() {
         var writes = 0
         var saved = false

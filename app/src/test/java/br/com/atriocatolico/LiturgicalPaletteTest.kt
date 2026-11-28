@@ -22,4 +22,21 @@ class LiturgicalPaletteTest {
             }
         }
     }
+
+    @Test fun profileCardsAndHeadingsHaveContrastInEveryPalette() {
+        for (season in LiturgicalCalendarBR.Season.values()) {
+            for (dark in listOf(false, true)) {
+                for (red in listOf(false, true)) {
+                    val s = liturgicalColors(LiturgicalCalendarBR.Day(season, "", red, 0), dark)
+                    val context = "$season dark=$dark red=$red"
+                    for ((a, b) in listOf(s.primary to s.background, s.onSurface to s.surface,
+                        s.onSurfaceVariant to s.surface)) {
+                        assertTrue(context, ratio(a, b) >= 4.5f)
+                    }
+                    assertTrue(context, ratio(s.primary, s.primaryContainer) >= 3f)
+                    assertTrue(context, ratio(s.outlineVariant, s.surface) >= 3f)
+                }
+            }
+        }
+    }
 }

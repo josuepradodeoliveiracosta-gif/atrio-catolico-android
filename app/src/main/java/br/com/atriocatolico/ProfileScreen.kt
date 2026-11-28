@@ -135,22 +135,29 @@ internal fun OnlineProfileScreen(
                         ProfileSectionTitle("Meu perfil")
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(AtrioDimensions.CardRadius), border = BorderStroke(1.dp, Line)) {
-                            Column(Modifier.fillMaxWidth().padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                MemberAvatar(name, uid, Modifier.size(80.dp).testTag("atrio-profile-avatar"))
-                                if (LocalFounderUid.current.isNotBlank() && LocalFounderUid.current == uid) {
-                                    FounderBadgeArt(Modifier.size(58.dp), compact = true)
+                            Column(Modifier.fillMaxWidth()) {
+                                ProfileIdentityCover()
+                                Column(Modifier.fillMaxWidth().padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    MemberAvatar(name, uid, Modifier.size(80.dp).testTag("atrio-profile-avatar"))
+                                    if (LocalFounderUid.current.isNotBlank() && LocalFounderUid.current == uid) {
+                                        FounderBadgeArt(Modifier.size(58.dp), compact = true)
+                                    }
+                                    Text(name, fontFamily = FontFamily.Serif,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.testTag("atrio-profile-identity-name"))
+                                    MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true)
+                                    ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
+                                    Text(biography.ifBlank { "Conte um pouco sobre sua caminhada na fé." },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = AtrioType.reading, lineHeight = AtrioType.readingLine,
+                                        textAlign = TextAlign.Center)
+                                    ProfileV3Editor(db, uid, ProfileIdentity(name, biography), onPhotoChanged)
+                                    ProfileV3PreviewButton { profilePreviewOpen = true }
                                 }
-                                Text(name, fontFamily = FontFamily.Serif, fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                                MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true)
-                                ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
-                                Text(biography.ifBlank { "Conte um pouco sobre sua caminhada na fé." },
-                                    color = Muted, fontSize = AtrioType.reading, lineHeight = AtrioType.readingLine,
-                                    textAlign = TextAlign.Center)
-                                ProfileV3Editor(db, uid, ProfileIdentity(name, biography), onPhotoChanged)
-                                ProfileV3PreviewButton { profilePreviewOpen = true }
                             }
                         }
                         ProfileV3Summary(db, uid, modifier = Modifier.padding(top = 16.dp))
@@ -159,44 +166,69 @@ internal fun OnlineProfileScreen(
                     ProfileSection.Channel -> if (feedEnabled) ProfileChannel(db, ownerUid = uid, viewerUid = uid, ownerName = name) else Unit
                     ProfileSection.Participation -> {
                         ProfileSectionTitle("Minha participação")
-                        Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            if (onConversations != null) {
-                                ProfileAction(if (BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW) "Chat" else "Conversas", "Mensagens privadas, solicitações e privacidade.",
-                                    Icons.Outlined.Forum, onConversations)
-                                HorizontalDivider()
+                        Column(
+                            Modifier.fillMaxWidth().testTag("atrio-profile-participation"),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (onConversations != null || !forumRetired) {
+                                ProfileParticipationCard("Conversas e atividades") {
+                                    if (onConversations != null) {
+                                        ProfileAction(
+                                            if (BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW) "Chat" else "Conversas",
+                                            "Mensagens privadas, solicitações e privacidade.",
+                                            Icons.Outlined.Forum,
+                                            tag = "atrio-profile-participation-chat",
+                                            onClick = onConversations
+                                        )
+                                    }
+                                    if (!forumRetired) {
+                                        if (onConversations != null) HorizontalDivider()
+                                        ProfileAction(
+                                            "Minhas discussões",
+                                            "Veja as discussões mais recentes e carregue outras quando desejar.",
+                                            Icons.Outlined.Forum, tag = "atrio-profile-participation-history"
+                                        ) { discussionsOpen = true }
+                                        HorizontalDivider()
+                                        ProfileAction(
+                                            "Discussões acompanhadas",
+                                            if (followedRemoteEnabled) "Lista sincronizada na sua conta."
+                                            else "Sua lista pessoal neste aparelho.",
+                                            Icons.Outlined.BookmarkBorder,
+                                            tag = "atrio-profile-participation-followed"
+                                        ) { followedOpen = true }
+                                    }
+                                }
                             }
-                            if (!forumRetired) {
-                                ProfileAction("Minhas discussões", "Veja as discussões mais recentes e carregue outras quando desejar.",
-                                    Icons.Outlined.Forum) { discussionsOpen = true }
+                            ProfileParticipationCard("Contribuição e revisões") {
+                                ProfileAction(
+                                    "Insígnias de contribuição",
+                                    "Acompanhe as três trilhas e escolha uma para destacar no perfil.",
+                                    Icons.Outlined.StarBorder, tag = "atrio-profile-participation-contribution"
+                                ) { contributionsOpen = true }
                                 HorizontalDivider()
-                                ProfileAction("Discussões acompanhadas",
-                                    if (followedRemoteEnabled) "Lista sincronizada na sua conta."
-                                    else "Sua lista pessoal neste aparelho.",
-                                    Icons.Outlined.BookmarkBorder) { followedOpen = true }
-                                HorizontalDivider()
+                                ProfileAction(
+                                    "Minhas revisões", "Acompanhe suas revisões no Átrio Guardião.",
+                                    Icons.Outlined.VerifiedUser, tag = "atrio-profile-participation-reviews",
+                                    onClick = onReviews
+                                )
                             }
-                            ProfileAction("Insígnias de contribuição",
-                                "Acompanhe as três trilhas e escolha uma para destacar no perfil.",
-                                Icons.Outlined.StarBorder) { contributionsOpen = true }
-                            HorizontalDivider()
-                            ProfileAction("Minhas revisões", "Acompanhe suas revisões no Átrio Guardião.",
-                                Icons.Outlined.VerifiedUser, onReviews)
                         }
                     }
                     ProfileSection.Publication -> {
-                        PublicProfilePublicationSettings(db = db, uid = uid)
+                        ProfileCard(Modifier.testTag("atrio-profile-publication-card")) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PublicProfilePublicationSettings(db = db, uid = uid)
+                            }
+                        }
                     }
                     ProfileSection.Badges -> {
-                        Card(onClick = { badgesOpen = true }, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-badges"),
-                            colors = CardDefaults.cardColors(containerColor = WineSoft),
-                            shape = RoundedCornerShape(AtrioDimensions.CardRadius)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Meus selos", color = Wine, fontWeight = FontWeight.Bold)
-                                Text("Escolha sua identificação e acompanhe verificações.", color = Muted, fontSize = AtrioType.secondary)
-                                Text("Gerenciar selos →", color = Wine, fontSize = AtrioType.secondary)
-                            }
+                        ProfileCard {
+                            ProfileAction(
+                                "Meus selos",
+                                "Escolha sua identificação e acompanhe verificações.",
+                                Icons.Outlined.VerifiedUser, tag = "atrio-profile-badges"
+                            ) { badgesOpen = true }
                         }
                     }
                     ProfileSection.Preferences -> {
@@ -207,17 +239,18 @@ internal fun OnlineProfileScreen(
                     ProfileSection.Support -> { DeveloperSupportPanel(db, uid, founderAdmin = founderCanBroadcast) }
                     ProfileSection.Account -> {
                         ProfileSectionTitle("Conta e privacidade")
-                        Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProfileCard {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Surface(onClick = { accountExpanded = !accountExpanded },
                                     color = MaterialTheme.colorScheme.surface,
                                     modifier = Modifier.fillMaxWidth().testTag("atrio-account-toggle")) {
-                                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = Wine)
-                                        Spacer(Modifier.width(12.dp))
-                                        Text("Gerenciar conta", modifier = Modifier.weight(1f), color = Ink,
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        ProfileActionIcon(Icons.Outlined.PersonOutline)
+                                        Text("Gerenciar conta", modifier = Modifier.weight(1f),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.SemiBold,
                                             style = MaterialTheme.typography.titleMedium)
                                         Icon(if (accountExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                                             contentDescription = if (accountExpanded) "Recolher conta" else "Expandir conta",
@@ -246,18 +279,18 @@ internal fun OnlineProfileScreen(
                     }
                     ProfileSection.Help -> {
                         ProfileSectionTitle("Ajuda e suporte")
-                        Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp),
+                        ProfileCard {
+                            Column(Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Átrio Católico · ${BuildConfig.ATRIO_VISIBLE_VERSION}",
-                                    style = MaterialTheme.typography.labelMedium, color = Muted)
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("Encontre atualizações, orientações e recursos para resolver dificuldades.",
-                                    color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 OutlinedButton(onClick = { helpExpanded = !helpExpanded },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                         .testTag("atrio-help-toggle")) {
-                                    Text(if (helpExpanded) "Recolher ajuda e ferramentas" else "Ver ajuda e ferramentas")
+                                    Text(if (helpExpanded) "Recolher ajuda e ferramentas" else "Ver ajuda e ferramentas",
+                                        modifier = Modifier.weight(1f))
                                     Spacer(Modifier.width(8.dp))
                                     Icon(if (helpExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                                         contentDescription = if (helpExpanded) "Recolher ajuda" else "Expandir ajuda",
@@ -380,14 +413,11 @@ internal fun ProfileEditorDialog(
         title = { Text("Editar perfil") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(draftName, { draftName = it.take(35) },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-name"), singleLine = true,
-                    label = { Text("Nome público") }, isError = !validName,
-                    supportingText = { Text("${draftName.trim().length}/35 · mínimo de 2 caracteres") })
-                OutlinedTextField(draftBio, { draftBio = it.take(180) },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-bio"), minLines = 3, maxLines = 5,
-                    label = { Text("Apresentação (opcional)") },
-                    supportingText = { Text("${draftBio.length}/180 caracteres") })
+                ProfileIdentityFields(
+                    name = draftName, onNameChange = { draftName = it },
+                    bio = draftBio, onBioChange = { draftBio = it },
+                    enabled = !busy, nameError = !validName
+                )
                 Text("O nome será usado nas próximas publicações. Sua apresentação só é pública com sua autorização.",
                     color = Muted, fontSize = AtrioType.secondary)
                 if (failure.isNotBlank()) Text(failure, color = MaterialTheme.colorScheme.error, fontSize = 14.sp,
@@ -430,31 +460,80 @@ private fun ProfileSectionTitle(title: String) {
         "Minhas publicações" -> Icons.Outlined.Forum
         else -> null
     }
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).semantics { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(26.dp))
-        Text(title, fontFamily = FontFamily.Serif, color = Wine, fontWeight = FontWeight.Bold,
-            fontSize = 22.sp)
-        HorizontalDivider(Modifier.weight(1f), color = Gold, thickness = 1.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(26.dp))
+            Text(title, fontFamily = FontFamily.Serif, color = Wine, fontWeight = FontWeight.Bold,
+                fontSize = 22.sp, modifier = Modifier.weight(1f).semantics { heading() })
+        }
+        HorizontalDivider(Modifier.fillMaxWidth(), color = Gold, thickness = 1.dp)
     }
 }
 
 @Composable
-private fun ProfileAction(title: String, description: String, icon: ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+private fun ProfileCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier.fillMaxWidth(),
+        border = BorderStroke(1.dp, Line),
+        shape = RoundedCornerShape(AtrioDimensions.CardRadius),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        content = content
+    )
+}
+
+@Composable
+private fun ProfileParticipationCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    ProfileCard {
+        Text(
+            title, style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
+                .semantics { heading() }
+        )
+        content()
+    }
+}
+
+@Composable
+private fun ProfileAction(
+    title: String, description: String, icon: ImageVector, tag: String, onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Icon(icon, contentDescription = null, tint = Wine, modifier = Modifier.size(24.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = Ink,
-                    fontWeight = FontWeight.Medium)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            ProfileActionIcon(icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 // Informação contextual concisa, sem números potencialmente imprecisos.
                 if (description.isNotBlank()) Text(description,
-                    style = MaterialTheme.typography.bodyMedium, color = Muted)
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = Wine)
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
+    }
+}
+
+@Composable
+private fun ProfileActionIcon(icon: ImageVector) {
+    Box(
+        Modifier.size(40.dp).background(WineSoft, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = Wine, modifier = Modifier.size(22.dp))
     }
 }
