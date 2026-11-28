@@ -167,6 +167,16 @@ A falha restante em [QA Android dos três bots](https://github.com/josuepradodeo
 
 Consulta do novo SHA: 16 workflows retornados, 5 success, 0 failure, 3 skipped e 8 pendentes/em execução. [QA focal V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127172), [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127055). A aprovação anterior não substitui o CI do novo SHA. Marco 2 estimado 95%, geral 19,5%; pendência final de homologação. Main preservada no SHA 9ad345a na consulta; PR draft, sem merge, deploy ou distribuição.
 
+### 6.6. Marco 2 — reexecução seletiva do CI (28/11/2026)
+
+Candidato a0fed62, PR #488: 16 workflows retornados, 11 success, 3 skipped, 2 failure. Partição offline aprovada nos três grupos de QA Android. [QA focal V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127172) aprovado, com log do job 141112537663 confirmando a suíte ProfileV3SessionEmulatorUiTest. Editor e salvamento Perfil QA passaram no grupo profiles; Firestore, CodeQL, Guardião V2 e QA Geral Celular também aprovados.
+
+Pendências diagnosticadas:
+- [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127055), job profiles 141112537171: ProfileLayoutUiTest.registrationWelcomeKeepsActionsReachableOnCompactScreenWithLargeText falhou na comparação de limites geométricos da ação de boas-vindas. Os grupos interaction e bots, e o job Firestore, passaram. Não alterar a asserção ou o layout de cadastro sem confirmar a causa.
+- [Item 15](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127118), job age18 141112817201: processQaGeralAndroidTestManifest falhou antes dos testes Android; etapa de inspeção do APK falhou por inexistência do artefato. Contrato Firebase e job lucia passaram. Causa raiz do manifesto ainda não confirmada pelo log disponível.
+
+Reexecução somente dos jobs falhos de ambos os runs solicitada pelo GitHub e aceita. Sem novo commit de código, sem alteração em workflows ou controles de segurança. Não classificar as falhas como instabilidade confirmada antes da reexecução; se persistirem, diagnosticar em escopo separado e preservar asserções. Marco 2 permanece em 95%, total 19,5%, sem merge ou início do Marco 3. Main na consulta: 9ad345a.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -190,6 +200,7 @@ Consulta do novo SHA: 16 workflows retornados, 5 success, 0 failure, 3 skipped e
 | 28/11/2026 | Marco 2 — isolamento de sessão | PR #488, 645f32e; CI anterior verde, retificação A01, proteção A02 e novos testes; 90% do marco / 19% geral estimados |
 | 28/11/2026 | Marco 2 — preservar evidência auditada | PR #488, c2b6648; blob protegido restaurado, suíte de sessão independente; homologação pendente |
 | 28/11/2026 | Marco 2 — conciliar partição do runner | PR #488, a0fed62; nova suíte aprovada em c2b6648; corrigido contrato offline; 95% do marco / 19,5% geral |
+| 28/11/2026 | Marco 2 — reexecução seletiva | Partição e suíte focal aprovadas no a0fed62; dois workflows com falhas diagnosticadas, reexecução aceita; 95% / 19,5% |
 
 ### Modelo para futuras atualizações
 
