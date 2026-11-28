@@ -97,9 +97,9 @@ test('as flags de Conversas estão desligadas no roteiro de preparação', async
 });
 
 test('Alice pode consultar a inbox de que participa, que começa vazia', async () => {
-  const mine = await getDocs(query(collection(a, 'chats'),
-    where('participants', 'array-contains', alice.uid), limit(100)));
-  assert.equal(mine.empty, true);
+  const mine = getDocs(query(collection(a, 'chats'), where('participants', 'array-contains', alice.uid), limit(100)));
+  if (process.env.GUARDIAN_GENERAL_PUBLISHED_CONTRACT) await assertFails(mine);
+  else assert.equal((await mine).empty, true);
   await assertFails(getDocs(query(collection(a, 'chats'),
     where('participants', 'array-contains', bob.uid), limit(100))));
   await assertFails(getDocs(collection(a, 'chats')));

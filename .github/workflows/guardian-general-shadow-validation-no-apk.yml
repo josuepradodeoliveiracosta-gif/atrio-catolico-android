@@ -45,4 +45,4 @@ jobs:
           dir="$(mktemp -d)"
           python3 ../../scripts/guardian_qa_general_compose.py --legacy ../../firebase/qa-geral-celular/firestore.rules --out "$dir/candidate.rules"
           export GUARDIAN_GENERAL_CANDIDATE="$dir/candidate.rules"
-          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node --test --test-concurrency=1 qa-geral-celular.test.mjs && node guardian-qa-general-boundary.test.mjs && node guardian-qa-general-shadow.test.mjs"
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node --test --test-concurrency=1 qa-geral-celular.test.mjs && node guardian-qa-general-boundary.test.mjs && node guardian-qa-general-shadow.test.mjs && node guardian-qa-general-feed-shadow.test.mjs"

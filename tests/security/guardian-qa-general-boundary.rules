@@ -54,6 +54,37 @@ service cloud.firestore {
       let p = get(policyPath()).data;
       return p.enabled == false && p.get('shadowEnabled', false) == true && p.approved == true && p.emergencyStop == false && p.allowHold == false;
     }
+    function forumOpen() {
+      let cfg = /databases/$(database)/documents/app_config/community_feed;
+      return !exists(cfg) || get(cfg).data.get('forumRetired', false) != true;
+    }
+    function feedOpen() {
+      let cfg = /databases/$(database)/documents/app_config/community_feed;
+      return exists(cfg) && (get(cfg).data.get('enabled', false) == true || get(cfg).data.get('forumRetired', false) == true);
+    }
+    // Only explicit synthetic channel fixtures. Approval pins the complete
+    // snapshot so even an operator edit cannot silently change the reviewed input.
+    function feedApproved(key,uid,d) {
+      let a = get(/databases/$(database)/documents/qa_guardian_sources/$(key)).data;
+      return a.active == true && a.synthetic == true && a.ownerUid == uid
+        && d.authorUid == uid && a.snapshot == d && d.createdAt is timestamp;
+    }
+    function feedParentApproved(d) {
+      return d.destination == 'channel' && d.published == true
+        && d.get('hasImage',false) == false
+        && feedApproved('feed_shadow_a','qa-nav-alice',d);
+    }
+    match /feed_posts/{id} {
+      allow get: if role('triage') && shadowOpen() && feedOpen()
+        && id == 'qa-guardian-feed-a' && feedParentApproved(resource.data);
+      match /comments/{comment} {
+        allow get: if role('triage') && shadowOpen() && feedOpen()
+          && id == 'qa-guardian-feed-a' && comment == 'qa-guardian-feed-comment-b'
+          && feedParentApproved(get(/databases/$(database)/documents/feed_posts/$(id)).data)
+          && resource.data.parentId == '' && resource.data.get('removed',false) == false
+          && feedApproved('feed_shadow_comment_b','qa-nav-bob',resource.data);
+      }
+    }
     function validAudit(d,id) {
       return d.keys().hasAll(['caseId','event','actor','at'])
         && d.keys().hasOnly(['caseId','event','actor','at'])
@@ -70,7 +101,7 @@ service cloud.firestore {
       let src = get(sourcePath(id)).data;
       let b = get(budgetPath()).data;
       let a = getAfter(budgetPath()).data;
-      return validId(id) && policyOpen() && approved(id,src)
+      return validId(id) && forumOpen() && policyOpen() && approved(id,src)
         && d.keys().hasAll(['ownerUid','postId','replyId','sourceRevision','status','ruleCode','createdAt'])
         && d.keys().hasOnly(['ownerUid','postId','replyId','sourceRevision','status','ruleCode','createdAt'])
         && d.ownerUid == sourceOwner(id) && d.postId == postId(id)
@@ -84,12 +115,13 @@ service cloud.firestore {
         && validNotice(getAfter(/databases/$(database)/documents/qa_guardian_notices/$(id)).data,id);
     }
     match /posts/{id} {
-      allow get: if role('triage') && (policyOpen() || shadowOpen()) && (
+      allow get: if role('triage') && forumOpen() && (policyOpen() || shadowOpen()) && (
         (id == 'qa-guardian-post-a' && approved('guard_8f6bdd706bb1253c343a0cd4872cb34c',resource.data))
         || (id == 'qa-guardian-post-b' && approved('guard_44a2885b6d1522d8a4b381da80b947ef',resource.data)));
       match /replies/{reply} {
-        allow get: if role('triage') && (policyOpen() || shadowOpen()) && id == 'qa-guardian-post-a'
+        allow get: if role('triage') && forumOpen() && (policyOpen() || shadowOpen()) && id == 'qa-guardian-post-a'
           && reply == 'qa-guardian-reply-b'
+          && approved('guard_8f6bdd706bb1253c343a0cd4872cb34c',get(/databases/$(database)/documents/posts/$(id)).data)
           && approved('guard_853658cb657fcef6f407218a9ab67cee',resource.data);
       }
     }

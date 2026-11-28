@@ -78,10 +78,11 @@ def run_regression(data,run=subprocess.run):
     baseline=ROOT/"firebase/qa-geral-celular/firestore.rules"
     digest=hashlib.sha256(data).hexdigest()
     print("BASELINE_SHA256:",digest)
-    if data!=baseline.read_bytes():
+    published=digest=="74fbdc3589df5d028673ad7e263aa3ee94d5053a9349766b90cdbb66b5ed4568"
+    if not published and data!=baseline.read_bytes():
         print("RULES_VARIANT: unknown_or_different")
         raise Stop("deployed_rules_variant_requires_review")
-    print("RULES_VARIANT: dedicated_reviewed")
+    print("RULES_VARIANT:", "reviewed_snapshot" if published else "dedicated_reviewed")
     with tempfile.TemporaryDirectory(prefix="guardian-general-private-") as tmp:
         root=Path(tmp)
         old=root/"baseline.rules"; out=root/"candidate.rules"
@@ -97,8 +98,11 @@ def run_regression(data,run=subprocess.run):
             statuses={}
             for label in ("BASELINE","CANDIDATE","BOUNDARY"):
                 e=dict(env)
-                if label!="BASELINE":e["GUARDIAN_GENERAL_CANDIDATE"]=str(out)
-                command="node guardian-qa-general-boundary.test.mjs" if label=="BOUNDARY" else "node --test --test-concurrency=1 qa-geral-celular.test.mjs"
+                if label!="BASELINE" or published:e["GUARDIAN_GENERAL_CANDIDATE"]=str(old if label=="BASELINE" else out)
+                command="node guardian-qa-general-boundary.test.mjs && node guardian-qa-general-shadow.test.mjs && node guardian-qa-general-feed-shadow.test.mjs" if label=="BOUNDARY" else "node --test --test-concurrency=1 qa-geral-celular.test.mjs"
+                if published:
+                    e["GUARDIAN_GENERAL_PUBLISHED_CONTRACT"]="baseline" if label=="BASELINE" else "candidate"
+                    if label!="BOUNDARY":command+=" && node guardian-qa-general-feed-shadow.test.mjs"
                 r=run([cli,"emulators:exec","--config","firebase.json","--only","firestore","--project","demo-atrio-v11",command],cwd=sec,env=e,stdout=log,stderr=subprocess.STDOUT,timeout=300)
                 statuses[label]=r.returncode
             print("RESULTADOS:",json.dumps(statuses,sort_keys=True))
