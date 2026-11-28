@@ -460,13 +460,15 @@ private fun ProfileSectionTitle(title: String) {
         "Minhas publicações" -> Icons.Outlined.Forum
         else -> null
     }
-    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).semantics { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(26.dp))
-        Text(title, fontFamily = FontFamily.Serif, color = Wine, fontWeight = FontWeight.Bold,
-            fontSize = 22.sp)
-        HorizontalDivider(Modifier.weight(1f), color = Gold, thickness = 1.dp)
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(26.dp))
+            Text(title, fontFamily = FontFamily.Serif, color = Wine, fontWeight = FontWeight.Bold,
+                fontSize = 22.sp, modifier = Modifier.weight(1f).semantics { heading() })
+        }
+        HorizontalDivider(Modifier.fillMaxWidth(), color = Gold, thickness = 1.dp)
     }
 }
 
