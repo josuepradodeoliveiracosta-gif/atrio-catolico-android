@@ -215,17 +215,20 @@ internal fun OnlineProfileScreen(
                         }
                     }
                     ProfileSection.Publication -> {
-                        PublicProfilePublicationSettings(db = db, uid = uid)
+                        ProfileCard(Modifier.testTag("atrio-profile-publication-card")) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PublicProfilePublicationSettings(db = db, uid = uid)
+                            }
+                        }
                     }
                     ProfileSection.Badges -> {
-                        Card(onClick = { badgesOpen = true }, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-badges"),
-                            colors = CardDefaults.cardColors(containerColor = WineSoft),
-                            shape = RoundedCornerShape(AtrioDimensions.CardRadius)) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Meus selos", color = Wine, fontWeight = FontWeight.Bold)
-                                Text("Escolha sua identificação e acompanhe verificações.", color = Muted, fontSize = AtrioType.secondary)
-                                Text("Gerenciar selos →", color = Wine, fontSize = AtrioType.secondary)
-                            }
+                        ProfileCard {
+                            ProfileAction(
+                                "Meus selos",
+                                "Escolha sua identificação e acompanhe verificações.",
+                                Icons.Outlined.VerifiedUser, tag = "atrio-profile-badges"
+                            ) { badgesOpen = true }
                         }
                     }
                     ProfileSection.Preferences -> {
@@ -236,17 +239,18 @@ internal fun OnlineProfileScreen(
                     ProfileSection.Support -> { DeveloperSupportPanel(db, uid, founderAdmin = founderCanBroadcast) }
                     ProfileSection.Account -> {
                         ProfileSectionTitle("Conta e privacidade")
-                        Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ProfileCard {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Surface(onClick = { accountExpanded = !accountExpanded },
                                     color = MaterialTheme.colorScheme.surface,
                                     modifier = Modifier.fillMaxWidth().testTag("atrio-account-toggle")) {
-                                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = Wine)
-                                        Spacer(Modifier.width(12.dp))
-                                        Text("Gerenciar conta", modifier = Modifier.weight(1f), color = Ink,
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        ProfileActionIcon(Icons.Outlined.PersonOutline)
+                                        Text("Gerenciar conta", modifier = Modifier.weight(1f),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.SemiBold,
                                             style = MaterialTheme.typography.titleMedium)
                                         Icon(if (accountExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                                             contentDescription = if (accountExpanded) "Recolher conta" else "Expandir conta",
@@ -275,18 +279,18 @@ internal fun OnlineProfileScreen(
                     }
                     ProfileSection.Help -> {
                         ProfileSectionTitle("Ajuda e suporte")
-                        Card(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Line),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp),
+                        ProfileCard {
+                            Column(Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("Átrio Católico · ${BuildConfig.ATRIO_VISIBLE_VERSION}",
-                                    style = MaterialTheme.typography.labelMedium, color = Muted)
+                                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("Encontre atualizações, orientações e recursos para resolver dificuldades.",
-                                    color = Muted, style = MaterialTheme.typography.bodyMedium)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 OutlinedButton(onClick = { helpExpanded = !helpExpanded },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                         .testTag("atrio-help-toggle")) {
-                                    Text(if (helpExpanded) "Recolher ajuda e ferramentas" else "Ver ajuda e ferramentas")
+                                    Text(if (helpExpanded) "Recolher ajuda e ferramentas" else "Ver ajuda e ferramentas",
+                                        modifier = Modifier.weight(1f))
                                     Spacer(Modifier.width(8.dp))
                                     Icon(if (helpExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                                         contentDescription = if (helpExpanded) "Recolher ajuda" else "Expandir ajuda",
@@ -467,13 +471,22 @@ private fun ProfileSectionTitle(title: String) {
 }
 
 @Composable
-private fun ProfileParticipationCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun ProfileCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Card(
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, Line),
         shape = RoundedCornerShape(AtrioDimensions.CardRadius),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        content = content
+    )
+}
+
+@Composable
+private fun ProfileParticipationCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    ProfileCard {
         Text(
             title, style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -498,12 +511,7 @@ private fun ProfileAction(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                Modifier.size(40.dp).background(WineSoft, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = Wine, modifier = Modifier.size(22.dp))
-            }
+            ProfileActionIcon(icon)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
@@ -515,5 +523,15 @@ private fun ProfileAction(
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
+    }
+}
+
+@Composable
+private fun ProfileActionIcon(icon: ImageVector) {
+    Box(
+        Modifier.size(40.dp).background(WineSoft, RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = Wine, modifier = Modifier.size(22.dp))
     }
 }

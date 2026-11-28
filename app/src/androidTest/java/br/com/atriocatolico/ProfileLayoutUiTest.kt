@@ -61,7 +61,7 @@ class ProfileLayoutUiTest {
                 )
             }
         }
-        compose.onNodeWithTag("atrio-profile-settings-account").performClick()
+        compose.onNodeWithTag("atrio-profile-settings-account").assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals(false, menuOpen.value) }
         val list = compose.onNodeWithTag("atrio-profile-list")
         list.performScrollToNode(hasTestTag("atrio-profile-signout"))
@@ -108,8 +108,10 @@ class ProfileLayoutUiTest {
         list.performScrollToNode(hasContentDescription("Receber avisos neste aparelho"))
         compose.onNodeWithContentDescription("Receber avisos neste aparelho").assertIsOff()
         screenshot("02-notificacoes-fonte-ampliada")
+        list.performScrollToNode(hasTestTag("atrio-profile-publication-card"))
+        compose.onNodeWithText("Apresentação pública").assertExists()
         list.performScrollToNode(hasTestTag("atrio-account-toggle"))
-        compose.onNodeWithTag("atrio-account-toggle").performClick()
+        compose.onNodeWithTag("atrio-account-toggle").assertHasClickAction().performClick()
         list.performScrollToNode(hasTestTag("atrio-profile-signout"))
         compose.onNodeWithTag("atrio-profile-signout").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("logout", destination) }
@@ -205,7 +207,7 @@ class ProfileLayoutUiTest {
 
             val list = compose.onNodeWithTag("atrio-profile-list")
             list.performScrollToNode(hasTestTag("atrio-profile-badges"))
-            compose.onNodeWithTag("atrio-profile-badges").performClick()
+            compose.onNodeWithTag("atrio-profile-badges").assertHasClickAction().performClick()
             compose.onNodeWithText("Gerenciar selos").assertIsDisplayed()
             screenshot("04-selos-fonte-ampliada")
             compose.onNodeWithText("Voltar ao perfil").performClick()
