@@ -65,5 +65,5 @@ class RemoteRules(unittest.TestCase):
         self.assertIn('"CANDIDATE": 0',out.getvalue())
         self.assertNotIn("GUARDIAN_GENERAL_CANDIDATE",calls[1][1])
         self.assertIn("GUARDIAN_GENERAL_CANDIDATE",calls[2][1])
-        self.assertIn("guardian-qa-general-boundary.test.mjs",calls[3][0])
+        self.assertEqual(calls[3][0][-1],"node guardian-qa-general-boundary.test.mjs")
 if __name__=="__main__":unittest.main()
