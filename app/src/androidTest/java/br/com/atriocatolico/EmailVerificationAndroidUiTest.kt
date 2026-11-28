@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -145,6 +146,10 @@ class EmailVerificationAndroidUiTest {
         }
         compose.onNodeWithTag("atrio-auth-back").performScrollTo().performClick()
         compose.onNodeWithTag("atrio-welcome-login").performScrollTo().performClick()
+        waitForTag("atrio-auth-email")
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithText("Entrar na comunidade").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Entrar na comunidade").assertExists()
         compose.onNodeWithTag("atrio-auth-name").assertDoesNotExist()
     }

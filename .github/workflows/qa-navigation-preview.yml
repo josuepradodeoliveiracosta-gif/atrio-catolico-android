@@ -5,6 +5,7 @@ on:
     paths:
       - 'app/**'
       - 'scripts/run-qa-android-emulator.sh'
+      - 'scripts/run-qa-navigation-preview.sh'
       - 'scripts/test_qa_android_groups.py'
       - '.github/workflows/qa-navigation-preview.yml'
 permissions:
@@ -41,6 +42,7 @@ jobs:
           cache-read-only: true
       - name: Validar rota focal e compilar
         run: |
+          bash -n scripts/run-qa-navigation-preview.sh
           python3 -m unittest scripts.test_qa_android_groups -v
           rm -f -- app/google-services.json
           bash scripts/qa-android-prebuild.sh start
@@ -65,17 +67,7 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
-          script: |
-            status=0
-            bash scripts/run-qa-android-emulator.sh || status=$?
-            mkdir -p qa-android-suite-results/navigation-preview
-            adb pull /data/local/tmp/atrio-navigation-preview/. qa-android-suite-results/navigation-preview/ || status=1
-            if [ "$status" = 0 ]; then
-              for screen in 01-inicio 02-chat 03-loja 04-canais 05-perfil 06-publicar; do
-                test -s "qa-android-suite-results/navigation-preview/$screen.png" || status=1
-              done
-            fi
-            exit "$status"
+          script: bash scripts/run-qa-navigation-preview.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
