@@ -151,11 +151,13 @@ class ProfileLayoutUiTest {
         }
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         compose.onNode(hasText("Meu perfil") and heading).assertIsDisplayed()
+        screenshot("07-perfil-compacto-escuro")
         val list = compose.onNodeWithTag("atrio-profile-list")
         val reviews = compose.onNodeWithTag("atrio-profile-participation-reviews")
         list.performScrollToNode(hasTestTag("atrio-profile-participation-reviews"))
         reviews.assertIsDisplayed().assertHasClickAction().assertHeightIsAtLeast(48.dp)
-            .performTouchInput { click() }
+        screenshot("08-participacao-compacta-escura")
+        reviews.performTouchInput { click() }
         compose.runOnIdle { assertEquals("reviews", destination) }
         val account = compose.onNodeWithTag("atrio-account-toggle")
         list.performScrollToNode(hasTestTag("atrio-account-toggle"))
