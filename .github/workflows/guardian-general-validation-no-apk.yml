@@ -34,3 +34,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node prepare.mjs
           ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node --test --test-concurrency=1 qa-geral-celular.test.mjs qa-geral-celular-pilot.test.mjs qa-geral-celular-pilot-shutdown.test.mjs && node guardian-qa-general.test.mjs"
+      - name: Regressao direcionada e fronteira transacional composta
+        working-directory: tests/security
+        run: |
+          unset GUARDIAN_V2_ENABLED GOOGLE_APPLICATION_CREDENTIALS GUARDIAN_FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_TOKEN GOOGLE_OAUTH_ACCESS_TOKEN
+          dir="$(mktemp -d)"
+          python3 ../../scripts/guardian_qa_general_compose.py --legacy ../../firebase/qa-geral-celular/firestore.rules --out "$dir/candidate.rules"
+          export GUARDIAN_GENERAL_CANDIDATE="$dir/candidate.rules"
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node --test --test-concurrency=1 qa-geral-celular.test.mjs && node guardian-qa-general-boundary.test.mjs"

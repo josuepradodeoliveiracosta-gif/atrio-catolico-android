@@ -11,7 +11,7 @@ const env = await initializeTestEnvironment({
   projectId,
   firestore: {
     host: '127.0.0.1', port: 8089,
-    rules: readFileSync(new URL('../../firebase/qa-geral-celular/firestore.rules', import.meta.url), 'utf8')
+    rules: readFileSync(process.env.GUARDIAN_GENERAL_CANDIDATE || new URL('../../firebase/qa-geral-celular/firestore.rules', import.meta.url), 'utf8')
   }
 });
 const [alice, bob] = accounts;
