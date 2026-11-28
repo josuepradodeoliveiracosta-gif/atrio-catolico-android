@@ -97,6 +97,10 @@ def preflight(call,boundary,verify=verify_project):
     retired=cfg.get("forumRetired",{}).get("booleanValue") is True
     need(enabled or retired,"feed_closed")
     print("FEED ABERTO; FORUM APOSENTADO:",retired)
+    return old,candidate
+
+def check_signing(call):
+    # Separate optional diagnostic. Not needed to create an inactive Ruleset.
     # No grant: operator must already be able to sign a short-lived custom token.
     perms=call("POST",IAM,{"permissions":["iam.serviceAccounts.signJwt"]})
     need("iam.serviceAccounts.signJwt" in perms.get("permissions",[]),"signJwt_not_authorized")
@@ -123,7 +127,6 @@ def preflight(call,boundary,verify=verify_project):
     need(isinstance(jwt,str) and jwt.count(".")==2,"signing_unconfirmed")
     del jwt
     print("ASSINATURA TEMPORARIA SEM LOGIN CONFIRMADA")
-    return old,candidate
 
 def stage(call,boundary,apply,verify=verify_project,home=None):
     old,candidate=preflight(call,boundary,verify)
@@ -147,15 +150,23 @@ def stage(call,boundary,apply,verify=verify_project,home=None):
     with os.fdopen(os.open(out,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w") as f:json.dump(record,f,indent=2)
     print("MANIFESTO PRIVADO:",out)
     print("STAGE_OK; RELEASE ORIGINAL PRESERVADO; NO_GO_DEPLOY")
+    print("AUTENTICACAO DE TRIAGEM AINDA PENDENTE; NAO ATIVAR")
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--stage",choices=[CONFIRM])
+    modes=p.add_mutually_exclusive_group()
+    modes.add_argument("--stage",choices=[CONFIRM])
+    modes.add_argument("--check-signing",action="store_true")
     args=p.parse_args()
     try:
         verify_project()
         boundary=(ROOT/"tests/security/guardian-qa-general-boundary.rules").read_text()
-        stage(client(gcloud("auth","print-access-token",json_output=False)),boundary,bool(args.stage))
+        call=client(gcloud("auth","print-access-token",json_output=False))
+        if args.check_signing:
+            preflight(call,boundary)
+            check_signing(call)
+        else:
+            stage(call,boundary,bool(args.stage))
         return 0
     except Stop as e:print("INTERROMPIDO:",str(e))
     except Exception:print("INTERROMPIDO: unexpected_failure")
