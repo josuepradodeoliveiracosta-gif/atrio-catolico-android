@@ -130,6 +130,41 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertDoesNotExist()
     }
 
+    @Test fun clearingPublishedSaintAllowsSaveWithoutRepublishingIt() {
+        val open = mutableStateOf(true)
+        val privateProfile = owner.document("users/$uid/private/profile_v3")
+        val publicProfile = owner.document("public_profiles/$uid")
+        compose.setContent {
+            AtrioTheme {
+                if (open.value) ProfileV3EditorDialog(
+                    owner, uid, onClose = { open.value = false },
+                    onSaved = { open.value = false }, onConsentWithdrawn = { open.value = false },
+                    identity = ProfileIdentity("Pessoa de teste", presentation)
+                )
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-profile-v3-editor")
+        val saintField = compose.onNodeWithTag("atrio-profile-v3-saint")
+        compose.waitUntil(15_000) {
+            runCatching {
+                list.performScrollToNode(hasTestTag("atrio-profile-v3-saint"))
+                saintField.assertIsEnabled().assertTextContains(saint)
+            }.isSuccess
+        }
+        saintField.performTextReplacement("")
+        list.performScrollToNode(hasTestTag("atrio-profile-v3-show-saint"))
+        compose.onNodeWithTag("atrio-profile-v3-show-saint").assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithTag("atrio-profile-save").assertIsEnabled().performClick()
+        compose.waitUntil(15_000) { !open.value }
+        val saved = await(privateProfile.get(Source.SERVER))
+        assertTrue(saved.getString("saint").orEmpty().isBlank())
+        assertFalse((saved.get("visibleFields") as? List<*>)?.contains("saint") == true)
+        val published = await(publicProfile.get(Source.SERVER))
+        assertFalse(published.contains("saint"))
+        assertTrue(published.getString("bio") == presentation)
+        assertTrue(saved.getString("consentVersion") == ProfileV3Policy.CONSENT_VERSION)
+    }
+
     private fun session(role: String): Pair<FirebaseFirestore, String> {
         val appName = "perfil-v4-session-$role"
         val existing = FirebaseApp.getApps(compose.activity).firstOrNull { it.name == appName }

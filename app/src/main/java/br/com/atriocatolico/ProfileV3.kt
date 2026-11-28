@@ -90,7 +90,12 @@ internal data class ProfileV3Draft(
     val publicInterests: List<String> = emptyList(),
     val consentAccepted: Boolean = false,
     val interestDetails: Map<String, ProfileV3InterestDetail> = emptyMap()
-)
+) {
+    fun withSaint(input: String): ProfileV3Draft {
+        val value = input.take(ProfileV3Policy.SAINT_LIMIT)
+        return copy(saint = value, visibleFields = if (value.isBlank()) visibleFields - "saint" else visibleFields)
+    }
+}
 
 internal data class ProfileIdentity(val name: String, val biography: String)
 
@@ -292,11 +297,11 @@ internal fun ProfileV3EditorDialog(
     val canSave = if (identity == null) saveOptional else
         editedIdentity.name.length in 2..35 && (identityChanged || saveOptional) &&
             (!optionalChanged || saveOptional)
-    fun closeEditor() {
+    fun closeEditor(confirmOptional: Boolean = true) {
         when {
             busy || picking != null -> Unit
             draftPreview -> draftPreview = false
-            identity != null && (identityChanged || optionalChanged) -> confirmDiscard = true
+            identityChanged || (optionalChanged && (identity != null || confirmOptional)) -> confirmDiscard = true
             else -> onClose()
         }
     }
@@ -402,9 +407,9 @@ internal fun ProfileV3EditorDialog(
         restoreFocus = interest.id
     }
 
-    BackHandler(enabled = picking == null && !busy, onBack = ::closeEditor)
+    BackHandler(enabled = picking == null && !busy) { closeEditor() }
     AlertDialog(
-        onDismissRequest = ::closeEditor,
+        onDismissRequest = { closeEditor() },
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -429,7 +434,8 @@ internal fun ProfileV3EditorDialog(
                     ProfileIdentityFields(
                         name = draftName, onNameChange = { draftName = it },
                         bio = draftBio, onBioChange = { draftBio = it },
-                        enabled = !busy, minBioLines = 2, maxBioLines = 4
+                        enabled = !busy, nameError = editedIdentity.name.length !in 2..35,
+                        minBioLines = 2, maxBioLines = 4
                     )
                     Text("Sua apresentação só fica pública com sua autorização.",
                         style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -458,7 +464,7 @@ internal fun ProfileV3EditorDialog(
                 item {
                     OutlinedTextField(
                         value = draft.saint,
-                        onValueChange = { draft = draft.copy(saint = it.take(ProfileV3Policy.SAINT_LIMIT)) },
+                        onValueChange = { draft = draft.withSaint(it) },
                         enabled = loaded && !busy, singleLine = true,
                         label = { Text("Santo de devoção (opcional)") },
                         supportingText = { Text("${draft.saint.length}/${ProfileV3Policy.SAINT_LIMIT}") },
@@ -728,7 +734,9 @@ internal fun ProfileV3EditorDialog(
             ) { Text(if (busy) "Salvando…" else if (identity != null) "Salvar perfil" else "Salvar") }
         },
         dismissButton = {
-            TextButton(enabled = !busy, onClick = ::closeEditor) { Text(if (identity != null) "Cancelar" else "Fechar") }
+            TextButton(enabled = !busy, onClick = { closeEditor(confirmOptional = false) }) {
+                Text(if (identity != null) "Cancelar" else "Fechar")
+            }
         }
     )
     if (draftPreview) {

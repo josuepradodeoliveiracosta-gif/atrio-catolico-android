@@ -361,6 +361,29 @@ internal fun PerfilQaPilotContent(
                     mutableStateOf(state.displayName)
                 }
                 var bio by remember(state.uid, state.bio) { mutableStateOf(state.bio) }
+                var discardOpen by remember(state.uid) { mutableStateOf(false) }
+                val changed = name.trim() != state.displayName.trim() || bio.trim() != state.bio.trim()
+                fun discardDraft() {
+                    name = state.displayName
+                    bio = state.bio
+                    discardOpen = false
+                    editing = false
+                }
+                fun requestClose() {
+                    if (!state.working) {
+                        if (changed) discardOpen = true else discardDraft()
+                    }
+                }
+                BackHandler(enabled = editing) { requestClose() }
+                if (discardOpen) AlertDialog(
+                    onDismissRequest = { discardOpen = false },
+                    title = { Text("Descartar alterações?") },
+                    text = { Text("As alterações ainda não foram salvas.") },
+                    confirmButton = { TextButton(onClick = ::discardDraft) { Text("Descartar") } },
+                    dismissButton = {
+                        TextButton(onClick = { discardOpen = false }) { Text("Continuar editando") }
+                    }
+                )
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().testTag("perfilqa-profile"),
                     contentPadding = PaddingValues(20.dp),
@@ -379,7 +402,7 @@ internal fun PerfilQaPilotContent(
                             ProfileIdentityFields(
                                 name = name, onNameChange = { name = it },
                                 bio = bio, onBioChange = { bio = it },
-                                enabled = !state.working,
+                                enabled = !state.working, nameError = name.trim().length !in 2..35,
                                 nameLabel = "Nome de exibição", bioLabel = "Apresentação privada",
                                 nameTag = "perfilqa-name", bioTag = "perfilqa-bio",
                                 showCounters = false, maxBioLines = Int.MAX_VALUE
@@ -392,7 +415,7 @@ internal fun PerfilQaPilotContent(
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     .testTag("perfilqa-save")
                             ) { Text("Salvar perfil") }
-                            TextButton(onClick = { editing = false },
+                            TextButton(onClick = ::requestClose,
                                 enabled = !state.working,
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Text("Cancelar edição")
@@ -402,7 +425,11 @@ internal fun PerfilQaPilotContent(
                                 style = MaterialTheme.typography.titleLarge)
                             Text(state.bio.ifBlank { "Sem apresentação cadastrada." })
                             OutlinedButton(
-                                onClick = { editing = true },
+                                onClick = {
+                                    name = state.displayName
+                                    bio = state.bio
+                                    editing = true
+                                },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     .testTag("perfilqa-edit")
                             ) { Text("Editar meu perfil") }
@@ -411,6 +438,7 @@ internal fun PerfilQaPilotContent(
                     item {
                         OutlinedButton(
                             onClick = onShowHistory,
+                            enabled = !editing && !state.working,
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .testTag("perfilqa-history-open")
                         ) { Text("Minhas discussões") }
