@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–3 concluídos e Marcos 2/3 integrados em d7c8ac7; CI pós-merge aprovado. Marco 4 em desenvolvimento e homologação na PR #490, draft.  
-**Progresso ponderado estimado:** 41% (3 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 43% (3 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,14 +55,14 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[████████░░░░░░░░░░░░] 41%` (barra ilustrativa; percentual ponderado é a referência).
+`[█████████░░░░░░░░░░░] 43%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
-| 04. Editor de perfil | 10% | 60% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
+| 04. Editor de perfil | 10% | 80% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
@@ -311,6 +311,16 @@ Validação local real: Kotlin compilou e executou modelo mínimo da transforma�
 
 Progresso estimado 60% do Marco 4, 41% geral: correções iniciais e testes escritos, homologação pendente. Restam revisão de isolamento de rascunho e callbacks por sessão, recuperação de erro/concorrência e validação dos três editores; não criar persistência de dados opcionais sensíveis sem necessidade. Não declarar Marco 4 concluído antes das evidências. Main preservada; merge e publicação exigem autorização distinta.
 
+### 6.21. Marco 4 — isolamento de sessão e retorno tardio (28/11/2026)
+
+Primeiro candidato 030e8ae: 13 workflows concluídos, 9 success, 3 skipped, 1 failure. [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46200194188) aprovado nos jobs Firestore e Android; log confirma ProfileV3SessionEmulatorUiTest aprovada, incluindo regressão de limpeza de devoção. [QA Android amplo](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46200194089): PerfilQaSaveEmulatorTest (incluindo cancelamento), ProfileEditorUiTest, ProfilePhotoUiTest, EmailVerificationAndroidUiTest e DesignV2UiTest aprovados. Três grupos falharam por cenários distintos: AtrioConversasTrocaContaEmulatorUiTest (timeout 30 s), ProfileLayoutUiTest.registrationWelcomeKeepsActionsReachableOnCompactScreenWithLargeText (divergência de DpRect já observada no Marco 2), WelcomeVitralUiTest.realWelcomeNavigatesToLoginAndRegistrationInAllSixSeasons (IllegalStateException de attach/detach do Compose). Causa e relação com o editor não comprovadas. Preservar testes, investigar se reproduzir no novo candidato, sem aumentar timeout, enfraquecer asserções ou repetir indiscriminadamente.
+
+Achado de ciclo de vida: o editor legado já invalida seu ProfileEditorSession no descarte da composição. O V3 verificava somente a identidade do FirebaseUser, insuficiente para distinguir uma janela antiga desmontada de outra janela aberta para a mesma sessão autenticada. Reaproveitamento da classe existente, tornada internal no mesmo arquivo, sem novo componente. V3 guarda marcador por db/auth/uid/actor, invalida no listener de mudança de conta e no onDispose, verifica validade nos três callbacks (carregamento, salvamento, retirada de consentimento) e nos dois disparos de ação. Estados de rascunho/feedback/referência original ligados à instância de edição; rememberSaveable existente de nome/bio recebe também esse marcador como input em recomposição. Não se adicionou persistência de campos opcionais. A guarda bloqueia efeitos tardios na interface, não cancela uma transação já enviada ao Firestore.
+
+[Commit a15b060](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/a15b060b7914d42817092d77e5462bcf290472d4) na PR #490: três arquivos existentes alterados (ProfileScreen.kt, ProfileV3.kt, ProfileV3SessionEmulatorUiTest.kt). Nova regressão em Firebase Emulator: editar a apresentação da primeira conta, sair, abrir editor da segunda conta no mesmo FirebaseApp, verificar nome/bio e botão de salvar, voltar à primeira conta e confirmar dados privados e públicos intactos. Teste não força retorno tardio de transação; a verificação de validade do marcador foi exercitada localmente com Kotlin em modelo mínimo (7/7, identidade de objeto, logout, invalidação, reabertura). Não equivale a compilação Android nem execução do novo teste. Blob auditado ProfileV3ConsentEmulatorUiTest.kt mantido 76010ef72767a569a3e745b0779686d7d44ae17a. Sem novos arquivos no repositório, dependências, regras ou workflows. CI acionado automaticamente no novo SHA: 13 execuções na consulta ({"success":4,"in_progress":6,"skipped":3}).
+
+Progresso estimado 80% do Marco 4, 43% geral; falta revisar recuperação de erros/concorrência e comprovar CI do candidato final, inclusive teste real de troca de conta. Main d7c8ac7 preservada, PR #490 draft. Não integrar ou publicar sem autorização específica.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -349,6 +359,8 @@ Progresso estimado 60% do Marco 4, 41% geral: correções iniciais e testes escr
 
 | 28/11/2026 | Marco 4 — correções iniciais | PR #490, 030e8ae; CI pós-merge anterior verde, 6 verificações locais do modelo aprovadas, dois testes novos; 60% do marco / 41% geral |
 
+| 28/11/2026 | Marco 4 — isolamento de sessão | PR #490, a15b060; modelo Kotlin 7/7, regressão de troca de conta escrita; 80% do marco / 43% geral, CI pendente |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -361,4 +373,4 @@ Progresso estimado 60% do Marco 4, 41% geral: correções iniciais e testes escr
 
 ## 9. Próxima ação
 
-Prosseguir Marco 4: conferir CI da PR #490 e regressões novas; revisar ciclo de vida/sessão dos três editores, recuperação de erro e consistência dos rascunhos. Trabalhar localmente antes de consolidar correções. Não integrar nem publicar sem autorização específica.
+Prosseguir Marco 4: conferir o CI do candidato a15b060 na PR #490, revisar cobertura de recuperação de erro e concorrência e investigar falhas amplas se reproduzidas. Não alterar testes auditados, integrar ou publicar sem autorização específica.
