@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Testes de autorizacao QA Geral sem credenciais
-        run: python3 -m unittest scripts.test_guardian_qa_general_disabled_identities scripts.test_guardian_qa_general_remote_rules_ci
+        run: python3 -m unittest scripts.test_guardian_qa_general_disabled_identities scripts.test_guardian_qa_general_remote_rules_ci scripts.test_guardian_qa_general_stage
       - name: Sintaxe do contrato publicado (snapshot nao versionado)
         run: |
           node --check tests/security/guardian-qa-general-published-contract.test.mjs
