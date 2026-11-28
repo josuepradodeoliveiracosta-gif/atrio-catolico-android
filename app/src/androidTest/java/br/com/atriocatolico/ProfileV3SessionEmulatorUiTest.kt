@@ -1,0 +1,158 @@
+package br.com.atriocatolico
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.google.android.gms.tasks.Task
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+
+/** Regressões do Perfil V4 independentes da suíte V3 já auditada pela moderação. */
+class ProfileV3SessionEmulatorUiTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val sessions = mutableListOf<FirebaseAuth>()
+    private lateinit var owner: FirebaseFirestore
+    private lateinit var visitor: FirebaseFirestore
+    private lateinit var uid: String
+    private lateinit var visitorUid: String
+    private val saint = "Santa Teresinha"
+    private val presentation = "Apresentação fictícia"
+    private val devotion get() = "Santo de devoção · $saint"
+
+    @Before fun setUp() {
+        check(BuildConfig.APPLICATION_ID == "br.com.atriocatolico.qageral" &&
+            BuildConfig.DEBUG && !BuildConfig.ATRIO_QA_GERAL_REMOTE &&
+            !BuildConfig.ATRIO_QA_GERAL_PUSH && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val (ownerDb, ownerId) = session("owner")
+        owner = ownerDb
+        uid = ownerId
+        val (visitorDb, visitorId) = session("visitor")
+        visitor = visitorDb
+        visitorUid = visitorId
+        val legacy = owner.document("profiles/$uid")
+        await(legacy.set(mapOf("displayName" to "Pessoa de teste", "createdAt" to FieldValue.serverTimestamp())))
+        await(legacy.update("bio", presentation))
+        await(owner.document("users/$uid/private/profile_v3").set(mapOf(
+            "saint" to saint, "devotionPhrase" to "", "ageBand" to "", "maritalStatus" to "",
+            "visibleFields" to listOf("saint"), "publicInterests" to emptyList<String>(),
+            "consentVersion" to ProfileV3Policy.CONSENT_VERSION,
+            "consentAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
+        )))
+        await(owner.document("public_profiles/$uid").set(mapOf(
+            "displayName" to "Pessoa de teste", "bio" to presentation,
+            "joinedAt" to requireNotNull(await(legacy.get(Source.SERVER)).getTimestamp("createdAt")),
+            "updatedAt" to FieldValue.serverTimestamp(), "saint" to saint
+        )))
+    }
+
+    @After fun cleanSessions() {
+        sessions.forEach { it.signOut() }
+    }
+
+    @Test fun discussionListIsClearedWhenViewerSessionNoLongerMatches() {
+        val post = owner.collection("posts").document()
+        await(post.set(mapOf(
+            "uid" to uid, "title" to "Discussão da sessão inicial",
+            "body" to "Conteúdo fictício para o QA.", "authorName" to "Pessoa de teste",
+            "category" to "Pedidos de oração", "createdAt" to FieldValue.serverTimestamp()
+        )))
+        val activeViewer = mutableStateOf(visitorUid)
+        compose.setContent {
+            AtrioTheme {
+                PublicMemberProfileScreen(visitor, PublicMemberTarget(uid, "Pessoa de teste"),
+                    onBack = {}, onOpenDiscussion = {}, viewerUid = activeViewer.value)
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-public-profile")
+        val count = "1 discussões carregadas · lista paginada"
+        val postTag = "atrio-public-post-${post.id}"
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasText(count)) }.isSuccess
+        }
+        list.performScrollToNode(hasTestTag(postTag))
+        compose.onNodeWithTag(postTag).assertExists()
+        // Intervalo entre mudança do UID apresentado e confirmação da sessão.
+        compose.runOnIdle { activeViewer.value = "outra-sessao-qa" }
+        compose.waitForIdle()
+        compose.onNodeWithTag(postTag).assertDoesNotExist()
+        compose.onNodeWithText(count).assertDoesNotExist()
+        compose.onNodeWithTag("atrio-member-report").assertDoesNotExist()
+        compose.runOnIdle { activeViewer.value = visitorUid }
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(postTag)) }.isSuccess
+        }
+        compose.onNodeWithTag(postTag).assertExists()
+    }
+
+    @Test fun optionalFieldsStayHiddenWhenServerConfirmationIsLost() {
+        compose.setContent {
+            AtrioTheme {
+                PublicMemberProfileScreen(visitor, PublicMemberTarget(uid, "Pessoa de teste"),
+                    onBack = {}, onOpenDiscussion = {}, viewerUid = visitorUid)
+            }
+        }
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText(devotion)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val remote = visitor.document("public_profiles/$uid")
+        assertTrue(await(remote.get(Source.SERVER)).contains("saint"))
+        await(visitor.disableNetwork())
+        try {
+            val batch = owner.batch()
+            batch.delete(owner.document("users/$uid/private/profile_v3"))
+            batch.update(owner.document(remote.path), mapOf(
+                "saint" to FieldValue.delete(), "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            await(batch.commit())
+            assertTrue(await(remote.get(Source.CACHE)).metadata.isFromCache)
+            compose.waitUntil(15_000) {
+                compose.onAllNodes(hasText(devotion)).fetchSemanticsNodes().isEmpty()
+            }
+            compose.onNodeWithText(presentation).assertExists()
+        } finally {
+            await(visitor.enableNetwork())
+        }
+        assertFalse(await(remote.get(Source.SERVER)).contains("saint"))
+        compose.onNodeWithText(devotion).assertDoesNotExist()
+    }
+
+    private fun session(role: String): Pair<FirebaseFirestore, String> {
+        val appName = "perfil-v4-session-$role"
+        val existing = FirebaseApp.getApps(compose.activity).firstOrNull { it.name == appName }
+        val app = existing ?: requireNotNull(FirebaseApp.initializeApp(
+            compose.activity, FirebaseOptions.Builder().setProjectId("demo-atrio-v11")
+                .setApplicationId("1:123456789012:android:0123456789abcdef")
+                .setApiKey("local-emulator-test-$role").build(), appName
+        ))
+        val auth = FirebaseAuth.getInstance(app)
+        val db = FirebaseFirestore.getInstance(app)
+        if (existing == null) {
+            auth.useEmulator("127.0.0.1", 9099)
+            db.useEmulator("127.0.0.1", 8089)
+        }
+        check(app.options.projectId == "demo-atrio-v11" &&
+            db.firestoreSettings.host == "127.0.0.1:8089" && !db.firestoreSettings.isSslEnabled)
+        sessions += auth
+        auth.signOut()
+        val account = requireNotNull(await(auth.createUserWithEmailAndPassword(
+            "perfil-v4-${UUID.randomUUID()}@qa.invalid", "PerfilFake-2026!"
+        )).user)
+        return db to account.uid
+    }
+
+    private fun <T> await(task: Task<T>): T = Tasks.await(task, 15, TimeUnit.SECONDS)
+}

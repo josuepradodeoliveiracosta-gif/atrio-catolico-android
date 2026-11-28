@@ -254,6 +254,7 @@ PY
   else
     run_suite "$ATRIO_QA_SUITE"
   fi
+  run_suite ProfileV3SessionEmulatorUiTest
   run_suite WelcomeVitralTalkBackUiTest
   adb logcat -d -s AtrioQaProfileV3:I '*:S' \
     > qa-android-suite-results/profile-v3-offline.log
