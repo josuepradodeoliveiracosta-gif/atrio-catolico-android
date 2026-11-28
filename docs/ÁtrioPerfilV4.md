@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1 e 2 concluídos no candidato QA; Marco 3 em homologação cumulativa na PR #489, base temporária main, draft, sem integração.  
-**Progresso ponderado estimado:** 34,25% (2 de 10 marcos encerrados)  
+**Estado:** Marcos 1, 2 e 3 concluídos no candidato QA; PR #489 homologada cumulativamente, draft, base main; integração pendente de autorização. Marco 4 em preparação, sem código novo.  
+**Progresso ponderado estimado:** 35% (3 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,13 +55,13 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[███████░░░░░░░░░░░░░] 34,25%` (barra ilustrativa; percentual ponderado é a referência).
+`[███████░░░░░░░░░░░░░] 35%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
-| 03. Modernização visual | 15% | 95% | Design Compose acessível com todos os destinos existentes |
+| 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
@@ -275,6 +275,18 @@ Correção focal preparada localmente: data fixa 2026-11-28 (Tempo Comum), esper
 
 Progresso administrativo mantido em 95% do Marco 3 e 34,25% geral; testes novos ainda pendentes. Main preservada em 9ad345a, PR #489 draft e PR #488 não integrada. Nenhum merge, publicação ou deploy.
 
+### 6.17. Encerramento do Marco 3 — candidato homologado (28/11/2026)
+
+[PR #489](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/489), candidato e621427a593a5b14effa922ec8cc0cdad3166a84. Consulta de Actions: 16 execuções concluídas, 13 success, 3 skipped, zero falhas. [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46198507049) aprovado nos quatro jobs: interaction 141145093302, Firestore 141145093474, profiles 141145093475, bots 141145093531. Log do job profiles confirma ProfileLayoutUiTest, ProfilePhotoUiTest, ProfileEditorUiTest, DesignV2UiTest, EmailVerificationAndroidUiTest e PerfilQaSaveEmulatorTest aprovadas e status=0. A falha repetida no candidato anterior não se reproduziu após sincronizar a espera pelo vitral. O resultado sustenta a hipótese, sem comprovar causalidade exclusiva. [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46198507159) aprovado nos jobs Android e Firestore.
+
+Evidência visual do SHA 104f648 permanece aplicável ao código visual idêntico: comparação 104f648...e621427 confirma exclusivamente alteração de EmailVerificationAndroidUiTest.kt. As capturas reais e limites da avaliação de TalkBack estão registrados na seção 6.15. Artefato do candidato final para profiles: 15285630033. Não confundir teste do editor com comprovação individual de leitura de todos os cartões. Sem afirmação de homologação em dispositivo físico ou ambiente Firebase remoto.
+
+Marco 3 concluído para QA isolado (100%); progresso ponderado 35%, 3 de 10 marcos encerrados. Main continua 9ad345a; PR #488 e PR #489 abertas, não integradas, ambas com base main; #489 contém cumulativamente os Marcos 2 e 3. Não mesclar ambas sem reavaliar sobreposição. Recomenda-se autorização explícita para integrar #489 como candidato cumulativo ou integrar #488 e revalidar a base/diff de #489, sem duplicação de alterações. Nenhum merge, release, distribuição ou deploy realizado.
+
+### 6.18. Preparação do Marco 4 — editor de perfil
+
+Auditoria inicial somente leitura de ProfileV3.kt no candidato e621427 (blob 425c85c16a51ac383df7570ccb4f44886d86feee): editor unificado já tem campos nome/bio compartilhados, rascunho de identidade em rememberSaveable(uid), opcionais em memória, preview, controle de consentimento, confirmação de descarte, carregamento com nova tentativa, transação com proteção contra alterações concorrentes e checagem de sessão. Não recriar tais funções. Avaliar consistência de rascunhos opcionais, comportamento em recriação e troca de conta, descarte nos fluxos legado/unificado, mensagens de validação e recuperação de erro, sem enfraquecer privacidade, limites, transações ou piloto Perfil QA. Não persistir conteúdo sensível em armazenamento novo por padrão. Priorizar cobertura de regressão e correções comprovadas. Marco 4 permanece 0% até implementação verificável. Sem nova branch ou alteração funcional nesta preparação; preservar o candidato verde enquanto se define a integração autorizada.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -307,6 +319,8 @@ Progresso administrativo mantido em 95% do Marco 3 e 34,25% geral; testes novos 
 | 28/11/2026 | Marco 3 — acessibilidade e contraste | PR #489, 1a2410b; auditoria local aprovada e testes Android adicionados; 80% do marco / 32% geral, CI pendente |
 | 28/11/2026 | Marco 3 — evidências de tela compacta | PR #489, 104f648; parser local e contraste aprovados, dois workflows manuais pendentes; 80% / 32% |
 
+| 28/11/2026 | Encerramento Marco 3 | PR #489, e621427; 13 execuções aprovadas, 3 dispensadas, zero falhas; 100% do marco / 35% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -319,4 +333,4 @@ Progresso administrativo mantido em 95% do Marco 3 e 34,25% geral; testes novos 
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3: conferir CI automático do novo candidato e621427 da PR #489, especialmente o cenário de cadastro sincronizado e as regressões do perfil. Se a falha persistir, investigar estado e semântica real antes de alterar a produção. Preservar PR #488, sem integração ou publicação sem autorização.
+Marco 3 encerrado em QA no e621427. Solicitar autorização específica para integração cumulativa da PR #489 (Marcos 2 e 3), reavaliando a PR #488 sobreposta antes de mesclar. Em seguida, executar Marco 4 com auditoria focal, desenvolvimento local, testes e commit consolidado. Sem publicar ou distribuir sem autorização própria.
