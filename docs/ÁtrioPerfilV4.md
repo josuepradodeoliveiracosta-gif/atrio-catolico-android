@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1 e 2 concluídos no candidato QA; Marco 3 em homologação cumulativa na PR #489, base temporária main, draft, sem integração.  
-**Progresso ponderado estimado:** 32% (2 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 34,25% (2 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,13 +55,13 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[██████░░░░░░░░░░░░░░] 32%` (barra ilustrativa; percentual ponderado é a referência).
+`[███████░░░░░░░░░░░░░] 34,25%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
-| 03. Modernização visual | 15% | 80% | Design Compose acessível com todos os destinos existentes |
+| 03. Modernização visual | 15% | 95% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
@@ -255,6 +255,16 @@ Após solicitação de retomada segundo o prompt, [PR #489](https://github.com/j
 
 Consulta do candidato retornou 18 execuções (incluindo eventos duplicados de proteção do repositório): quatro success, três skipped, onze in_progress. Confirmados [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46194563004) e [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46194563131), ambos em execução no SHA 104f64890a522745360f54920115efa0cc112288. Não há aceite da compilação, testes instrumentados ou capturas até o resultado. Marco 3 permanece 80%, geral 32%. Main intacta; nenhuma publicação, deploy, integração ou alteração de permissões.
 
+### 6.15. Marco 3 — evidências reais e regressão de cadastro (28/11/2026)
+
+Candidato 104f64890a522745360f54920115efa0cc112288, PR #489 draft. Primeira rodada de 18 execuções: 14 success (inclui três execuções de proteção), 3 skipped, 1 failure. QA Android [46194563004](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46194563004): Firestore, bots e interaction aprovados; profiles (job 141132726135) reprovado exclusivamente em EmailVerificationAndroidUiTest. Compilação e suítes ProfileLayoutUiTest (16/16), ProfilePhotoUiTest (3/3), ProfileEditorUiTest (5/5), DesignV2UiTest (9/9), PerfilQaSaveEmulatorTest (5/5) aprovadas. XML de ProfileLayoutUiTest confirma os novos cenários de tela compacta escura e flags de participação.
+
+Análise local dos ZIPs de artefatos 15283581284 e 15283706385: LiturgicalPaletteTest 2/2; ProfileV3PolicyTest 5/5; ProfileV3ConsentEmulatorUiTest 17/17, ProfileV3SessionEmulatorUiTest 2/2, ProfileV3DiscussionHttpEmulatorUiTest 1/1. Log TalkBack registra fala real de "Informações atualizadas." e evento Android tipo 2048 com fonte 150%; evidência do editor, não da fala individual de todos os novos cartões. Inspeção das capturas 01-identidade-fonte-ampliada, 07-perfil-compacto-escuro e 08-participacao-compacta-escura confirma cabeçalho vetorial, tema litúrgico verde/roxo conforme paleta, contraste visual e quebra de linha. Capturas compactas mostram viewport de teste 320x420dp, não a tela completa de uso real. Área branca fora do viewport é a moldura do teste; as capturas são evidência de estados parciais roláveis, não de ausência absoluta de cortes em toda a interface.
+
+Falha: tresOpcoesDeParticipacaoAbremOCadastroEVoltamParaAEscolha, ComposeTimeoutException 45000ms na linha 149 (waitForTag("atrio-auth-email") após ação de login). XML preservado. Blob do teste a921367c1fdeed054f4e6bbd80255d2b54e6c785 igual ao candidato do Marco 2; diff entre a0fed62 e 104f648 limitado a quatro arquivos (ProfileLayoutUiTest, ProfileScreen, ProfileDecoration e LiturgicalPaletteTest). Não há causa raiz comprovada nem evidência suficiente para modificar cadastro ou ampliar timeout. Reexecução única somente do job profiles solicitada com sucesso, sem novos commits ou alteração de código. Se repetir, investigar fluxo de autenticação e causa antes de corrigir. Consulta imediata: tentativa 2, status in_progress.
+
+Marco 3 estimado em 95%, geral 34,25%: evidência visual, contraste e testes próprios aprovados, falta confirmar regressão de cadastro no CI cumulativo. Main 9ad345aafda3504a5f2812213edc6622c8189e9c, PR #488 preservada e PR #489 draft, sem integração, publicação ou Firebase remoto.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -299,4 +309,4 @@ Consulta do candidato retornou 18 execuções (incluindo eventos duplicados de p
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3: acompanhar CI automático do candidato 104f648 na PR #489, conferir relatórios e capturas e corrigir falhas comprovadas localmente antes de consolidar. Reavaliar base/escopo da PR #489 e dependência da PR #488 antes de solicitar integração específica. Não mesclar ou publicar sem autorização.
+Prosseguir Marco 3: conferir a reexecução isolada do job profiles em 46194563004, candidato 104f648; se falhar novamente, diagnosticar cadastro antes de corrigir. Preservar escopo e evidências das PRs #488/#489; não integrar nem publicar sem autorização específica.
