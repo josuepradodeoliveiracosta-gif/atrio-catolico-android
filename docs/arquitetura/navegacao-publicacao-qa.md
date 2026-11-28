@@ -29,3 +29,8 @@ Compilação e testes CI; sessão sintética com a flag ligada, cinco abas, perf
 - Reter imagem em memória da sessão do editor em Início; bloquear a navegação da candidata enquanto o envio estiver em andamento. Não prometer restauração do anexo após recriação do processo.
 - Suíte focal opt-in: cinco destinos, seleção, Loja simulada, Canais, volta do editor, texto de rascunho e retorno após publicação. Não substitui homologação física, testes de anexos e notificações.
 - Falha anterior do Item 15: Maven Central HTTP 429 no download de hamcrest-integration:1.3; não alterar dependências nem o gate por esse erro.
+
+## Rodada 3 — evidências e restauração
+- Candidata 46cd0f1: [teste focal aprovado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46171568330), [três bots e acessibilidade aprovados](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46171568340). Item 15 voltou a falhar por HTTP 429; reexecução seletiva solicitada, sem alterar o gate.
+- Nova rodada: anexo único JPEG até 180 KiB em saved instance state, vinculado ao UID; nenhuma persistência permanente nem garantia de restauração após fechamento explícito. A troca de conta deve limpar o anexo.
+- Testes: recriação do estado, troca de UID, barra desabilitada no envio, toques repetidos, voltar do editor e contagem no servidor emulado. Capturar as cinco telas e o editor com dados fictícios, como artefatos de CI. A revisão visual contra o PDF e a validação em aparelho físico permanecem abertas.

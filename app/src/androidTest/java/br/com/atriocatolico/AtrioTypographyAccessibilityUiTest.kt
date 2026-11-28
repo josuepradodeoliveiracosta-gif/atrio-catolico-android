@@ -1,6 +1,11 @@
 package br.com.atriocatolico
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import com.google.firebase.firestore.Blob
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertNull
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +82,37 @@ class AtrioTypographyAccessibilityUiTest {
         }
         compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
+    }
+
+    @Test fun anexoCompactadoSobreviveRestauracaoMasNaoTrocaDeConta() {
+        val restoration = StateRestorationTester(compose)
+        var owner by mutableStateOf("qa-owner-a")
+        lateinit var state: MutableState<Blob?>
+        val bitmap = android.graphics.Bitmap.createBitmap(400, 400, android.graphics.Bitmap.Config.ARGB_8888)
+        val bytes = try { ProfilePhotoStore.encodeUpload(bitmap) } finally { bitmap.recycle() }
+        restoration.setContent {
+            state = rememberAtrioPreviewAttachment(owner)
+        }
+        compose.runOnIdle { state.value = Blob.fromBytes(bytes) }
+        restoration.emulateSavedInstanceStateRestore()
+        compose.runOnIdle { assertArrayEquals(bytes, state.value?.toBytes()) }
+        compose.runOnIdle { owner = "qa-owner-b" }
+        compose.runOnIdle { assertNull(state.value) }
+        compose.runOnIdle { owner = "qa-owner-a" }
+        compose.runOnIdle { assertNull(state.value) }
+    }
+
+    @Test fun barraBloqueadaDuranteEnvioNaoDisparaNavegacao() {
+        var clicks = 0
+        compose.setContent {
+            AtrioTheme {
+                AtrioNavigationPreviewBar(atrioNavigationDestinations(true, true, true),
+                    AtrioNavigationDestination.HOME, enabled = false) { clicks++ }
+            }
+        }
+        compose.onNodeWithTag("atrio-navigation-chat").assertIsNotEnabled()
+        compose.onNodeWithTag("atrio-navigation-home").assertIsSelected()
+        compose.runOnIdle { assertEquals(0, clicks) }
     }
 
     @Test fun navegacaoMantemTodosOsDestinosComFonteCentoESessentaPorCento() {

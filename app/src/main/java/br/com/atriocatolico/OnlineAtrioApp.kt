@@ -1053,7 +1053,7 @@ private fun OnlineCommunity(
         }
     }
     var working by remember { mutableStateOf(false) }
-    val previewImageState = remember(uid) { mutableStateOf<com.google.firebase.firestore.Blob?>(null) }
+    val previewImageState = rememberAtrioPreviewAttachment(uid)
     val previewBusyState = remember(uid) { mutableStateOf(false) }
     fun previewNavigationLocked() = navigationPreview && tab == Tab.PUBLISH &&
         (working || previewBusyState.value)
@@ -1628,6 +1628,7 @@ private fun OnlineCommunity(
             AtrioNavigationPreviewBar(
                 destinations = availableNavigation,
                 selected = atrioSelectedDestination(showConversations, extraDestination, tab == Tab.PROFILE),
+                enabled = !previewNavigationLocked(),
                 onSelect = ::selectNavigation
             )
         } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)

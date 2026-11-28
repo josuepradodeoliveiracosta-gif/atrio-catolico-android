@@ -1,6 +1,10 @@
 package br.com.atriocatolico
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.os.ParcelFileDescriptor
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.firebase.firestore.Source
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -31,6 +35,24 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val tag = "atrio-navigation-$destination"
         waitFor(tag)
         compose.onNodeWithTag(tag).assertIsDisplayed().performClick().assertIsSelected()
+    }
+
+    private fun capture(name: String) {
+        require(name.matches(Regex("[a-z0-9-]+")))
+        compose.waitForIdle()
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val dir = "/data/local/tmp/atrio-navigation-preview"
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("mkdir -p $dir")).use { it.readBytes() }
+        val bitmap = automation.takeScreenshot() ?: error("Captura do QA indisponível")
+        try {
+            val fds = automation.executeShellCommandRw("dd of=$dir/$name.png")
+            ParcelFileDescriptor.AutoCloseInputStream(fds[0]).use { output ->
+                ParcelFileDescriptor.AutoCloseOutputStream(fds[1]).use { input ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, input))
+                }
+                output.readBytes()
+            }
+        } finally { bitmap.recycle() }
     }
 
     private fun enableFeed() {
@@ -80,13 +102,21 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.setContent { OnlineAtrioApp(compose.activity) }
             waitFor("atrio-navigation-channels")
             select("home")
+            waitFor("atrio-community-feed")
+            capture("01-inicio")
             select("chat")
             waitFor("atrio-chats-screen")
+            select("chat")
+            capture("02-chat")
             select("shop")
             waitFor("atrio-qa-shop-catalog")
+            select("shop")
+            capture("03-loja")
             select("channels")
             waitFor("atrio-channels")
+            capture("04-canais")
             select("profile")
+            capture("05-perfil")
             select("home")
             waitFor("atrio-community-feed")
             fun openEditor() {
@@ -103,9 +133,19 @@ class AtrioNavigationPreviewEmulatorUiTest {
             waitFor("atrio-community-feed")
             openEditor()
             compose.onNodeWithTag("atrio-feed-composer-body").assertTextContains(body, substring = true)
+            capture("06-publicar")
+            compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("atrio-community-feed")
+            openEditor()
+            compose.onNodeWithTag("atrio-feed-composer-body").assertTextContains(body, substring = true)
             compose.onNodeWithTag("atrio-feed-composer-submit").performScrollTo().performClick()
             waitFor("atrio-community-feed")
             compose.onNodeWithTag("atrio-navigation-home").assertIsSelected()
+            val posts = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
+                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid)
+                .get(Source.SERVER), 15, TimeUnit.SECONDS)
+            assertEquals("A tentativa deve gerar exatamente uma publicação confirmada", 1,
+                posts.documents.count { it.getString("body") == body })
             openEditor()
             compose.onNodeWithText(body).assertDoesNotExist()
         } finally { auth.signOut() }

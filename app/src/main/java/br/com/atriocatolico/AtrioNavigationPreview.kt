@@ -51,6 +51,7 @@ internal fun atrioSelectedDestination(
 internal fun AtrioNavigationPreviewBar(
     destinations: List<AtrioNavigationDestination>,
     selected: AtrioNavigationDestination,
+    enabled: Boolean = true,
     onSelect: (AtrioNavigationDestination) -> Unit,
 ) {
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
@@ -64,6 +65,7 @@ internal fun AtrioNavigationPreviewBar(
             }
             NavigationBarItem(
                 selected = selected == destination,
+                enabled = enabled,
                 onClick = { onSelect(destination) },
                 modifier = Modifier.testTag("atrio-navigation-" + destination.name.lowercase()),
                 icon = { Icon(icon, contentDescription = null) },
