@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marco 1 encerrado; Marco 2 com extração e reforço de sessão, aguardando homologação do novo candidato  
-**Progresso ponderado estimado:** 19,5% (1 de 10 marcos encerrados)  
+**Estado:** Marcos 1 e 2 encerrados no escopo de candidato QA; PR #488 homologada, não integrada. Marco 3 pronto para iniciar.  
+**Progresso ponderado estimado:** 20% (2 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,12 +55,12 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[████░░░░░░░░░░░░░░░░] 19,5%` (barra ilustrativa; percentual ponderado é a referência).
+`[████░░░░░░░░░░░░░░░░] 20%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
-| 02. Arquitetura compartilhada | 10% | 95% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
+| 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 0% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
@@ -185,6 +185,12 @@ Reexecução somente dos jobs falhos de ambos os runs solicitada pelo GitHub e a
 
 **Preparação documental para Marco 3 (não constitui implementação):** leitura do [ProfileScreen.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f/app/src/main/java/br/com/atriocatolico/ProfileScreen.kt), [ProfileDecoration.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f/app/src/main/java/br/com/atriocatolico/ProfileDecoration.kt) e [ProfileV3.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f/app/src/main/java/br/com/atriocatolico/ProfileV3.kt). O perfil completo já contém cabeçalho com avatar, selos, insígnia, bio, editor unificado e prévia pública; resumo V3, timeline/canal condicionais, participação, publicação, preferências, notificações, apoio e conta. O ornamento existente é vetorial local, sem rede. Ordem de implementação proposta após o aceite do Marco 2: (1) aprimorar visualmente o cabeçalho próprio, reutilizando tokens/ornamento existentes e ações reais; (2) organizar participação e navegação sem remover destinos ou mudar flags; (3) validar modo escuro, fonte 150%, tela compacta, TalkBack e contraste; (4) comparar capturas do QA isolado. Não criar novos recursos de backend, contadores fictícios, bibliotecas ou assets externos. Não adicionar acesso comunitário ao piloto. Não confundir o mockup com captura real. A capa litúrgica depende de validação do mecanismo existente e escopo, não introduzir dependência de rede.
 
+### 6.8. Encerramento do Marco 2 (28/11/2026)
+
+Candidato a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f da PR #488: consulta de Actions retornou 16 workflows concluídos, 13 success, 3 skipped e zero falhas. [QA Android tentativa 2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127055/attempts/2) aprovado nos quatro jobs; log de profiles 141116799429 confirma ProfileLayoutUiTest, ProfilePhotoUiTest, ProfileEditorUiTest, PerfilQaSaveEmulatorTest e saída status=0. [Item 15 tentativa 2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127118/attempts/2) aprovado. [QA V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127172) aprovado, com nova suíte de sessão. Falhas anteriores não se reproduziram; causa raiz não comprovada. Gate específico do Item 13 não retornou no SHA final, e o blob protegido permaneceu intacto conforme conferência anterior.
+
+Aceite: componente comum e três consumidores; limites e comportamento preservados; regressões focais e grupos aprovados; isolamento de sessão e partição de testes verificados. Contrato A03 de bloqueio permanece requisito funcional do Marco 7. Marco 2 concluído para candidato QA (100%); geral 20%. Não representa integração, publicação ou instalação. Main continua 9ad345a; PR #488 em rascunho, sem merge.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -210,6 +216,7 @@ Reexecução somente dos jobs falhos de ambos os runs solicitada pelo GitHub e a
 | 28/11/2026 | Marco 2 — conciliar partição do runner | PR #488, a0fed62; nova suíte aprovada em c2b6648; corrigido contrato offline; 95% do marco / 19,5% geral |
 | 28/11/2026 | Marco 2 — reexecução seletiva | Partição e suíte focal aprovadas no a0fed62; dois workflows com falhas diagnosticadas, reexecução aceita; 95% / 19,5% |
 | 28/11/2026 | Segunda tentativa do CI | Item 15 aprovado; QA Android ainda in_progress; preparação documental do Marco 3 |
+| 28/11/2026 | Encerramento do Marco 2 | Candidato a0fed62, 13 workflows aprovados, 3 dispensados, zero falhas; 100% do marco / 20% geral |
 
 ### Modelo para futuras atualizações
 
@@ -223,4 +230,4 @@ Reexecução somente dos jobs falhos de ambos os runs solicitada pelo GitHub e a
 
 ## 9. Próxima ação
 
-Finalizar Marco 2: conferir CI do candidato a0fed62 da PR #488, sobretudo partição offline, QA dos grupos e suíte focal V3; registrar se gate do Item 13 foi aplicável, resultados dos testes de sessão e offline e revisão do contrato A03. Não iniciar modernização visual antes de registrar o aceite ou bloqueios. Os testes da primeira versão do candidato foram aprovados nos workflows aplicáveis retornados, mas não validam o commit subsequente. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
+Iniciar Marco 3 — modernização visual do perfil próprio, em etapa isolada baseada no candidato homologado a0fed62. Não integrar nem publicar sem autorização específica. Preservar o piloto, as permissões, destinos e flags. A03 permanece no Marco 7.
