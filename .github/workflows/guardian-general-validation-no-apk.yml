@@ -26,6 +26,8 @@ jobs:
           java-version: '17'
       - name: Testes de autorizacao QA Geral sem credenciais
         run: python3 -m unittest scripts.test_guardian_qa_general_disabled_identities scripts.test_guardian_qa_general_remote_rules_ci
+      - name: Catalogo de hashes das Rules publicas
+        run: node scripts/guardian_qa_general_rules_catalog.mjs
       - name: Worker e adaptador
         working-directory: cloudflare/guardian-worker
         run: npm test
@@ -43,4 +45,4 @@ jobs:
           dir="$(mktemp -d)"
           python3 ../../scripts/guardian_qa_general_compose.py --legacy ../../firebase/qa-geral-celular/firestore.rules --out "$dir/candidate.rules"
           export GUARDIAN_GENERAL_CANDIDATE="$dir/candidate.rules"
-          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node --test --test-concurrency=1 qa-geral-celular.test.mjs && node guardian-qa-general-boundary.test.mjs"
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node --test --test-concurrency=1 qa-geral-celular.test.mjs && node guardian-qa-general-boundary.test.mjs && node guardian-qa-general-shadow.test.mjs && node guardian-qa-general-feed-shadow.test.mjs"

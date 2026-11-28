@@ -48,7 +48,42 @@ service cloud.firestore {
     function casePath(id) { return /databases/$(database)/documents/qa_guardian_cases/$(id); }
     function policyOpen() {
       let p = get(policyPath()).data;
-      return p.enabled == true && p.approved == true && p.emergencyStop == false && p.allowHold == false;
+      return p.enabled == true && p.get('shadowEnabled', false) == false && p.approved == true && p.emergencyStop == false && p.allowHold == false;
+    }
+    function shadowOpen() {
+      let p = get(policyPath()).data;
+      return p.enabled == false && p.get('shadowEnabled', false) == true && p.approved == true && p.emergencyStop == false && p.allowHold == false;
+    }
+    function forumOpen() {
+      let cfg = /databases/$(database)/documents/app_config/community_feed;
+      return !exists(cfg) || get(cfg).data.get('forumRetired', false) != true;
+    }
+    function feedOpen() {
+      let cfg = /databases/$(database)/documents/app_config/community_feed;
+      return exists(cfg) && (get(cfg).data.get('enabled', false) == true || get(cfg).data.get('forumRetired', false) == true);
+    }
+    // Only explicit synthetic channel fixtures. Approval pins the complete
+    // snapshot so even an operator edit cannot silently change the reviewed input.
+    function feedApproved(key,uid,d) {
+      let a = get(/databases/$(database)/documents/qa_guardian_sources/$(key)).data;
+      return a.active == true && a.synthetic == true && a.ownerUid == uid
+        && d.authorUid == uid && a.snapshot == d && d.createdAt is timestamp;
+    }
+    function feedParentApproved(d) {
+      return d.destination == 'channel' && d.published == true
+        && d.get('hasImage',false) == false
+        && feedApproved('feed_shadow_a','qa-nav-alice',d);
+    }
+    match /feed_posts/{id} {
+      allow get: if role('triage') && shadowOpen() && feedOpen()
+        && id == 'qa-guardian-feed-a' && feedParentApproved(resource.data);
+      match /comments/{comment} {
+        allow get: if role('triage') && shadowOpen() && feedOpen()
+          && id == 'qa-guardian-feed-a' && comment == 'qa-guardian-feed-comment-b'
+          && feedParentApproved(get(/databases/$(database)/documents/feed_posts/$(id)).data)
+          && resource.data.parentId == '' && resource.data.get('removed',false) == false
+          && feedApproved('feed_shadow_comment_b','qa-nav-bob',resource.data);
+      }
     }
     function validAudit(d,id) {
       return d.keys().hasAll(['caseId','event','actor','at'])
@@ -66,7 +101,7 @@ service cloud.firestore {
       let src = get(sourcePath(id)).data;
       let b = get(budgetPath()).data;
       let a = getAfter(budgetPath()).data;
-      return validId(id) && policyOpen() && approved(id,src)
+      return validId(id) && forumOpen() && policyOpen() && approved(id,src)
         && d.keys().hasAll(['ownerUid','postId','replyId','sourceRevision','status','ruleCode','createdAt'])
         && d.keys().hasOnly(['ownerUid','postId','replyId','sourceRevision','status','ruleCode','createdAt'])
         && d.ownerUid == sourceOwner(id) && d.postId == postId(id)
@@ -80,12 +115,13 @@ service cloud.firestore {
         && validNotice(getAfter(/databases/$(database)/documents/qa_guardian_notices/$(id)).data,id);
     }
     match /posts/{id} {
-      allow get: if role('triage') && policyOpen() && (
+      allow get: if role('triage') && forumOpen() && (policyOpen() || shadowOpen()) && (
         (id == 'qa-guardian-post-a' && approved('guard_8f6bdd706bb1253c343a0cd4872cb34c',resource.data))
         || (id == 'qa-guardian-post-b' && approved('guard_44a2885b6d1522d8a4b381da80b947ef',resource.data)));
       match /replies/{reply} {
-        allow get: if role('triage') && policyOpen() && id == 'qa-guardian-post-a'
+        allow get: if role('triage') && forumOpen() && (policyOpen() || shadowOpen()) && id == 'qa-guardian-post-a'
           && reply == 'qa-guardian-reply-b'
+          && approved('guard_8f6bdd706bb1253c343a0cd4872cb34c',get(/databases/$(database)/documents/posts/$(id)).data)
           && approved('guard_853658cb657fcef6f407218a9ab67cee',resource.data);
       }
     }
@@ -96,10 +132,10 @@ service cloud.firestore {
         && request.resource.data.enabled is bool
         && request.resource.data.enabled != resource.data.enabled
         && (request.resource.data.enabled == false ||
-          (resource.data.approved == true && resource.data.emergencyStop == false && resource.data.allowHold == false));
+          (resource.data.get('shadowEnabled', false) == false && resource.data.approved == true && resource.data.emergencyStop == false && resource.data.allowHold == false));
     }
     match /qa_guardian_control/budget {
-      allow get: if role('triage');
+      allow get: if role('triage') && policyOpen();
       allow update: if role('triage') && policyOpen()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used','lastCase','updatedAt'])
         && resource.data.used is int && resource.data.used >= 0 && resource.data.used < 12
@@ -109,17 +145,17 @@ service cloud.firestore {
         && getAfter(casePath(request.resource.data.lastCase)).data.createdAt == request.time;
     }
     match /qa_guardian_cases/{id} {
-      allow get: if validId(id) && (role('triage') || moderator());
+      allow get: if validId(id) && ((role('triage') && policyOpen()) || moderator());
       allow create: if role('triage') && validCase(id,request.resource.data);
     }
     match /qa_guardian_audit/{id} {
       allow get: if validId(id) && moderator();
-      allow create: if role('triage') && validId(id) && !exists(casePath(id))
+      allow create: if role('triage') && policyOpen() && validId(id) && !exists(casePath(id))
         && getAfter(casePath(id)).data.createdAt == request.time && validAudit(request.resource.data,id);
     }
     match /qa_guardian_notices/{id} {
       allow get: if validId(id) && owner(resource.data.recipient);
-      allow create: if role('triage') && validId(id) && !exists(casePath(id))
+      allow create: if role('triage') && policyOpen() && validId(id) && !exists(casePath(id))
         && getAfter(casePath(id)).data.createdAt == request.time && validNotice(request.resource.data,id);
     }
     match /{document=**} { allow read, write: if false; }
