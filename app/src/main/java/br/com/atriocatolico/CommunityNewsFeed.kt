@@ -66,6 +66,9 @@ internal fun CommunityNewsFeed(
     onPublish: () -> Unit,
     onAuthor: (String, String) -> Unit,
     qaShopEnabled: Boolean = false,
+    navigationPreview: Boolean = false,
+    onLegacyForums: (() -> Unit)? = null,
+    onLegacySaved: (() -> Unit)? = null,
 ) {
     var following by rememberSaveable(uid) { mutableStateOf(false) }
     var questions by rememberSaveable(uid) { mutableStateOf(false) }
@@ -157,7 +160,14 @@ internal fun CommunityNewsFeed(
             }
         }
         item {
-            Text("Feed de notícias", style = MaterialTheme.typography.headlineSmall)
+            if (!navigationPreview) Text("Feed de notícias", style = MaterialTheme.typography.headlineSmall)
+            if (navigationPreview) {
+                AtrioPreviewPublishHeader(onPublish)
+                if (onLegacyForums != null || onLegacySaved != null) Row {
+                    if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
+                    if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !following, onClick = { following = false; visibleCount = 20 },
                     modifier = Modifier.testTag("atrio-feed-recentes"), label = { Text("Recentes") })
@@ -169,7 +179,7 @@ internal fun CommunityNewsFeed(
                 modifier = Modifier.testTag("atrio-feed-perguntas"), label = { Text("Perguntas") })
             if (searchOpen) OutlinedTextField(search, onTextSearch, label = { Text("Buscar no feed") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedButton(onClick = onPublish) { Text("Publicar") }
+            if (!navigationPreview) OutlinedButton(onClick = onPublish) { Text("Publicar") }
         }
         items(displayed.take(visibleCount), key = { it.id }) { entry ->
             val authorUid = entry.getString("authorUid").orEmpty()

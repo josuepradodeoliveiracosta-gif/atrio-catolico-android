@@ -40,6 +40,7 @@ internal fun ProfilePublicationComposer(
     uid: String,
     destination: String = "timeline",
     initiallyOpen: Boolean = false,
+    onExit: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable(uid, destination) { mutableStateOf(initiallyOpen) }
     var target by rememberSaveable(uid, destination) { mutableStateOf(destination) }
@@ -170,7 +171,7 @@ internal fun ProfilePublicationComposer(
                             title = ""
                             body = ""
                             image = null
-                            open = false
+                            if (onExit == null) open = false else onExit()
                         }
                     }
                     batch.commit().addOnCompleteListener { result ->
@@ -196,7 +197,7 @@ internal fun ProfilePublicationComposer(
                 }
             },
         ) { Text(if (busy) "Publicando…" else "Publicar") }
-        TextButton(enabled = !busy, onClick = { open = false }) { Text("Fechar editor") }
+        TextButton(enabled = !busy, onClick = { if (onExit == null) open = false else onExit() }) { Text("Fechar editor") }
         if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error)
     }
 }
