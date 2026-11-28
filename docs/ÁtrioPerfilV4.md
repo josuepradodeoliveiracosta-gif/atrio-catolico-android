@@ -237,6 +237,16 @@ Progresso administrativo estimado: 60% do Marco 3 (3 de 5 entregáveis implement
 
 Progresso administrativo estimado: 80% do Marco 3 (quarto entregável implementado, validação numérica local concluída; testes Android, TalkBack real e capturas continuam pendentes), total 32%. Nenhum arquivo novo no repositório, dependência, Firebase, workflow ou produção alterado. Não confundir a implementação dos testes com sua aprovação.
 
+### 6.13. Marco 3 — preparação de evidências e acionamento do CI (28/11/2026)
+
+[Commit 104f648](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/104f64890a522745360f54920115efa0cc112288) da PR #489: duas capturas adicionais no cenário de tela compacta escura de ProfileLayoutUiTest.kt, usando o mecanismo de captura preexistente (07-perfil-compacto-escuro.png e 08-participacao-compacta-escura.png). O runner já coleta /data/local/tmp/atrio-profile-preview para qa-android-suite-results/profile-preview, artefato qa-bots-android-ui-reports-profiles. Não alterar runner, workflows, permissões, funções do aplicativo ou dependências.
+
+Validação local real nesta etapa: Python reexecutou 84/84 verificações de contraste; parser PSI do compilador Kotlin local analisou sintaticamente os três trechos (teste compacto, teste de paleta, título de seção encapsulado em função) sem erros após ajustar o invólucro do parser. Não é compilação com dependências Android/Compose nem execução dos testes instrumentados. Sem SDK/Gradle/ADB/emulador e DNS para GitHub indisponível.
+
+CI: consulta do SHA 104f64890a522745360f54920115efa0cc112288 retornou 0 workflows. Os workflows existentes aceitam workflow_dispatch e utilizam projeto demo-atrio-v11 isolado. O conector não fornece dispatch; permite reexecutar runs existentes, mas não há run do candidato. Preservar base empilhada e não criar novos workflows/PRs ou retarget sem autorização. Ação manual mínima pelo titular: abrir [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/workflows/android-bots-ui.yml) e [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/workflows/qa-profile-v3-atomic.yml), selecionar a branch feature/atrio-perfil-v4-marco-03 e Run workflow. O segundo inclui JVM (paleta) e testes focais de TalkBack V3, não equivale a prova de fala dos novos cartões; inspecionar evidência específica quando disponível. Confirmar head_sha, artefatos e relatórios, não declarar capturas produzidas antes da execução.
+
+Marco 3 permanece 80%, geral 32%, até homologação efetiva. Main 9ad345aafda3504a5f2812213edc6622c8189e9c; PR #488 preservada, PR #489 draft. Sem merge/deploy/publicação.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -267,6 +277,7 @@ Progresso administrativo estimado: 80% do Marco 3 (quarto entregável implementa
 | 28/11/2026 | Marco 3 — participação | PR #489, c9e8adf; dois cartões agrupados, testes de navegação e flags; 40% do marco / 26% geral, CI pendente |
 | 28/11/2026 | Marco 3 — coerência dos cartões | PR #489, 8ce84a3; componentes reutilizados, regressões reforçadas; 60% do marco / 29% geral, CI pendente |
 | 28/11/2026 | Marco 3 — acessibilidade e contraste | PR #489, 1a2410b; auditoria local aprovada e testes Android adicionados; 80% do marco / 32% geral, CI pendente |
+| 28/11/2026 | Marco 3 — evidências de tela compacta | PR #489, 104f648; parser local e contraste aprovados, dois workflows manuais pendentes; 80% / 32% |
 
 ### Modelo para futuras atualizações
 
@@ -280,4 +291,4 @@ Progresso administrativo estimado: 80% do Marco 3 (quarto entregável implementa
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3 na PR #489: executar CI do candidato 1a2410b, validar compilação, testes Android, TalkBack e capturas reais. Preservar os gates e a PR #488 homologada, sem merge ou publicação sem autorização específica.
+Prosseguir Marco 3: disparar manualmente os dois workflows existentes na branch feature/atrio-perfil-v4-marco-03 (candidato 104f648), conferir CI, artefatos de captura e TalkBack; preservar as PRs #488 e #489, sem merge ou publicação sem autorização específica.
