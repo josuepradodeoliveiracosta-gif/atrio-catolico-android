@@ -41,4 +41,15 @@ class Stage(unittest.TestCase):
         with patch.object(m,"snapshot",return_value=(m.PREFIX+"old","source")),patch.object(m,"build_candidate",return_value=("candidate",124)),patch.object(m,"lookup",return_value={}),patch.object(m,"verified",return_value=True):
             with self.assertRaisesRegex(m.Stop,"fixture_conflict_1"):m.preflight(call,"boundary",verify=Mock())
         self.assertEqual(call.call_count,1)
+    def test_stage_preflight_does_not_need_signing(self):
+        call=Mock(side_effect=[None]*len(m.FIXTURES)+[{"fields":{"enabled":{"booleanValue":True}}}])
+        with patch.object(m,"snapshot",return_value=(m.PREFIX+"old","source")),patch.object(m,"build_candidate",return_value=("candidate",124)),patch.object(m,"lookup",return_value={}),patch.object(m,"verified",return_value=True):
+            self.assertEqual(m.preflight(call,"boundary",verify=Mock()),(m.PREFIX+"old","candidate"))
+        self.assertEqual(call.call_count,len(m.FIXTURES)+1)
+        self.assertTrue(all(x.args[0]=="GET" for x in call.call_args_list))
+    def test_signing_missing_does_not_issue_jwt(self):
+        call=Mock(return_value={"permissions":[]})
+        with self.assertRaisesRegex(m.Stop,"signJwt_not_authorized"):m.check_signing(call)
+        self.assertEqual(call.call_count,1)
+        self.assertEqual(call.call_args.args[1],m.IAM)
 if __name__=="__main__":unittest.main()
