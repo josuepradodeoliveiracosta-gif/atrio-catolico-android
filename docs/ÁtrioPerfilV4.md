@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marco 1 em andamento — auditoria estática  
-**Progresso ponderado estimado:** 8% (0 de 10 marcos encerrados)  
+**Estado:** Marco 1 encerrado administrativamente — auditoria estática concluída; Marco 2 pronto para iniciar  
+**Progresso ponderado estimado:** 10% (1 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,11 +55,11 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[█░░░░░░░░░░░░░░░░░░░] ~8%` (barra ilustrativa; percentual ponderado é a referência).
+`[██░░░░░░░░░░░░░░░░░░] 10%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
-| 01. Auditoria e inventário | 10% | 80% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
+| 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 0% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 0% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
@@ -78,7 +78,7 @@ O progresso é uma estimativa administrativa, não percentual de código entregu
 - [x] Inventariar componentes de perfil.
 - [x] Mapear funções e dependências declaradas.
 - [x] Triar referências externas e evitar dependências redundantes (licenças específicas pendentes antes de incorporar código).
-- [ ] Concluir revisão dos contratos de segurança e cobertura de testes; registrar eventuais lacunas.
+- [x] Revisar contratos de segurança e cobertura existente; lacunas e critérios de regressão registrados na seção 6.1.
 
 ## 6. QA, segurança e custos
 
@@ -87,6 +87,33 @@ O Perfil QA existente é um piloto restrito, com e-mail verificado, edição pr�
 Casos obrigatórios: titular versus visitante; publicação e ocultação atômicas; retirada de consentimento sem perda de dados legados; visitante offline/reconexão; troca de UID e respostas tardias; bloqueio e denúncia; selos sem elevação de privilégios; discussão indisponível/revalidação; recorte e limites de mídia; TalkBack e fonte a 150%; navegação e ausência de regressões. Não prometer revogação retroativa de cópias já obtidas por terceiros. Usar cache sensível somente conforme contrato e evidências de segurança.
 
 Infraestrutura gratuita existente: Firebase Spark/emuladores, GitHub Actions conforme condições vigentes e componentes nativos. Cloudinary/Worker e custos precisam de verificação específica antes de eventual ativação. Nenhum novo billing.
+
+### 6.1. Encerramento do Marco 1 — revisão estática de segurança (28/11/2026)
+
+Main reconsultada: 9ad345aafda3504a5f2812213edc6622c8189e9c, sem mudança desde a base inicial. Revisados os contratos de [regras gerais](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/firestore.rules#L402-L655) e [dados privados V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/firestore.rules#L780-L890), além das [regras do piloto](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/firebase/qa-perfil/firestore.rules). Regras versionadas não equivalem a regras remotas publicadas.
+
+| Contrato | Cobertura identificada |
+| --- | --- |
+| Titular, visitante, anônimo; projeção opt-in e campos permitidos | [public-profile.test.mjs](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/tests/security/public-profile.test.mjs), incluindo negação de enumeração, edição alheia e escrita direta de foto |
+| Consentimento, ocultação e retirada atômica, preservação do legado e V2 | [profile-v3.test.mjs](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/tests/security/profile-v3.test.mjs); nega lotes parciais, campos residuais, exclusão indevida |
+| Pergunta até 140 pontos de código; ID de discussão fora da projeção pública | [profile-v3-interests.test.mjs](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/tests/security/profile-v3-interests.test.mjs); Worker local, vínculo inexistente, remoção e projeções |
+| Piloto owner-only, e-mail verificado, limite 20 e leitura própria | [qa-perfil-rules.test.mjs](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/tests/security/qa-perfil-rules.test.mjs); nega CRUD não permitido, selos, fotos, chats e escalada |
+| Editor, falhas, descarte e respostas tardias | [ProfileEditorUiTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/ProfileEditorUiTest.kt), [PerfilQaSaveEmulatorTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/PerfilQaSaveEmulatorTest.kt) |
+| Revogação entre sessões, foco, TalkBack, fonte ampliada, vínculo | [ProfileV3ConsentEmulatorUiTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt), [ProfileV3DiscussionHttpEmulatorUiTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/ProfileV3DiscussionHttpEmulatorUiTest.kt) |
+| Navegação, mídia e isolamento de conta | [ProfileLayoutUiTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/ProfileLayoutUiTest.kt), [ProfilePhotoUiTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/ProfilePhotoUiTest.kt), [PublicMemberProfileUiTest.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/PublicMemberProfileUiTest.kt) |
+
+O [workflow focal](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/.github/workflows/qa-profile-v3-atomic.yml) prevê Auth/Firestore Emulator, Android API 35, Worker local e JVM qaGeral. A consulta de execuções por head_sha retornou sete runs concluídas com success: [relatório consolidado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184565927), [CodeQL](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184256160), [segurança pública](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184256127), [build](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184256154), [versão](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184256110), [OTA](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184256098), [Guardião](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46184884218). Nenhum run focal V3 foi retornado para esse SHA nessa consulta. Não foram executados novos testes, nem inspecionados artefatos de compilação, nesta auditoria. Resultados anteriores não demonstram execução do V4.
+
+**Achados e critérios obrigatórios de regressão (não são incidentes comprovados):**
+
+- A01 / alta — [PublicMemberProfile.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/main/java/br/com/atriocatolico/PublicMemberProfile.kt#L113-L135) recebe snapshots de cache sem exigir confirmação atual de servidor para info/viewerInfo; renderização de dados opcionais no cabeçalho e interesses merece política fail-closed quando acesso/atualidade não confirmados. [Teste offline](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt#L1025-L1135) registra campos em cache e na tela offline, mas só exige ausência após reconexão. V4 deve ocultar campos opcionais e afinidades em sessão sem confirmação suficiente, testar desconexão, revogação, reabertura e reconexão. Não prometer revogação de cópias externas ou detecção instantânea de revogação enquanto offline.
+- A02 / alta — [estado de discussões](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/main/java/br/com/atriocatolico/PublicMemberProfile.kt#L100-L168) usa remember(uid) e efeito de paginação sem chave de sessão do visitante. Revisar retenção e callbacks após logout/troca de UID, descartar dados antigos e testar duas contas na mesma composição. Não afirmar vazamento sem teste.
+- A03 / média — [cabeçalho e interesses](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/src/main/java/br/com/atriocatolico/PublicMemberProfile.kt#L170-L275) têm condições de visibilidade diferentes quanto a blocked e viewer. Definir contrato explícito de bloqueio (identidade mínima versus conteúdo) sem alterar silenciosamente política vigente; testar estados desconhecidos, bloqueio confirmado, desbloqueio e perda de rede.
+- A04 / transversal — preservar direitos de selos e publicação de avatar, restrições do piloto, consentimento e projeções atômicas. Confirmar licenças de trechos/ativos antes de importar; não copiar aplicações inteiras.
+
+**Portão de aceite do Marco 2:** propor reaproveitamento de componentes de apresentação puros, isolando estado e autorização por UID; manter Perfil QA restrito e QA Geral local para fluxos completos. Inventariar chamadas e consumidores antes de extrair componentes, evitar novos módulos/dependências por padrão, incluir regressões A01–A03 nos contratos de design e testes, não ampliar regras nem alterar produção. Aprovação dos testes específicos exigida antes de declarar implementação homologada.
+
+Marco 1 encerrado no escopo documental/estático: cinco itens de inventário revisados, riscos e lacunas explícitos, nenhum código funcional modificado. Segurança dinâmica, testes completos e homologação continuam pendentes nos marcos correspondentes.
 
 ## 7. Evidências e referências internas
 
@@ -106,6 +133,7 @@ Infraestrutura gratuita existente: Firebase Spark/emuladores, GitHub Actions con
 | 28/11/2026 | Planejamento e modelo visual conceitual | Dez marcos definidos; design ainda não implementado |
 | 28/11/2026 | Marco 1 — auditoria estática | Base 9ad345a, inventário, triagem; 80% do marco / 8% geral estimados |
 | 28/11/2026 | Criação deste documento | Registro de acompanhamento; sem alterações de código funcional |
+| 28/11/2026 | Encerramento documental do Marco 1 | Revisão de regras, testes e CI; achados A01–A04 e portão do Marco 2; 100% do marco / 10% geral |
 
 ### Modelo para futuras atualizações
 
@@ -119,4 +147,4 @@ Infraestrutura gratuita existente: Firebase Spark/emuladores, GitHub Actions con
 
 ## 9. Próxima ação
 
-Concluir o Marco 1 revisando as regras e testes do Perfil V3 e do piloto Perfil QA, identificar lacunas de cobertura e fixar critérios de aceite do Marco 2. Nenhum teste de execução Android ou compilação foi realizado nesta auditoria estática. Não declarar marco concluído sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
+Iniciar Marco 2 — arquitetura compartilhada — seguindo o portão de aceite da seção 6.1. Nenhum teste de execução Android ou compilação foi iniciado nesta revisão estática; as execuções de CI citadas são preexistentes. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
