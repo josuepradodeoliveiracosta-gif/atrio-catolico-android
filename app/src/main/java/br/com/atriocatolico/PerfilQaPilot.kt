@@ -87,6 +87,19 @@ internal sealed interface PerfilQaScreenState {
     ) : PerfilQaScreenState
 }
 
+internal enum class PerfilQaSaveDecision { UNCHANGED, STALE, SAVE }
+
+internal fun perfilQaSaveDecision(
+    original: ProfileIdentity, current: ProfileIdentity, requested: ProfileIdentity
+): PerfilQaSaveDecision {
+    fun ProfileIdentity.normalized() = ProfileIdentity(name.trim(), biography.trim())
+    return when {
+        requested.normalized() == current.normalized() -> PerfilQaSaveDecision.UNCHANGED
+        original.normalized() != current.normalized() -> PerfilQaSaveDecision.STALE
+        else -> PerfilQaSaveDecision.SAVE
+    }
+}
+
 /**
  * Controlador de menor privilegio. Usa apenas Auth, profiles/{uid} e
  * public_profiles/{uid} SOMENTE no salvamento para preservar opt-in atomico.
@@ -232,27 +245,39 @@ internal class PerfilQaController(
                 check(profile.exists() && profile.getTimestamp("createdAt") == ready.createdAt) {
                     "Perfil QA ausente ou desatualizado."
                 }
-                if (name == profile.getString("displayName").orEmpty().trim() &&
-                    bio == profile.getString("bio").orEmpty().trim()) {
-                    return@runTransaction false
-                }
+                val decision = perfilQaSaveDecision(
+                    original = ProfileIdentity(ready.displayName, ready.bio),
+                    current = ProfileIdentity(profile.getString("displayName").orEmpty(),
+                        profile.getString("bio").orEmpty()),
+                    requested = ProfileIdentity(name, bio)
+                )
+                if (decision != PerfilQaSaveDecision.SAVE) return@runTransaction decision
                 val publicProfile = tx.get(publicRef)
                 val fields = mapOf("displayName" to name, "bio" to bio)
                 tx.update(privateRef, fields)
                 if (publicProfile.exists()) {
                     tx.update(publicRef, fields + ("updatedAt" to FieldValue.serverTimestamp()))
                 }
-                true
+                PerfilQaSaveDecision.SAVE
             }.addOnCompleteListener saved@{ saved ->
                 if (!active(seq)) return@saved
-                if (saved.isSuccessful && ownerSession(ready.uid)) {
-                    val message = if (saved.result == true) "Perfil de teste atualizado."
-                        else "Nenhuma alteração no perfil de teste."
-                    state = ready.copy(displayName = name, bio = bio,
-                        working = false, message = message)
-                    onSuccess()
-                } else {
-                    state = ready.copy(message = "Não foi possível salvar o perfil de teste.")
+                if (!ownerSession(ready.uid)) {
+                    reject("Sessão não verificada. Entre novamente.")
+                    return@saved
+                }
+                when (val decision = if (saved.isSuccessful) saved.result else null) {
+                    PerfilQaSaveDecision.SAVE, PerfilQaSaveDecision.UNCHANGED -> {
+                        val message = if (decision == PerfilQaSaveDecision.SAVE) "Perfil de teste atualizado."
+                            else "Nenhuma alteração no perfil de teste."
+                        state = ready.copy(displayName = name, bio = bio,
+                            working = false, message = message)
+                        onSuccess()
+                    }
+                    PerfilQaSaveDecision.STALE -> {
+                        state = ready.copy(message = "O perfil mudou em outra sessão. " +
+                            "Seu rascunho foi mantido. Saia e entre novamente para recarregar os dados antes de editar.")
+                    }
+                    null -> state = ready.copy(message = "Não foi possível salvar o perfil de teste.")
                 }
             }
         }
