@@ -15,6 +15,7 @@ FOCAL_ROUTES = {
         "AtrioNavigationPreviewEmulatorUiTest",
     ),
     'if [[ "${ATRIO_QA_SUITE:-}" == ProfileV3ConsentEmulatorUiTest ]]; then': (
+        "ProfileV3SessionEmulatorUiTest",
         "WelcomeVitralTalkBackUiTest",
     ),
     'if [[ "${ATRIO_QA_SUITE:-}" == "GuardianV2UiTest" ]]; then': (
