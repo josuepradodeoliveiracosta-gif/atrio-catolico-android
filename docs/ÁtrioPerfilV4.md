@@ -177,6 +177,14 @@ Pendências diagnosticadas:
 
 Reexecução somente dos jobs falhos de ambos os runs solicitada pelo GitHub e aceita. Sem novo commit de código, sem alteração em workflows ou controles de segurança. Não classificar as falhas como instabilidade confirmada antes da reexecução; se persistirem, diagnosticar em escopo separado e preservar asserções. Marco 2 permanece em 95%, total 19,5%, sem merge ou início do Marco 3. Main na consulta: 9ad345a.
 
+### 6.7. Marco 2 — resultado da segunda tentativa e preparação do próximo escopo (28/11/2026)
+
+- [Item 15 / tentativa 2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127118/attempts/2): success, todos os três jobs aprovados. Job age18 141116808468 confirmou os testes de avisos/sessão/revogação e manifesto/pacote/SHA-256 do APK. A falha anterior não se reproduziu; causa raiz não comprovada.
+- [QA Android / tentativa 2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127055/attempts/2): in_progress/pendente. Última leitura de jobs: bots, interaction e Firestore aprovados; profiles 141116799429 em execução, partição offline aprovada. Não dispensar a falha geométrica anterior até confirmação do grupo profiles.
+- Estado consolidado do candidato a0fed62: 12 success, 3 skipped, 1 in_progress. Main permanece 9ad345a e PR #488 sem merge na consulta inicial. Sem alteração de código neste acompanhamento. Marco 2 permanece 95%, 19,5% geral.
+
+**Preparação documental para Marco 3 (não constitui implementação):** leitura do [ProfileScreen.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f/app/src/main/java/br/com/atriocatolico/ProfileScreen.kt), [ProfileDecoration.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f/app/src/main/java/br/com/atriocatolico/ProfileDecoration.kt) e [ProfileV3.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f/app/src/main/java/br/com/atriocatolico/ProfileV3.kt). O perfil completo já contém cabeçalho com avatar, selos, insígnia, bio, editor unificado e prévia pública; resumo V3, timeline/canal condicionais, participação, publicação, preferências, notificações, apoio e conta. O ornamento existente é vetorial local, sem rede. Ordem de implementação proposta após o aceite do Marco 2: (1) aprimorar visualmente o cabeçalho próprio, reutilizando tokens/ornamento existentes e ações reais; (2) organizar participação e navegação sem remover destinos ou mudar flags; (3) validar modo escuro, fonte 150%, tela compacta, TalkBack e contraste; (4) comparar capturas do QA isolado. Não criar novos recursos de backend, contadores fictícios, bibliotecas ou assets externos. Não adicionar acesso comunitário ao piloto. Não confundir o mockup com captura real. A capa litúrgica depende de validação do mecanismo existente e escopo, não introduzir dependência de rede.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -201,6 +209,7 @@ Reexecução somente dos jobs falhos de ambos os runs solicitada pelo GitHub e a
 | 28/11/2026 | Marco 2 — preservar evidência auditada | PR #488, c2b6648; blob protegido restaurado, suíte de sessão independente; homologação pendente |
 | 28/11/2026 | Marco 2 — conciliar partição do runner | PR #488, a0fed62; nova suíte aprovada em c2b6648; corrigido contrato offline; 95% do marco / 19,5% geral |
 | 28/11/2026 | Marco 2 — reexecução seletiva | Partição e suíte focal aprovadas no a0fed62; dois workflows com falhas diagnosticadas, reexecução aceita; 95% / 19,5% |
+| 28/11/2026 | Segunda tentativa do CI | Item 15 aprovado; QA Android ainda in_progress; preparação documental do Marco 3 |
 
 ### Modelo para futuras atualizações
 
