@@ -1022,6 +1022,36 @@ class ProfileV3ConsentEmulatorUiTest {
             await(publicProfile.get(Source.SERVER)).data.orEmpty().filterKeys { it != "updatedAt" })
     }
 
+    @Test fun discussionListIsClearedWhenViewerSessionNoLongerMatches() {
+        seedV3()
+        val postId = createDiscussion("Discussão da sessão inicial")
+        var activeViewer by mutableStateOf(visitorUid)
+        compose.setContent {
+            AtrioTheme {
+                PublicMemberProfileScreen(visitor, PublicMemberTarget(uid, name),
+                    onBack = {}, onOpenDiscussion = {}, viewerUid = activeViewer)
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-public-profile")
+        val count = "1 discussões carregadas · lista paginada"
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasText(count)) }.isSuccess
+        }
+        list.performScrollToNode(hasTestTag("atrio-public-post-$postId"))
+        compose.onNodeWithTag("atrio-public-post-$postId").assertExists()
+        // Simula o intervalo entre troca do UID da tela e confirmação da sessão.
+        compose.runOnIdle { activeViewer = "outra-sessao-qa" }
+        compose.waitForIdle()
+        compose.onNodeWithTag("atrio-public-post-$postId").assertDoesNotExist()
+        compose.onNodeWithText(count).assertDoesNotExist()
+        compose.onNodeWithTag("atrio-member-report").assertDoesNotExist()
+        compose.runOnIdle { activeViewer = visitorUid }
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag("atrio-public-post-$postId")) }.isSuccess
+        }
+        compose.onNodeWithTag("atrio-public-post-$postId").assertExists()
+    }
+
     @Test fun offlineVisitorRefreshesRevokedProfileAndSwitchesAccounts() {
         seedV3()
         val ownerAuth = sessions.first()
@@ -1083,7 +1113,8 @@ class ProfileV3ConsentEmulatorUiTest {
             val cachedFields = ProfileV3Policy.publicFields.filter { cached.contains(it) }
             Log.i("AtrioQaProfileV3", "cache_offline_apos_retirada=$cachedFields")
             waitForText(presentation)
-            recordProfilePhase("offline_apos_retirada")
+            waitForTextToDisappear(devotion)
+            assertWithdrawnProfile("offline_apos_retirada")
         } finally {
             await(visitor.enableNetwork())
         }
