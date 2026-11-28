@@ -135,22 +135,29 @@ internal fun OnlineProfileScreen(
                         ProfileSectionTitle("Meu perfil")
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(AtrioDimensions.CardRadius), border = BorderStroke(1.dp, Line)) {
-                            Column(Modifier.fillMaxWidth().padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                MemberAvatar(name, uid, Modifier.size(80.dp).testTag("atrio-profile-avatar"))
-                                if (LocalFounderUid.current.isNotBlank() && LocalFounderUid.current == uid) {
-                                    FounderBadgeArt(Modifier.size(58.dp), compact = true)
+                            Column(Modifier.fillMaxWidth()) {
+                                ProfileIdentityCover()
+                                Column(Modifier.fillMaxWidth().padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    MemberAvatar(name, uid, Modifier.size(80.dp).testTag("atrio-profile-avatar"))
+                                    if (LocalFounderUid.current.isNotBlank() && LocalFounderUid.current == uid) {
+                                        FounderBadgeArt(Modifier.size(58.dp), compact = true)
+                                    }
+                                    Text(name, fontFamily = FontFamily.Serif,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.testTag("atrio-profile-identity-name"))
+                                    MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true)
+                                    ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
+                                    Text(biography.ifBlank { "Conte um pouco sobre sua caminhada na fé." },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontSize = AtrioType.reading, lineHeight = AtrioType.readingLine,
+                                        textAlign = TextAlign.Center)
+                                    ProfileV3Editor(db, uid, ProfileIdentity(name, biography), onPhotoChanged)
+                                    ProfileV3PreviewButton { profilePreviewOpen = true }
                                 }
-                                Text(name, fontFamily = FontFamily.Serif, fontSize = 24.sp,
-                                    fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                                MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true)
-                                ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
-                                Text(biography.ifBlank { "Conte um pouco sobre sua caminhada na fé." },
-                                    color = Muted, fontSize = AtrioType.reading, lineHeight = AtrioType.readingLine,
-                                    textAlign = TextAlign.Center)
-                                ProfileV3Editor(db, uid, ProfileIdentity(name, biography), onPhotoChanged)
-                                ProfileV3PreviewButton { profilePreviewOpen = true }
                             }
                         }
                         ProfileV3Summary(db, uid, modifier = Modifier.padding(top = 16.dp))

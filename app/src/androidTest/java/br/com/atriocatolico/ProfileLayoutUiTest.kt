@@ -87,6 +87,9 @@ class ProfileLayoutUiTest {
                 }
             }
         }
+        compose.onNodeWithTag("atrio-profile-identity-cover").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-profile-avatar").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-profile-identity-name").assertTextContains("Maria da Comunidade")
         screenshot("01-identidade-fonte-ampliada")
         val list = compose.onNodeWithTag("atrio-profile-list")
         list.performScrollToNode(hasText("Minhas discussões"))
