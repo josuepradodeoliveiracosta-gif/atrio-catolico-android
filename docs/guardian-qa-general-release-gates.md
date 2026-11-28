@@ -50,3 +50,7 @@ Captura do terminal às 16:07 confirma criação de guardian-general-auth-signer
 ### Evidência do operador — auditoria parcial do signer QA Geral
 
 Captura às 16:10: projeto confirmado, billing desativado, hierarquia limitada ao projeto, ausência de bindings diretos na conta e chaves de usuário. Análise ampliada indisponível; ANALISE QA SEM VINCULOS: False indica ausência de comprovação, não descoberta de privilégios. Nenhuma API habilitada nem permissão concedida. Não inferir isolamento efetivo. Próximo passo: verificar disponibilidade e requisitos do Cloud Asset Inventory ou alternativa de auditoria somente leitura, sem ampliar autoridade do leitor WIF. NO_GO_DEPLOY permanece.
+
+### Evidência do operador — Cloud Asset Inventory QA Geral
+
+Capturas às 16:20: Cloud Asset API habilitada mediante confirmação no terminal, faturamento desativado antes e depois. Consulta de privilégios do signer inconclusiva por falha temporária de resolução DNS de oauth2.googleapis.com durante atualização da credencial. Consulta de autoridade sobre a conta reportou fullyExplored e quatro resultados; papéis, principais e condições não foram mostrados. Não interpretar quatro resultados como quatro usuários ou permissões indevidas. Nenhum novo vínculo IAM de assinatura foi solicitado pelo procedimento. Repetir somente consultas de leitura, sem expand-groups na consulta por identidade, e classificar os bindings de autoridade antes de decidir. NO_GO_DEPLOY / NO_GO_ESCRITA_REAL; nenhum avanço de gate de autenticação.
