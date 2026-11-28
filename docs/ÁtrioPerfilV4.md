@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–3 concluídos e Marcos 2/3 integrados em d7c8ac7; CI pós-merge aprovado. Marco 4 em desenvolvimento e homologação na PR #490, draft.  
-**Progresso ponderado estimado:** 44% (3 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 44,5% (3 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -62,7 +62,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
-| 04. Editor de perfil | 10% | 90% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
+| 04. Editor de perfil | 10% | 95% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
@@ -331,6 +331,14 @@ Achado: PerfilQaController preservava no-op normalizado e opt-in público, mas p
 
 CI automático do candidato final: 13 execuções na consulta ({"in_progress":6,"skipped":3,"success":4}); [QA Android amplo 46202480003](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202480003) e [QA Perfil V3 46202479992](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202479992). Progresso administrativo estimado: Marco 4 90%, geral 44%, faltando confirmar CI, regressões amplas e teste de conflito. Main d7c8ac7 intacta, sem merge/publicação.
 
+### 6.23. Marco 4 — editor aprovado, pendência do CI amplo
+
+Candidato 22693edf384f89dafb794d0bb2163a2e4fc44dab, PR #490 draft, main d7c8ac71b91d35198af869cbf40a4d6a9aaf7acd. Primeira rodada: 13 workflows concluídos, 9 success, 3 skipped e 1 failure. [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202479992) com android-consent 141157581910 e firestore-emulator 141157582185 aprovados. [QA Android amplo](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202480003): jobs profiles 141157627222, Firestore 141157627427 e bots 141157627471 aprovados; interaction 141157627517 reprovado. Logs profiles confirmam GuardianSessionUiTest, ProfileLayoutUiTest, ProfilePhotoUiTest, ProfileEditorUiTest, DesignV2UiTest, EmailVerificationAndroidUiTest e PerfilQaSaveEmulatorTest aprovados, inclusive regressões adicionadas no Marco 4. As falhas anteriores em Conversas e layout compacto não se reproduziram.
+
+Pendência única: WelcomeVitralUiTest.realWelcomeNavigatesToLoginAndRegistrationInAllSixSeasons. Inspeção local do ZIP 15286493055: XML confirma ComposeTimeoutException de 10 s em waitForTheme (linha 133), chamado na linha 159, após login exibido e comando de retorno Android. Capturas advent-arte e advent-acoes disponíveis; não há evidência suficiente de causa raiz. O erro anterior de attach/detach difere deste timeout. Logcat não comprova entrega do evento Voltar ao handler. Diff cumulativo de main até o candidato contém seis arquivos exclusivamente de perfil e testes associados, nenhum arquivo da tela de boas-vindas. Não alterar o teste, reduzir cobertura, aumentar timeout ou mudar código funcional fora do escopo com base nesta evidência. Uma única reexecução seletiva do job interaction solicitada e aceita; tentativa 2, status in_progress. Se repetir, investigar entrega do evento e carregamento de arte antes de nova correção. Sem novo commit de código ou execução manual de workflows.
+
+Progresso estimado Marco 4 95%, geral 44,5%; critérios específicos do editor aprovados, aceite global pendente. Sem merge ou publicação.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -373,6 +381,8 @@ CI automático do candidato final: 13 execuções na consulta ({"in_progress":6,
 
 | 28/11/2026 | Marco 4 — edição concorrente | PR #490, 22693ed; troca de conta aprovada no candidato anterior; lógica local 8/8, CI final pendente; 90% do marco / 44% geral |
 
+| 28/11/2026 | Marco 4 — validação final | PR #490, 22693ed; testes de perfil aprovados; pendência de boas-vindas, reexecução seletiva; 95% do marco / 44,5% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -385,4 +395,4 @@ CI automático do candidato final: 13 execuções na consulta ({"in_progress":6,
 
 ## 9. Próxima ação
 
-Prosseguir Marco 4: conferir CI do candidato 22693ed na PR #490, especialmente o novo teste de edição concorrente e as suítes Android amplas; investigar qualquer falha reproduzida antes de encerrar. Não mesclar ou publicar sem autorização específica.
+Prosseguir Marco 4: conferir tentativa 2 do QA Android 46202480003 no candidato 22693ed; se interaction aprovar, encerrar homologação e solicitar autorização de merge da PR #490. Se falhar novamente, diagnosticar a causa específica antes de corrigir. Não mesclar nem publicar sem autorização.
