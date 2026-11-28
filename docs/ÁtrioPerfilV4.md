@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1, 2 e 3 concluídos; Marcos 2 e 3 integrados à main em d7c8ac7, com PRs #488 e #489 reconhecidas como mescladas. Marco 4 em preparação; CI pós-merge em execução.  
-**Progresso ponderado estimado:** 35% (3 de 10 marcos encerrados)  
+**Estado:** Marcos 1–3 concluídos e Marcos 2/3 integrados em d7c8ac7; CI pós-merge aprovado. Marco 4 em desenvolvimento e homologação na PR #490, draft.  
+**Progresso ponderado estimado:** 41% (3 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,14 +55,14 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[███████░░░░░░░░░░░░░] 35%` (barra ilustrativa; percentual ponderado é a referência).
+`[████████░░░░░░░░░░░░] 41%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
-| 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
+| 04. Editor de perfil | 10% | 60% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
@@ -295,6 +295,22 @@ PR #489 marcada ready for review e integrada pelo método merge (não squash), c
 
 CI automático pós-merge: [build Android](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46199720472), CodeQL 46199720540, versão 46199720508 e segurança 46199720492, todos inicialmente em andamento. Não foi disparado workflow manual de assinatura, publicação ou distribuição. A compilação automática da main é consequência do merge e não constitui publicação. Progresso permanece 35%: integração não aumenta novamente o peso dos marcos já concluídos. Marco 4 permanece 0%, preparação documentada na seção 6.18.
 
+### 6.20. Marco 4 — editor, descarte e visibilidade (28/11/2026)
+
+Main d7c8ac7: cinco workflows pós-merge concluídos com sucesso, incluindo build Android, CodeQL, versão, segurança e relatório consolidado. Nenhuma publicação ou distribuição realizada. Base do Marco 4 confirmada antes da escrita.
+
+Auditoria focal: PerfilQaPilot mantinha os campos em memória após cancelar, podendo reabrir o rascunho descartado; navegação para histórico desmontava o editor, e durante salvamento o controlador podia rejeitar a sessão se essa navegação fosse acionada. ProfileV3 permitia apagar o santo mantendo a chave saint em visibleFields, deixando inválido o formulário e desabilitada a opção de retirar visibilidade. O editor unificado não marcava visualmente o nome inválido. O modo opcional sem identidade preserva contrato auditado: Fechar explicitamente descarta (teste ProfileV3ConsentEmulatorUiTest exige isso); fechamento acidental por voltar/fora agora pede confirmação se houver alteração opcional.
+
+[PR #490](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/490), draft, base main, [commit 030e8ae](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/030e8ae89a0139caa332163c05caf21b49edd798). Quatro arquivos existentes:
+- ProfileV3.kt: withSaint remove apenas saint de visibleFields ao limpar o texto; conserva frase privada e outras opções, sem tornar visível ao redigitar; marca nome inválido e protege fechamento acidental. Transações, consentimento e projeção preservados.
+- PerfilQaPilot.kt: inicializa campos com o snapshot ao reabrir, confirmação de descarte e proteção de voltar; bloqueia histórico enquanto edita/salva, marca nome inválido. Mantém botão salvar sem mudança, contrato de normalização e no-op, logout explícito e regras de acesso.
+- PerfilQaSaveEmulatorTest.kt: editar/cancelar/continuar/descartar/reabrir, histórico indisponível durante edição e ausência de escrita privada/pública.
+- ProfileV3SessionEmulatorUiTest.kt: limpar santo publicado e salvar; comprovar remoção da visibilidade/projeção preservando apresentação e consentimento.
+
+Validação local real: Kotlin compilou e executou modelo mínimo da transformação withSaint, 6/6 verificações (limite, limpeza, preservação da frase e demais opções, não republicar ao redigitar). Não representa compilação Android do arquivo completo. Sem Android SDK/Gradle/emulador disponíveis; CI necessário. Diff verificado, blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Nenhum arquivo novo, dependência, regra, workflow ou acesso remoto alterado. Gatilhos automáticos da PR: consulta inicial 13 execuções ({"in_progress":6,"skipped":3,"success":4}).
+
+Progresso estimado 60% do Marco 4, 41% geral: correções iniciais e testes escritos, homologação pendente. Restam revisão de isolamento de rascunho e callbacks por sessão, recuperação de erro/concorrência e validação dos três editores; não criar persistência de dados opcionais sensíveis sem necessidade. Não declarar Marco 4 concluído antes das evidências. Main preservada; merge e publicação exigem autorização distinta.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -331,6 +347,8 @@ CI automático pós-merge: [build Android](https://github.com/josuepradodeolivei
 
 | 28/11/2026 | Integração autorizada Marcos 2 e 3 | PRs #488 e #489 merged; main d7c8ac7, árvore idêntica ao candidato e621427; CI pós-merge iniciado; 35% geral |
 
+| 28/11/2026 | Marco 4 — correções iniciais | PR #490, 030e8ae; CI pós-merge anterior verde, 6 verificações locais do modelo aprovadas, dois testes novos; 60% do marco / 41% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -343,4 +361,4 @@ CI automático pós-merge: [build Android](https://github.com/josuepradodeolivei
 
 ## 9. Próxima ação
 
-Conferir CI pós-merge da main d7c8ac7 e registrar resultados. Iniciar Marco 4 a partir da main integrada e verificada, com auditoria focal, trabalho local, validações e commit consolidado em PR própria. Não publicar, distribuir ou realizar deploy sem autorização específica.
+Prosseguir Marco 4: conferir CI da PR #490 e regressões novas; revisar ciclo de vida/sessão dos três editores, recuperação de erro e consistência dos rascunhos. Trabalhar localmente antes de consolidar correções. Não integrar nem publicar sem autorização específica.
