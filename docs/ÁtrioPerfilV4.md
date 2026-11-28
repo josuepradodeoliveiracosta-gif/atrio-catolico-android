@@ -265,6 +265,16 @@ Falha: tresOpcoesDeParticipacaoAbremOCadastroEVoltamParaAEscolha, ComposeTimeout
 
 Marco 3 estimado em 95%, geral 34,25%: evidência visual, contraste e testes próprios aprovados, falta confirmar regressão de cadastro no CI cumulativo. Main 9ad345aafda3504a5f2812213edc6622c8189e9c, PR #488 preservada e PR #489 draft, sem integração, publicação ou Firebase remoto.
 
+### 6.16. Marco 3 — regressão reproduzida, ajuste focal do teste (28/11/2026)
+
+Tentativa 2 de [QA Android 46194563004](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46194563004/attempts/2), job profiles 141140348806, reproduziu exclusivamente a falha de cadastro. Todas as suítes próprias do perfil novamente aprovadas. Artefato 15284079397 analisado localmente com Python: EmailVerificationAndroidUiTest 6 testes, 1 falha, zero erros/skips; stack trace confirma waitForTag, linha 118, chamado na linha 149 após clique em login. Não insistir em reruns sem correção.
+
+Diagnóstico estático: OnlineAuthScreen navega WELCOME -> PARTICIPATION -> REGISTER e volta; callback onLogin atribui LOGIN. WelcomeVitralEntry usa fallback enquanto rememberWelcomeVitralFrame decodifica em Dispatchers.IO, depois substitui a árvore da tela; o teste de navegação pode clicar durante essa transição. Hipótese de corrida de composição, não causa raiz comprovada. WelcomeVitralUiTest.realWelcomeNavigatesToLoginAndRegistrationInAllSixSeasons já espera a tag do vitral antes das ações, com calendário determinístico.
+
+Correção focal preparada localmente: data fixa 2026-11-28 (Tempo Comum), espera pela tag do vitral esperado antes de criar conta e entrar, waitForIdle e asserções de visibilidade/habilitação. Preservados os três caminhos de participação, retorno, tag de e-mail, título de login, ausência do nome e timeouts originais. Sete verificações locais de preservação e parser Kotlin PSI aprovados. Sem SDK/Gradle, não foi possível executar Android localmente. [Commit e621427](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/e621427a593a5b14effa922ec8cc0cdad3166a84) modifica exclusivamente EmailVerificationAndroidUiTest.kt (22 adições, 7 remoções); sem alterar código de produção, regras ou workflows. Decisão de incorporar a correção de teste à PR #489 para desbloquear a homologação cumulativa, sem criar PR/branch adicional. CI automático será conferido no novo SHA; não transferir aceite do SHA anterior.
+
+Progresso administrativo mantido em 95% do Marco 3 e 34,25% geral; testes novos ainda pendentes. Main preservada em 9ad345a, PR #489 draft e PR #488 não integrada. Nenhum merge, publicação ou deploy.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -309,4 +319,4 @@ Marco 3 estimado em 95%, geral 34,25%: evidência visual, contraste e testes pr�
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3: conferir a reexecução isolada do job profiles em 46194563004, candidato 104f648; se falhar novamente, diagnosticar cadastro antes de corrigir. Preservar escopo e evidências das PRs #488/#489; não integrar nem publicar sem autorização específica.
+Prosseguir Marco 3: conferir CI automático do novo candidato e621427 da PR #489, especialmente o cenário de cadastro sincronizado e as regressões do perfil. Se a falha persistir, investigar estado e semântica real antes de alterar a produção. Preservar PR #488, sem integração ou publicação sem autorização.
