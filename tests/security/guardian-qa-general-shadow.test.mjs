@@ -66,5 +66,10 @@ try{
   assert.equal((await inspect(budget)).used,0);
   for(const id of ids)for(const name of ['cases','audit','notices'])assert.equal(await inspect('qa_guardian_'+name+'/'+id),null);
  });
+ await check('retired forum never readable by Guardian',async()=>{
+  await reset();await seed([['app_config/community_feed',{forumRetired:true}]]);
+  await assert.rejects(runGeneralShadow(tri));
+  await assertFails(getDoc(doc(tri,paths[0])));
+ });
  console.log('QA GENERAL SHADOW:',n,'scenarios');
 }finally{await env.cleanup();}
