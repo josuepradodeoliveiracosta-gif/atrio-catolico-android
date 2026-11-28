@@ -30,6 +30,17 @@ class AtrioNavigationPreviewTest {
         }
     }
 
+    @Test fun conversationNoticeWaitsForAvailableVisibleUnlockedNavigation() {
+        for (available in listOf(false, true))
+            for (visible in listOf(false, true))
+                for (locked in listOf(false, true)) {
+                    assertEquals(available && visible && !locked,
+                        atrioCanOpenConversationNotice(available, visible, locked))
+                }
+        assertEquals(false, atrioCanOpenConversationNotice(true, true, true))
+        assertEquals(true, atrioCanOpenConversationNotice(true, true, false))
+    }
+
     @Test fun nestedChatAndExtraDestinationsTakePriority() {
         assertEquals(AtrioNavigationDestination.CHAT, atrioSelectedDestination(true, null, true))
         assertEquals(AtrioNavigationDestination.SHOP, atrioSelectedDestination(false, AtrioNavigationDestination.SHOP, false))

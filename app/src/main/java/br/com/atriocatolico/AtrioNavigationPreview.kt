@@ -47,6 +47,10 @@ internal fun atrioSelectedDestination(
     else -> AtrioNavigationDestination.HOME
 }
 
+internal fun atrioCanOpenConversationNotice(
+    conversationsAvailable: Boolean, visible: Boolean, navigationLocked: Boolean
+): Boolean = conversationsAvailable && visible && !navigationLocked
+
 @Composable
 internal fun AtrioNavigationPreviewBar(
     destinations: List<AtrioNavigationDestination>,

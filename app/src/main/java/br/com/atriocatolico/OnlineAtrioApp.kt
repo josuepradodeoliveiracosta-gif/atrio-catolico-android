@@ -994,17 +994,6 @@ private fun OnlineCommunity(
     var conversationsOpen by remember(uid) { mutableStateOf(false) }
     var conversationPeer by remember(uid) { mutableStateOf<PublicMemberTarget?>(null) }
     var noticeChatId by remember(uid) { mutableStateOf<String?>(null) }
-    if (QaConversationNotices.configured) {
-        val notice by QaConversationNotices.destination.collectAsState()
-        LaunchedEffect(notice, conversationsQa, visible) {
-            if (conversationsQa && visible) {
-                val chatId = QaConversationNotices.consumeDestination(uid) ?: return@LaunchedEffect
-                conversationPeer = null
-                noticeChatId = chatId
-                conversationsOpen = true
-            }
-        }
-    }
     fun closeConversations() {
         conversationsOpen = false
         conversationPeer = null
@@ -1057,6 +1046,20 @@ private fun OnlineCommunity(
     val previewBusyState = remember(uid) { mutableStateOf(false) }
     fun previewNavigationLocked() = navigationPreview && tab == Tab.PUBLISH &&
         (working || previewBusyState.value)
+    if (QaConversationNotices.configured) {
+        val notice by QaConversationNotices.destination.collectAsState()
+        val navigationLocked = previewNavigationLocked()
+        LaunchedEffect(notice, conversationsQa, visible, navigationLocked) {
+            // Não consumir a abertura pendente enquanto o editor está ocupado.
+            // A própria sessão de avisos continua validando o UID ao consumir.
+            if (atrioCanOpenConversationNotice(conversationsQa, visible, navigationLocked)) {
+                val chatId = QaConversationNotices.consumeDestination(uid) ?: return@LaunchedEffect
+                conversationPeer = null
+                noticeChatId = chatId
+                conversationsOpen = true
+            }
+        }
+    }
     var feedLimit by remember(uid) { mutableStateOf(30) }
     var feedLoading by remember(uid) { mutableStateOf(true) }
     var feedMore by remember(uid) { mutableStateOf(false) }
