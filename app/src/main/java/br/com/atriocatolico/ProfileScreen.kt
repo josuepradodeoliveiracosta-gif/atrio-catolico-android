@@ -380,14 +380,11 @@ internal fun ProfileEditorDialog(
         title = { Text("Editar perfil") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(draftName, { draftName = it.take(35) },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-name"), singleLine = true,
-                    label = { Text("Nome público") }, isError = !validName,
-                    supportingText = { Text("${draftName.trim().length}/35 · mínimo de 2 caracteres") })
-                OutlinedTextField(draftBio, { draftBio = it.take(180) },
-                    enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-bio"), minLines = 3, maxLines = 5,
-                    label = { Text("Apresentação (opcional)") },
-                    supportingText = { Text("${draftBio.length}/180 caracteres") })
+                ProfileIdentityFields(
+                    name = draftName, onNameChange = { draftName = it },
+                    bio = draftBio, onBioChange = { draftBio = it },
+                    enabled = !busy, nameError = !validName
+                )
                 Text("O nome será usado nas próximas publicações. Sua apresentação só é pública com sua autorização.",
                     color = Muted, fontSize = AtrioType.secondary)
                 if (failure.isNotBlank()) Text(failure, color = MaterialTheme.colorScheme.error, fontSize = 14.sp,

@@ -426,16 +426,11 @@ internal fun ProfileV3EditorDialog(
             ) {
                 if (identity != null) item(key = "identity") {
                     Text("Identidade", fontWeight = FontWeight.Bold, color = Wine)
-                    OutlinedTextField(draftName, { draftName = it.take(35) },
-                        enabled = !busy, singleLine = true,
-                        label = { Text("Nome público") },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-name"),
-                        supportingText = { Text("${draftName.trim().length}/35 · mínimo de 2 caracteres") })
-                    OutlinedTextField(draftBio, { draftBio = it.take(180) },
-                        enabled = !busy, minLines = 2, maxLines = 4,
-                        label = { Text("Apresentação (opcional)") },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-bio"),
-                        supportingText = { Text("${draftBio.length}/180 caracteres") })
+                    ProfileIdentityFields(
+                        name = draftName, onNameChange = { draftName = it },
+                        bio = draftBio, onBioChange = { draftBio = it },
+                        enabled = !busy, minBioLines = 2, maxBioLines = 4
+                    )
                     Text("Sua apresentação só fica pública com sua autorização.",
                         style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
