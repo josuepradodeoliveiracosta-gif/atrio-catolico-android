@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marco 1 encerrado; Marco 2 com extração e reforço de sessão, aguardando homologação do novo candidato  
-**Progresso ponderado estimado:** 19% (1 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 19,5% (1 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,12 +55,12 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[████░░░░░░░░░░░░░░░░] 19%` (barra ilustrativa; percentual ponderado é a referência).
+`[████░░░░░░░░░░░░░░░░] 19,5%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
-| 02. Arquitetura compartilhada | 10% | 90% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
+| 02. Arquitetura compartilhada | 10% | 95% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 0% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
@@ -155,6 +155,18 @@ O workflow [Chat 3 — Item 13](https://github.com/josuepradodeoliveiracosta-gif
 
 Consulta de Actions do novo SHA: 16 execuções retornadas. [APK QA Geral Celular](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088291): completed/skipped; [Revisão automática - CodeQL (Kotlin, JS, Python e Actions)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088350): pending/pendente; [QA Navegação e Publicação — emulador local](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088341): completed/skipped; [Segurança do repositório público](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088384): in_progress/pendente; [Prévia visual Átrio v2 — APK isolado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088278): completed/skipped; [Validar selos (Android e Firestore)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088420): pending/pendente; [QA Android dos três bots (emulador isolado)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088392): pending/pendente; [Resumo de escopo da Pull Request (somente leitura)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088183): completed/success; [Avisos de Conversas no Android Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088249): in_progress/pendente; [Item 15 — compatibilidade com main, restauração 18+ e avisos no Android Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088272): in_progress/pendente; [QA Perfil V3 - projeção e consentimento](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088247): in_progress/pendente; [Guardião V2 — telas Android no emulador (somente novos cenários)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088370): in_progress/pendente; [Conferir versão oficial do Átrio](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088197): completed/success; [Piloto QA Geral Celular no Android Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088438): in_progress/pendente; [Revisão de dependências vulneráveis em Pull Requests](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088232): in_progress/pendente; [Seguranca do repositorio - exclusoes em massa](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187086682): completed/success A restauração do blob é comprovada, mas a aprovação do gate e dos testes novos exige execução no SHA c2b6648. Progresso permanece 90% do Marco 2 / 19% geral. Sem merge ou deploy.
 
+### 6.5. Marco 2 — homologação focal comprovada e ajuste da partição de testes (28/11/2026)
+
+Na revisão c2b6648, 16 workflows retornados: 12 success, 3 skipped e 1 failure. [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088247) aprovado em ambos os jobs (Firestore e Android/JVM); log do job 141109305066 confirma explicitamente "QA Android: ProfileV3SessionEmulatorUiTest aprovada". Também aprovados [selos/regras](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088420), [CodeQL](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088350), [Guardião V2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088370) e [QA Geral Celular](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088438). O workflow de Item 13 que falhou na revisão anterior não foi retornado para c2b6648; não afirmar aprovação desse gate. Blob protegido permanece idêntico (76010ef72767a569a3e745b0779686d7d44ae17a).
+
+A falha restante em [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46187088392) ocorreu no pré-teste offline "Validar plano de grupos offline" nos três grupos, antes da execução Android. Log do job 141109379908: test_complete_disjoint_partition e test_focal_suites_stay_on_their_selected_routes falharam por ausência da nova suíte na lista esperada. O job de Firestore passou. Não há evidência de falha funcional dos bots nesse run.
+
+**Correção:** [commit a0fed62](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f), PR #488, alteração de uma linha em scripts/test_qa_android_groups.py: registrar ProfileV3SessionEmulatorUiTest na rota focal V3. Nenhuma asserção removida, nenhum gate desabilitado, nenhum código Android alterado nesse commit. Conferência estática independente por leitura remota: 32 chamadas/32 esperadas, sem duplicatas, partição da matriz e quatro rotas focais corretas. Isso não substitui a execução do teste Python no CI. O hash do teste protegido foi novamente conferido.
+
+**Contrato A03:** revisão de PublicMemberProfile.kt confirma que lista, contagem, paginação, afinidades, interesses, conversas, timeline e canal dependem de visitante válido e ausência de bloqueio; modo gerenciado trata estado não confirmado como bloqueado. Cabeçalho (nome, avatar, selos, apresentação e campos voluntários confirmados) tem política distinta; não ampliar nem alterar silenciosamente o comportamento. Controles de denúncia e desbloqueio permanecem acessíveis ao visitante autenticado. Validar no Marco 7 o contrato de cabeçalho, comportamento de bloqueio legado, estado desconhecido, revogação e perda de rede. Bloqueio de interface não equivale à ACL de servidor. A revisão arquitetônica está registrada, mas o requisito de privacidade funcional A03 continua aberto.
+
+Consulta do novo SHA: 16 workflows retornados, 5 success, 0 failure, 3 skipped e 8 pendentes/em execução. [QA focal V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127172), [QA Android dos três bots](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46188127055). A aprovação anterior não substitui o CI do novo SHA. Marco 2 estimado 95%, geral 19,5%; pendência final de homologação. Main preservada no SHA 9ad345a na consulta; PR draft, sem merge, deploy ou distribuição.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -177,6 +189,7 @@ Consulta de Actions do novo SHA: 16 execuções retornadas. [APK QA Geral Celula
 | 28/11/2026 | Marco 2 — extração inicial | PR #488, b08bf25; 80% do marco / 18% geral estimados; aceite pendente |
 | 28/11/2026 | Marco 2 — isolamento de sessão | PR #488, 645f32e; CI anterior verde, retificação A01, proteção A02 e novos testes; 90% do marco / 19% geral estimados |
 | 28/11/2026 | Marco 2 — preservar evidência auditada | PR #488, c2b6648; blob protegido restaurado, suíte de sessão independente; homologação pendente |
+| 28/11/2026 | Marco 2 — conciliar partição do runner | PR #488, a0fed62; nova suíte aprovada em c2b6648; corrigido contrato offline; 95% do marco / 19,5% geral |
 
 ### Modelo para futuras atualizações
 
@@ -190,4 +203,4 @@ Consulta de Actions do novo SHA: 16 execuções retornadas. [APK QA Geral Celula
 
 ## 9. Próxima ação
 
-Finalizar Marco 2: conferir CI do candidato c2b6648 da PR #488 (incluindo gate do Item 13 e suíte V3 de sessão), resultados dos testes de sessão e offline e revisão do contrato A03. Não iniciar modernização visual antes de registrar o aceite ou bloqueios. Os testes da primeira versão do candidato foram aprovados nos workflows aplicáveis retornados, mas não validam o commit subsequente. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
+Finalizar Marco 2: conferir CI do candidato a0fed62 da PR #488, sobretudo partição offline, QA dos grupos e suíte focal V3; registrar se gate do Item 13 foi aplicável, resultados dos testes de sessão e offline e revisão do contrato A03. Não iniciar modernização visual antes de registrar o aceite ou bloqueios. Os testes da primeira versão do candidato foram aprovados nos workflows aplicáveis retornados, mas não validam o commit subsequente. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
