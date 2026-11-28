@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1 e 2 concluídos no candidato QA; Marco 3 iniciado na PR empilhada #489, sem integração na main.  
-**Progresso ponderado estimado:** 29% (2 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 32% (2 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,13 +55,13 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[██████░░░░░░░░░░░░░░] 29%` (barra ilustrativa; percentual ponderado é a referência).
+`[██████░░░░░░░░░░░░░░] 32%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
-| 03. Modernização visual | 15% | 60% | Design Compose acessível com todos os destinos existentes |
+| 03. Modernização visual | 15% | 80% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
@@ -224,6 +224,19 @@ Marco 3: 40% estimado (dois de cinco entregáveis implementados: cabeçalho e or
 
 Progresso administrativo estimado: 60% do Marco 3 (3 de 5 entregáveis implementados: cabeçalho, participação e demais cartões próprios), total 29%. Restam acessibilidade/tema (modo escuro, fonte ampliada, tela compacta e TalkBack) e evidências de execução/capturas. A03 segue no Marco 7. Nenhum merge, publicação ou distribuição.
 
+### 6.12. Marco 3 — desenvolvimento local, contraste e tela compacta (28/11/2026)
+
+[PR #489](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/489), [commit 1a2410b](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/1a2410b8a659dc226cce2f833eb153c3c16eb326), base a0fed62. Diff confirmado: três arquivos existentes (ProfileScreen.kt, ProfileLayoutUiTest.kt e LiturgicalPaletteTest.kt). Main preservada em 9ad345a.
+
+- Metodologia solicitada: desenvolver e validar localmente o máximo possível, consolidar alterações e deixar compilação Android e testes instrumentados para GitHub Actions. Ambiente local contém Git, Java, Kotlin, Python e Node; não dispõe de Android SDK/ADB/Gradle/emulador. A tentativa de leitura Git direta falhou por DNS; leitura remota realizada pelo conector. Não foi obtido checkout completo local.
+- Auditoria Python local, com valores das paletas de LiturgicalTheme.kt transcritos da base 8ce84a3: 7 paletas x 2 modos (claro/escuro), 6 pares de contraste por combinação, 84/84 verificações aprovadas. Mínimos: títulos de seções 6,32:1; títulos de cartões 14,00:1; texto secundário 7,25:1; ícone/contêiner 5,85:1; bordas 4,99:1; seta 7,25:1. Auditoria numérica dos pares opacos, não de pixels renderizados, ornamentos ou de todos os componentes do app. 7 verificações estruturais dos trechos preparados localmente também passaram; não equivalem a compilação ou execução Android.
+- ProfileSectionTitle: título ocupa largura flexível e pode quebrar linha; divisor decorativo movido abaixo do título, semântica heading aplicada ao texto. Nenhuma mudança de destino, autorização ou lógica.
+- ProfileLayoutUiTest: novo cenário isolado, paleta escura, dimensão 320 x 420 dp, fonte 150%, sem fórum, com verificação do título semântico, áreas de toque de 48dp e ações de revisões, conta e ajuda.
+- LiturgicalPaletteTest: amplia cobertura de contraste para as paletas, modos e flag red, incluindo cores de títulos, texto, ícones e bordas. Os testes Kotlin/Compose foram escritos, mas ainda não executados.
+- Consulta de Actions para 1a2410b: zero workflows. A PR empilhada continua fora da base prevista pelos filtros; não há disparo manual disponível no conector. Não alterar gates, retarget, integrar ou publicar automaticamente. A validação restante exige execução do CI existente, por disparo manual na branch candidata ou após integração autorizada do Marco 2 e ajuste da base da PR #489.
+
+Progresso administrativo estimado: 80% do Marco 3 (quarto entregável implementado, validação numérica local concluída; testes Android, TalkBack real e capturas continuam pendentes), total 32%. Nenhum arquivo novo no repositório, dependência, Firebase, workflow ou produção alterado. Não confundir a implementação dos testes com sua aprovação.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -253,6 +266,7 @@ Progresso administrativo estimado: 60% do Marco 3 (3 de 5 entregáveis implement
 | 28/11/2026 | Início Marco 3 — cabeçalho | PR #489, 3df50e7; 20% do marco / 23% geral, implementação inicial sem homologação visual |
 | 28/11/2026 | Marco 3 — participação | PR #489, c9e8adf; dois cartões agrupados, testes de navegação e flags; 40% do marco / 26% geral, CI pendente |
 | 28/11/2026 | Marco 3 — coerência dos cartões | PR #489, 8ce84a3; componentes reutilizados, regressões reforçadas; 60% do marco / 29% geral, CI pendente |
+| 28/11/2026 | Marco 3 — acessibilidade e contraste | PR #489, 1a2410b; auditoria local aprovada e testes Android adicionados; 80% do marco / 32% geral, CI pendente |
 
 ### Modelo para futuras atualizações
 
@@ -266,4 +280,4 @@ Progresso administrativo estimado: 60% do Marco 3 (3 de 5 entregáveis implement
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3 na PR #489: revisar acessibilidade, contraste, tema escuro e telas compactas, obter CI e capturas reais; resolver a pendência de execução sem alterar gates. A PR #488 permanece homologada e não integrada. Não integrar nem publicar sem autorização específica.
+Prosseguir Marco 3 na PR #489: executar CI do candidato 1a2410b, validar compilação, testes Android, TalkBack e capturas reais. Preservar os gates e a PR #488 homologada, sem merge ou publicação sem autorização específica.
