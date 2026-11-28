@@ -92,13 +92,15 @@ class ProfileLayoutUiTest {
         compose.onNodeWithTag("atrio-profile-identity-name").assertTextContains("Maria da Comunidade")
         screenshot("01-identidade-fonte-ampliada")
         val list = compose.onNodeWithTag("atrio-profile-list")
-        list.performScrollToNode(hasText("Minhas discussões"))
-        compose.onNodeWithText("Minhas discussões").performClick()
+        list.performScrollToNode(hasTestTag("atrio-profile-participation-history"))
+        compose.onNodeWithText("Conversas e atividades").assertExists()
+        compose.onNodeWithTag("atrio-profile-participation-history").assertHasClickAction().performClick()
         compose.onNodeWithTag("atrio-profile-history").assertExists()
         compose.onNodeWithText("Voltar ao perfil").performClick()
         compose.onNodeWithText("Publicações salvas").assertDoesNotExist()
-        list.performScrollToNode(hasText("Minhas revisões"))
-        compose.onNodeWithText("Minhas revisões").performClick()
+        list.performScrollToNode(hasTestTag("atrio-profile-participation-reviews"))
+        compose.onNodeWithText("Contribuição e revisões").assertExists()
+        compose.onNodeWithTag("atrio-profile-participation-reviews").assertHasClickAction().performClick()
         compose.runOnIdle { assertEquals("reviews", destination) }
         list.performScrollToNode(hasText("Abrir central de notificações"))
         compose.onNodeWithText("Abrir central de notificações").performClick()
@@ -121,6 +123,37 @@ class ProfileLayoutUiTest {
         compose.onNodeWithTag("atrio-ota-section").assertDoesNotExist()
         compose.onNodeWithTag("atrio-profile-publications").assertDoesNotExist()
         compose.onNodeWithTag("atrio-profile-create-discussion").assertDoesNotExist()
+    }
+
+    @Test fun participationRespectsRetiredForumAndOptionalChat() {
+        check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
+        val chatEnabled = mutableStateOf(false)
+        var destination = ""
+        compose.setContent {
+            AtrioTheme {
+                OnlineProfileScreen(
+                    db = FirebaseFirestore.getInstance(), uid = "profile-participation-only",
+                    name = "Maria da Comunidade", email = "maria@example.test",
+                    biography = "", onSignOut = {}, onModeration = null, onClergyReview = null,
+                    onOpen = {}, onNotifications = {}, onReviews = { destination = "reviews" },
+                    forumRetired = true,
+                    onConversations = if (chatEnabled.value) ({ destination = "chat" }) else null
+                )
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-profile-list")
+        list.performScrollToNode(hasTestTag("atrio-profile-participation-reviews"))
+        compose.onNodeWithTag("atrio-profile-participation-history").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-profile-participation-followed").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-profile-participation-chat").assertDoesNotExist()
+        compose.onNodeWithText("Conversas e atividades").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-profile-participation-reviews").performClick()
+        compose.runOnIdle { assertEquals("reviews", destination); chatEnabled.value = true }
+        list.performScrollToNode(hasTestTag("atrio-profile-participation-chat"))
+        compose.onNodeWithTag("atrio-profile-participation-chat").assertHasClickAction().performClick()
+        compose.runOnIdle { assertEquals("chat", destination) }
+        compose.onNodeWithTag("atrio-profile-participation-history").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-profile-participation-followed").assertDoesNotExist()
     }
 
     @Test fun developerSupportStartsClosedAndCanBeExpanded() {
