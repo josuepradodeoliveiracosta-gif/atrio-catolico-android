@@ -66,4 +66,26 @@ class RemoteRules(unittest.TestCase):
         self.assertNotIn("GUARDIAN_GENERAL_CANDIDATE",calls[1][1])
         self.assertIn("GUARDIAN_GENERAL_CANDIDATE",calls[2][1])
         self.assertEqual(calls[3][0][-1],"node guardian-qa-general-boundary.test.mjs && node guardian-qa-general-shadow.test.mjs && node guardian-qa-general-feed-shadow.test.mjs")
+    def test_published_variant_runs_native_contract_in_both_phases(self):
+        from unittest.mock import patch
+        data=b"private synthetic fixture for unit only"
+        digest="74fbdc3589df5d028673ad7e263aa3ee94d5053a9349766b90cdbb66b5ed4568"
+        calls=[]
+        def fake(args,**kwargs):
+            calls.append((args,kwargs["env"]))
+            if len(calls)==1:Path(args[-1]).write_text("candidate")
+            return Mock(returncode=0)
+        with patch.object(m.hashlib,"sha256",return_value=Mock(hexdigest=Mock(return_value=digest))):
+            m.run_regression(data,fake)
+        self.assertEqual(len(calls),4)
+        self.assertEqual(calls[1][1]["GUARDIAN_GENERAL_PUBLISHED_CONTRACT"],"baseline")
+        self.assertEqual(calls[2][1]["GUARDIAN_GENERAL_PUBLISHED_CONTRACT"],"candidate")
+        self.assertTrue(calls[1][1]["GUARDIAN_GENERAL_CANDIDATE"].endswith("/baseline.rules"))
+        self.assertTrue(calls[2][1]["GUARDIAN_GENERAL_CANDIDATE"].endswith("/candidate.rules"))
+        for i in (1,2):self.assertIn("node guardian-qa-general-published-contract.test.mjs",calls[i][0][-1])
+    def test_live_snapshot_changed_stops_before_regression(self):
+        from unittest.mock import patch
+        with patch.dict(m.os.environ,dict(self.env(),QA_RULES_ACCESS_TOKEN="fake_test_token_not_for_network"),clear=True), patch.object(m,"fetch_rules",return_value=b"changed"), patch.object(m,"run_regression") as run:
+            self.assertEqual(m.main(),2)
+            run.assert_not_called()
 if __name__=="__main__":unittest.main()
