@@ -3,7 +3,7 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1, 2 e 3 concluídos no candidato QA; PR #489 homologada cumulativamente, draft, base main; integração pendente de autorização. Marco 4 em preparação, sem código novo.  
+**Estado:** Marcos 1, 2 e 3 concluídos; Marcos 2 e 3 integrados à main em d7c8ac7, com PRs #488 e #489 reconhecidas como mescladas. Marco 4 em preparação; CI pós-merge em execução.  
 **Progresso ponderado estimado:** 35% (3 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
@@ -287,6 +287,14 @@ Marco 3 concluído para QA isolado (100%); progresso ponderado 35%, 3 de 10 marc
 
 Auditoria inicial somente leitura de ProfileV3.kt no candidato e621427 (blob 425c85c16a51ac383df7570ccb4f44886d86feee): editor unificado já tem campos nome/bio compartilhados, rascunho de identidade em rememberSaveable(uid), opcionais em memória, preview, controle de consentimento, confirmação de descarte, carregamento com nova tentativa, transação com proteção contra alterações concorrentes e checagem de sessão. Não recriar tais funções. Avaliar consistência de rascunhos opcionais, comportamento em recriação e troca de conta, descarte nos fluxos legado/unificado, mensagens de validação e recuperação de erro, sem enfraquecer privacidade, limites, transações ou piloto Perfil QA. Não persistir conteúdo sensível em armazenamento novo por padrão. Priorizar cobertura de regressão e correções comprovadas. Marco 4 permanece 0% até implementação verificável. Sem nova branch ou alteração funcional nesta preparação; preservar o candidato verde enquanto se define a integração autorizada.
 
+### 6.19. Integração autorizada dos Marcos 2 e 3 (28/11/2026)
+
+Autorização explícita do titular nesta conversa: "Autorizo Merge." Pré-validação: PR #489 aberta, draft, mergeable, base main 9ad345aafda3504a5f2812213edc6622c8189e9c, head e621427a593a5b14effa922ec8cc0cdad3166a84, 16 workflows concluídos (13 success, 3 skipped) e 30 check-runs concluídos (27 success, 3 skipped). Comparação com a base: 13 arquivos, sem alterações de workflow ou Firebase. O candidato contém a0fed625ada49f0bf8cbd6f2fc59cd178e0a943f da PR #488 como ancestral.
+
+PR #489 marcada ready for review e integrada pelo método merge (não squash), com SHA esperado do candidato e conferência da base imediatamente antes da operação. Resultado confirmado: [merge d7c8ac71b91d35198af869cbf40a4d6a9aaf7acd](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/d7c8ac71b91d35198af869cbf40a4d6a9aaf7acd), pais 9ad345a e e621427; main aponta para o merge; árvore 65fde296c27563f2da73eb616943e43e0093259c é idêntica à árvore homologada do candidato. [PR #489](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/489) e [PR #488](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/488) estão fechadas e merged=true no mesmo commit. Não foi necessário segundo merge ou fechamento manual; branches não foram excluídas.
+
+CI automático pós-merge: [build Android](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46199720472), CodeQL 46199720540, versão 46199720508 e segurança 46199720492, todos inicialmente em andamento. Não foi disparado workflow manual de assinatura, publicação ou distribuição. A compilação automática da main é consequência do merge e não constitui publicação. Progresso permanece 35%: integração não aumenta novamente o peso dos marcos já concluídos. Marco 4 permanece 0%, preparação documentada na seção 6.18.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -321,6 +329,8 @@ Auditoria inicial somente leitura de ProfileV3.kt no candidato e621427 (blob 425
 
 | 28/11/2026 | Encerramento Marco 3 | PR #489, e621427; 13 execuções aprovadas, 3 dispensadas, zero falhas; 100% do marco / 35% geral |
 
+| 28/11/2026 | Integração autorizada Marcos 2 e 3 | PRs #488 e #489 merged; main d7c8ac7, árvore idêntica ao candidato e621427; CI pós-merge iniciado; 35% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -333,4 +343,4 @@ Auditoria inicial somente leitura de ProfileV3.kt no candidato e621427 (blob 425
 
 ## 9. Próxima ação
 
-Marco 3 encerrado em QA no e621427. Solicitar autorização específica para integração cumulativa da PR #489 (Marcos 2 e 3), reavaliando a PR #488 sobreposta antes de mesclar. Em seguida, executar Marco 4 com auditoria focal, desenvolvimento local, testes e commit consolidado. Sem publicar ou distribuir sem autorização própria.
+Conferir CI pós-merge da main d7c8ac7 e registrar resultados. Iniciar Marco 4 a partir da main integrada e verificada, com auditoria focal, trabalho local, validações e commit consolidado em PR própria. Não publicar, distribuir ou realizar deploy sem autorização específica.
