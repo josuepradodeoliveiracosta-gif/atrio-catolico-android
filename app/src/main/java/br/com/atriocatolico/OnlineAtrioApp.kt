@@ -994,17 +994,6 @@ private fun OnlineCommunity(
     var conversationsOpen by remember(uid) { mutableStateOf(false) }
     var conversationPeer by remember(uid) { mutableStateOf<PublicMemberTarget?>(null) }
     var noticeChatId by remember(uid) { mutableStateOf<String?>(null) }
-    if (QaConversationNotices.configured) {
-        val notice by QaConversationNotices.destination.collectAsState()
-        LaunchedEffect(notice, conversationsQa, visible) {
-            if (conversationsQa && visible) {
-                val chatId = QaConversationNotices.consumeDestination(uid) ?: return@LaunchedEffect
-                conversationPeer = null
-                noticeChatId = chatId
-                conversationsOpen = true
-            }
-        }
-    }
     fun closeConversations() {
         conversationsOpen = false
         conversationPeer = null
@@ -1014,6 +1003,15 @@ private fun OnlineCommunity(
         if (roundIdentity && !conversationsQa) closeConversations()
     }
     val showConversations = conversationsQa && conversationsOpen
+    val navigationPreview = atrioNavigationPreviewAllowed(BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW,
+        BuildConfig.BUILD_TYPE, BuildConfig.ATRIO_QA_GERAL_REMOTE, localConversationEmulator)
+    val availableNavigation = atrioNavigationDestinations(
+        chat = conversationsQa, shop = navigationPreview, channels = communityFeedEnabled || forumRetired
+    )
+    var extraDestination by rememberSaveable(uid) { mutableStateOf<AtrioNavigationDestination?>(null) }
+    LaunchedEffect(navigationPreview, availableNavigation) {
+        if (!navigationPreview || extraDestination?.let { it !in availableNavigation } == true) extraDestination = null
+    }
     var profilePostOpen by remember(uid) { mutableStateOf(false) }
     var previousDetailId by remember(uid) { mutableStateOf<String?>(null) }
     var detailReplies by remember(uid, detailId) { mutableStateOf<List<Reply>>(emptyList()) }
@@ -1044,6 +1042,24 @@ private fun OnlineCommunity(
         }
     }
     var working by remember { mutableStateOf(false) }
+    val previewImageState = rememberAtrioPreviewAttachment(uid)
+    val previewBusyState = remember(uid) { mutableStateOf(false) }
+    fun previewNavigationLocked() = navigationPreview && tab == Tab.PUBLISH &&
+        (working || previewBusyState.value)
+    if (QaConversationNotices.configured) {
+        val notice by QaConversationNotices.destination.collectAsState()
+        val navigationLocked = previewNavigationLocked()
+        LaunchedEffect(notice, conversationsQa, visible, navigationLocked) {
+            // Não consumir a abertura pendente enquanto o editor está ocupado.
+            // A própria sessão de avisos continua validando o UID ao consumir.
+            if (atrioCanOpenConversationNotice(conversationsQa, visible, navigationLocked)) {
+                val chatId = QaConversationNotices.consumeDestination(uid) ?: return@LaunchedEffect
+                conversationPeer = null
+                noticeChatId = chatId
+                conversationsOpen = true
+            }
+        }
+    }
     var feedLimit by remember(uid) { mutableStateOf(30) }
     var feedLoading by remember(uid) { mutableStateOf(true) }
     var feedMore by remember(uid) { mutableStateOf(false) }
@@ -1232,11 +1248,13 @@ private fun OnlineCommunity(
                 savePending = id in pendingSaveIds)
     }
     fun navigate(destination: Tab) {
+        if (previewNavigationLocked()) return
         if (BuildConfig.DEBUG &&
             com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-atrio-v11") {
             android.util.Log.d("AtrioQaNavigation", "request_${destination.name}_from_${tab.name}")
         }
         tab = destination; detailId = null; noticesOpen = false; feedNoticePost = null
+        extraDestination = null
         profileSettingsMenuOpen = false
         closeConversations()
         publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
@@ -1244,6 +1262,25 @@ private fun OnlineCommunity(
         noticeBadgesOpen = false; returnToNotices = false
         // Não apagar a busca ou o filtro ao alternar abas. O usuário volta
         // ao contexto em que estava lendo.
+    }
+    fun selectNavigation(destination: AtrioNavigationDestination) {
+        if (!navigationPreview || destination !in availableNavigation || previewNavigationLocked()) return
+        when (destination) {
+            AtrioNavigationDestination.HOME -> navigate(Tab.HOME)
+            AtrioNavigationDestination.PROFILE -> navigate(Tab.PROFILE)
+            AtrioNavigationDestination.CHAT -> {
+                if (!showConversations) {
+                    navigate(Tab.HOME)
+                    conversationsOpen = true
+                }
+            }
+            AtrioNavigationDestination.SHOP, AtrioNavigationDestination.CHANNELS -> {
+                if (extraDestination != destination) {
+                    navigate(Tab.HOME)
+                    extraDestination = destination
+                }
+            }
+        }
     }
     LaunchedEffect(ota.status) {
         val result = ota.status
@@ -1528,6 +1565,7 @@ private fun OnlineCommunity(
             }
     }
     fun closeNoticeDestination() {
+        if (previewNavigationLocked()) return
         if (feedNoticePost != null) {
             feedNoticePost = null
         } else if (showConversations) {
@@ -1545,6 +1583,10 @@ private fun OnlineCommunity(
             noticeBadgesOpen = false
             noticesOpen = returnToNotices
             returnToNotices = false
+        } else if (noticesOpen) {
+            noticesOpen = false
+        } else if (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH)) {
+            navigate(Tab.HOME)
         } else noticesOpen = false
     }
     // Preserve the central state while the separate admin panel is displayed.
@@ -1558,21 +1600,24 @@ private fun OnlineCommunity(
     }
     BackHandler(enabled = profileSettingsMenuOpen) { profileSettingsMenuOpen = false }
     BackHandler(enabled = showConversations || publicProfileTarget != null || detailId != null ||
-        noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen) { closeNoticeDestination() }
+        noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen ||
+        (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH))) { closeNoticeDestination() }
 
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(otaSnackbar) }, topBar = {
         AtrioTopBar(
             details = showConversations || publicProfileTarget != null || detailId != null ||
-                noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen,
-            detailsTitle = if (showConversations) "Conversas"
+                noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen || (navigationPreview && tab == Tab.PUBLISH),
+            detailsTitle = if (showConversations) (if (navigationPreview) "Chat" else "Conversas")
+                else if (navigationPreview && tab == Tab.PUBLISH) "Publicar"
                 else if (publicProfileTarget != null && !profilePostOpen) "Perfil público"
                 else if (guardiaoAppealsOpen) "Minhas revisões" else if (noticeBadgesOpen) "Meus selos"
                 else if (noticesOpen) "Notificações" else "Discussão",
             unreadCount = inbox.groups(notificationAdmin).count { it.unread },
             profileMode = tab == Tab.PROFILE,
             onBack = ::closeNoticeDestination,
-            onSearch = { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open },
-            onNotification = {
+            onSearch = { if (!previewNavigationLocked()) { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open } },
+            onNotification = notification@{
+                if (previewNavigationLocked()) return@notification
                 closeConversations()
                 publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
                 feedNoticePost = null
@@ -1582,7 +1627,14 @@ private fun OnlineCommunity(
             onProfileSettings = { profileSettingsMenuOpen = true }
         )
     }, bottomBar = {
-        if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
+        if (navigationPreview) {
+            AtrioNavigationPreviewBar(
+                destinations = availableNavigation,
+                selected = atrioSelectedDestination(showConversations, extraDestination, tab == Tab.PROFILE),
+                enabled = !previewNavigationLocked(),
+                onSelect = ::selectNavigation
+            )
+        } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
     }) { inset ->
         Box(Modifier.padding(inset)) {
             val detail = openedPost?.takeUnless { it.ownerUid in blockedMembers }
@@ -1729,6 +1781,12 @@ private fun OnlineCommunity(
                         }
                     }
                 )
+            } else if (navigationPreview && extraDestination == AtrioNavigationDestination.SHOP &&
+                AtrioNavigationDestination.SHOP in availableNavigation) {
+                QaShopScreen(onClose = { navigate(Tab.HOME) })
+            } else if (navigationPreview && extraDestination == AtrioNavigationDestination.CHANNELS &&
+                AtrioNavigationDestination.CHANNELS in availableNavigation) {
+                AtrioChannelsDestination(db, uid, name, blockedMembers)
             } else when (tab) {
                 Tab.HOME -> if (communityFeedEnabled || forumRetired) {
                     draftStateHolder.SaveableStateProvider("$uid:community-feed") {
@@ -1736,7 +1794,10 @@ private fun OnlineCommunity(
                             db = db, uid = uid, memberName = name, blockedMembers = blockedMembers,
                             searchOpen = searchOpen, search = search, onTextSearch = { search = it },
                             onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
-                            qaShopEnabled = qaShopEnabled,
+                            qaShopEnabled = qaShopEnabled && !navigationPreview,
+                            navigationPreview = navigationPreview,
+                            onLegacyForums = if (navigationPreview && !forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
+                            onLegacySaved = if (navigationPreview && !forumRetired) ({ navigate(Tab.SAVED) }) else null,
                         )
                     }
                 } else HomeScreen(name, posts, filter, search, searchOpen, welcomeUid = uid,
@@ -1744,6 +1805,8 @@ private fun OnlineCommunity(
                     onFilter = { filter = it; otaScope.launch { homeListState.scrollToItem(0) } },
                     loading = feedLoading, loadError = feedError,
                     onRetry = { feedRetry++ }, listState = homeListState,
+                    navigationPreview = navigationPreview,
+                    onLegacySaved = if (navigationPreview && !forumRetired) ({ navigate(Tab.SAVED) }) else null,
                     onCreate = { navigate(Tab.PUBLISH) }, onForums = { navigate(Tab.COMMUNITIES) },
                     onOpen = { detailId = it },
                     onLike = { id -> posts.firstOrNull { it.id == id }?.let { toggle("likedPosts", id, it.liked) } },
@@ -1765,7 +1828,10 @@ private fun OnlineCommunity(
                                 .verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            ProfilePublicationComposer(db, uid, initiallyOpen = true)
+                            ProfilePublicationComposer(db, uid, initiallyOpen = true,
+                                onExit = if (navigationPreview) ({ if (tab == Tab.PUBLISH) navigate(Tab.HOME) }) else null,
+                                retainedImage = if (navigationPreview) previewImageState else null,
+                                retainedBusy = if (navigationPreview) previewBusyState else null)
                         }
                     }
                 } else draftStateHolder.SaveableStateProvider("$uid:publish:$publishDraftEpoch") {

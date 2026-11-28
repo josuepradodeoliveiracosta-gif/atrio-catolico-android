@@ -163,7 +163,7 @@ internal fun OnlineProfileScreen(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                             if (onConversations != null) {
-                                ProfileAction("Conversas", "Mensagens privadas, solicitações e privacidade.",
+                                ProfileAction(if (BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW) "Chat" else "Conversas", "Mensagens privadas, solicitações e privacidade.",
                                     Icons.Outlined.Forum, onConversations)
                                 HorizontalDivider()
                             }
