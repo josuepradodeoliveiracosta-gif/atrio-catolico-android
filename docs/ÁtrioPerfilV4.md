@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marco 1 encerrado; Marco 2 implementado parcialmente, em homologação pendente  
-**Progresso ponderado estimado:** 18% (1 de 10 marcos encerrados)  
+**Estado:** Marco 1 encerrado; Marco 2 com extração e reforço de sessão, aguardando homologação do novo candidato  
+**Progresso ponderado estimado:** 19% (1 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,12 +55,12 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[████░░░░░░░░░░░░░░░░] 18%` (barra ilustrativa; percentual ponderado é a referência).
+`[████░░░░░░░░░░░░░░░░] 19%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
-| 02. Arquitetura compartilhada | 10% | 80% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
+| 02. Arquitetura compartilhada | 10% | 90% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 0% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
@@ -124,7 +124,7 @@ Marco 1 encerrado no escopo documental/estático: cinco itens de inventário rev
 - `ProfileEditorUiTest.kt`: novo cenário de rótulos, limites e estado desabilitado do componente no modo piloto. Testes existentes preservados. Nenhuma execução nova confirmada nesta intervenção.
 - A01–A03 permanecem requisitos de segurança. Separar dados confirmados e cache, escopar estado/callbacks por sessão e estabelecer política de bloqueio; esta extração não resolve esses achados.
 
-Checklist administrativo do Marco 2 (80% estimado):
+Checklist da extração inicial do Marco 2 (registro histórico: 80% estimado):
 - [x] Mapear consumidores e limites de responsabilidade.
 - [x] Definir componente de apresentação comum sem compartilhar autorização.
 - [x] Adaptar os três consumidores e adicionar teste focal.
@@ -132,6 +132,20 @@ Checklist administrativo do Marco 2 (80% estimado):
 - [ ] Confirmar CI, testes Android dos três editores e piloto, revisão da arquitetura de visibilidade por sessão (A01–A03) e ausência de regressões; somente então encerrar o marco. Não considerar a PR integrada.
 
 Consulta de Actions por SHA candidato: 13 execuções retornadas no momento do registro. [Prévia visual Átrio v2 — APK isolado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711655): completed/skipped; [Piloto QA Geral Celular no Android Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711742): in_progress/pendente; [APK QA Geral Celular](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711606): completed/skipped; [QA Navegação e Publicação — emulador local](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711754): completed/skipped; [Resumo de escopo da Pull Request (somente leitura)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711746): completed/success; [QA Android dos três bots (emulador isolado)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711760): in_progress/pendente; [Validar selos (Android e Firestore)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711608): in_progress/pendente; [QA Perfil V3 - projeção e consentimento](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711791): in_progress/pendente; [Segurança do repositório público](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711625): completed/success; [Conferir versão oficial do Átrio](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711670): completed/success; [Revisão de dependências vulneráveis em Pull Requests](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711676): in_progress/pendente; [Revisão automática - CodeQL (Kotlin, JS, Python e Actions)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711656): in_progress/pendente; [Seguranca do repositorio - exclusoes em massa](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711684): completed/success Sem garantia de aprovação futura. Nenhum deploy, merge ou APK distribuído.
+
+### 6.3. Marco 2 — isolamento de sessão e evidências de CI (28/11/2026)
+
+A PR #488 continua em rascunho, sem merge. No candidato inicial b08bf25, 13 workflows retornados: 10 success e 3 skipped, nenhum failure. Confirmados os jobs android-consent e firestore-emulator do [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711791), incluindo Android virtual/Worker local/JVM; [selos e regras](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711608), incluindo compilação, emuladores e gates de coexistência; [CodeQL](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711656) e [QA Geral Celular Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711742). Não foi inspecionado relatório individual de cada teste da extração.
+
+**Retificação A01:** leitura integral de PublicMemberProfile.kt na base demonstra que toPublicMemberInfo já filtra campos opcionais V3, interesses, perguntas e revision quando snapshot vem de cache ou tem escrita pendente. Nome, bio e data da apresentação anterior podem permanecer em cache. O achado original superestimava a exposição dos campos opcionais; a lacuna de assert explícito no teste offline permanecia. Não há incidente de vazamento comprovado.
+
+**Novo candidato:** [645f32e](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/645f32ef2af3514f8da675fbb474cba8a27591e9), na mesma [PR #488](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/488), dois arquivos adicionais (PublicMemberProfile.kt e ProfileV3ConsentEmulatorUiTest.kt).
+
+- A02: paginação, cursor, estados de loading/falha e ações passam a ser escopados por banco, sessão/UID e perfil alvo; paginação reinicia ao mudar bloqueio ou estado do fórum. Consulta usa Source.SERVER, exige visitante válido e descarta callbacks de sessão antiga. Sem sessão válida, não renderiza lista, contagem ou controles de denúncia. Listeners de apresentação exigem sessão e descartam erros/respostas antigas. Não altera regras ou autorização remota.
+- A01: reforço do teste offline para exigir que a devoção desapareça e os campos opcionais não sejam exibidos após perda da confirmação do servidor. Novo cenário de lista de discussões quando o UID da tela deixa de corresponder à sessão, seguido de recuperação. São testes adicionados, não aprovados ainda.
+- A03: manter identidade mínima e controles de bloqueio/denúncia da política existente; não redefinir silenciosamente visibilidade do cabeçalho ou tratar bloqueio como ACL do servidor. Interesses e discussões permanecem sujeitos ao bloqueio. Política de estado desconhecido, cabeçalho e perda de rede ainda precisa de validação específica no Marco 7; não declarar este achado corrigido.
+
+Consulta de Actions pelo novo SHA: 14 execuções retornadas. [Validar selos (Android e Firestore)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964554): in_progress/pendente; [Prévia visual Átrio v2 — APK isolado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964427): completed/skipped; [APK QA Geral Celular](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964472): completed/skipped; [QA Navegação e Publicação — emulador local](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964420): completed/skipped; [Revisão automática - CodeQL (Kotlin, JS, Python e Actions)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964400): in_progress/pendente; [Piloto QA Geral Celular no Android Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964379): in_progress/pendente; [QA Android dos três bots (emulador isolado)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964579): in_progress/pendente; [Segurança do repositório público](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964551): completed/success; [Resumo de escopo da Pull Request (somente leitura)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964415): completed/success; [QA Perfil V3 - projeção e consentimento](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964413): in_progress/pendente; [Conferir versão oficial do Átrio](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964430): completed/success; [Chat 3 — Item 13 workflow UI sobre](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964538): completed/failure; [Revisão de dependências vulneráveis em Pull Requests](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186964436): in_progress/pendente; [Seguranca do repositorio - exclusoes em massa](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46186961770): completed/success Resultados do SHA anterior não homologam o novo commit. Aguardam-se testes focais e revisão do diff para concluir Marco 2. Progresso administrativo estimado 90% do marco / 19% geral, não percentual de código pronto.
 
 ## 7. Evidências e referências internas
 
@@ -153,6 +167,7 @@ Consulta de Actions por SHA candidato: 13 execuções retornadas no momento do r
 | 28/11/2026 | Criação deste documento | Registro de acompanhamento; sem alterações de código funcional |
 | 28/11/2026 | Encerramento documental do Marco 1 | Revisão de regras, testes e CI; achados A01–A04 e portão do Marco 2; 100% do marco / 10% geral |
 | 28/11/2026 | Marco 2 — extração inicial | PR #488, b08bf25; 80% do marco / 18% geral estimados; aceite pendente |
+| 28/11/2026 | Marco 2 — isolamento de sessão | PR #488, 645f32e; CI anterior verde, retificação A01, proteção A02 e novos testes; 90% do marco / 19% geral estimados |
 
 ### Modelo para futuras atualizações
 
@@ -166,4 +181,4 @@ Consulta de Actions por SHA candidato: 13 execuções retornadas no momento do r
 
 ## 9. Próxima ação
 
-Finalizar Marco 2: conferir CI do candidato #488, revisar contratos de visibilidade por sessão A01–A03 e obter evidências dos testes antes de encerrar. Não iniciar modernização visual sem registrar essas pendências. Nenhum teste de execução Android ou compilação foi iniciado nesta revisão estática; as execuções de CI citadas são preexistentes. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
+Finalizar Marco 2: conferir CI do candidato 645f32e da PR #488, resultados dos testes de sessão e offline e revisão do contrato A03. Não iniciar modernização visual antes de registrar o aceite ou bloqueios. Os testes da primeira versão do candidato foram aprovados nos workflows aplicáveis retornados, mas não validam o commit subsequente. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
