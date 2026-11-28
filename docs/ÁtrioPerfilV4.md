@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marco 1 encerrado administrativamente — auditoria estática concluída; Marco 2 pronto para iniciar  
-**Progresso ponderado estimado:** 10% (1 de 10 marcos encerrados)  
+**Estado:** Marco 1 encerrado; Marco 2 implementado parcialmente, em homologação pendente  
+**Progresso ponderado estimado:** 18% (1 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,12 +55,12 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[██░░░░░░░░░░░░░░░░░░] 10%` (barra ilustrativa; percentual ponderado é a referência).
+`[████░░░░░░░░░░░░░░░░] 18%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
-| 02. Arquitetura compartilhada | 10% | 0% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
+| 02. Arquitetura compartilhada | 10% | 80% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 0% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
@@ -115,6 +115,24 @@ O [workflow focal](https://github.com/josuepradodeoliveiracosta-gif/atrio-catoli
 
 Marco 1 encerrado no escopo documental/estático: cinco itens de inventário revisados, riscos e lacunas explícitos, nenhum código funcional modificado. Segurança dinâmica, testes completos e homologação continuam pendentes nos marcos correspondentes.
 
+### 6.2. Marco 2 — primeira extração de arquitetura compartilhada (28/11/2026)
+
+**Candidato:** [PR #488 (draft)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/488), [commit b08bf25](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/b08bf25cbd76a1a0120a87b872a5e155ba0cadf9), branch `feature/atrio-perfil-v4-marco-02`, base 9ad345a. Diff confirmado com cinco arquivos, nenhum Gradle, regra, Worker ou configuração de produção alterado.
+
+- [ProfileIdentityFields.kt](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/b08bf25cbd76a1a0120a87b872a5e155ba0cadf9/app/src/main/java/br/com/atriocatolico/ProfileIdentityFields.kt): componente Compose sem acesso ao Firebase, sem estado próprio e sem conhecimento de UID. Centraliza limites de entrada 35/180, mantendo variantes de rótulos, tags, contadores e número de linhas.
+- Consumidores: `ProfileScreen.kt` (editor legado), `ProfileV3.kt` (editor unificado) e `PerfilQaPilot.kt` (piloto restrito). Autenticação, consentimento, salvamento, validação, estado e permissões continuam nos respectivos consumidores. Nenhuma dependência adicional.
+- `ProfileEditorUiTest.kt`: novo cenário de rótulos, limites e estado desabilitado do componente no modo piloto. Testes existentes preservados. Nenhuma execução nova confirmada nesta intervenção.
+- A01–A03 permanecem requisitos de segurança. Separar dados confirmados e cache, escopar estado/callbacks por sessão e estabelecer política de bloqueio; esta extração não resolve esses achados.
+
+Checklist administrativo do Marco 2 (80% estimado):
+- [x] Mapear consumidores e limites de responsabilidade.
+- [x] Definir componente de apresentação comum sem compartilhar autorização.
+- [x] Adaptar os três consumidores e adicionar teste focal.
+- [x] Verificar diff, preservar infraestrutura e abrir PR de revisão.
+- [ ] Confirmar CI, testes Android dos três editores e piloto, revisão da arquitetura de visibilidade por sessão (A01–A03) e ausência de regressões; somente então encerrar o marco. Não considerar a PR integrada.
+
+Consulta de Actions por SHA candidato: 13 execuções retornadas no momento do registro. [Prévia visual Átrio v2 — APK isolado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711655): completed/skipped; [Piloto QA Geral Celular no Android Emulator](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711742): in_progress/pendente; [APK QA Geral Celular](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711606): completed/skipped; [QA Navegação e Publicação — emulador local](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711754): completed/skipped; [Resumo de escopo da Pull Request (somente leitura)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711746): completed/success; [QA Android dos três bots (emulador isolado)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711760): in_progress/pendente; [Validar selos (Android e Firestore)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711608): in_progress/pendente; [QA Perfil V3 - projeção e consentimento](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711791): in_progress/pendente; [Segurança do repositório público](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711625): completed/success; [Conferir versão oficial do Átrio](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711670): completed/success; [Revisão de dependências vulneráveis em Pull Requests](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711676): in_progress/pendente; [Revisão automática - CodeQL (Kotlin, JS, Python e Actions)](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711656): in_progress/pendente; [Seguranca do repositorio - exclusoes em massa](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46185711684): completed/success Sem garantia de aprovação futura. Nenhum deploy, merge ou APK distribuído.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -134,6 +152,7 @@ Marco 1 encerrado no escopo documental/estático: cinco itens de inventário rev
 | 28/11/2026 | Marco 1 — auditoria estática | Base 9ad345a, inventário, triagem; 80% do marco / 8% geral estimados |
 | 28/11/2026 | Criação deste documento | Registro de acompanhamento; sem alterações de código funcional |
 | 28/11/2026 | Encerramento documental do Marco 1 | Revisão de regras, testes e CI; achados A01–A04 e portão do Marco 2; 100% do marco / 10% geral |
+| 28/11/2026 | Marco 2 — extração inicial | PR #488, b08bf25; 80% do marco / 18% geral estimados; aceite pendente |
 
 ### Modelo para futuras atualizações
 
@@ -147,4 +166,4 @@ Marco 1 encerrado no escopo documental/estático: cinco itens de inventário rev
 
 ## 9. Próxima ação
 
-Iniciar Marco 2 — arquitetura compartilhada — seguindo o portão de aceite da seção 6.1. Nenhum teste de execução Android ou compilação foi iniciado nesta revisão estática; as execuções de CI citadas são preexistentes. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
+Finalizar Marco 2: conferir CI do candidato #488, revisar contratos de visibilidade por sessão A01–A03 e obter evidências dos testes antes de encerrar. Não iniciar modernização visual sem registrar essas pendências. Nenhum teste de execução Android ou compilação foi iniciado nesta revisão estática; as execuções de CI citadas são preexistentes. Não declarar homologação sem evidência correspondente. Nenhuma alteração de código funcional, Firebase ou produção é autorizada pela simples existência deste documento.
