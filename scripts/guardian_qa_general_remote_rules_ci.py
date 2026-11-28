@@ -102,7 +102,7 @@ def run_regression(data,run=subprocess.run):
                 command="node guardian-qa-general-boundary.test.mjs && node guardian-qa-general-shadow.test.mjs && node guardian-qa-general-feed-shadow.test.mjs" if label=="BOUNDARY" else "node --test --test-concurrency=1 qa-geral-celular.test.mjs"
                 if published:
                     e["GUARDIAN_GENERAL_PUBLISHED_CONTRACT"]="baseline" if label=="BASELINE" else "candidate"
-                    if label!="BOUNDARY":command+=" && node guardian-qa-general-feed-shadow.test.mjs"
+                    if label!="BOUNDARY":command+=" && node guardian-qa-general-feed-shadow.test.mjs && node guardian-qa-general-published-contract.test.mjs"
                 r=run([cli,"emulators:exec","--config","firebase.json","--only","firestore","--project","demo-atrio-v11",command],cwd=sec,env=e,stdout=log,stderr=subprocess.STDOUT,timeout=300)
                 statuses[label]=r.returncode
             print("RESULTADOS:",json.dumps(statuses,sort_keys=True))
@@ -114,6 +114,8 @@ def main():
         token=os.environ.pop("QA_RULES_ACCESS_TOKEN","")
         data=fetch_rules(reader(token))
         del token
+        if hashlib.sha256(data).hexdigest()!="74fbdc3589df5d028673ad7e263aa3ee94d5053a9349766b90cdbb66b5ed4568":
+            raise Stop("live_snapshot_changed")
         print("QA_RULES_READ_OK; billing disabled")
         run_regression(data)
         print("QA_REMOTE_RULES_REGRESSION_OK; NO_GO_DEPLOY")
