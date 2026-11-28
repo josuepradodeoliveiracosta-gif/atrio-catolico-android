@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1 e 2 concluídos no candidato QA; Marco 3 iniciado na PR empilhada #489, sem integração na main.  
-**Progresso ponderado estimado:** 23% (2 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 26% (2 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,13 +55,13 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[█████░░░░░░░░░░░░░░░] 23%` (barra ilustrativa; percentual ponderado é a referência).
+`[█████░░░░░░░░░░░░░░░] 26%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
-| 03. Modernização visual | 15% | 20% | Design Compose acessível com todos os destinos existentes |
+| 03. Modernização visual | 15% | 40% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 0% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
@@ -202,6 +202,17 @@ Aceite: componente comum e três consumidores; limites e comportamento preservad
 
 Progresso estimado: 20% do Marco 3 (primeiro de cinco entregáveis: estrutura inicial do cabeçalho); peso 15%, acrescenta 3 pontos ao geral, total 23%. Pendências: organização de participação, evolução visual coerente dos cartões, modo escuro/TalkBack/tela compacta e captura/comparação real. A03 permanece no Marco 7. Nenhuma dependência, regra, Firebase ou produção alterada.
 
+### 6.10. Marco 3 — cartões de participação (28/11/2026)
+
+[PR #489](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/489), [commit c9e8adf](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/c9e8adf7f73e3e340797e66e267a66376d9b3c7e), base empilhada a0fed62. Diff deste commit confirmado: dois arquivos existentes, ProfileScreen.kt e ProfileLayoutUiTest.kt.
+
+- Agrupamento visual "Conversas e atividades" e "Contribuição e revisões"; mantém os cinco destinos originais, rótulo Chat/Conversas condicionado à flag existente e descrição da sincronização de discussões acompanhadas. Não mostra grupo vazio quando fórum desativado e chat indisponível. Sem contadores fictícios ou novos destinos.
+- ProfileAction com altura mínima 64dp, ícone decorativo de 40dp, títulos em negrito e cores semânticas onSurface/onSurfaceVariant, tags estáveis e cabeçalhos de grupo com semântica heading. Texto não truncado. Ações e estado continuam pertencendo ao consumidor, nenhuma mudança de backend.
+- Cenário de fonte ampliada verifica ação de histórico e revisão com tags/click action; novo cenário verifica ausência de chat/fórum quando indisponíveis e callback de chat quando habilitado. Testes implementados, não executados.
+- Consulta do SHA c9e8adf retornou zero workflows; a consulta de 3df50e7 também não retornou runs. PR empilhada não possui evidência de CI até aqui; android-bots-ui é restrito à base main e uma base QA específica. A conexão atual não oferece disparo manual de workflow. Não enfraquecer filtros de CI nem criar workflow redundante; obter execução isolada autorizada ou retarget após integração autorizada da PR #488. Sem homologação ou capturas novas.
+
+Marco 3: 40% estimado (dois de cinco entregáveis implementados: cabeçalho e organização da participação); geral 26%. Restam evolução dos demais cartões, validação em modo escuro/tela compacta/TalkBack e captura/comparação real. Main 9ad345a, PR #488 permanece preservada e PR #489 draft. Nenhum merge, deploy, Firebase, dependência ou produção alterada.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -229,6 +240,7 @@ Progresso estimado: 20% do Marco 3 (primeiro de cinco entregáveis: estrutura in
 | 28/11/2026 | Segunda tentativa do CI | Item 15 aprovado; QA Android ainda in_progress; preparação documental do Marco 3 |
 | 28/11/2026 | Encerramento do Marco 2 | Candidato a0fed62, 13 workflows aprovados, 3 dispensados, zero falhas; 100% do marco / 20% geral |
 | 28/11/2026 | Início Marco 3 — cabeçalho | PR #489, 3df50e7; 20% do marco / 23% geral, implementação inicial sem homologação visual |
+| 28/11/2026 | Marco 3 — participação | PR #489, c9e8adf; dois cartões agrupados, testes de navegação e flags; 40% do marco / 26% geral, CI pendente |
 
 ### Modelo para futuras atualizações
 
@@ -242,4 +254,4 @@ Progresso estimado: 20% do Marco 3 (primeiro de cinco entregáveis: estrutura in
 
 ## 9. Próxima ação
 
-Prosseguir Marco 3 na PR #489: rever cartões de participação e garantir preservação dos destinos e flags; validar o cabeçalho em QA isolado, fonte 150%, modo escuro e TalkBack; obter CI/capturas. A PR #488 permanece homologada e não integrada. Não integrar nem publicar sem autorização específica.
+Prosseguir Marco 3 na PR #489: aprimorar os demais cartões sem alterar ações e permissões; revisar acessibilidade, contraste e temas; resolver o acesso a CI e obter capturas reais antes do aceite. A PR #488 permanece homologada e não integrada. Não integrar nem publicar sem autorização específica.
