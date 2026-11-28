@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–3 concluídos e Marcos 2/3 integrados em d7c8ac7; CI pós-merge aprovado. Marco 4 em desenvolvimento e homologação na PR #490, draft.  
-**Progresso ponderado estimado:** 43% (3 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 44% (3 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,14 +55,14 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[█████████░░░░░░░░░░░] 43%` (barra ilustrativa; percentual ponderado é a referência).
+`[█████████░░░░░░░░░░░] 44%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
-| 04. Editor de perfil | 10% | 80% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
+| 04. Editor de perfil | 10% | 90% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
@@ -321,6 +321,16 @@ Achado de ciclo de vida: o editor legado já invalida seu ProfileEditorSession n
 
 Progresso estimado 80% do Marco 4, 43% geral; falta revisar recuperação de erros/concorrência e comprovar CI do candidato final, inclusive teste real de troca de conta. Main d7c8ac7 preservada, PR #490 draft. Não integrar ou publicar sem autorização específica.
 
+### 6.22. Marco 4 — conflito de edição e recuperação (28/11/2026)
+
+Candidato anterior a15b060: 9 workflows aprovados, 3 dispensados e QA Android amplo ainda em andamento na última consulta anterior ao novo commit. [QA Perfil V3 46201503100](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46201503100), job android-consent 141154510545, confirma ProfileV3ConsentEmulatorUiTest e ProfileV3SessionEmulatorUiTest aprovadas, incluindo a troca de conta no mesmo FirebaseApp. Os cenários amplos antes reprovados ainda precisam de resultado no candidato final; não presumir aprovação ou causa.
+
+Achado: PerfilQaController preservava no-op normalizado e opt-in público, mas podia sobrescrever nome/bio alterados externamente após abrir o editor, desde que createdAt permanecesse igual. Correção: perfilQaSaveDecision compara identidades normalizadas original, atual e solicitada dentro da transação. Se solicitado == atual, mantém no-op mesmo com snapshot antigo (contrato existente). Se original != atual e solicitado != atual, retorna STALE antes de ler/escrever projeção pública. Somente SAVE escreve. Em STALE conserva rascunho e apresenta mensagem para sair e entrar novamente a fim de recarregar; não sobrescreve automaticamente. Se a sessão deixar de corresponder na conclusão, rejeita a sessão antes de exibir resultado. Transações e regras existentes preservadas; reentrada explícita não persiste rascunho.
+
+[Commit 22693ed](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/22693edf384f89dafb794d0bb2163a2e4fc44dab) em [PR #490](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/490) draft: três arquivos existentes, PerfilQaPilot.kt, PerfilQaSaveEmulatorTest.kt e PerfilQaIdentityTest.kt. Oito casos da função pura compilados/executados localmente em Kotlin com modelo mínimo (8/8, incluindo igualdade normalizada e conflito em nome/bio). Os mesmos casos foram incluídos no teste JVM existente. Regressão instrumentada nova: alterar nome privado e público por outra sessão, tentar salvar bio no editor antigo, conferir mensagem, rascunho mantido e valores/updateTime de ambos os documentos intactos. Ainda não executada no candidato final. Não houve compilação Android local (SDK/Gradle/emulador indisponíveis). Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a; nenhuma regra, dependência, workflow ou arquivo novo.
+
+CI automático do candidato final: 13 execuções na consulta ({"in_progress":6,"skipped":3,"success":4}); [QA Android amplo 46202480003](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202480003) e [QA Perfil V3 46202479992](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202479992). Progresso administrativo estimado: Marco 4 90%, geral 44%, faltando confirmar CI, regressões amplas e teste de conflito. Main d7c8ac7 intacta, sem merge/publicação.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -361,6 +371,8 @@ Progresso estimado 80% do Marco 4, 43% geral; falta revisar recuperação de err
 
 | 28/11/2026 | Marco 4 — isolamento de sessão | PR #490, a15b060; modelo Kotlin 7/7, regressão de troca de conta escrita; 80% do marco / 43% geral, CI pendente |
 
+| 28/11/2026 | Marco 4 — edição concorrente | PR #490, 22693ed; troca de conta aprovada no candidato anterior; lógica local 8/8, CI final pendente; 90% do marco / 44% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -373,4 +385,4 @@ Progresso estimado 80% do Marco 4, 43% geral; falta revisar recuperação de err
 
 ## 9. Próxima ação
 
-Prosseguir Marco 4: conferir o CI do candidato a15b060 na PR #490, revisar cobertura de recuperação de erro e concorrência e investigar falhas amplas se reproduzidas. Não alterar testes auditados, integrar ou publicar sem autorização específica.
+Prosseguir Marco 4: conferir CI do candidato 22693ed na PR #490, especialmente o novo teste de edição concorrente e as suítes Android amplas; investigar qualquer falha reproduzida antes de encerrar. Não mesclar ou publicar sem autorização específica.
