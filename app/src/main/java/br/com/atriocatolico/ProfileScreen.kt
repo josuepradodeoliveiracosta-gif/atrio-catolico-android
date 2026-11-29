@@ -84,7 +84,8 @@ internal fun OnlineProfileScreen(
     forumRetired: Boolean = false,
     feedEnabled: Boolean = false
 ) {
-    val profileListState = rememberLazyListState()
+    // Não reutilizar a posição de rolagem de outra conta na mesma composição.
+    val profileListState = key(db, uid) { rememberLazyListState() }
     val scope = rememberCoroutineScope()
     var contributionsOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var badgesOpen by rememberSaveable(uid) { mutableStateOf(false) }
