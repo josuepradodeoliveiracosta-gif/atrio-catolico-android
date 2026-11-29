@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/guardiao-v2-session-emulator-ci.yml'
       - 'tests/security/guardian-identity-shadow*'
+      - 'tests/security/guardian-qa-autonomous-published.test.mjs'
+      - 'scripts/guardian_qa_autonomous_private_preflight.py'
       - 'scripts/guardian_identity_shadow_compose.py'
       - 'scripts/guardian_qa_compose_rules.py'
       - 'firestore.rules'
@@ -47,6 +49,7 @@ jobs:
         working-directory: cloudflare/guardian-worker
         run: |
           set -euo pipefail
+          python3 -m py_compile ../../scripts/guardian_qa_autonomous_private_preflight.py
           npm run check
           npm test
       - name: Diagnóstico de sessões no projeto demo
@@ -56,7 +59,8 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node prepare.mjs
           export GUARDIAN_IDENTITY_CANDIDATE="$RUNNER_TEMP/candidate.rules"
-          ./node_modules/.bin/firebase emulators:exec --config firebase.json --only firestore --project demo-atrio-v11 "node guardian-identity-shadow.test.mjs"
+          export GUARDIAN_GENERAL_CANDIDATE="$GUARDIAN_IDENTITY_CANDIDATE"
+          ./node_modules/.bin/firebase emulators:exec --config firebase.json --only firestore --project demo-atrio-v11 "node guardian-identity-shadow.test.mjs && node guardian-qa-autonomous-published.test.mjs"
           echo MARCO03_SESSAO_EMULADOR_OK
           echo NO_GO_ESCRITA_REAL
           echo NO_GO_DEPLOY_PRODUCAO
