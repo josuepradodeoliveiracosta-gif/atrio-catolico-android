@@ -159,6 +159,39 @@ async function exercise(rules,candidate){
    await assertSucceeds(read(normal,post));
    await seed([[principal,pr]]);
   });
+  await check('autonomous campaign accepts separate fresh logins and denies old epochs',async()=>{
+   const epoch=Math.floor(Date.now()/1000);
+   const lease={active:true,role:'triage',mode:'autonomous',
+     sessionStartsAt:new Date((epoch-15)*1000),sessionExpiresAt:new Date((epoch+3600)*1000)};
+   const mint=(at,patch={})=>createMockUserToken({sub:'fixture_triage',user_id:'fixture_triage',
+    guardianQaRole:'triage',auth_time:at,iat:at,exp:at+3600,email_verified:true,
+    firebase:{sign_in_provider:'password',identities:{}},...patch},projectId);
+   const fresh=mint(epoch-2),other=mint(epoch-1);
+   await seed([[principal,lease]]);
+   for(const token of [fresh,other])for(const path of [post,comment])await restExpect(path,token,200,'autonomous_fresh');
+   for(const token of [mint(epoch-20),mint(epoch-120,{iat:epoch-1}),mint(epoch+30),mint(epoch-2,{iat:epoch-20}),
+    mint(epoch-12,{iat:epoch-1}),mint(epoch-2,{firebase:{sign_in_provider:'custom',identities:{}}}),mint(epoch-2,{guardianQaRole:'activation'})]){
+    for(const path of [post,comment])await restExpect(path,token,403,'autonomous_invalid');
+   }
+   for(const path of [ordinary,media,timeline,policy,principal,...privatePaths])await restExpect(path,fresh,403,'autonomous_private');
+   for(const changed of [{...lease,active:false},{...lease,mode:'unknown'},{...lease,sessionExpiresAt:new Date((epoch+25*3600)*1000)},
+    {...lease,sessionStartsAt:new Date((epoch-1)*1000+500)}]){
+    await seed([[principal,changed]]);
+    for(const path of [post,comment])await restExpect(path,fresh,403,'autonomous_lease_denied');
+   }
+   await seed([[principal,lease],[policy,{...pol,emergencyStop:true}]]);
+   for(const path of [post,comment])await restExpect(path,other,403,'autonomous_stop');
+   await seed([[policy,pol],[principal,lease]]);
+   // A real new login would get a later auth_time. Use a separate mock for the new campaign.
+   const reopened={...lease,sessionStartsAt:new Date((epoch-1)*1000)};
+   await seed([[principal,reopened]]);
+   for(const path of [post,comment]){
+    await restExpect(path,fresh,403,'autonomous_old_campaign');
+    await restExpect(path,other,200,'autonomous_new_campaign');
+   }
+   await assertSucceeds(read(normal,post));
+   await seed([[principal,pr]]);
+  });
   await check('snapshot, media, removed and unapproved source deny',async()=>{
    for(const data of [{...p,body:'Alterado'},{...p,hasImage:true},{...p,published:false},{...p,destination:'timeline'}]){
     await seed([[post,data]]);await assertFails(read(tri,post));await assertFails(read(tri,comment));
@@ -171,5 +204,5 @@ async function exercise(rules,candidate){
 }
 await exercise(readFileSync(new URL('../../firestore.rules',import.meta.url),'utf8'),false);
 await exercise(readFileSync(process.env.GUARDIAN_IDENTITY_CANDIDATE,'utf8'),true);
-assert.equal(checks,8);
+assert.equal(checks,9);
 console.log('MARCO03_RULES_EMULATOR_OK',checks);
