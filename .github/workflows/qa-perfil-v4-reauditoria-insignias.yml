@@ -47,7 +47,7 @@ jobs:
           review_base=93b393c11210aacdd87563ba76c78a9561386d14
           test "$(git merge-base HEAD "$review_base")" = "$review_base"
           actual="$(git diff --name-only "$review_base" HEAD | LC_ALL=C sort)"
-          expected="$(printf '%s\\n' '.github/workflows/qa-perfil-v4-reauditoria-insignias.yml' 'app/src/androidTest/java/br/com/atriocatolico/ProfileV3SessionEmulatorUiTest.kt' 'app/src/main/java/br/com/atriocatolico/ContributionUi.kt' | LC_ALL=C sort)"
+          expected="$(printf '%s\n' '.github/workflows/qa-perfil-v4-reauditoria-insignias.yml' 'app/src/androidTest/java/br/com/atriocatolico/ProfileV3SessionEmulatorUiTest.kt' 'app/src/main/java/br/com/atriocatolico/ContributionUi.kt' | LC_ALL=C sort)"
           test "$actual" = "$expected"
           test "$(git rev-parse HEAD:app/src/main/java/br/com/atriocatolico/ContributionUi.kt)" = "0c32c897c2cfcc936a1ede40ce7477545dd97d31"
           for path in \
