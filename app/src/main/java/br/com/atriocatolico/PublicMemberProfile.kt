@@ -422,20 +422,32 @@ internal fun PublicMemberProfileScreen(
 internal fun PublicProfilePublicationSettings(
     db: FirebaseFirestore, uid: String
 ) {
-    var published by remember(uid) { mutableStateOf(false) }
-    var loading by remember(uid) { mutableStateOf(true) }
-    var busy by remember(uid) { mutableStateOf(false) }
-    var message by remember(uid) { mutableStateOf("") }
-    DisposableEffect(db, uid) {
-        var active = true
-        db.collection("public_profiles").document(uid).get().addOnCompleteListener { result ->
-            if (active) {
-                published = result.isSuccessful && result.result?.exists() == true
-                loading = false
-                if (!result.isSuccessful) message = "Publicação indisponível até a aprovação das regras."
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    val actor = session?.takeIf { it.uid == uid && auth.currentUser === it }
+    val lifetime = remember(db, uid, actor) { ProfileEditorSession() }
+    fun active() = lifetime.active && actor != null && auth.currentUser === actor
+    var published by remember(lifetime) { mutableStateOf<Boolean?>(null) }
+    var busy by remember(lifetime) { mutableStateOf(false) }
+    var message by remember(lifetime) { mutableStateOf("") }
+    DisposableEffect(db, uid, lifetime) {
+        val listener = if (actor == null) null else db.collection("public_profiles").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (!active()) return@addSnapshotListener
+                published = if (error == null && snapshot != null &&
+                    !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()) {
+                    snapshot.exists()
+                } else null
             }
+        onDispose {
+            lifetime.active = false
+            listener?.remove()
         }
-        onDispose { active = false }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Apresentação pública", style = MaterialTheme.typography.titleMedium)
@@ -443,30 +455,39 @@ internal fun PublicProfilePublicationSettings(
             "só aparecem se você os marcar como visíveis no editor.",
             style = MaterialTheme.typography.bodySmall)
         if (message.isNotBlank()) Text(message, style = MaterialTheme.typography.bodySmall, color = Wine)
-        if (!loading) {
+        val confirmed = published
+        if (actor == null || confirmed == null) {
+            Text("Aguardando confirmação da apresentação pública. Confira a conexão.",
+                modifier = Modifier.testTag("atrio-public-profile-visibility-unconfirmed"),
+                style = MaterialTheme.typography.bodySmall)
+        } else {
             OutlinedButton(enabled = !busy, onClick = {
+                if (!active() || busy || published != confirmed) return@OutlinedButton
                 busy = true; message = ""
                 val ref = db.collection("public_profiles").document(uid)
                 val linksRef = ref.profileV3Links()
-                if (published) db.runTransaction { transaction ->
-                    transaction.get(ref)
+                if (confirmed) db.runTransaction { transaction ->
+                    check(auth.currentUser === actor)
+                    check(transaction.get(ref).exists())
                     val links = transaction.get(linksRef)
                     transaction.delete(ref)
                     transaction.syncProfileV3Links(links, emptyMap())
                     Unit
                 }.addOnCompleteListener { task ->
+                    if (!active()) return@addOnCompleteListener
                     busy = false
-                    if (task.isSuccessful) { published = false; message = "Apresentação retirada da área pública." }
+                    if (task.isSuccessful) { message = "Apresentação retirada da área pública." }
                     else message = "Não foi possível retirar a apresentação."
                 } else {
                     val privateRef = db.collection("profiles").document(uid)
                     val v3Ref = db.document("users/$uid/private/profile_v3")
                     val preferencesRef = db.document("users/$uid/private/preferences")
                     db.runTransaction { transaction ->
+                        check(auth.currentUser === actor)
                         val privateDoc = transaction.get(privateRef)
                         val v3Doc = transaction.get(v3Ref)
                         transaction.get(preferencesRef)
-                        transaction.get(ref)
+                        check(!transaction.get(ref).exists())
                         val links = transaction.get(linksRef)
                         val joined = privateDoc.getTimestamp("createdAt")
                             ?: throw IllegalStateException("Data do perfil público inválida")
@@ -487,19 +508,19 @@ internal fun PublicProfilePublicationSettings(
                         transaction.syncProfileV3Links(links, ids)
                         true
                     }.addOnCompleteListener { result ->
+                        if (!active()) return@addOnCompleteListener
                         busy = false
                         if (result.isSuccessful) {
-                            published = true
                             message = "Apresentação publicada."
                         } else if (result.exception?.message?.contains("Data do perfil") == true) {
                             message = "Não foi possível validar seu cadastro."
                         } else {
-                            message = "Publicação indisponível até a aprovação das regras."
+                            message = "Não foi possível publicar. Confira a conexão e o estado atual."
                         }
                     }
                 }
             }, modifier = Modifier.fillMaxWidth().testTag("atrio-public-profile-visibility")) {
-                Text(if (busy) "Aguarde..." else if (published) "Retirar apresentação pública"
+                Text(if (busy) "Aguarde..." else if (confirmed) "Retirar apresentação pública"
                     else "Publicar minha apresentação")
             }
         }

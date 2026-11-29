@@ -207,6 +207,38 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertDoesNotExist()
     }
 
+    @Test fun publicationSettingsRequireConfirmedOwnerSession() {
+        val displayedUid = mutableStateOf(uid)
+        val action = "atrio-public-profile-visibility"
+        val unconfirmed = "atrio-public-profile-visibility-unconfirmed"
+        try {
+            compose.setContent {
+                AtrioTheme { PublicProfilePublicationSettings(owner, displayedUid.value) }
+            }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(action).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(action).assertIsEnabled()
+            compose.onNodeWithText("Retirar apresentação pública").assertExists()
+            await(owner.disableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(unconfirmed).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(action).assertDoesNotExist()
+            await(owner.enableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(action).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Retirar apresentação pública").assertExists()
+            compose.runOnIdle { displayedUid.value = visitorUid }
+            compose.onNodeWithTag(unconfirmed).assertExists()
+            compose.onNodeWithTag(action).assertDoesNotExist()
+            assertTrue(await(owner.document("public_profiles/$uid").get(Source.SERVER)).exists())
+        } finally {
+            await(owner.enableNetwork())
+        }
+    }
+
     @Test fun clearingPublishedSaintAllowsSaveWithoutRepublishingIt() {
         val open = mutableStateOf(true)
         val privateProfile = owner.document("users/$uid/private/profile_v3")
