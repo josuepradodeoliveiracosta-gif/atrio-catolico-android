@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 em desenvolvimento na PR #491, draft.  
-**Progresso ponderado estimado:** 52% (4 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 54% (4 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,7 +55,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[██████████░░░░░░░░░░] 52%` (barra ilustrativa; percentual ponderado é a referência).
+`[███████████░░░░░░░░░] 54%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
@@ -63,7 +63,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
-| 05. Fotografias e avatares | 10% | 70% | Preservar recorte, limites, remoção, moderação e controles de cache |
+| 05. Fotografias e avatares | 10% | 90% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
@@ -377,6 +377,16 @@ Auditoria: ProfilePhotoManager aceitava callback da galeria sem confirmar que a 
 
 ProfilePhotoUiTest.kt: acrescenta leitor de resposta com limite real em bytes e seletor simulado via ActivityResultRegistry, troca de UID/marcador enquanto seleção está pendente, resultado antigo não abre editor da conta seguinte, cancelamento da nova seleção não exibe erro nem altera foto. Verificação local efetivamente realizada: AvatarReplyCheck.kt compilado com kotlinc e executado, 9/9 casos (vazio, UTF-8, limites, múltiplos blocos e rejeição de excesso). É verificação da função pura, não compilação Android; Gradle/SDK indisponíveis. Testes instrumentados aguardam CI no candidato atual. Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Nenhum novo arquivo do repositório. CI automático: 14 execuções ({"skipped":4,"in_progress":5,"success":5}), [QA Android 46206327895](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46206327895), [QA Perfil V3 46206327877](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46206327877). Debug Cloudinary dispensado pelo workflow; nenhuma chamada real de produção. Limitação: guarda de callbacks não cancela upload já enviado; cache offline público e recuperação de erros de armazenamento ainda requerem revisão focal. Marco 5 estimado 70%, geral 52%. Main preservada; não mesclar ou publicar sem autorização específica.
 
+### 6.29. Marco 5 — integridade local e confirmação de avatar público (28/11/2026, horário local)
+
+Candidato anterior a275ab4 integralmente aprovado em 14 workflows (10 success, 4 skipped). [QA Android amplo](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46206327895) quatro jobs aprovados; profiles 141169778581 confirma ProfilePhotoUiTest 7/7, inclusive seletor entre contas, formatos e tamanho, invalidação de URL e respostas HTTP limitadas. QA Perfil V3 aprovado. Nenhuma falha pendente nesse candidato.
+
+Auditoria focal: ProfilePhotoStore.load verificava tamanho em bytes, mas não formato/dimensões antes da decodificação completa; remove eliminava apenas o JPEG definitivo, podendo deixar arquivo .tmp órfão. Salvamento usa recorte JPEG 400×400 desde a implementação existente. RemoteProfileAvatar aceitava fotoUrl de snapshot em cache sem confirmação de servidor; as regras permitem leitura autenticada e impedem escrita pelo cliente, e o Worker cria URLs por versão/revisão. Adotar política de confirmação equivalente à já existente em PublicMemberProfile para dados revogáveis. Decisão: foto pública desaparece quando SDK sinaliza ausência de confirmação (cache/pending/erro/remoção/troca de sessão); foto local privada continua independente. Não se promete detectar desconexão instantânea antes de o SDK notificá-la, apagar bytes de cache LRU globalmente ou revogar URL externa já conhecida.
+
+[Commit 9cd18d6](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9cd18d6b89ebafcc8512f8402f36d6547ab5c7bf) em [PR #491](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/491) draft, três arquivos existentes. ProfilePhotoStore.kt valida cabeçalho JPEG 400×400 antes de decodificar, mantém limite de bytes e usa snapshot único do arquivo; sincroniza acesso local (compressão antes da seção crítica), preserva rename, remove definitivo e temporário, reporta falha parcial. RemoteProfileAvatar.kt observa autenticação com identidade referencial, ignora callbacks antigos, usa MetadataChanges.INCLUDE e aceita apenas URL de snapshot confirmado; mantém cache de imagens por URL e invalidação anterior. ProfilePhotoUiTest.kt adiciona JPEG com dimensões incorretas, PNG/corrompido, limpeza de temporários e isolamento por UID; novo teste de confirmação via Firebase Emulator (PATCH/DELETE de documento sintético pelo REST administrativo exclusivamente em 127.0.0.1:8089, verificação do projeto demo/SSL, perda de rede, cache e revogação, sem download de foto externa).
+
+Validação local efetivamente executada nesta etapa: /mnt/data/atrio-v4-local/marco05-cache/PhotoCachePolicy.kt e PhotoCachePolicyCheck.kt compilados via kotlinc e executados com java -jar, 16/16 verificações aprovadas (6 cabeçalhos, 5 estados de URL, 5 cenários de remoção de arquivos reais temporários). Funções puras iguais às inseridas no código; não equivale à compilação Android. Gradle/SDK/emulador não disponíveis localmente. Novos testes instrumentados pendentes. CI automático do candidato final: 14 execuções na consulta ({"in_progress":5,"skipped":4,"success":5}); [QA Android amplo 46207865961](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46207865961), [QA Perfil V3 46207865988](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46207865988). Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Sem novo arquivo de repositório, regra, Worker, dependência, workflow, deploy ou uso de produção. Marco 5 estimado 90%, geral 54%, até homologação do SHA final. Main 89684f8 preservada; não integrar ou publicar sem autorização específica.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -429,6 +439,8 @@ ProfilePhotoUiTest.kt: acrescenta leitor de resposta com limite real em bytes e 
 
 | 28/11/2026 | Marco 5 — isolamento e HTTP | PR #491, a275ab4; leitor local 9/9, testes instrumentados escritos; 70% do marco / 52% geral, CI pendente |
 
+| 28/11/2026 | Marco 5 — armazenamento e confirmação | PR #491, 9cd18d6; candidato anterior integralmente aprovado; 16/16 verificações locais, CI final pendente; 90% do marco / 54% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -441,4 +453,4 @@ ProfilePhotoUiTest.kt: acrescenta leitor de resposta com limite real em bytes e 
 
 ## 9. Próxima ação
 
-Prosseguir Marco 5: conferir CI do candidato a275ab4, revisar comportamento do cache offline e armazenamento/remoção local, resolver falhas concretas e homologar. Preservar contratos de moderação e regras; não integrar nem publicar sem autorização específica.
+Prosseguir Marco 5: conferir CI do candidato 9cd18d6 na PR #491, particularmente ProfilePhotoUiTest e confirmação do avatar offline; resolver falhas fundamentadas antes de encerrar. Solicitar autorização de merge após homologação. Não integrar nem publicar sem autorização específica.
