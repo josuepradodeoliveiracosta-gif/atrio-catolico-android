@@ -68,30 +68,8 @@ service cloud.firestore {
           && entry is map
           && entry.size() > 0
           && entry.keys().hasOnly(['question'])
-          && (!entry.keys().hasAny(['question'])
-            || (entry.question is string
-              && entry.question.matches('(?s)[^\\s\\p{Z}\\x{000B}\\x{FEFF}](?:.{0,138}[^\\s\\p{Z}\\x{000B}\\x{FEFF}])?')))
-          && (!entry.keys().hasAny(['postId'])
-            || (entry.postId is string && entry.postId.matches('^[A-Za-z0-9_-]{1,128}
-    // Firestore Rules NÃO filtram resultados: o cliente deve enviar
-    // where('uid', '==', auth.uid) E limit(20) inclusive no legado por ID.
-    match /posts/{postId} {
-      allow get: if ownPost();
-      allow list: if ownPost()
-        && request.query.limit != null
-        && request.query.limit <= 20;
-      // Publicacoes do titular apenas para leitura. Sem UGC no piloto.
-      allow create, update, delete: if false;
-    }
-
-    // Selos, fotos, app_config, chats, notificacoes, dados religiosos,
-    // replies e todas as outras colecoes permanecem FECHADAS.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-))));
+          && entry.question is string
+          && entry.question.matches('(?s)[^\\s\\p{Z}\\x{000B}\\x{FEFF}](?:.{0,138}[^\\s\\p{Z}\\x{000B}\\x{FEFF}])?'));
     }
 
     function v3InterestDetailsValid(data) {
