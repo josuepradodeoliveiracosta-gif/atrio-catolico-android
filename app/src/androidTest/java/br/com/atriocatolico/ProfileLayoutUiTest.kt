@@ -327,13 +327,28 @@ class ProfileLayoutUiTest {
             CompositionLocalProvider(LocalDensity provides Density(density, 1.5f)) {
                 AtrioTheme {
                     Box(Modifier.size(width = 320.dp, height = 420.dp)) {
-                        RegistrationWelcomeScreen(
-                            onCreate = { selected = "create" },
-                            onLogin = { selected = "login" }
-                        )
+                        CompositionLocalProvider(LocalLiturgicalDay provides
+                            LiturgicalCalendarBR.day(java.time.LocalDate.parse("2026-11-29"))) {
+                            RegistrationWelcomeScreen(
+                                onCreate = { selected = "create" },
+                                onLogin = { selected = "login" }
+                            )
+                        }
                     }
                 }
             }
+        }
+        // O vitral é decodificado em Dispatchers.IO. Não tocar no layout provisório
+        // enquanto a tela litúrgica definitiva ainda pode substituir suas coordenadas.
+        if (BuildConfig.BUILD_TYPE == "qaGeral") {
+            val spec = requireNotNull(WelcomeVitralPolicy.resolve(
+                "qaGeral", LiturgicalCalendarBR.Season.ADVENT))
+            val tag = "atrio-welcome-season-" + spec.assetName.substringAfterLast('/')
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNodes().size == 1
+            }
+            compose.waitForIdle()
         }
         compose.onNodeWithTag("atrio-welcome-vitral").assertIsDisplayed()
         val create = compose.onNodeWithTag("atrio-welcome-create")
