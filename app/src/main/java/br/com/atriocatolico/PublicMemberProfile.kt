@@ -99,7 +99,6 @@ internal fun PublicMemberProfileScreen(
     var info by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
     var infoLoading by remember(db, viewer, viewerUid, uid) { mutableStateOf(viewer != null) }
     var infoError by remember(db, viewer, viewerUid, uid) { mutableStateOf(viewer == null) }
-    var viewerInfo by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
     val managed = BuildConfig.ATRIO_QA_INBOX_DISCOVERY
     val legacyBlocks = if (managed) null else rememberProfileBlockedMembersState(db, viewerUid)
     val blockConfirmed = uid == viewerUid || if (managed) {
@@ -110,6 +109,13 @@ internal fun PublicMemberProfileScreen(
     } else uid in legacyBlocks?.ids.orEmpty()
     // Ausência de confirmação não é autorização para conversar ou mostrar publicações.
     val blocked = uid != viewerUid && (!blockConfirmed || knownBlocked)
+    // Só consultar o perfil do visitante quando existe afinidade pública a comparar.
+    // A perda de elegibilidade descarta a observação e seu estado, inclusive offline.
+    val affinityEligible = viewer != null && viewerUid != uid && !blocked &&
+        info?.let { it.saint.isNotBlank() || it.interests.isNotEmpty() } == true
+    var viewerInfo by remember(db, viewer, viewerUid, uid, affinityEligible) {
+        mutableStateOf<PublicMemberInfo?>(null)
+    }
     val interactionsAllowed by rememberUpdatedState(viewer != null && !blocked)
     // Paginação e ações pertencem à sessão atual, não apenas ao perfil visitado.
     val entries = remember(db, viewer, viewerUid, uid, blocked, forumRetired) {
@@ -140,9 +146,9 @@ internal fun PublicMemberProfileScreen(
             }
         onDispose { active = false; listener?.remove() }
     }
-    DisposableEffect(db, viewer, viewerUid, uid) {
+    DisposableEffect(db, viewer, viewerUid, uid, affinityEligible) {
         var active = true
-        val listener = if (viewer == null || viewerUid == uid) null
+        val listener = if (!affinityEligible) null
             else db.collection("public_profiles").document(viewerUid)
                 .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                     if (active && auth.currentUser === viewer) {
@@ -161,20 +167,25 @@ internal fun PublicMemberProfileScreen(
         if (viewer != null && !forumRetired && !blocked) page.get(Source.SERVER).addOnCompleteListener { task ->
             if (!active || auth.currentUser !== viewer) return@addOnCompleteListener
             loading = false
-            failed = !task.isSuccessful
-            if (task.isSuccessful) {
+            val confirmed = task.isSuccessful && task.result?.metadata?.isFromCache == false &&
+                task.result?.metadata?.hasPendingWrites() == false
+            failed = !confirmed
+            if (confirmed) {
                 val docs = task.result?.documents.orEmpty()
                 more = docs.size == 20
-                last = docs.lastOrNull()
+                // Página vazia não reinicia o cursor. IDs únicos preservam chaves da LazyColumn.
+                docs.lastOrNull()?.let { last = it }
+                val known = entries.mapTo(mutableSetOf()) { it.id }
+                val dateFormat = DateFormat.getDateInstance(DateFormat.MEDIUM)
                 entries.addAll(docs.mapNotNull { doc ->
-                    if (doc.getString("uid") != uid) return@mapNotNull null
+                    if (doc.getString("uid") != uid || !known.add(doc.id)) return@mapNotNull null
                     PublicMemberDiscussion(
                         id = doc.id,
                         title = doc.getString("title").orEmpty().ifBlank { "Discussão sem título" },
                         excerpt = doc.getString("body").orEmpty(),
                         category = doc.getString("category").orEmpty(),
                         date = doc.getTimestamp("createdAt")?.toDate()?.let {
-                            DateFormat.getDateInstance(DateFormat.MEDIUM).format(it)
+                            dateFormat.format(it)
                         }.orEmpty()
                     )
                 })

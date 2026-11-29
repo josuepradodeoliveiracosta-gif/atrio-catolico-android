@@ -212,22 +212,25 @@ private fun ProfilePublicationsContent(
         return
     }
     for (entry in entries) {
-        Card(onClick = {
-            if (auth.currentUser === actor && entries.any { it.id == entry.id }) opened = entry.id
-        }, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-feed-post-${entry.id}")) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (entry.getBoolean("hasImage") == true) {
-                    FeedPublicationImage(entry, viewerUid)
-                }
-                if (entry.getString("format") == "question") {
-                    Text("Pergunta", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
-                }
-                entry.getString("title")?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.titleMedium)
-                }
-                entry.getString("body")?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium)
+        // A inserção/reordenação de posts não reinicia a composição das demais imagens.
+        key(entry.id) {
+            Card(onClick = {
+                if (auth.currentUser === actor && entries.any { it.id == entry.id }) opened = entry.id
+            }, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-feed-post-${entry.id}")) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (entry.getBoolean("hasImage") == true) {
+                        FeedPublicationImage(entry, viewerUid)
+                    }
+                    if (entry.getString("format") == "question") {
+                        Text("Pergunta", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary)
+                    }
+                    entry.getString("title")?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.titleMedium)
+                    }
+                    entry.getString("body")?.takeIf { it.isNotBlank() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }

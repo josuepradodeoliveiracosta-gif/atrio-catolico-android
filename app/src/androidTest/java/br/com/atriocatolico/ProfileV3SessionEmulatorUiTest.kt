@@ -455,6 +455,32 @@ class ProfileV3SessionEmulatorUiTest {
             runCatching { list.performScrollToNode(hasTestTag(affinity)) }.isSuccess
         }
         compose.onNodeWithTag(affinity).assertExists()
+        // Quando a afinidade deixa de ser elegível, descartar a observação do visitante.
+        val target = owner.document("public_profiles/$uid")
+        val targetData = requireNotNull(await(target.get(Source.SERVER)).data)
+        await(target.delete())
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag(affinity).fetchSemanticsNodes().isEmpty()
+        }
+        await(target.set(targetData + ("updatedAt" to FieldValue.serverTimestamp())))
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(affinity)) }.isSuccess
+        }
+        compose.onNodeWithTag(affinity).assertExists()
+        val block = visitor.document("users/$visitorUid/blockedMembers/$uid")
+        await(block.set(mapOf("createdAt" to FieldValue.serverTimestamp())))
+        compose.waitUntil(15_000) {
+            runCatching {
+                list.performScrollToNode(hasTestTag("atrio-member-block"))
+                compose.onNodeWithTag("atrio-member-block").assertTextContains("Desbloquear participante")
+            }.isSuccess
+        }
+        compose.onNodeWithTag(affinity).assertDoesNotExist()
+        await(block.delete())
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(affinity)) }.isSuccess
+        }
+        compose.onNodeWithTag(affinity).assertExists()
         await(published.delete())
         compose.waitUntil(15_000) {
             compose.onAllNodesWithTag(affinity).fetchSemanticsNodes().isEmpty()
