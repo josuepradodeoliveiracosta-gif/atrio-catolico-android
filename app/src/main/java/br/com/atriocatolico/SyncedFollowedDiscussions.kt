@@ -1,6 +1,8 @@
 package br.com.atriocatolico
 
 import androidx.compose.runtime.*
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -18,30 +20,39 @@ internal data class SyncedFollowState(
 internal fun rememberSyncedFollowedDiscussions(
     db: FirebaseFirestore, uid: String, enabled: Boolean
 ): SyncedFollowState {
-    var state by remember(db, uid, enabled) {
-        mutableStateOf(SyncedFollowState(loading = enabled))
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
     }
-    DisposableEffect(db, uid, enabled) {
-        if (!enabled) {
-            state = SyncedFollowState()
+    val actor = session?.takeIf { it.uid == uid && auth.currentUser === it }
+    var state by remember(db, uid, enabled, actor) {
+        mutableStateOf(SyncedFollowState(loading = enabled && actor != null, failed = enabled && actor == null))
+    }
+    DisposableEffect(db, uid, enabled, actor) {
+        if (!enabled || actor == null) {
+            state = SyncedFollowState(failed = enabled && actor == null)
             onDispose {}
         } else {
             var active = true
             val listener = db.collection("users").document(uid)
                 .collection("followedPosts").limit(40)
-                .addSnapshotListener { documents, failure ->
-                    if (active) {
-                        state = if (failure != null)
-                            SyncedFollowState(failed = true)
-                        else
-                            SyncedFollowState(
-                                ids = documents?.documents.orEmpty().map { it.id }.toSet()
-                            )
+                .addSnapshotListener(MetadataChanges.INCLUDE) { documents, failure ->
+                    if (active && auth.currentUser === actor) {
+                        state = when {
+                            failure != null || documents == null || documents.metadata.isFromCache ->
+                                SyncedFollowState(failed = true)
+                            documents.metadata.hasPendingWrites() -> SyncedFollowState(loading = true)
+                            else -> SyncedFollowState(ids = documents.documents.map { it.id }.toSet())
+                        }
                     }
                 }
             onDispose { active = false; listener.remove() }
         }
     }
+
     return state
 }
 
@@ -54,13 +65,16 @@ internal object SyncedFollowedDiscussions {
         db: FirebaseFirestore, uid: String, postId: String, isFollowing: Boolean,
         done: (Boolean) -> Unit
     ) {
-        if (uid.isBlank() || !Regex("^[a-zA-Z0-9_-]{1,128}$").matches(postId)) {
+        val auth = FirebaseAuth.getInstance(db.app)
+        val actor = auth.currentUser
+        if (actor == null || actor.uid != uid || uid.isBlank() ||
+            !Regex("^[a-zA-Z0-9_-]{1,128}$").matches(postId)) {
             done(false)
             return
         }
         val ref = db.collection("users").document(uid).collection("followedPosts").document(postId)
         val operation = if (isFollowing) ref.delete()
         else ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
-        operation.addOnCompleteListener { task -> done(task.isSuccessful) }
+        operation.addOnCompleteListener { task -> if (auth.currentUser === actor) done(task.isSuccessful) }
     }
 }

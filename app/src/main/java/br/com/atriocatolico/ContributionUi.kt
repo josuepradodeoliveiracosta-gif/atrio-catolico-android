@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
@@ -115,49 +116,66 @@ internal fun ContributionProgressScreen(
     onBack: () -> Unit,
     feedEnabled: Boolean = false,
 ) {
-    var points by remember(uid) { mutableStateOf<Map<*, *>?>(null) }
-    var progressLoading by remember(uid) { mutableStateOf(true) }
-    var progressFailed by remember(uid) { mutableStateOf(false) }
-    var selectedTrack by remember(uid) { mutableStateOf("") }
-    var selectionFailed by remember(uid) { mutableStateOf(false) }
-    var saving by remember(uid) { mutableStateOf(false) }
-    var feedback by remember(uid) { mutableStateOf("") }
-    var retry by remember(uid) { mutableIntStateOf(0) }
-    var feedScoring by remember(db, uid, feedEnabled) { mutableStateOf<Boolean?>(null) }
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    val actor = session?.takeIf { it.uid == uid && auth.currentUser === it }
+    val lifetime = remember(db, uid, actor) { ProfileEditorSession() }
+    fun usable() = lifetime.active && actor != null && auth.currentUser === actor
+    DisposableEffect(lifetime) { onDispose { lifetime.active = false } }
 
-    DisposableEffect(db, uid, feedEnabled, retry) {
+    var points by remember(lifetime) { mutableStateOf<Map<*, *>?>(null) }
+    var progressLoading by remember(lifetime) { mutableStateOf(actor != null) }
+    var progressFailed by remember(lifetime) { mutableStateOf(actor == null) }
+    var selectedTrack by remember(lifetime) { mutableStateOf("") }
+    var selectionFailed by remember(lifetime) { mutableStateOf(true) }
+    var saving by remember(lifetime) { mutableStateOf(false) }
+    var feedback by remember(lifetime) { mutableStateOf("") }
+    var retry by remember(lifetime) { mutableIntStateOf(0) }
+    var feedScoring by remember(lifetime, feedEnabled) { mutableStateOf<Boolean?>(null) }
+
+    DisposableEffect(lifetime, feedEnabled, retry) {
+        var active = true
         feedScoring = null
-        if (!feedEnabled) onDispose {}
-        else {
-            val registration = db.document("contribution_config/feed_rollout")
-                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-                    feedScoring = if (error == null && snapshot != null && !snapshot.metadata.isFromCache) {
-                        snapshot.getTimestamp("startedAt")?.toDate()?.time?.let { it > 0 } == true
-                    } else null
-                }
-            onDispose { registration.remove() }
-        }
+        val registration = if (!feedEnabled || actor == null) null
+        else db.document("contribution_config/feed_rollout")
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (!active || !usable()) return@addSnapshotListener
+                feedScoring = if (error == null && snapshot != null &&
+                    !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()) {
+                    snapshot.getTimestamp("startedAt")?.toDate()?.time?.let { it > 0 } == true
+                } else null
+            }
+        onDispose { active = false; registration?.remove() }
     }
 
-    DisposableEffect(db, uid, retry) {
+    DisposableEffect(lifetime, retry) {
         var active = true
-        val progressListener = db.collection("contribution_progress").document(uid)
-            .addSnapshotListener { snapshot, error ->
-                if (!active) return@addSnapshotListener
+        val progressListener = if (actor == null) null else db.collection("contribution_progress").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (!active || !usable()) return@addSnapshotListener
+                val confirmed = error == null && snapshot != null &&
+                    !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
                 progressLoading = false
-                progressFailed = error != null
-                if (error == null) points = snapshot?.get("points") as? Map<*, *> ?: emptyMap<Any, Any>()
+                progressFailed = !confirmed
+                points = if (confirmed) snapshot?.get("points") as? Map<*, *> ?: emptyMap<Any, Any>() else null
             }
-        val selectionListener = db.collection("contribution_highlight_settings").document(uid)
-            .addSnapshotListener { snapshot, error ->
-                if (!active) return@addSnapshotListener
-                selectionFailed = error != null
-                if (error == null) selectedTrack = snapshot?.getString("track").orEmpty()
+        val selectionListener = if (actor == null) null else db.collection("contribution_highlight_settings").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (!active || !usable()) return@addSnapshotListener
+                val confirmed = error == null && snapshot != null &&
+                    !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()
+                selectionFailed = !confirmed
+                selectedTrack = if (confirmed) snapshot?.getString("track").orEmpty() else ""
             }
         onDispose {
             active = false
-            progressListener.remove()
-            selectionListener.remove()
+            progressListener?.remove()
+            selectionListener?.remove()
         }
     }
 
@@ -194,7 +212,9 @@ internal fun ContributionProgressScreen(
         if (progressFailed) item {
             Text("Não foi possível carregar sua pontuação.",
                 color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("atrio-contribution-error"))
-            TextButton(onClick = { progressLoading = true; retry++ }) { Text("Tentar novamente") }
+            TextButton(enabled = actor != null, onClick = {
+                if (usable()) { progressLoading = true; retry++ }
+            }) { Text("Tentar novamente") }
         }
         if (!progressLoading && !progressFailed) {
             val currentPoints = points
@@ -210,9 +230,9 @@ internal fun ContributionProgressScreen(
                     description = if (feedEnabled) track.feedDescription else track.description,
                     points = currentPoints.points(track.key),
                     selected = selectedTrack == track.key,
-                    saving = saving,
+                    saving = saving || selectionFailed,
                     onSelect = {
-                        if (!saving) {
+                        if (usable() && !saving && !progressFailed && !selectionFailed) {
                             saving = true
                             feedback = ""
                             val ref = db.collection("contribution_highlight_settings").document(uid)
@@ -223,6 +243,7 @@ internal fun ContributionProgressScreen(
                                 "updatedAt" to FieldValue.serverTimestamp()
                             ))
                             request.addOnCompleteListener { result ->
+                                if (!usable()) return@addOnCompleteListener
                                 saving = false
                                 if (result.isSuccessful) {
                                     feedback = if (removing)
@@ -319,26 +340,38 @@ internal fun ContributionPublicBadge(
     uid: String,
     modifier: Modifier = Modifier
 ) {
-    var badge by remember(uid) { mutableStateOf<ContributionBadge?>(null) }
-    var loading by remember(uid) { mutableStateOf(true) }
-    var failed by remember(uid) { mutableStateOf(false) }
-    var detailsOpen by remember(uid) { mutableStateOf(false) }
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    val actor = session?.takeIf { auth.currentUser === it }
+    var badge by remember(db, uid, actor) { mutableStateOf<ContributionBadge?>(null) }
+    var loading by remember(db, uid, actor) { mutableStateOf(actor != null) }
+    var failed by remember(db, uid, actor) { mutableStateOf(actor == null) }
+    var detailsOpen by remember(db, uid, actor) { mutableStateOf(false) }
 
-    DisposableEffect(db, uid) {
+    DisposableEffect(db, uid, actor) {
         var active = true
-        val registration = db.collection("contribution_public").document(uid)
-            .addSnapshotListener { snapshot, error ->
-                if (!active) return@addSnapshotListener
+        val registration = if (actor == null) null else db.collection("contribution_public").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (!active || auth.currentUser !== actor) return@addSnapshotListener
                 loading = false
-                failed = error != null
-                if (error == null) {
-                    val track = snapshot?.getString("track").orEmpty()
-                    val level = snapshot?.getLong("level")?.toInt() ?: 0
-                    badge = if (track in contributionTracks.map { it.key } && level in 1..5)
-                        ContributionBadge(track, level) else null
-                }
+                val confirmed = error == null && snapshot != null &&
+                    publicBadgeSnapshotConfirmed(snapshot.exists(), snapshot.metadata.isFromCache,
+                        snapshot.metadata.hasPendingWrites())
+                failed = error != null || snapshot == null || snapshot.metadata.isFromCache ||
+                    snapshot.metadata.hasPendingWrites()
+                val track = if (confirmed) snapshot?.getString("track").orEmpty() else ""
+                val level = if (confirmed) snapshot?.getLong("level") ?: 0L else 0L
+                val next = if (track in contributionTracks.map { it.key } && level in 1L..5L)
+                    ContributionBadge(track, level.toInt()) else null
+                if (next != badge) detailsOpen = false
+                badge = next
             }
-        onDispose { active = false; registration.remove() }
+        onDispose { active = false; registration?.remove() }
     }
 
     when {
@@ -352,7 +385,7 @@ internal fun ContributionPublicBadge(
         else -> {
             val current = badge!!
             Card(
-                onClick = { detailsOpen = true },
+                onClick = { if (actor != null && auth.currentUser === actor && badge == current) detailsOpen = true },
                 modifier = modifier.fillMaxWidth().testTag("atrio-contribution-public-badge"),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),

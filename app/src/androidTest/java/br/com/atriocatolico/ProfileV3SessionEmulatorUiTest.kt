@@ -207,6 +207,71 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertDoesNotExist()
     }
 
+    @Test fun followedDiscussionsAreClearedWhenSessionNoLongerMatches() {
+        val post = owner.collection("posts").document()
+        await(post.set(mapOf(
+            "uid" to uid, "title" to "Acompanhada da conta original",
+            "body" to "Conteúdo fictício para o QA.", "authorName" to "Pessoa de teste",
+            "category" to "Pedidos de oração", "createdAt" to FieldValue.serverTimestamp()
+        )))
+        val displayedUid = mutableStateOf(visitorUid)
+        var opened = false
+        compose.setContent {
+            AtrioTheme {
+                FollowedDiscussionsScreen(visitor, displayedUid.value, revision = 0,
+                    onBack = {}, onOpen = { opened = true },
+                    remoteEnabled = true, remoteIds = setOf(post.id))
+            }
+        }
+        val tag = "atrio-followed-item-${post.id}"
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag(tag).assertExists()
+        compose.runOnIdle { displayedUid.value = uid }
+        compose.onNodeWithTag("atrio-followed-session-unavailable").assertExists()
+        compose.onNodeWithTag(tag).assertDoesNotExist()
+        compose.runOnIdle { assertFalse(opened); displayedUid.value = visitorUid }
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        }
+        FirebaseAuth.getInstance(visitor.app).signOut()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("atrio-followed-session-unavailable").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag(tag).assertDoesNotExist()
+    }
+
+    @Test fun contributionBadgeDoesNotTreatCacheOrSignedOutSessionAsConfirmedEmpty() {
+        val empty = "atrio-contribution-public-empty"
+        val unavailable = "atrio-contribution-public-error"
+        val badge = "atrio-contribution-public-badge"
+        try {
+            compose.setContent { AtrioTheme { ContributionPublicBadge(visitor, uid) } }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(empty).fetchSemanticsNodes().isNotEmpty()
+            }
+            await(visitor.disableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(empty).assertDoesNotExist()
+            compose.onNodeWithTag(badge).assertDoesNotExist()
+            await(visitor.enableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(empty).fetchSemanticsNodes().isNotEmpty()
+            }
+            FirebaseAuth.getInstance(visitor.app).signOut()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(empty).assertDoesNotExist()
+            compose.onNodeWithTag(badge).assertDoesNotExist()
+        } finally {
+            await(visitor.enableNetwork())
+        }
+    }
+
     @Test fun publicationSettingsRequireConfirmedOwnerSession() {
         val displayedUid = mutableStateOf(uid)
         val action = "atrio-public-profile-visibility"
