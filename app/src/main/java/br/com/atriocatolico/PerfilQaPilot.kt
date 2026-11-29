@@ -55,7 +55,7 @@ class PerfilQaActivity : ComponentActivity() {
             AtrioTheme {
                 if (authorized && app != null) {
                     PerfilQaPilotApp(FirebaseAuth.getInstance(app),
-                        FirebaseFirestore.getInstance(app))
+                        FirebaseFirestore.getInstance(app), enableV4 = true)
                 } else {
                     Surface(Modifier.fillMaxSize()) {
                         Text(
@@ -321,7 +321,7 @@ internal class PerfilQaController(
 }
 
 @Composable
-internal fun PerfilQaPilotApp(auth: FirebaseAuth, db: FirebaseFirestore) {
+internal fun PerfilQaPilotApp(auth: FirebaseAuth, db: FirebaseFirestore, enableV4: Boolean = false) {
     val controller = remember(auth, db) { PerfilQaController(auth, db) }
     LaunchedEffect(controller) { controller.start() }
     DisposableEffect(controller) { onDispose { controller.close() } }
@@ -334,6 +334,16 @@ internal fun PerfilQaPilotApp(auth: FirebaseAuth, db: FirebaseFirestore) {
         onShowHistory = controller::showHistory,
         onBack = controller::backToProfile,
         onSave = controller::saveProfile,
+        v4Content = { owner ->
+            if (enableV4) key(db, owner.uid) {
+                Text("Perfil V4 · consentimento e visibilidade", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("perfilqa-v4-section").semantics { heading() })
+                RegistrationOptionalPreferences(db, owner.uid, firstAccess = false)
+                ProfileV3Editor(db, owner.uid, allowInterestLinks = false)
+                ProfileV3Summary(db, owner.uid)
+                PublicProfilePublicationSettings(db, owner.uid)
+            }
+        },
         history = { ready ->
             ProfileDiscussionHistory(
                 db = db, uid = ready.uid,
@@ -353,6 +363,7 @@ internal fun PerfilQaPilotContent(
     onShowHistory: () -> Unit,
     onBack: () -> Unit,
     onSave: (String, String, () -> Unit) -> Unit,
+    v4Content: @Composable (PerfilQaScreenState.Ready) -> Unit = {},
     history: @Composable (PerfilQaScreenState.Ready) -> Unit
 ) {
     when (state) {
@@ -492,6 +503,9 @@ internal fun PerfilQaPilotContent(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .testTag("perfilqa-history-open")
                         ) { Text("Minhas discussões") }
+                    }
+                    if (!editing && !state.working) item(key = "perfilqa-v4") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { v4Content(state) }
                     }
                     item { AppearanceSettings(state.uid) }
                     state.message?.let { message ->
