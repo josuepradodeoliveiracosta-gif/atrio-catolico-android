@@ -55,7 +55,6 @@ jobs:
             app/src/main/java/br/com/atriocatolico/AtrioConversations.kt \
             app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
             app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
-            app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt \
             firebase/qa-general/chat-moderation-item13-workflow.mjs \
             firebase/qa-general/chat-moderation-item13.mjs \
             firebase/atrio-conversas-v1.rules.fragment \
@@ -65,8 +64,11 @@ jobs:
           done
           # Exceção de referência autorizada após reauditoria independente do Perfil V4 (#493/#494).
           # Candidato d0a4eb36d1a94ecd39bad679eb953450ac2e53a5: Actions 46273144510 e 46273144234.
-          # Os demais 11 blobs continuam vinculados à revisão histórica SOURCE_SHA/SOURCE_TREE.
+          # Os demais 10 blobs continuam vinculados à revisão histórica SOURCE_SHA/SOURCE_TREE.
           test "$(git rev-parse HEAD:app/src/main/java/br/com/atriocatolico/ContributionUi.kt)" = "0c32c897c2cfcc936a1ede40ce7477545dd97d31"
+          # Referência do teste de consentimento autorizada após reauditoria do Marco 07 (#495).
+          # Candidato 60a1b808d837ecac8159bf8666f4675df799faac: Actions 46282621629 e 46282621678.
+          test "$(git rev-parse HEAD:app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt)" = "fea4254fa510b700156bcb62a5e836d54d1a2f9f"
           test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
           test -z "${ATRIO_PUSH_WORKER_URL:-}"
           test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"
