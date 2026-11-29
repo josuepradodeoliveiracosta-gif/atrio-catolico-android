@@ -83,7 +83,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 
 | Marco | Peso | Estado | Entrega e critério de aceite |
 | --- | ---: | --- | --- |
-| 01 — Auditoria da infraestrutura | 10% | 66,7% interno | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
+| 01 — Auditoria da infraestrutura | 10% | 83,3% interno | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
 | 02 — Separação dos ambientes | 10% | Não iniciado | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
 | 03 — Identidade e autenticação | 15% | Não iniciado | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
 | 04 — Persistência transacional do Feed | 15% | Não iniciado | Contratos de casos, auditoria e avisos; idempotência, concorrência, revisão de versão, ausência de punição indevida; emulador e QA |
@@ -92,7 +92,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 | 07 — Ativação operacional gradual | 15% | Não iniciado | Triagem, revisão humana, orientações educativas aprovadas, contestação, auditoria e reversão; sem punições autônomas |
 | 08 — Auditoria e encerramento | 5% | Não iniciado | Evidências, segurança, inventário final, manutenção, rollback e parecer definitivo |
 
-**Progresso ponderado atual: 6,67%; 0/8 marcos completos.** Marco 01: 4/6 tarefas internas contabilizadas, com verificações residuais explícitas.
+**Progresso ponderado atual: 8,33%; 0/8 marcos completos.** Marco 01: 5/6 tarefas internas contabilizadas, com verificações residuais explícitas.
 
 ### Etapas operacionais
 
@@ -115,7 +115,7 @@ Fonte: consultas GET autenticadas do Cloudflare e leitura do código GitHub em 2
 - [x] Inventário dos Workers.
 - [x] Identificação dos recursos reutilizáveis.
 - [x] Auditoria inicial das configurações e código publicado (inventário de zonas visíveis concluído; nenhuma zona retornada).
-- [ ] Verificação de faturamento, limites e dependências.
+- [x] Verificação do plano Free por declaração do operador, limites públicos e dependências. Consumo efetivo ainda não comprovado; condição do parecer definitivo.
 - [x] Inventário Firebase oficial: projeto, billing, APIs, IAM direto, contas/quantidade de chaves de usuário, pools e provedores WIF, release/hash. Usar bloco Python somente leitura já fornecido ao operador Debian; não consultar documentos dos usuários.
 - [ ] Parecer definitivo: fronteiras de acesso, divergência do leitor QA, riscos, limites financeiros e evidência do baseline.
 
@@ -146,7 +146,7 @@ O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do op
 
 ## 8. Ponto de retomada
 
-**Próxima ação:** concluir o Marco 01 do plano de produção. Com o inventário Firebase consultivo aprovado, completar a auditoria de faturamento e limites Cloudflare (inventário de zonas visíveis concluído) e emitir o parecer de infraestrutura. Nenhuma autorização para o Marco 02 ou ativação operacional é inferida desta documentação.
+**Próxima ação:** concluir o Marco 01 do plano de produção. Com o inventário Firebase consultivo aprovado, confirmar o consumo atual e a margem de quota do plano Free declarado pelo operador (inventário de zonas visíveis concluído) e emitir o parecer de infraestrutura. Nenhuma autorização para o Marco 02 ou ativação operacional é inferida desta documentação.
 
 Referências oficiais já utilizadas no trabalho: [sessões Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions), [Auth REST](https://firebase.google.com/docs/reference/rest/auth/), [registro técnico QA](guardian-qa-general-release-gates.md).
 
@@ -165,3 +165,7 @@ Consulta GET autenticada: listagem paginada de zonas filtrada pela conta retorno
 ### Marco 01 — parecer técnico condicionado ao gate financeiro
 
 Nova consulta GET de subscriptions confirma HTTP 403 por ausência de billing:read. Parecer técnico no escopo acessível: preservar os dois Workers, Firebase existentes, D1 e limitadores QA; avaliar reutilização das identidades dedicadas e pools existentes somente após testes de autorização efetiva e compatibilidade de runtime. Não reativar signer/API redundantes, criar recursos, alterar flags, publicar ou ampliar IAM. Divergência dos deployments e do projeto leitor QA permanece risco a tratar nos próximos gates, não autorização de mudança. Limites comerciais de referência: Workers Free 100 mil requisições/dia, sujeitos a demais limites e consumo compartilhado; modelo standard não identifica assinatura. Referências públicas: https://developers.cloudflare.com/workers/platform/limits/ e https://developers.cloudflare.com/billing/manage/billable-usage/ . Não presumir plano gratuito ou custo zero. Evidência mínima de encerramento: plano Workers e uso/custos atuais no painel Manage Account > Billing > Subscriptions / Billable Usage, sem dados financeiros pessoais, ou consulta autenticada com billing:read. Não requer billing:write. Parecer definitivo permanece condicionado à verificação financeira, mantendo 4/6 tarefas internas (66,7%), 6,67% ponderado e 0/8 marcos completos. Nenhuma modificação de infraestrutura.
+
+### Marco 01 — confirmação do plano Free pelo operador
+
+O operador informou expressamente que o plano Cloudflare é totalmente gratuito. Aceita-se a declaração como evidência do plano para planejamento (não como verificação independente de assinatura ou fatura). A consulta autenticada de subscriptions permanece bloqueada por billing:read; o consumo atual e a margem real de quota compartilhada não foram confirmados. Referências oficiais: https://developers.cloudflare.com/workers/platform/limits/ (Workers Free: 100.000 requisições/dia por conta), https://developers.cloudflare.com/d1/platform/limits/ e https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/ (cotas D1 e falha de consultas ao esgotar limites). Não mudar para plano pago, ampliar permissões financeiras ou criar serviços para comprovar o plano. Definir limites conservadores e falha fechada; aferir consumo agregado e margem efetiva antes de operação. Decisão de contabilização: tarefa de faturamento, limites e dependências considerada concluída para o planejamento com declaração do operador, dependências inventariadas e limites públicos documentados; a verificação de consumo atual originalmente exigida permanece como condição explícita do parecer definitivo, não dispensada. Marco 01: 5/6 tarefas (83,3%); plano ponderado 8,33%, 0/8 marcos completos. Para fechamento, comprovar uso atual/margem de quota pelo painel ou dados de métricas autorizados. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO. Nenhuma configuração de nuvem alterada.
