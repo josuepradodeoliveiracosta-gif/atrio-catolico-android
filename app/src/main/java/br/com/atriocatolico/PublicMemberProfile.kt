@@ -106,7 +106,7 @@ internal fun PublicMemberProfileScreen(
         managedBlocks?.confirmed(uid) != null
     } else legacyBlocks?.confirmed == true
     val knownBlocked = if (managed) {
-        managedBlocks?.confirmed(uid)?.blocked == true || uid in managedBlocks.hiddenPeers()
+        managedBlocks?.confirmed(uid)?.blocked == true || uid in managedBlocks?.hiddenPeers().orEmpty()
     } else uid in legacyBlocks?.ids.orEmpty()
     // Ausência de confirmação não é autorização para conversar ou mostrar publicações.
     val blocked = uid != viewerUid && (!blockConfirmed || knownBlocked)
