@@ -207,6 +207,69 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertDoesNotExist()
     }
 
+    @Test fun timelineAndChannelDisappearOnRevocationOrSessionLoss() {
+        val config = owner.document("app_config/community_feed")
+        val original = await(config.get(Source.SERVER))
+        val edge = owner.document("feed_friendships/$uid/feed_friendship_edges/$visitorUid")
+        val channel = owner.document("feed_channels/$uid")
+        val post = owner.collection("feed_posts").document()
+        val title = "Linha do tempo privada de QA"
+        val channelName = "Canal de QA da conta original"
+        val shownViewer = mutableStateOf(visitorUid)
+        val showChannel = mutableStateOf(false)
+        fun visible(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        try {
+            seedQaFeedConfig(true, deleteDocument = false)
+            await(channel.set(mapOf("name" to channelName, "updatedAt" to FieldValue.serverTimestamp())))
+            await(post.set(mapOf("authorUid" to uid, "destination" to "timeline", "format" to "post",
+                "title" to title, "body" to "Conteúdo fictício de QA.", "published" to true,
+                "createdAt" to FieldValue.serverTimestamp())))
+            await(edge.set(mapOf("status" to "pending", "senderUid" to uid, "recipientUid" to visitorUid,
+                "createdAt" to FieldValue.serverTimestamp())))
+            await(visitor.document(edge.path).update("status", "accepted"))
+            compose.setContent {
+                AtrioTheme {
+                    if (showChannel.value) ProfileChannel(visitor, uid, shownViewer.value, "Pessoa de teste")
+                    else ProfileTimeline(visitor, uid, shownViewer.value)
+                }
+            }
+            compose.waitUntil(15_000) { visible(title) }
+            compose.onNodeWithTag("atrio-profile-feed-post-${post.id}").performClick()
+            compose.onNodeWithText("Voltar às publicações").assertExists()
+            await(visitor.disableNetwork())
+            compose.waitUntil(15_000) { !visible(title) }
+            compose.onNodeWithText("Voltar às publicações").assertDoesNotExist()
+            await(edge.delete())
+            await(visitor.enableNetwork())
+            compose.waitUntil(15_000) { visible("Adicionar amigo") }
+            compose.onNodeWithText(title).assertDoesNotExist()
+            compose.runOnIdle { showChannel.value = true }
+            compose.waitUntil(15_000) { visible(channelName) && visible("Seguir canal") }
+            await(visitor.disableNetwork())
+            compose.waitUntil(15_000) { !visible(channelName) }
+            compose.onNodeWithText("Seguir canal").assertDoesNotExist()
+            await(visitor.enableNetwork())
+            compose.waitUntil(15_000) { visible(channelName) }
+            compose.runOnIdle { shownViewer.value = uid }
+            compose.onNodeWithText(channelName).assertDoesNotExist()
+            compose.runOnIdle { shownViewer.value = visitorUid }
+            compose.waitUntil(15_000) { visible(channelName) }
+            FirebaseAuth.getInstance(visitor.app).signOut()
+            compose.waitUntil(15_000) { !visible(channelName) }
+            compose.onNodeWithText("Seguir canal").assertDoesNotExist()
+        } finally {
+            await(visitor.enableNetwork())
+            seedQaFeedConfig(original.getBoolean("enabled"), deleteDocument = !original.exists())
+        }
+    }
+
+    private fun seedQaFeedConfig(enabled: Boolean?, deleteDocument: Boolean) {
+        val json = if (deleteDocument) null else if (enabled == null) """{"fields":{}}"""
+            else """{"fields":{"enabled":{"booleanValue":$enabled}}}"""
+        seedQaFixture("app_config/community_feed", json,
+            if (deleteDocument) "" else "?updateMask.fieldPaths=enabled")
+    }
+
     @Test fun publicProfileInteractionsRequireConfirmedBlockState() {
         val post = owner.collection("posts").document()
         await(post.set(mapOf(
@@ -456,14 +519,20 @@ class ProfileV3SessionEmulatorUiTest {
 
     // Fixture administrativa exclusiva do emulador local, nunca usada no app.
     private fun seedQaContribution(collection: String, json: String?) {
+        require(collection in setOf("contribution_public", "contribution_progress"))
+        require(uid.matches(Regex("^[a-zA-Z0-9_-]{1,128}$")))
+        seedQaFixture("$collection/$uid", json)
+    }
+
+    private fun seedQaFixture(path: String, json: String?, query: String = "") {
         check(BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == "br.com.atriocatolico.qageral" &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && !BuildConfig.ATRIO_QA_GERAL_PUSH &&
             owner.app.options.projectId == "demo-atrio-v11" &&
             owner.firestoreSettings.host == "127.0.0.1:8089" && !owner.firestoreSettings.isSslEnabled &&
             android.os.Build.HARDWARE in setOf("ranchu", "goldfish"))
-        require(collection in setOf("contribution_public", "contribution_progress"))
-        require(uid.matches(Regex("^[a-zA-Z0-9_-]{1,128}$")))
-        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$collection/$uid"
+        require(path in setOf("app_config/community_feed", "contribution_public/$uid", "contribution_progress/$uid"))
+        require(query.isEmpty() || (path == "app_config/community_feed" && query == "?updateMask.fieldPaths=enabled"))
+        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$path$query"
         val connection = java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection
         try {
             connection.requestMethod = if (json == null) "DELETE" else "PATCH"
