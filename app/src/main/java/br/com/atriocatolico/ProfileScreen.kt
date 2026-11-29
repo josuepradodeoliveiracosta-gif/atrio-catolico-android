@@ -114,7 +114,7 @@ internal fun OnlineProfileScreen(
                 SectionTitle("Gerenciar selos")
                 Text("Sua identificação na comunidade", color = Muted, fontSize = AtrioType.secondary)
             }
-            item { MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true) }
+            item { MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true, firestore = db) }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { BadgeSettings(uid, firestore = db) }
             }
@@ -149,7 +149,7 @@ internal fun OnlineProfileScreen(
                                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.testTag("atrio-profile-identity-name"))
-                                    MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true)
+                                    MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true, firestore = db)
                                     ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
                                     Text(biography.ifBlank { "Conte um pouco sobre sua caminhada na fé." },
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
