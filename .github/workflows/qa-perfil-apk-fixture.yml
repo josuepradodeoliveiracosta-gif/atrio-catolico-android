@@ -1,0 +1,115 @@
+name: Perfil QA — compilação isolada e auditoria do APK fictício
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-perfil-apk-fixture.yml'
+      - 'app/build.gradle.kts'
+      - 'app/src/perfilQa/**'
+      - 'app/src/main/java/br/com/atriocatolico/PerfilQaPilot.kt'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'scripts/perfil_qa_build_gate.py'
+      - 'scripts/test_perfil_qa_build_gate.py'
+      - 'firebase/qa-perfil/**'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Testar configuração e identidade offline
+        run: |
+          git rev-parse HEAD HEAD^{tree}
+          python3 -m unittest scripts.test_perfil_qa_build_gate -v
+      - name: Compilar e auditar APK descartável, sem credencial real
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cfg=app/src/perfilQa/google-services.json
+          apk=app/build/outputs/apk/perfilQa/app-perfilQa.apk
+          test -z "$(find app -name google-services.json -print)"
+          trap 'rm -f -- "$cfg" "$apk"' EXIT
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.perfil_qa_build_gate import EXPECTED_PROJECT, EXPECTED_SENDER, EXPECTED_APP_ID, EXPECTED_PACKAGE
+          # Identificadores esperados pelo gate; chave intencionalmente inválida.
+          data = {
+              "project_info": {"project_id": EXPECTED_PROJECT, "project_number": EXPECTED_SENDER,
+                               "storage_bucket": EXPECTED_PROJECT + ".firebasestorage.app"},
+              "client": [{"client_info": {"mobilesdk_app_id": EXPECTED_APP_ID,
+                                          "android_client_info": {"package_name": EXPECTED_PACKAGE}},
+                          "api_key": [{"current_key": "fixture-perfil-qa-invalid-no-network"}]}],
+              "configuration_version": "1",
+          }
+          with Path("app/src/perfilQa/google-services.json").open("x", encoding="utf-8") as f:
+              json.dump(data, f)
+          PY
+          export ATRIO_PERFIL_QA_CONFIG_SHA256="$(sha256sum "$cfg" | cut -d' ' -f1)"
+          export ATRIO_PERFIL_QA_BUILD=1
+          python3 scripts/perfil_qa_build_gate.py
+          gradle :app:assemblePerfilQa --no-daemon
+          test -f "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          test "$("$tools/aapt2" dump packagename "$apk")" = br.com.atriocatolico.perfilqa
+          "$tools/aapt2" dump badging "$apk" | awk '/^package: / || /^launchable-activity: / { print }'
+          "$tools/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/perfilqa-cert.txt"
+          grep -F 'CN=Android Debug' "$RUNNER_TEMP/perfilqa-cert.txt"
+          analyzer="$(command -v apkanalyzer || find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n1)"
+          test -x "$analyzer"
+          "$analyzer" manifest print "$apk" > "$RUNNER_TEMP/perfilqa-manifest.xml"
+          "$tools/aapt2" dump resources "$apk" > "$RUNNER_TEMP/perfilqa-resources.txt"
+          python3 - <<'PY'
+          import os, re, xml.etree.ElementTree as ET
+          from pathlib import Path
+          from scripts.perfil_qa_build_gate import EXPECTED_PROJECT, EXPECTED_SENDER, EXPECTED_APP_ID, EXPECTED_PACKAGE
+          root = Path(os.environ["RUNNER_TEMP"])
+          manifest = ET.parse(root / "perfilqa-manifest.xml").getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          assert manifest.get("package") == EXPECTED_PACKAGE
+          app = manifest.find("application")
+          assert app is not None and app.get(ns + "allowBackup") == "false"
+          def name(node):
+              value = node.get(ns + "name", "")
+              return "br.com.atriocatolico" + value if value.startswith(".") else value
+          launchers = [name(activity) for activity in app.findall("activity") + app.findall("activity-alias")
+                       if any(any(a.get(ns + "name") == "android.intent.action.MAIN" for a in f.findall("action"))
+                              and any(c.get(ns + "name") == "android.intent.category.LAUNCHER" for c in f.findall("category"))
+                              for f in activity.findall("intent-filter"))]
+          assert launchers == ["br.com.atriocatolico.PerfilQaActivity"], launchers
+          components = {name(node) for node in app if node.tag in ("activity", "activity-alias", "service", "provider")}
+          assert not components.intersection({"br.com.atriocatolico.MainActivity",
+                                               "br.com.atriocatolico.AtrioPushService",
+                                               "androidx.core.content.FileProvider"})
+          permissions = {node.get(ns + "name") for node in manifest if node.tag.startswith("uses-permission")}
+          assert not permissions.intersection({"android.permission.REQUEST_INSTALL_PACKAGES",
+                                               "android.permission.POST_NOTIFICATIONS"})
+          resources = (root / "perfilqa-resources.txt").read_text()
+          blocks = re.split(r"(?m)^\s*resource\s+", resources)
+          for key, expected in {"project_id": EXPECTED_PROJECT, "google_app_id": EXPECTED_APP_ID,
+                                "gcm_defaultSenderId": EXPECTED_SENDER,
+                                "google_api_key": "fixture-perfil-qa-invalid-no-network"}.items():
+              matches = [block for block in blocks if re.search(r"\bstring/" + re.escape(key) + r"\b", block.splitlines()[0] if block.splitlines() else "")]
+              assert len(matches) == 1 and '"' + expected + '"' in matches[0], key
+          print("PERFIL_QA_APK_FIXTURE=IDENTIDADE_MANIFEST_RECURSOS_APROVADOS")
+          PY
+          sha256sum "$apk"
+          echo "APK fictício auditado; não instalar, publicar, distribuir nem iniciar Firebase."
