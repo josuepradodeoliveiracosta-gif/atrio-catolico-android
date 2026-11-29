@@ -9,7 +9,7 @@ const context={project:PROJECT,mode:'qa-general-feed-shadow',approvedSynthetic:t
 export async function runQaAutonomousIdentity(config,fetcher=fetch,clock=Date.now){
  try{
   if(!config||Object.getPrototypeOf(config)!==Object.prototype||
-   Object.keys(config).sort().join(',')!=='apiKey,email,password,project,productionAuthorized,qaApproved,writesAuthorized'||
+   Object.keys(config).sort().join(',')!==['apiKey','email','password','project','productionAuthorized','qaApproved','writesAuthorized'].sort().join(',')||
    config.project!==PROJECT||config.qaApproved!==true||config.productionAuthorized!==false||config.writesAuthorized!==false||
    typeof config.apiKey!=='string'||!/^AIza[A-Za-z0-9_-]{35}$/.test(config.apiKey)||
    typeof config.email!=='string'||!/^guardian-triage-[a-z0-9-]{1,64}@example\.invalid$/.test(config.email)||
