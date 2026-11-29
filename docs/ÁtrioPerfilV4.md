@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 em desenvolvimento na PR #491, draft.  
-**Progresso ponderado estimado:** 49% (4 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 52% (4 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,7 +55,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[██████████░░░░░░░░░░] 49%` (barra ilustrativa; percentual ponderado é a referência).
+`[██████████░░░░░░░░░░] 52%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
@@ -63,7 +63,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
-| 05. Fotografias e avatares | 10% | 40% | Preservar recorte, limites, remoção, moderação e controles de cache |
+| 05. Fotografias e avatares | 10% | 70% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
@@ -367,6 +367,16 @@ Achados comprovados por leitura: decodeSelection consultava tamanho do provedor,
 
 Progresso estimado: Marco 5 40%, geral 49%; faltam ciclo de vida do seletor/edição, mensagens de erro e remoção, segurança do cliente HTTP e validação final no emulador. Main permanece 89684f8; não mesclar ou publicar sem autorização específica.
 
+### 6.28. Marco 5 — ciclo de vida da fotografia e comunicação autenticada
+
+CI pós-merge da main 89684f8: todos os seis workflows retornados concluídos com sucesso, incluindo os dois relatórios consolidados. Primeiro candidato 2004871: oito workflows aprovados, três dispensados e QA Android em execução na consulta anterior à atualização; execução ampla parcialmente cancelada pela substituição do candidato. Não presumir aprovação dos testes instrumentados novos.
+
+Auditoria: ProfilePhotoManager aceitava callback da galeria sem confirmar que a seleção havia sido iniciada na janela atual; operações podiam retornar após encerramento/troca de sessão; estado busy não cobria a abertura do seletor, e nova seleção inválida podia manter recorte anterior. Cliente HTTP de proprietário não desativava redirecionamento, ao contrário do administrativo; readText().take(...) limitava só depois da alocação; status de sucesso arbitrário não confirmava ação. Worker auditado em leitura: upload pending_moderation, status published/pending_moderation/rejected/no_pending, remoção removed. Sem alteração do serviço.
+
+[Commit a275ab4](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/a275ab462e539de6f7c1bfeda2fdf5c37c77f9a5) na [PR #491](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/491), draft: quatro arquivos existentes. ProfilePhotoUi.kt liga seletor/corrotinas à instância de edição por UID e marcador reutilizado do Marco 4; valida sessão e pendência antes de aceitar resultado; nova seleção descarta recorte anterior, cancelamento libera controles; guarda callbacks após I/O, protege cancelamento durante remoção e mantém limpeza local em Dispatchers.IO. Mensagens de estado em região de acessibilidade Polite, sucesso separado de erro; falha ao limpar cópia local após publicação não é ocultada. ProfileV3.kt passa o marcador e verificador já existentes. CloudinaryAvatarClient.kt desativa redirecionamentos na requisição autenticada, reconfirma identidade após token, limita respostas antes de alocar/analisar (4096 bytes no cliente comum e 64 KiB na fila de moderação), valida estados permitidos de upload/status e confirmação removed. Preservada compatibilidade de upload published. Sem alterações de credenciais, endpoints, regras, Worker, dependências ou workflows.
+
+ProfilePhotoUiTest.kt: acrescenta leitor de resposta com limite real em bytes e seletor simulado via ActivityResultRegistry, troca de UID/marcador enquanto seleção está pendente, resultado antigo não abre editor da conta seguinte, cancelamento da nova seleção não exibe erro nem altera foto. Verificação local efetivamente realizada: AvatarReplyCheck.kt compilado com kotlinc e executado, 9/9 casos (vazio, UTF-8, limites, múltiplos blocos e rejeição de excesso). É verificação da função pura, não compilação Android; Gradle/SDK indisponíveis. Testes instrumentados aguardam CI no candidato atual. Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Nenhum novo arquivo do repositório. CI automático: 14 execuções ({"skipped":4,"in_progress":5,"success":5}), [QA Android 46206327895](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46206327895), [QA Perfil V3 46206327877](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46206327877). Debug Cloudinary dispensado pelo workflow; nenhuma chamada real de produção. Limitação: guarda de callbacks não cancela upload já enviado; cache offline público e recuperação de erros de armazenamento ainda requerem revisão focal. Marco 5 estimado 70%, geral 52%. Main preservada; não mesclar ou publicar sem autorização específica.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -417,6 +427,8 @@ Progresso estimado: Marco 5 40%, geral 49%; faltam ciclo de vida do seletor/edi�
 
 | 28/11/2026 | Marco 5 — validação de foto e avatar | PR #491, 2004871; modelo local 8/8 e dois testes instrumentados escritos; 40% do marco / 49% geral, CI pendente |
 
+| 28/11/2026 | Marco 5 — isolamento e HTTP | PR #491, a275ab4; leitor local 9/9, testes instrumentados escritos; 70% do marco / 52% geral, CI pendente |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -429,4 +441,4 @@ Progresso estimado: Marco 5 40%, geral 49%; faltam ciclo de vida do seletor/edi�
 
 ## 9. Próxima ação
 
-Prosseguir Marco 5: conferir CI inicial da PR #491 (2004871), revisar ciclo de vida do seletor, remoção, erros, cliente HTTP e cache com prioridade de segurança, sem mudar Worker/regras sem necessidade. Consolidar apenas correções fundamentadas e testar. Não integrar ou publicar sem autorização específica.
+Prosseguir Marco 5: conferir CI do candidato a275ab4, revisar comportamento do cache offline e armazenamento/remoção local, resolver falhas concretas e homologar. Preservar contratos de moderação e regras; não integrar nem publicar sem autorização específica.
