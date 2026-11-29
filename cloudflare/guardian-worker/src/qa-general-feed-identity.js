@@ -66,12 +66,26 @@ function messages(p,c){
 // Fixed two GETs, no paths supplied by caller, no token storage, no retries.
 // Separate reads are not a transaction: policy may change between reads.
 // A second failure discards the entire result; Rules must authorize each GET.
-export async function runQaGeneralFeedIdentity(context,token,fetcher=fetch,now=Date.now()){
+// Clock injection is for offline tests; no clock or token is accepted from an HTTP route.
+const MAX_SESSION_MS=15000;
+export async function runQaGeneralFeedIdentity(context,token,fetcher=fetch,clock=Date.now){
  try{
-  contextFilter(context);tokenFilter(token,now);
+  contextFilter(context);
+  if(typeof clock!=='function')DENY();
+  const started=clock();let last=started;
+  tokenFilter(token,started);
+  const checkWindow=()=>{
+   const current=clock();
+   if(!Number.isSafeInteger(current)||current<last||current-started>=MAX_SESSION_MS)DENY();
+   tokenFilter(token,current);last=current;
+  };
+  checkWindow();
   const p=await readFixture(POST,token,fetcher);
+  checkWindow();
   const c=await readFixture(COMMENT,token,fetcher);
+  checkWindow();
   const decisions=messages(p,c).map(x=>decide(classify(x,{})));
+  checkWindow();
   return {status:'qa_general_feed_read_only',documents:2,review:decisions.filter(x=>x!=='clear').length,
    clear:decisions.filter(x=>x==='clear').length,writes:0,productionAuthorized:false};
  }catch{DENY();}
