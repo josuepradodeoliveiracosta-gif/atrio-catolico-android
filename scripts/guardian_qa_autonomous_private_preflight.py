@@ -8,6 +8,8 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import time
+import signal
 from guardian_qa_general_disabled_identities import verify_project, gcloud, snapshot, Stop, PROJECT, NUMBER
 from guardian_qa_general_remote_rules_ci import reader, sanitized_env
 from guardian_qa_compose_rules import compose
@@ -31,6 +33,28 @@ def build(source, boundary):
 def private_write(path,data):
     with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"wb") as f:f.write(data)
 
+def run_phase(cli,sec,env,cmd,logfile,name):
+    # Separate process group so timeout/interrupt also stops emulator children.
+    start=time.monotonic()
+    with logfile.open("xb") as log:
+        child=subprocess.Popen([str(cli),"emulators:exec","--config","firebase.json","--only","firestore","--project","demo-atrio-v11",cmd],cwd=sec,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+        try:
+            while True:
+                try:return child.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    elapsed=int(time.monotonic()-start)
+                    print(name+"_EM_ANDAMENTO:",elapsed,"s",flush=True)
+                    if elapsed>=600:raise Stop(name.lower()+"_timeout")
+        finally:
+            if child.poll() is None:
+                try:os.killpg(child.pid,signal.SIGTERM)
+                except ProcessLookupError:pass
+                try:child.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    try:os.killpg(child.pid,signal.SIGKILL)
+                    except ProcessLookupError:pass
+                    child.wait()
+
 def main():
     os.umask(0o077)
     try:
@@ -48,6 +72,8 @@ def main():
         print("CANDIDATE_SHA256:",sha(candidate))
         print("LEGACY_ALLOWS_GUARDED:",n)
         env=sanitized_env(os.environ)
+        diagnostic=Path(tempfile.mkdtemp(prefix="guardian-marco03-diagnostic-",dir=Path.home()))
+        print("DIAGNOSTICO_PRIVADO_LOCAL:",diagnostic,flush=True)
         with tempfile.TemporaryDirectory(prefix="guardian-private-") as tmp:
             temp=Path(tmp)
             isolated_home=temp/"home"
@@ -65,12 +91,13 @@ def main():
                 e=dict(env,GUARDIAN_GENERAL_CANDIDATE=str(file),GUARDIAN_GENERAL_PUBLISHED_CONTRACT=name.lower())
                 cmd=basecmd
                 if name=="CANDIDATE":cmd+=" && node guardian-qa-autonomous-published.test.mjs"
-                with (temp/(name+".log")).open("wb") as log:
-                    r=subprocess.run([str(cli),"emulators:exec","--config","firebase.json","--only","firestore","--project","demo-atrio-v11",cmd],cwd=sec,env=e,stdout=log,stderr=subprocess.STDOUT,timeout=360)
-                print(name+"_EXIT:",r.returncode)
-                if r.returncode:raise Stop(name.lower()+"_regression_failed")
+                logfile=diagnostic/(name+".log")
+                print(name+"_INICIADO",flush=True)
+                code=run_phase(cli,sec,e,cmd,logfile,name)
+                print(name+"_EXIT:",code,flush=True)
+                if code:raise Stop(name.lower()+"_regression_failed")
                 if name=="CANDIDATE":
-                    output=(temp/(name+".log")).read_text(errors="replace")
+                    output=logfile.read_text(errors="replace")
                     if "MARCO03_PRIVATE_CONTRACT_OK 37" not in output:
                         raise Stop("candidate_marker_missing")
             # Reconfirm the original release after the emulator run.
