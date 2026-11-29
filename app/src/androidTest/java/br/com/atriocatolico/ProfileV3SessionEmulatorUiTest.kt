@@ -130,6 +130,84 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertDoesNotExist()
     }
 
+    @Test fun clearingPublishedSaintAllowsSaveWithoutRepublishingIt() {
+        val open = mutableStateOf(true)
+        val privateProfile = owner.document("users/$uid/private/profile_v3")
+        val publicProfile = owner.document("public_profiles/$uid")
+        compose.setContent {
+            AtrioTheme {
+                if (open.value) ProfileV3EditorDialog(
+                    owner, uid, onClose = { open.value = false },
+                    onSaved = { open.value = false }, onConsentWithdrawn = { open.value = false },
+                    identity = ProfileIdentity("Pessoa de teste", presentation)
+                )
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-profile-v3-editor")
+        val saintField = compose.onNodeWithTag("atrio-profile-v3-saint")
+        compose.waitUntil(15_000) {
+            runCatching {
+                list.performScrollToNode(hasTestTag("atrio-profile-v3-saint"))
+                saintField.assertIsEnabled().assertTextContains(saint)
+            }.isSuccess
+        }
+        saintField.performTextReplacement("")
+        list.performScrollToNode(hasTestTag("atrio-profile-v3-show-saint"))
+        compose.onNodeWithTag("atrio-profile-v3-show-saint").assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithTag("atrio-profile-save").assertIsEnabled().performClick()
+        compose.waitUntil(15_000) { !open.value }
+        val saved = await(privateProfile.get(Source.SERVER))
+        assertTrue(saved.getString("saint").orEmpty().isBlank())
+        assertFalse((saved.get("visibleFields") as? List<*>)?.contains("saint") == true)
+        val published = await(publicProfile.get(Source.SERVER))
+        assertFalse(published.contains("saint"))
+        assertTrue(published.getString("bio") == presentation)
+        assertTrue(saved.getString("consentVersion") == ProfileV3Policy.CONSENT_VERSION)
+    }
+
+    @Test fun editorDraftIsDiscardedWhenAuthenticatedAccountChanges() {
+        val auth = FirebaseAuth.getInstance(owner.app)
+        val firstEmail = requireNotNull(auth.currentUser?.email)
+        val secondEmail = requireNotNull(FirebaseAuth.getInstance(visitor.app).currentUser?.email)
+        val secondName = "Outra pessoa de teste"
+        val secondBio = "Apresentação da segunda conta"
+        val secondProfile = visitor.document("profiles/$visitorUid")
+        await(secondProfile.set(mapOf("displayName" to secondName, "createdAt" to FieldValue.serverTimestamp())))
+        await(secondProfile.update("bio", secondBio))
+        val open = mutableStateOf(true)
+        val editingUid = mutableStateOf(uid)
+        val identity = mutableStateOf(ProfileIdentity("Pessoa de teste", presentation))
+        var saved = false
+        compose.setContent {
+            AtrioTheme {
+                if (open.value) ProfileV3EditorDialog(
+                    owner, editingUid.value, onClose = { open.value = false },
+                    onSaved = { saved = true; open.value = false },
+                    onConsentWithdrawn = { open.value = false }, identity = identity.value
+                )
+            }
+        }
+        compose.onNodeWithTag("atrio-profile-bio").performTextReplacement("Rascunho da primeira conta")
+        auth.signOut()
+        compose.waitUntil(15_000) { !open.value }
+        compose.onNodeWithTag("atrio-profile-bio").assertDoesNotExist()
+        await(auth.signInWithEmailAndPassword(secondEmail, "PerfilFake-2026!"))
+        compose.runOnIdle {
+            editingUid.value = visitorUid
+            identity.value = ProfileIdentity(secondName, secondBio)
+            open.value = true
+        }
+        compose.onNodeWithTag("atrio-profile-name").assertTextContains(secondName)
+        compose.onNodeWithTag("atrio-profile-bio").assertTextContains(secondBio)
+        compose.onNodeWithTag("atrio-profile-save").assertIsNotEnabled()
+        compose.runOnIdle { assertFalse(saved) }
+        auth.signOut()
+        compose.waitUntil(15_000) { !open.value }
+        await(auth.signInWithEmailAndPassword(firstEmail, "PerfilFake-2026!"))
+        assertTrue(await(owner.document("profiles/$uid").get(Source.SERVER)).getString("bio") == presentation)
+        assertTrue(await(owner.document("public_profiles/$uid").get(Source.SERVER)).getString("bio") == presentation)
+    }
+
     private fun session(role: String): Pair<FirebaseFirestore, String> {
         val appName = "perfil-v4-session-$role"
         val existing = FirebaseApp.getApps(compose.activity).firstOrNull { it.name == appName }

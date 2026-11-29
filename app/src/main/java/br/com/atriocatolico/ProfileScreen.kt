@@ -448,7 +448,7 @@ internal fun ProfileEditorDialog(
     )
 }
 
-private class ProfileEditorSession(var active: Boolean = true)
+internal class ProfileEditorSession(var active: Boolean = true)
 
 @Composable
 private fun ProfileSectionTitle(title: String) {

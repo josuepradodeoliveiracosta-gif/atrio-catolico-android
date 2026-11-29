@@ -90,7 +90,12 @@ internal data class ProfileV3Draft(
     val publicInterests: List<String> = emptyList(),
     val consentAccepted: Boolean = false,
     val interestDetails: Map<String, ProfileV3InterestDetail> = emptyMap()
-)
+) {
+    fun withSaint(input: String): ProfileV3Draft {
+        val value = input.take(ProfileV3Policy.SAINT_LIMIT)
+        return copy(saint = value, visibleFields = if (value.isBlank()) visibleFields - "saint" else visibleFields)
+    }
+}
 
 internal data class ProfileIdentity(val name: String, val biography: String)
 
@@ -251,25 +256,33 @@ internal fun ProfileV3EditorDialog(
 ) {
     val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
     val actor = remember(auth, uid) { auth.currentUser?.takeIf { it.uid == uid } }
+    val session = remember(db, auth, uid, actor) { ProfileEditorSession() }
     val close by rememberUpdatedState(onClose)
-    DisposableEffect(auth, actor) {
+    fun isCurrentEditor() = session.active && actor != null && auth.currentUser === actor
+    DisposableEffect(auth, session) {
         val listener = FirebaseAuth.AuthStateListener {
-            if (actor == null || it.currentUser !== actor) close()
+            if (session.active && (actor == null || it.currentUser !== actor)) {
+                session.active = false
+                close()
+            }
         }
         auth.addAuthStateListener(listener)
-        onDispose { auth.removeAuthStateListener(listener) }
+        onDispose {
+            session.active = false
+            auth.removeAuthStateListener(listener)
+        }
     }
-    if (actor == null || auth.currentUser !== actor) return
+    if (actor == null || !isCurrentEditor()) return
 
-    var draft by remember(uid) { mutableStateOf(ProfileV3Draft()) }
+    var draft by remember(session) { mutableStateOf(ProfileV3Draft()) }
     var availableInterests by remember(uid) { mutableStateOf<List<String>>(emptyList()) }
-    var loading by remember(uid) { mutableStateOf(true) }
-    var busy by remember(uid) { mutableStateOf(false) }
-    var message by remember(uid) { mutableStateOf("") }
+    var loading by remember(session) { mutableStateOf(true) }
+    var busy by remember(session) { mutableStateOf(false) }
+    var message by remember(session) { mutableStateOf("") }
     var loadedV3 by remember(db, uid) { mutableStateOf<DocumentSnapshot?>(null) }
     val loaded = loadedV3 != null
-    var confirmWithdrawal by remember(uid) { mutableStateOf(false) }
-    var loadAttempt by remember(uid) { mutableIntStateOf(0) }
+    var confirmWithdrawal by remember(session) { mutableStateOf(false) }
+    var loadAttempt by remember(session) { mutableIntStateOf(0) }
     val v3Ref = remember(db, uid) { db.document("users/$uid/private/profile_v3") }
     val preferencesRef = remember(db, uid) { db.document("users/$uid/private/preferences") }
     val publicRef = remember(db, uid) { db.collection("public_profiles").document(uid) }
@@ -279,11 +292,11 @@ internal fun ProfileV3EditorDialog(
     var invalidLink by remember(db, uid) { mutableStateOf<String?>(null) }
     var restoreFocus by remember(db, uid) { mutableStateOf<String?>(null) }
     var picking by remember(db, uid) { mutableStateOf<ProfileV3Interest?>(null) }
-    var draftPreview by remember(db, uid) { mutableStateOf(false) }
-    val originalIdentity = remember(db, uid) { identity }
-    var draftName by rememberSaveable(uid) { mutableStateOf(identity?.name.orEmpty()) }
-    var draftBio by rememberSaveable(uid) { mutableStateOf(identity?.biography.orEmpty()) }
-    var confirmDiscard by remember(uid) { mutableStateOf(false) }
+    var draftPreview by remember(session) { mutableStateOf(false) }
+    val originalIdentity = remember(session) { identity }
+    var draftName by rememberSaveable(uid, session) { mutableStateOf(identity?.name.orEmpty()) }
+    var draftBio by rememberSaveable(uid, session) { mutableStateOf(identity?.biography.orEmpty()) }
+    var confirmDiscard by remember(session) { mutableStateOf(false) }
     val editedIdentity = ProfileIdentity(draftName.trim(), draftBio.trim())
     val identityChanged = originalIdentity != null && editedIdentity != originalIdentity
     val originalDraft = loadedV3?.let { ProfileV3Policy.data(it.takeIf { it.exists() }) }
@@ -292,11 +305,11 @@ internal fun ProfileV3EditorDialog(
     val canSave = if (identity == null) saveOptional else
         editedIdentity.name.length in 2..35 && (identityChanged || saveOptional) &&
             (!optionalChanged || saveOptional)
-    fun closeEditor() {
+    fun closeEditor(confirmOptional: Boolean = true) {
         when {
             busy || picking != null -> Unit
             draftPreview -> draftPreview = false
-            identity != null && (identityChanged || optionalChanged) -> confirmDiscard = true
+            identityChanged || (optionalChanged && (identity != null || confirmOptional)) -> confirmDiscard = true
             else -> onClose()
         }
     }
@@ -308,14 +321,14 @@ internal fun ProfileV3EditorDialog(
         draft = draft.copy(interestDetails = draft.interestDetails + (interest.id to detail))
     }
 
-    LaunchedEffect(db, uid, loadAttempt) {
+    LaunchedEffect(db, uid, session, loadAttempt) {
         if (loaded) return@LaunchedEffect
         db.runTransaction { transaction ->
             val v3 = transaction.get(v3Ref)
             val preferences = transaction.get(preferencesRef)
             Pair(v3, preferences)
         }.addOnCompleteListener { result ->
-            if (auth.currentUser !== actor) return@addOnCompleteListener
+            if (!isCurrentEditor()) return@addOnCompleteListener
             loading = false
             if (result.isSuccessful) {
                 val snapshots = result.result
@@ -354,7 +367,7 @@ internal fun ProfileV3EditorDialog(
                     enabled = !busy,
                     modifier = Modifier.testTag("atrio-profile-v3-withdraw-confirm"),
                     onClick = {
-                        if (auth.currentUser !== actor) return@TextButton
+                        if (!isCurrentEditor()) return@TextButton
                         busy = true
                         db.runTransaction { transaction ->
                             val privateV3 = transaction.get(v3Ref)
@@ -370,7 +383,7 @@ internal fun ProfileV3EditorDialog(
                             if (privateV3.exists()) transaction.delete(v3Ref)
                             Unit
                         }.addOnCompleteListener { result ->
-                            if (auth.currentUser !== actor) return@addOnCompleteListener
+                            if (!isCurrentEditor()) return@addOnCompleteListener
                             busy = false
                             confirmWithdrawal = false
                             if (result.isSuccessful) {
@@ -402,9 +415,9 @@ internal fun ProfileV3EditorDialog(
         restoreFocus = interest.id
     }
 
-    BackHandler(enabled = picking == null && !busy, onBack = ::closeEditor)
+    BackHandler(enabled = picking == null && !busy) { closeEditor() }
     AlertDialog(
-        onDismissRequest = ::closeEditor,
+        onDismissRequest = { closeEditor() },
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -429,7 +442,8 @@ internal fun ProfileV3EditorDialog(
                     ProfileIdentityFields(
                         name = draftName, onNameChange = { draftName = it },
                         bio = draftBio, onBioChange = { draftBio = it },
-                        enabled = !busy, minBioLines = 2, maxBioLines = 4
+                        enabled = !busy, nameError = editedIdentity.name.length !in 2..35,
+                        minBioLines = 2, maxBioLines = 4
                     )
                     Text("Sua apresentação só fica pública com sua autorização.",
                         style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -458,7 +472,7 @@ internal fun ProfileV3EditorDialog(
                 item {
                     OutlinedTextField(
                         value = draft.saint,
-                        onValueChange = { draft = draft.copy(saint = it.take(ProfileV3Policy.SAINT_LIMIT)) },
+                        onValueChange = { draft = draft.withSaint(it) },
                         enabled = loaded && !busy, singleLine = true,
                         label = { Text("Santo de devoção (opcional)") },
                         supportingText = { Text("${draft.saint.length}/${ProfileV3Policy.SAINT_LIMIT}") },
@@ -626,7 +640,7 @@ internal fun ProfileV3EditorDialog(
                 enabled = !busy && canSave && (!saveOptional || valid),
                 modifier = Modifier.testTag(if (identity == null) "atrio-profile-v3-save" else "atrio-profile-save"),
                 onClick = {
-                    if (auth.currentUser !== actor) return@TextButton
+                    if (!isCurrentEditor()) return@TextButton
                     busy = true
                     message = ""
                     val current = draft
@@ -710,7 +724,7 @@ internal fun ProfileV3EditorDialog(
                         }
                         ProfileV3SaveResult.Saved
                     }.addOnCompleteListener { result ->
-                        if (auth.currentUser !== actor) return@addOnCompleteListener
+                        if (!isCurrentEditor()) return@addOnCompleteListener
                         busy = false
                         when (val saved = if (result.isSuccessful) result.result else null) {
                             ProfileV3SaveResult.Saved -> onSaved()
@@ -728,7 +742,9 @@ internal fun ProfileV3EditorDialog(
             ) { Text(if (busy) "Salvando…" else if (identity != null) "Salvar perfil" else "Salvar") }
         },
         dismissButton = {
-            TextButton(enabled = !busy, onClick = ::closeEditor) { Text(if (identity != null) "Cancelar" else "Fechar") }
+            TextButton(enabled = !busy, onClick = { closeEditor(confirmOptional = false) }) {
+                Text(if (identity != null) "Cancelar" else "Fechar")
+            }
         }
     )
     if (draftPreview) {
