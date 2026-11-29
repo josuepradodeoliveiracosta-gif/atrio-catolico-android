@@ -104,8 +104,16 @@ internal fun ProfileV3Editor(
     db: FirebaseFirestore,
     uid: String,
     identity: ProfileIdentity? = null,
+    onPhotoChanged: () -> Unit = {}
+) = ProfileV3Editor(db, uid, identity, onPhotoChanged, allowInterestLinks = true)
+
+@Composable
+internal fun ProfileV3Editor(
+    db: FirebaseFirestore,
+    uid: String,
+    identity: ProfileIdentity? = null,
     onPhotoChanged: () -> Unit = {},
-    allowInterestLinks: Boolean = true
+    allowInterestLinks: Boolean
 ) {
     var editorOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var status by remember(uid) { mutableStateOf<String?>(null) }
@@ -254,8 +262,20 @@ internal fun ProfileV3EditorDialog(
     onSaved: () -> Unit,
     onConsentWithdrawn: () -> Unit,
     identity: ProfileIdentity? = null,
+    onPhotoChanged: () -> Unit = {}
+) = ProfileV3EditorDialog(db, uid, onClose, onSaved, onConsentWithdrawn,
+    identity, onPhotoChanged, allowInterestLinks = true)
+
+@Composable
+internal fun ProfileV3EditorDialog(
+    db: FirebaseFirestore,
+    uid: String,
+    onClose: () -> Unit,
+    onSaved: () -> Unit,
+    onConsentWithdrawn: () -> Unit,
+    identity: ProfileIdentity? = null,
     onPhotoChanged: () -> Unit = {},
-    allowInterestLinks: Boolean = true
+    allowInterestLinks: Boolean
 ) {
     val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
     val actor = remember(auth, uid) { auth.currentUser?.takeIf { it.uid == uid } }
