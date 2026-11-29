@@ -5,6 +5,9 @@ import android.graphics.Color
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.Text
+import kotlinx.coroutines.CompletableDeferred
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -58,6 +61,66 @@ class ProfilePhotoUiTest {
         } finally {
             original.recycle()
         }
+    }
+
+    @Test fun oversizedAndUnsupportedInputIsRejectedBeforeOpeningStream() {
+        var opened = false
+        for ((mime, length) in listOf("image/jpeg" to (5L * 1024 * 1024 + 1),
+            "image/gif" to 100L, "image/png" to -2L)) {
+            val failure = runCatching {
+                ProfilePhotoStore.decodeImage(mime, length) {
+                    opened = true
+                    ByteArrayInputStream(byteArrayOf())
+                }
+            }.exceptionOrNull()
+            assertTrue(failure is IllegalArgumentException)
+        }
+        assertFalse(opened)
+        // GIF de 1x1, informado indevidamente pelo provedor como PNG.
+        val gif = android.util.Base64.decode(
+            "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7",
+            android.util.Base64.DEFAULT
+        )
+        val failure = runCatching {
+            ProfilePhotoStore.decodeImage("image/png", gif.size.toLong()) {
+                ByteArrayInputStream(gif)
+            }
+        }.exceptionOrNull()
+        assertTrue(failure is IllegalArgumentException)
+    }
+
+    @Test fun changingOrRemovingAvatarUrlHidesPreviousBitmapImmediately() {
+        val first = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).asImageBitmap()
+        val second = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888).asImageBitmap()
+        val url = mutableStateOf("first")
+        val releaseSecond = CompletableDeferred<Unit>()
+        compose.setContent {
+            val image = rememberLoadedAvatar(null, "qa-avatar", url.value) { requested ->
+                if (requested == "first") first
+                else {
+                    releaseSecond.await()
+                    second
+                }
+            }
+            Text(when {
+                image === first -> "Foto anterior"
+                image === second -> "Foto nova"
+                else -> "Sem foto"
+            })
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Foto anterior").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.runOnIdle { url.value = "second" }
+        compose.onNodeWithText("Sem foto").assertExists()
+        compose.onNodeWithText("Foto anterior").assertDoesNotExist()
+        releaseSecond.complete(Unit)
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Foto nova").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.runOnIdle { url.value = "" }
+        compose.onNodeWithText("Sem foto").assertExists()
+        compose.onNodeWithText("Foto nova").assertDoesNotExist()
     }
 
     @Test fun photoIsPrivatePerUidAndCanBeRemoved() {

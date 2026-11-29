@@ -23,6 +23,12 @@ internal object ProfilePhotoStore {
     private const val MAX_ORIGINAL_SIDE = 10000
     private const val OUTPUT_SIZE = 400
     private const val MAX_OUTPUT_BYTES = 180 * 1024
+    private val supportedImageTypes = setOf("image/jpeg", "image/png", "image/webp")
+
+    private fun requireSupportedInput(mime: String, length: Long) {
+        require(mime in supportedImageTypes) { "Escolha uma imagem JPG, PNG ou WebP." }
+        require(length in -1L..MAX_INPUT_BYTES) { "A imagem deve ter até 5 MB." }
+    }
 
     private fun file(context: Context, uid: String): File {
         require(uid.isNotBlank())
@@ -45,6 +51,7 @@ internal object ProfilePhotoStore {
         val length = runCatching {
             resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
         }.getOrDefault(-1L)
+        requireSupportedInput(mime, length)
         // Mesmo provedores que não informam length precisam respeitar os 5 MB.
         val encoded = (resolver.openInputStream(uri) ?: error("Não foi possível abrir a imagem.")).use { input ->
             val output = ByteArrayOutputStream()
@@ -67,12 +74,7 @@ internal object ProfilePhotoStore {
     internal fun decodeImage(
         mime: String, length: Long, openStream: () -> java.io.InputStream?
     ): Bitmap {
-        require(mime in setOf("image/jpeg", "image/png", "image/webp")) {
-            "Escolha uma imagem JPG, PNG ou WebP."
-        }
-        require(length in -1L..MAX_INPUT_BYTES) {
-            "A imagem deve ter até 5 MB."
-        }
+        requireSupportedInput(mime, length)
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         // BitmapFactory.decodeStream retorna null DE PROPÓSITO com
@@ -84,6 +86,8 @@ internal object ProfilePhotoStore {
             bounds.outHeight in 1..MAX_ORIGINAL_SIDE) {
             "Imagem inválida ou resolução não suportada."
         }
+        // O tipo informado pelo provedor não comprova o formato real do arquivo.
+        require(bounds.outMimeType in supportedImageTypes) { "Escolha uma imagem JPG, PNG ou WebP." }
         var sample = 1
         while (bounds.outWidth / sample > 1200 || bounds.outHeight / sample > 1200) sample *= 2
         val options = BitmapFactory.Options().apply {

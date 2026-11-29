@@ -70,7 +70,6 @@ internal fun rememberPublicAvatar(uid: String): ImageBitmap? {
     if (!CloudinaryAvatarClient.enabled) return null
     val db = LocalAvatarFirestore.current
     var remoteUrl by remember(db, uid) { mutableStateOf("") }
-    var bitmap by remember(db, uid) { mutableStateOf<ImageBitmap?>(null) }
 
     DisposableEffect(db, uid) {
         if (db == null || uid.isBlank()) {
@@ -83,11 +82,24 @@ internal fun rememberPublicAvatar(uid: String): ImageBitmap? {
             onDispose { subscription.remove() }
         }
     }
-    LaunchedEffect(remoteUrl, uid) {
-        bitmap = if (remoteUrl.isBlank()) null
-            else withContext(Dispatchers.IO) {
-                runCatching { AvatarImageCache.download(remoteUrl)?.asImageBitmap() }.getOrNull()
-            }
+    return rememberLoadedAvatar(db, uid, remoteUrl) { url ->
+        withContext(Dispatchers.IO) {
+            runCatching { AvatarImageCache.download(url)?.asImageBitmap() }.getOrNull()
+        }
+    }
+}
+
+/** A imagem só pertence à combinação atual de sessão, membro e URL.
+ * Uma nova URL ou remoção invalida a anterior imediatamente, antes do download.
+ */
+@Composable
+internal fun rememberLoadedAvatar(
+    db: FirebaseFirestore?, uid: String, remoteUrl: String,
+    load: suspend (String) -> ImageBitmap?
+): ImageBitmap? {
+    var bitmap by remember(db, uid, remoteUrl) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(db, uid, remoteUrl) {
+        if (remoteUrl.isNotBlank()) bitmap = load(remoteUrl)
     }
     return bitmap
 }
