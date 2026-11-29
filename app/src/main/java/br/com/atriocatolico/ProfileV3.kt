@@ -449,7 +449,7 @@ internal fun ProfileV3EditorDialog(
                         style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 if (identity != null) item(key = "photo") {
-                    if (!busy) ProfilePhotoManager(uid, onPhotoChanged)
+                    if (!busy) ProfilePhotoManager(uid, onPhotoChanged, session, ::isCurrentEditor)
                 }
                 if (identity != null) item(key = "preview") {
                     TextButton(

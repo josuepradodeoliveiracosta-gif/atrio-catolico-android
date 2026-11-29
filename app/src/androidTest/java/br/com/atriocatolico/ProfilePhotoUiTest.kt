@@ -4,6 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.Text
@@ -121,6 +127,61 @@ class ProfilePhotoUiTest {
         compose.runOnIdle { url.value = "" }
         compose.onNodeWithText("Sem foto").assertExists()
         compose.onNodeWithText("Foto nova").assertDoesNotExist()
+    }
+
+    @Test fun avatarReplyIsBoundedInBytesBeforeJsonParsing() {
+        val exact = "á".repeat(2048)
+        assertEquals(exact, readAvatarReply(ByteArrayInputStream(exact.toByteArray()), 4096))
+        assertTrue(runCatching {
+            readAvatarReply(ByteArrayInputStream((exact + "x").toByteArray()), 4096)
+        }.isFailure)
+        assertEquals("", readAvatarReply(ByteArrayInputStream(byteArrayOf()), 4096))
+    }
+
+    @Test fun pendingPickerResultCannotOpenEditorForAnotherAccount() {
+        val account = mutableStateOf("qa-photo-first")
+        val session = mutableStateOf(ProfileEditorSession())
+        var launchedCode = -1
+        var changes = 0
+        val registry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>,
+                input: I, options: ActivityOptionsCompat?) {
+                launchedCode = requestCode
+            }
+        }
+        val registryOwner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = registry
+        }
+        compose.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registryOwner) {
+                AtrioTheme {
+                    val current = session.value
+                    ProfilePhotoManager(account.value, { changes++ }, current) { current.active }
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-profile-photo-manage").performClick()
+        compose.onNodeWithTag("atrio-profile-photo-picker").performClick()
+        val oldCode = compose.runOnIdle { check(launchedCode >= 0); launchedCode }
+        compose.runOnIdle {
+            session.value.active = false
+            account.value = "qa-photo-second"
+            session.value = ProfileEditorSession()
+        }
+        compose.onNodeWithText("Foto de perfil").assertDoesNotExist()
+        compose.runOnIdle {
+            registry.dispatchResult(oldCode, Uri.parse("content://qa.invalid/old-selection"))
+        }
+        compose.onNodeWithText("Foto de perfil").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-profile-photo-manage").performClick()
+        compose.onNodeWithTag("atrio-profile-photo-picker").performClick()
+        val newCode = compose.runOnIdle { launchedCode }
+        assertNotEquals(oldCode, newCode)
+        compose.runOnIdle { registry.dispatchResult<Uri?>(newCode, null) }
+        compose.onNodeWithTag("atrio-profile-photo-picker").assertIsEnabled()
+        compose.onNodeWithTag("atrio-profile-photo-preview").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-profile-photo-upload-error").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(0, changes) }
     }
 
     @Test fun photoIsPrivatePerUidAndCanBeRemoved() {
