@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main em 89684f8; PRs #488, #489 e #490 mescladas. Marco 5 em preparação; CI pós-merge em execução.  
-**Progresso ponderado estimado:** 45% (4 de 10 marcos encerrados)  
+**Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 em desenvolvimento na PR #491, draft.  
+**Progresso ponderado estimado:** 49% (4 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,7 +55,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[█████████░░░░░░░░░░░] 45%` (barra ilustrativa; percentual ponderado é a referência).
+`[██████████░░░░░░░░░░] 49%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
@@ -63,7 +63,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
-| 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
+| 05. Fotografias e avatares | 10% | 40% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
@@ -357,6 +357,16 @@ PR #490 marcada ready for review e integrada pelo método merge, preservando os 
 
 CI pós-merge automático inicialmente em execução: [build APK 46205152555](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46205152555), segurança 46205152547, versão 46205152583 e CodeQL 46205152588. Não foi disparado workflow manual de publicação ou distribuição; compilação automática é consequência do merge. Nenhuma implantação ou publicação iniciada pelo assistente. Progresso permanece 45%, quatro de dez marcos concluídos; integração não conta duas vezes. Marco 5 permanece 0%, preparação registrada na seção 6.25.
 
+### 6.27. Marco 5 — limites de entrada e invalidação do avatar (28/11/2026, horário local)
+
+Auditoria de ProfilePhotoStore.kt, RemoteProfileAvatar.kt, ProfilePhotoUi.kt, CloudinaryAvatarClient.kt e ProfilePhotoUiTest.kt na base main 89684f8. Regras profile_photos permitem get autenticado, negam list e escritas pelo cliente; Worker publica depois da moderação. Sem alterar regras, Worker ou configuração. CI pós-merge na consulta: [{"name":"Conferir versão oficial do Átrio","status":"completed","conclusion":"success"},{"name":"Segurança do repositório público","status":"completed","conclusion":"success"},{"name":"Revisão automática - CodeQL (Kotlin, JS, Python e Actions)","status":"in_progress","conclusion":null},{"name":"Gerar APK do Atrio Catolico","status":"completed","conclusion":"success"}].
+
+Achados comprovados por leitura: decodeSelection consultava tamanho do provedor, mas não usava o valor antes de ler o stream; decodeImage validava MIME declarado, sem confirmar formato real dos bytes; rememberPublicAvatar mantinha bitmap anterior durante download da nova URL e reiniciava o efeito sem chave db. Correção: reutilizar validação de MIME/tamanho antes de abrir stream; conservar limite de 5 MiB durante leitura e permitir tamanho desconhecido (-1); exigir formato efetivamente reconhecido JPG/PNG/WebP após bounds válidos. Preservar dimensão original máxima, amostragem, recorte 400×400 e saída JPEG 180 KiB. Vincular bitmap e efeito à combinação db/uid/URL, de modo que nova URL ou remoção oculte imediatamente a foto anterior. Mantida política atual de cache Firestore; não se promete invalidação global offline nem purga da LRU. Avaliar isso separadamente com evidência e sem regressões.
+
+[PR #491](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/491) draft, base main, [commit 2004871](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/2004871b58b8066a7c3a6f22670fd817b31fabe1). Três arquivos existentes alterados: ProfilePhotoStore.kt, RemoteProfileAvatar.kt e ProfilePhotoUiTest.kt. Dois cenários instrumentados escritos: rejeição antes de abrir stream (tamanho excessivo, MIME recusado, tamanho inválido) e GIF disfarçado; troca/remoção de URL com download controlado por CompletableDeferred e imagens sintéticas, sem Cloudinary real. Verificação local: PhotoInputCheck.kt compilado e executado via kotlinc, 8/8 casos da política de formato/tamanho aprovados (modelo mínimo fiel da função, não build Android). SDK, Gradle e emulador indisponíveis localmente. CI da PR acionado automaticamente: 12 execuções ({"skipped":3,"in_progress":5,"success":4}). Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Nenhum novo arquivo no repositório, dependência, workflow, deploy ou acesso a serviços reais.
+
+Progresso estimado: Marco 5 40%, geral 49%; faltam ciclo de vida do seletor/edição, mensagens de erro e remoção, segurança do cliente HTTP e validação final no emulador. Main permanece 89684f8; não mesclar ou publicar sem autorização específica.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -405,6 +415,8 @@ CI pós-merge automático inicialmente em execução: [build APK 46205152555](ht
 
 | 28/11/2026 | Integração autorizada Marco 4 | PR #490 merged; main 89684f8, árvore idêntica ao candidato 22693ed; CI pós-merge iniciado; 45% geral |
 
+| 28/11/2026 | Marco 5 — validação de foto e avatar | PR #491, 2004871; modelo local 8/8 e dois testes instrumentados escritos; 40% do marco / 49% geral, CI pendente |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -417,4 +429,4 @@ CI pós-merge automático inicialmente em execução: [build APK 46205152555](ht
 
 ## 9. Próxima ação
 
-Conferir CI pós-merge da main 89684f8. Executar Marco 5 (fotografias e avatares) a partir da base integrada, com auditoria focal, desenvolvimento local, verificações e commit consolidado em PR própria. Não publicar, distribuir ou realizar deploy sem autorização específica.
+Prosseguir Marco 5: conferir CI inicial da PR #491 (2004871), revisar ciclo de vida do seletor, remoção, erros, cliente HTTP e cache com prioridade de segurança, sem mudar Worker/regras sem necessidade. Consolidar apenas correções fundamentadas e testar. Não integrar ou publicar sem autorização específica.
