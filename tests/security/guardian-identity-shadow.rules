@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Emulator candidate only; no writes, list, media or generic path.
+    function triage() {
+      return request.auth != null
+        && request.auth.uid == 'fixture_triage'
+        && request.auth.token.get('guardianQaRole', '') == 'triage'
+        && sessionOpen();
+    }
+    // A trusted operator approves a specific authentication epoch, not a reusable
+    // role alone. Refreshing a token does not change its auth_time. Never reuse
+    // an old epoch when opening another session. No client can write this record.
+    function sessionOpen() {
+      let p = get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data;
+      return p.active == true && p.role == 'triage'
+        && p.sessionStartsAt is timestamp && p.sessionExpiresAt is timestamp
+        && p.sessionStartsAt <= request.time && request.time < p.sessionExpiresAt
+        && p.sessionExpiresAt > p.sessionStartsAt
+        && ((p.get('mode','supervised') == 'supervised'
+          && p.sessionAuthTime is int && p.sessionAuthTime > 0
+          && request.auth.token.get('auth_time', 0) == p.sessionAuthTime
+          && p.sessionExpiresAt <= p.sessionStartsAt + duration.value(15, 'm'))
+          || (p.get('mode','supervised') == 'autonomous' && freshLogin(p)));
+    }
+    // Bounded QA campaign: trusted operator sets a new start on each reopening.
+    // Fresh password login per cycle, no client permission to extend the lease.
+    function freshLogin(p) {
+      let auth = request.auth.token.get('auth_time', 0);
+      let issued = request.auth.token.get('iat', 0);
+      return p.sessionExpiresAt <= p.sessionStartsAt + duration.value(24, 'h')
+        && request.auth.token.get('firebase', {}).get('sign_in_provider','') == 'password'
+        && auth is int && issued is int && auth > 0
+        && issued >= auth && issued <= auth + 10
+        && auth * 1000 >= p.sessionStartsAt.toMillis()
+        && issued * 1000 <= request.time.toMillis()
+        && request.time.toMillis() - auth * 1000 < 90000;
+    }
+    function shadowOpen() {
+      let p = get(/databases/$(database)/documents/qa_guardian_control/policy).data;
+      let f = get(/databases/$(database)/documents/app_config/community_feed).data;
+      return p.enabled == false && p.shadowEnabled == true && p.approved == true
+        && p.emergencyStop == false && p.allowHold == false
+        && (f.get('enabled', false) == true || f.get('forumRetired', false) == true);
+    }
+    function approved(key,uid,d) {
+      let a = get(/databases/$(database)/documents/qa_guardian_sources/$(key)).data;
+      return a.active == true && a.synthetic == true && a.ownerUid == uid
+        && d.authorUid == uid && a.snapshot == d && d.createdAt is timestamp;
+    }
+    function parentApproved(d) {
+      return d.destination == 'channel' && d.published == true
+        && d.get('hasImage', false) == false
+        && approved('feed_shadow_a','qa-nav-alice',d);
+    }
+    match /feed_posts/qa-guardian-feed-a {
+      allow get: if triage() && shadowOpen() && parentApproved(resource.data);
+      match /comments/qa-guardian-feed-comment-b {
+        allow get: if triage() && shadowOpen()
+          && parentApproved(get(/databases/$(database)/documents/feed_posts/qa-guardian-feed-a).data)
+          && resource.data.parentId == '' && resource.data.get('removed',false) == false
+          && approved('feed_shadow_comment_b','qa-nav-bob',resource.data);
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

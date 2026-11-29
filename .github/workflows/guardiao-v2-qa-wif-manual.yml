@@ -67,7 +67,7 @@ jobs:
   general-rules-read:
     if: github.ref == 'refs/heads/guardian-general-validation-no-apk' && inputs.confirm_qa == true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
       id-token: write
@@ -114,4 +114,4 @@ jobs:
       - name: Ler Rules e executar regressao privada
         env:
           QA_RULES_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: python3 -u scripts/guardian_qa_general_remote_rules_ci.py
+        run: python3 -u scripts/guardian_qa_autonomous_wif_regression.py
