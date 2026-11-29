@@ -1082,8 +1082,12 @@ class ProfileV3ConsentEmulatorUiTest {
             assertTrue(cached.metadata.isFromCache)
             val cachedFields = ProfileV3Policy.publicFields.filter { cached.contains(it) }
             Log.i("AtrioQaProfileV3", "cache_offline_apos_retirada=$cachedFields")
-            waitForText(presentation)
-            recordProfilePhase("offline_apos_retirada")
+            // Privacidade V4: a apresentação anterior também depende de confirmação atual.
+            waitForTag("atrio-public-profile-unconfirmed")
+            waitForTextToDisappear(presentation)
+            compose.onNodeWithText("Este participante não publicou uma apresentação.").assertDoesNotExist()
+            assertEquals("offline_apos_retirada: campos V3 na tela pública",
+                emptyList<String>(), recordProfilePhase("offline_apos_retirada"))
         } finally {
             await(visitor.enableNetwork())
         }

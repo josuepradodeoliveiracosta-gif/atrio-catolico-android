@@ -40,28 +40,28 @@ private data class PublicMemberInfo(
     val revision: com.google.firebase.Timestamp?
 )
 private fun DocumentSnapshot.toPublicMemberInfo(): PublicMemberInfo? {
-    if (!exists()) return null
-    val confirmed = !metadata.isFromCache && !metadata.hasPendingWrites()
+    // A apresentação inteira é revogável; cache não comprova consentimento atual.
+    if (!exists() || metadata.isFromCache || metadata.hasPendingWrites()) return null
     return PublicMemberInfo(
         name = getString("displayName").orEmpty(),
         bio = getString("bio").orEmpty(),
         joinedAt = getTimestamp("joinedAt"),
-        saint = if (confirmed) getString("saint").orEmpty() else "",
-        devotionPhrase = if (confirmed) getString("devotionPhrase").orEmpty() else "",
-        ageBand = if (confirmed) getString("ageBand").orEmpty() else "",
-        maritalStatus = if (confirmed) getString("maritalStatus").orEmpty() else "",
-        interests = if (confirmed) (get("interests") as? List<*>)
+        saint = getString("saint").orEmpty(),
+        devotionPhrase = getString("devotionPhrase").orEmpty(),
+        ageBand = getString("ageBand").orEmpty(),
+        maritalStatus = getString("maritalStatus").orEmpty(),
+        interests = (get("interests") as? List<*>)
             ?.filterIsInstance<String>().orEmpty()
-            .filter { it in RegistrationOptionalPolicy.interests }.distinct().take(3) else emptyList(),
-        interestQuestions = if (confirmed) {
+            .filter { it in RegistrationOptionalPolicy.interests }.distinct().take(3),
+        interestQuestions = run {
             val raw = get("interestQuestions") as? Map<*, *>
             ProfileV3Interest.entries.mapNotNull { interest ->
                 (raw?.get(interest.id) as? String)?.takeIf {
                     it.isNotBlank() && it.profileV3QuestionLength() <= PROFILE_V3_QUESTION_LIMIT
                 }?.let { interest.id to it }
             }.toMap()
-        } else emptyMap(),
-        revision = if (confirmed) getTimestamp("updatedAt") else null
+        },
+        revision = getTimestamp("updatedAt")
     )
 }
 
@@ -98,7 +98,7 @@ internal fun PublicMemberProfileScreen(
     val resolver = discussionResolver ?: remember(auth) { ProfileV3DiscussionClient(auth) }
     var info by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
     var infoLoading by remember(db, viewer, viewerUid, uid) { mutableStateOf(viewer != null) }
-    var infoError by remember(db, viewer, viewerUid, uid) { mutableStateOf(false) }
+    var infoError by remember(db, viewer, viewerUid, uid) { mutableStateOf(viewer == null) }
     var viewerInfo by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
     val managed = BuildConfig.ATRIO_QA_INBOX_DISCOVERY
     val legacyBlocks = if (managed) null else rememberProfileBlockedMembersState(db, viewerUid)
@@ -134,8 +134,9 @@ internal fun PublicMemberProfileScreen(
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (!active || auth.currentUser !== viewer) return@addSnapshotListener
                 infoLoading = false
-                infoError = error != null
-                info = if (error == null) snapshot?.toPublicMemberInfo() else null
+                infoError = error != null || snapshot == null ||
+                    snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites()
+                info = if (!infoError) snapshot?.toPublicMemberInfo() else null
             }
         onDispose { active = false; listener?.remove() }
     }
@@ -201,12 +202,14 @@ internal fun PublicMemberProfileScreen(
                     MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true, firestore = db)
                     ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
                     if (infoLoading) CircularProgressIndicator(Modifier.size(20.dp))
-                    if (info?.bio?.isNotBlank() == true) {
-                        Text(info!!.bio, style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        Text("Este participante não publicou uma apresentação.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall)
+                    if (!infoLoading && !infoError) {
+                        if (info?.bio?.isNotBlank() == true) {
+                            Text(info!!.bio, style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            Text("Este participante não publicou uma apresentação.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                     if (info?.saint?.isNotBlank() == true) {
                         Text("Santo de devoção · ${info!!.saint}",
@@ -230,6 +233,7 @@ internal fun PublicMemberProfileScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (infoError) Text("Apresentação indisponível. Os dados privados permanecem protegidos.",
+                        modifier = Modifier.testTag("atrio-public-profile-unconfirmed"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

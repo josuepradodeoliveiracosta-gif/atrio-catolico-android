@@ -199,12 +199,53 @@ class ProfileV3SessionEmulatorUiTest {
             compose.waitUntil(15_000) {
                 compose.onAllNodes(hasText(devotion)).fetchSemanticsNodes().isEmpty()
             }
-            compose.onNodeWithText(presentation).assertExists()
+            compose.onNodeWithTag("atrio-public-profile-unconfirmed").assertExists()
+            compose.onNodeWithText(presentation).assertDoesNotExist()
         } finally {
             await(visitor.enableNetwork())
         }
         assertFalse(await(remote.get(Source.SERVER)).contains("saint"))
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText(presentation).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText(devotion).assertDoesNotExist()
+    }
+
+    @Test fun unpublishedBiographyNeverReappearsFromOfflineCache() {
+        val remote = visitor.document("public_profiles/$uid")
+        val unavailable = "atrio-public-profile-unconfirmed"
+        val absent = "Este participante não publicou uma apresentação."
+        compose.setContent {
+            AtrioTheme {
+                PublicMemberProfileScreen(visitor, PublicMemberTarget(uid, "Pessoa de teste"),
+                    onBack = {}, onOpenDiscussion = {}, viewerUid = visitorUid)
+            }
+        }
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText(presentation).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(await(remote.get(Source.SERVER)).getString("bio") == presentation)
+        await(visitor.disableNetwork())
+        try {
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(presentation).assertDoesNotExist()
+            compose.onNodeWithText(absent).assertDoesNotExist()
+            await(owner.document(remote.path).delete())
+            val cached = await(remote.get(Source.CACHE))
+            assertTrue(cached.metadata.isFromCache && cached.getString("bio") == presentation)
+            compose.onNodeWithText(presentation).assertDoesNotExist()
+        } finally {
+            await(visitor.enableNetwork())
+        }
+        assertFalse(await(remote.get(Source.SERVER)).exists())
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithText(absent).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag(unavailable).assertDoesNotExist()
+        compose.onNodeWithText(presentation).assertDoesNotExist()
+        assertTrue(await(owner.document("profiles/$uid").get(Source.SERVER)).getString("bio") == presentation)
     }
 
     @Test fun timelineAndChannelDisappearOnRevocationOrSessionLoss() {
