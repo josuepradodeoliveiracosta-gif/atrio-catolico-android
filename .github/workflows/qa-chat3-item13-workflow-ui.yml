@@ -54,7 +54,6 @@ jobs:
             app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
             app/src/main/java/br/com/atriocatolico/AtrioConversations.kt \
             app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
-            app/src/main/java/br/com/atriocatolico/ContributionUi.kt \
             app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
             app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt \
             firebase/qa-general/chat-moderation-item13-workflow.mjs \
@@ -64,6 +63,10 @@ jobs:
           do
             test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
           done
+          # Exceção de referência autorizada após reauditoria independente do Perfil V4 (#493/#494).
+          # Candidato d0a4eb36d1a94ecd39bad679eb953450ac2e53a5: Actions 46273144510 e 46273144234.
+          # Os demais 11 blobs continuam vinculados à revisão histórica SOURCE_SHA/SOURCE_TREE.
+          test "$(git rev-parse HEAD:app/src/main/java/br/com/atriocatolico/ContributionUi.kt)" = "0c32c897c2cfcc936a1ede40ce7477545dd97d31"
           test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
           test -z "${ATRIO_PUSH_WORKER_URL:-}"
           test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"
