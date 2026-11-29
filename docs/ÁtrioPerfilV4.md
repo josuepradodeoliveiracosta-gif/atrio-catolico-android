@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1–5 concluídos; Marcos 2–5 integrados à main em 4e9faf0; PRs #488, #489, #490 e #491 mescladas. Marco 6 em preparação; CI pós-merge em execução.  
-**Progresso ponderado estimado:** 55% (5 de 10 marcos encerrados)  
+**Estado:** Marcos 1–5 concluídos; Marcos 2–5 integrados à main 4e9faf0; Marco 6 em desenvolvimento na PR #492, draft.  
+**Progresso ponderado estimado:** 57,5% (5 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,7 +55,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[███████████░░░░░░░░░] 55%` (barra ilustrativa; percentual ponderado é a referência).
+`[████████████░░░░░░░░] 57,5%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
@@ -64,7 +64,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 100% | Preservar recorte, limites, remoção, moderação e controles de cache |
-| 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
+| 06. Identidade e participação católica | 10% | 25% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
 | 09. Homologação Perfil QA | 10% | 0% | Testes do escopo permitido no piloto; casos completos em QA Geral local |
@@ -415,6 +415,14 @@ PR #491 marcada ready for review e integrada pelo método merge, conferindo base
 
 CI pós-merge automático inicialmente em execução: [build APK 46210532533](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46210532533), versão 46210532579, segurança 46210532558 e CodeQL 46210532615. Nenhum workflow manual de publicação/distribuição ou deploy iniciado pelo assistente. Progresso permanece 55%, cinco de dez marcos concluídos; integração não conta duas vezes. Marco 6 permanece 0%, preparação registrada na seção 6.31.
 
+### 6.34. Marco 6 — confirmação de selos públicos e isolamento de sessão
+
+Base main 4e9faf0. CI pós-merge na consulta: [{"name":"Relatório consolidado de CI por commit (somente leitura)","status":"completed","conclusion":"success"},{"name":"Guardião V2 — identidade e observação limitada (sem moderação)","status":"completed","conclusion":"success"},{"name":"Segurança do repositório público","status":"completed","conclusion":"success"},{"name":"Conferir versão oficial do Átrio","status":"completed","conclusion":"success"},{"name":"Gerar APK do Atrio Catolico","status":"completed","conclusion":"success"},{"name":"Revisão automática - CodeQL (Kotlin, JS, Python e Actions)","status":"completed","conclusion":"success"}]. Auditoria inicial dos recursos já existentes: ProfileScreen (participação, discussões acompanhadas, insígnias, revisões, timeline/canal condicionados a feedEnabled), ProfileV3Summary/Preview (devoções, dados opcionais e interesses), ProfileV3InterestUi/Interests (perguntas e vínculos com discussões), PublicMemberProfile (dados opcionais confirmados), BadgeUi (identificação principal e moderador). Regras badges permitem leitura autenticada por documento, autodeclaração leiga pelo titular e concessão/revogação administrativa de identidades verificadas. Pedidos de verificação são privados; não alterar regras ou simular dados reais.
+
+Achado: MemberBadgeRow aceitava documentos em cache/pendingWrites; explicação guardada independentemente da lista podia sobreviver à retirada do selo ou troca de perfil. Usava instância Firestore padrão mesmo quando o perfil público recebia outra. Correção na [PR #492](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/492) draft, [commit inicial 4c20a29](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/4c20a2921c13d73438517f65b6b43b2c4ec9d631) e [candidato 51af1b4](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/51af1b48ee74e13174fb22505859eaf67cf2c947): observa sessão referencial, reinicia estado por db/UID/ator, exige documento existente com metadados confirmados, rejeita callback antigo e deriva diálogo de selo vigente; correção de acesso ao tema no callback antes de abrir PR. Preservada identificação oficial de Fundador por LocalFounderUid; selos continuam sem conferir permissões de moderação. PublicMemberProfile passa o Firestore recebido. Demais chamadas mantêm compatibilidade usando contexto existente ou instância padrão.
+
+Regressão em ProfileV3SessionEmulatorUiTest.kt: autodeclaração leiga, diálogo, perda de confirmação, revogação e nova identificação via conta titular, recuperação da rede, saída da sessão, tudo no emulador isolado com duas contas. Teste instrumentado escrito, ainda pendente. Verificação local real: /mnt/data/atrio-v4-local/marco06/BadgeConfirmationCheck.kt compilado via kotlinc e executado com java -jar; 8/8 combinações da função pura publicBadgeSnapshotConfirmed (existência/cache/pendingWrites) aprovadas. Não equivale a compilação Android; Gradle/ADB indisponíveis localmente. Diff confirmado de três arquivos existentes; blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Sem mudanças de regra, backend, dependência ou workflow. CI automático do candidato: 13 execuções na consulta ({"skipped":3,"in_progress":6,"success":4}). Marco 6 estimado 25%, geral 57,5%; revisar estados de gerenciamento e pedidos de selo, devoção/interesses e participação/publicações/salvos antes de encerrar. Main preservada; não integrar ou publicar sem autorização específica.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -475,6 +483,8 @@ CI pós-merge automático inicialmente em execução: [build APK 46210532533](ht
 
 | Integração Marco 5 | Merge autorizado | PR #491 merged; main 4e9faf0, árvore idêntica ao candidato 66ac413; CI pós-merge iniciado; 55% geral |
 
+| Início Marco 6 | Selos confirmados e diálogo isolado | PR #492, 51af1b4; função local 8/8, regressão Android pendente; 25% do marco / 57,5% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -487,4 +497,4 @@ CI pós-merge automático inicialmente em execução: [build APK 46210532533](ht
 
 ## 9. Próxima ação
 
-Conferir CI pós-merge da main 4e9faf0. Executar Marco 6 — Identidade e participação católica — sobre a base integrada, com auditoria focal, verificações locais e commit consolidado em PR própria; preservar consentimento, dados reais e escopo QA. Não publicar, distribuir ou realizar deploy sem autorização específica.
+Prosseguir Marco 6: conferir CI pós-merge da main 4e9faf0 e CI do candidato 51af1b4 na PR #492; revisar estados de gerenciamento dos selos e pedidos, resumo de devoção/interesses e listas reais de participação/publicações/salvos, com testes e correções focais. Não integrar ou publicar sem autorização específica.
