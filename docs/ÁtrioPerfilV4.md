@@ -3,7 +3,7 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1–4 concluídos; Marcos 2/3 integrados em d7c8ac7; Marco 4 homologado na PR #490, draft, integração pendente de autorização. Marco 5 em preparação.  
+**Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main em 89684f8; PRs #488, #489 e #490 mescladas. Marco 5 em preparação; CI pós-merge em execução.  
 **Progresso ponderado estimado:** 45% (4 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
@@ -349,6 +349,14 @@ Evidências do mesmo SHA: profiles 141157627222 (ProfileEditorUiTest 5/5; Perfil
 
 Auditoria preliminar somente leitura do candidato 22693ed: ProfilePhotoUi.kt (picker, recorte, estado e remoção), ProfilePhotoStore.kt (limites 5 MB de entrada, dimensão original até 10000 px, saída 400 px e 180 KB), RemoteProfileAvatar.kt (cache LRU 12 MiB, HTTPS e host Cloudinary permitido), CloudinaryAvatarClient.kt (upload, status, remoção e moderação), ProfilePhotoUiTest.kt (decodificação, isolamento UID, remoção, prévia e privacidade). Reutilizar infraestrutura existente; investigar sessão, cancelamento, invalidação de cache, limites de decodificação e recuperação de erros antes de alterar. Nenhum arquivo funcional modificado. Marco 5 permanece 0% até implementação verificável.
 
+### 6.26. Integração autorizada do Marco 4 (28/11/2026, horário local)
+
+Autorização explícita do titular: "Autorizo o Merge." Pré-validação da PR #490: base main d7c8ac71b91d35198af869cbf40a4d6a9aaf7acd, head 22693edf384f89dafb794d0bb2163a2e4fc44dab, mergeable, 13 workflows concluídos (10 success, 3 skipped), 25 check-runs (22 success, 3 skipped), zero falhas pendentes. Diff restrito aos seis arquivos de perfil e testes associados; nenhuma regra, dependência ou workflow alterado.
+
+PR #490 marcada ready for review e integrada pelo método merge, preservando os commits e conferindo a base e SHA esperado imediatamente antes da operação. [Merge 89684f8d81bb32f2b67499845334976843e92a87](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/89684f8d81bb32f2b67499845334976843e92a87) confirmado: PR fechada e merged=true, main aponta para o merge; pais d7c8ac7 e 22693ed; árvore 8e87a7f63db911b4dd4d0487682b712990d050c5 idêntica ao candidato homologado. Não houve exclusão de branches.
+
+CI pós-merge automático inicialmente em execução: [build APK 46205152555](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46205152555), segurança 46205152547, versão 46205152583 e CodeQL 46205152588. Não foi disparado workflow manual de publicação ou distribuição; compilação automática é consequência do merge. Nenhuma implantação ou publicação iniciada pelo assistente. Progresso permanece 45%, quatro de dez marcos concluídos; integração não conta duas vezes. Marco 5 permanece 0%, preparação registrada na seção 6.25.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -395,6 +403,8 @@ Auditoria preliminar somente leitura do candidato 22693ed: ProfilePhotoUi.kt (pi
 
 | 28/11/2026 | Encerramento Marco 4 | PR #490, 22693ed; 10 workflows aprovados, 3 dispensados, zero falhas pendentes; 100% do marco / 45% geral |
 
+| 28/11/2026 | Integração autorizada Marco 4 | PR #490 merged; main 89684f8, árvore idêntica ao candidato 22693ed; CI pós-merge iniciado; 45% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -407,4 +417,4 @@ Auditoria preliminar somente leitura do candidato 22693ed: ProfilePhotoUi.kt (pi
 
 ## 9. Próxima ação
 
-Marco 4 encerrado em QA no 22693ed. Solicitar autorização específica para merge da PR #490. Após integração e verificação da main, executar Marco 5 com auditoria focal, testes locais e commit consolidado. Não publicar, distribuir ou realizar deploy sem autorização.
+Conferir CI pós-merge da main 89684f8. Executar Marco 5 (fotografias e avatares) a partir da base integrada, com auditoria focal, desenvolvimento local, verificações e commit consolidado em PR própria. Não publicar, distribuir ou realizar deploy sem autorização específica.
