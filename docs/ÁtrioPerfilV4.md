@@ -3,7 +3,7 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1–5 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 homologado na PR #491, draft, integração pendente de autorização; Marco 6 em preparação.  
+**Estado:** Marcos 1–5 concluídos; Marcos 2–5 integrados à main em 4e9faf0; PRs #488, #489, #490 e #491 mescladas. Marco 6 em preparação; CI pós-merge em execução.  
 **Progresso ponderado estimado:** 55% (5 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
@@ -407,6 +407,14 @@ Candidato 66ac413586d2fa366f08e0fd29b09e51d8a4ec85, [PR #491](https://github.com
 
 Aceite: validação de formato/tamanho, recorte e limites existentes, seletor isolado, armazenamento local íntegro, limpeza de temporários, confirmação de URL pública e privacidade offline, proteções HTTP e moderação preservada. Testado em emulador isolado, sem homologação física ou upload real ao Cloudinary; workflow debug Cloudinary dispensado. As limitações de revogação offline e operações já enviadas permanecem registradas. Sem alterações funcionais adicionais nesta conferência. Marco 5 100%, progresso geral 55%, cinco de dez marcos concluídos. Main permanece intacta. Merge exige autorização específica. Marco 6 preparado, sem implementação.
 
+### 6.33. Integração autorizada do Marco 5
+
+Autorização explícita do titular: "Autorizo Merge". Pré-validação da PR #491: base main 89684f8d81bb32f2b67499845334976843e92a87, head 66ac413586d2fa366f08e0fd29b09e51d8a4ec85, mergeable, 14 workflows concluídos (10 success, 4 skipped), 26 check-runs (22 success, 4 skipped), nenhuma falha pendente. Diff restrito aos sete arquivos existentes de fotografias, Perfil V3 e testes associados; sem mudanças de regras, dependências ou workflows.
+
+PR #491 marcada ready for review e integrada pelo método merge, conferindo base e SHA esperado imediatamente antes da operação. [Merge 4e9faf0f6cdd656be2ed8672715c85b4b6933319](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/4e9faf0f6cdd656be2ed8672715c85b4b6933319) confirmado: PR fechada e merged=true; main aponta para o merge; pais 89684f8 e 66ac413; árvore bd11ed600a5be8880a48b887bfa1314e2ffca8e4 idêntica ao candidato homologado. Nenhuma exclusão de branches.
+
+CI pós-merge automático inicialmente em execução: [build APK 46210532533](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46210532533), versão 46210532579, segurança 46210532558 e CodeQL 46210532615. Nenhum workflow manual de publicação/distribuição ou deploy iniciado pelo assistente. Progresso permanece 55%, cinco de dez marcos concluídos; integração não conta duas vezes. Marco 6 permanece 0%, preparação registrada na seção 6.31.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -465,6 +473,8 @@ Aceite: validação de formato/tamanho, recorte e limites existentes, seletor is
 
 | Marco 5 concluído | Homologação de fotos e avatares | PR #491, 66ac413; 10 workflows aprovados, 4 dispensados, zero falhas pendentes; 100% do marco / 55% geral |
 
+| Integração Marco 5 | Merge autorizado | PR #491 merged; main 4e9faf0, árvore idêntica ao candidato 66ac413; CI pós-merge iniciado; 55% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -477,4 +487,4 @@ Aceite: validação de formato/tamanho, recorte e limites existentes, seletor is
 
 ## 9. Próxima ação
 
-Marco 5 encerrado em QA no 66ac413. Solicitar autorização específica para merge da PR #491. Após integração e conferência da main, iniciar Marco 6 — Identidade e participação católica, aproveitando recursos existentes. Não publicar ou realizar deploy sem autorização.
+Conferir CI pós-merge da main 4e9faf0. Executar Marco 6 — Identidade e participação católica — sobre a base integrada, com auditoria focal, verificações locais e commit consolidado em PR própria; preservar consentimento, dados reais e escopo QA. Não publicar, distribuir ou realizar deploy sem autorização específica.
