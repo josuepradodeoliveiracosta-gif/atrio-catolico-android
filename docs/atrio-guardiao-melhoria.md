@@ -1,7 +1,7 @@
 # Átrio Guardião — Dossiê de evolução e implantação
 
 **Atualização:** 28/11/2026 (America/Fortaleza)  
-**Estado:** aceleração QA concluída; plano de produção com Marco 01 concluído; Marco 02 em regressão.  
+**Estado:** aceleração QA concluída; plano de produção com Marcos 01 e 02 concluídos no escopo definido; Marco 03 a iniciar.  
 **Branch de trabalho:** `qa/guardian-integration-no-apk`.  
 **Decisão vigente:** NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO.
 
@@ -84,7 +84,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 | Marco | Peso | Estado | Entrega e critério de aceite |
 | --- | ---: | --- | --- |
 | 01 — Auditoria da infraestrutura | 10% | Concluído (100% interno) | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
-| 02 — Separação dos ambientes | 10% | 80% interno | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
+| 02 — Separação dos ambientes | 10% | Concluído (100% interno) | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
 | 03 — Identidade e autenticação | 15% | Não iniciado | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
 | 04 — Persistência transacional do Feed | 15% | Não iniciado | Contratos de casos, auditoria e avisos; idempotência, concorrência, revisão de versão, ausência de punição indevida; emulador e QA |
 | 05 — Homologação integral do Worker | 15% | Não iniciado | Worker remoto no QA, paginação, limites, recuperação, custos, interrupção e notificações de teste |
@@ -92,7 +92,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 | 07 — Ativação operacional gradual | 15% | Não iniciado | Triagem, revisão humana, orientações educativas aprovadas, contestação, auditoria e reversão; sem punições autônomas |
 | 08 — Auditoria e encerramento | 5% | Não iniciado | Evidências, segurança, inventário final, manutenção, rollback e parecer definitivo |
 
-**Progresso ponderado atual: 18%; 1/8 marcos completos.** Marco 01: 6/6 tarefas; Marco 02: 4/5 tarefas de preparação, regressão integral pendente.
+**Progresso ponderado atual: 20%; 2/8 marcos completos.** Marco 01: 6/6 tarefas; Marco 02: 5/5 tarefas de preparação, regressão integral aprovada.
 
 ### Etapas operacionais
 
@@ -146,7 +146,7 @@ O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do op
 
 ## 8. Ponto de retomada
 
-**Próxima ação:** executar regressão integral offline do Marco 02 no checkout fixado em 17adec4ad9cca883c655029f713419ac35bc3c05. Perfis, fronteira, entradas e workflows de preparação registrados; nenhuma publicação autorizada.
+**Próxima ação:** Marco 03 — identidade e autenticação. Regressão offline do Marco 02 aprovada por evidência do operador; avaliar identidades existentes e fronteira de autorização, sem publicação ou concessão IAM autorizada.
 
 Referências oficiais já utilizadas no trabalho: [sessões Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions), [Auth REST](https://firebase.google.com/docs/reference/rest/auth/), [registro técnico QA](guardian-qa-general-release-gates.md).
 
@@ -183,3 +183,9 @@ Escopo: preparar separação no código e nos testes sem alterar deployments exi
 Dois workflows manuais distintos de preparação offline: guardiao-v2-worker-prepare-qa.yml e guardiao-v2-worker-prepare-production.yml. Restritos à branch de trabalho, contents:read, checkout sem credenciais persistidas, sem OIDC, segredos, cron, upload ou deploy. Validação local YAML, sintaxe shell, comando de perfil e sintaxe entrypoint aprovada; arquivos conferidos por blob SHA com GitHub. Workflows novos não executados no Actions; sua disponibilidade para dispatch depende de presença na default branch, não fazer merge para contornar. Workflows legados de observação e moderação da main têm agendamentos e gates próprios, não foram alterados; estado de execução e flags efetivas não verificados, consulta específica de runs recusada pelo conector. Não confundir candidato inerte com desativação global da produção.
 
 Testes Node 22 locais: 7/7 aprovados (environment-boundary.test.js e environment-entrypoints.test.js), incluindo matriz de negação cruzada, flags ausentes/ativas, bindings inesperados, rotas, produção inerte, heartbeat com cinco fixtures do classificador original e monitor HTTP simulado restrito a GET público. Blobs de todos os sete arquivos novos e três dependências originais (policy.js, qa-policy-heartbeat.js, github-qa-monitor.js) conferidos. Rede do container não resolveu github.com, impedindo checkout integral; sem ferramenta de dispatch apropriada. Regressão completa npm run check/npm test ainda pendente no Debian ou CI offline. Não afirmar que todos os testes anteriores passaram novamente. Marco 02: 4/5 tarefas internas (80% no escopo de preparação), plano ponderado 18%, 1/8 marcos completos. Tarefas concluídas: perfis separados, barreira fail-closed, pontos de entrada/workflows de preparação distintos, testes direcionados. Pendente: regressão integral do checkout fixado em 17adec4ad9cca883c655029f713419ac35bc3c05 e parecer. A verificação remota dos candidatos e credenciais ocorrerá nos gates seguintes, não por publicação agora. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO. Nenhuma mudança de infraestrutura ou agendamento realizada.
+
+### Marco 02 — regressão integral aprovada e parecer definitivo
+
+Em 29/11/2026, 10:57 (Fortaleza), captura do operador Debian apresenta 195 testes, 195 aprovados, 0 falhas, 0 cancelados, 0 ignorados, 0 todo; MARCO02_REGRESSAO_OK, NO_GO_ESCRITA_REAL, NO_GO_DEPLOY_PRODUCAO e DIRETORIO TEMPORARIO REMOVIDO. Evidência fornecida pelo operador em resposta ao procedimento de regressão offline fixado em 17adec4ad9cca883c655029f713419ac35bc3c05. O marcador de sucesso é emitido após validação do checkout, sintaxe e execução da suíte; a captura mostra o resultado final, não a totalidade do log nem uma execução independente do assistente.
+
+**Parecer definitivo — MARCO02_ISOLAMENTO_CANDIDATO_OK:** 5/5 tarefas de preparação concluídas (100% do Marco 02, 20% ponderado do plano de produção, 2/8 marcos completos). Perfis distintos, barreira fail-closed, pontos de entrada e workflows de preparação separados, testes direcionados e regressão integral aprovados no escopo de código candidato. Não equivale a isolamento operacional dos Workers já publicados, comprovação IAM, homologação remota ou execução dos novos workflows no Actions. Os deployments e workflows legados permanecem inalterados; candidatos não são substitutos diretos dos bindings existentes. Próximo: Marco 03 — identidade e autenticação, inventariar e avaliar reutilização das contas e pools existentes, verificar permissões efetivas e compatibilidade da credencial temporária com o runtime, manter bloqueio de chave permanente e definir fronteira efetiva de acesso a dados privados. Não criar recursos ou conceder privilégios sem necessidade comprovada e autorização. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO permanecem. Nenhuma mudança de infraestrutura, merge, APK ou agendamento nesta conclusão.
