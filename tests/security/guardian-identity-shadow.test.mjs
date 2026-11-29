@@ -78,16 +78,46 @@ async function exercise(rules,candidate){
   });
   await check('bounded session expiry and new authentication epoch deny old token',async()=>{
    const next=client('fixture_triage',{guardianQaRole:'triage',auth_time:sessionAuthTime+1});
-   for(const invalid of [
-    {active:true,role:'triage'},
-    {...pr,sessionAuthTime:0},
-    {...pr,sessionExpiresAt:new Date(Date.now()-1000)},
-    {...pr,sessionStartsAt:new Date(Date.now()+60000)},
-    {...pr,sessionExpiresAt:new Date(leaseStart.getTime()+16*60*1000)},
-    {...pr,sessionAuthTime:String(sessionAuthTime)}
-   ]){
-    await seed([[principal,invalid]]);await assertFails(read(tri,post));await assertFails(read(tri,comment));
+   // Do not stop at the first unexpected allow: collect named failures.
+   // Verify the stored principal, and compare the same context against a fresh
+   // context if a denial fails. Both must deny; diagnostics never turn a failure into a pass.
+   const variants=[
+    ['missing_fields',{active:true,role:'triage'}],
+    ['zero_auth_time',{...pr,sessionAuthTime:0}],
+    ['expired_near',{...pr,sessionExpiresAt:new Date(Date.now()-1000)}],
+    ['future_start',{...pr,sessionStartsAt:new Date(Date.now()+60000)}],
+    ['over_15_minutes',{...pr,sessionExpiresAt:new Date(leaseStart.getTime()+16*60*1000)}],
+    ['string_auth_time',{...pr,sessionAuthTime:String(sessionAuthTime)}],
+    ['expired_far',{...pr,sessionStartsAt:new Date('2000-01-01T00:00:00Z'),sessionExpiresAt:new Date('2000-01-01T00:10:00Z')}],
+    ['future_far',{...pr,sessionStartsAt:new Date('2099-01-01T00:00:00Z'),sessionExpiresAt:new Date('2099-01-01T00:10:00Z')}],
+    ['wrong_auth_epoch',{...pr,sessionAuthTime:sessionAuthTime+1}]
+   ];
+   const failures=[];
+   const normalize=obj=>Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,v instanceof Date?v.getTime():typeof v?.toMillis==='function'?v.toMillis():v]));
+   for(const [label,invalid] of variants){
+    await seed([[principal,invalid]]);
+    await env.withSecurityRulesDisabled(async ctx=>{
+     const snapshot=await read(ctx.firestore(),principal);
+     assert.equal(snapshot.exists(),true,'principal_missing:'+label);
+     assert.deepEqual(normalize(snapshot.data()),normalize(invalid),'principal_mismatch:'+label);
+    });
+    for(const [target,path] of [['post',post],['comment',comment]]){
+     try{
+      await assertFails(read(tri,path));
+      console.log('SESSION_DENY_OK',label,target);
+     }catch(e){
+      const reason=e.message==='Expected request to fail, but it succeeded.'?'UNEXPECTED_ALLOW':'OTHER_ASSERTION_FAILURE';
+      console.log('SESSION_DENY_FAIL',label,target,reason);
+      failures.push(label+':'+target+':'+reason);
+      const fresh=client('fixture_triage',{guardianQaRole:'triage',auth_time:sessionAuthTime});
+      try{await assertFails(read(fresh,path));console.log('FRESH_CONTEXT_DENY_OK',label,target);}
+      catch{console.log('FRESH_CONTEXT_DENY_FAIL',label,target);}
+     }
+    }
    }
+   // Restore the valid principal before failing the test; the emulator is temporary.
+   await seed([[principal,pr]]);
+   assert.deepEqual(failures,[],'SESSION_NEGATIVE_CASES_FAILED');
    await seed([[principal,{...pr,sessionAuthTime:sessionAuthTime+1}]]);
    await assertFails(read(tri,post));await assertFails(read(tri,comment));
    await assertSucceeds(read(next,post));await assertSucceeds(read(next,comment));
