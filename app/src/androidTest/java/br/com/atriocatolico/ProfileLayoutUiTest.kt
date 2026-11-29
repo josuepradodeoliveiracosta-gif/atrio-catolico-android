@@ -201,14 +201,18 @@ class ProfileLayoutUiTest {
         for (tag in listOf("atrio-account-toggle", "atrio-help-toggle")) {
             list.performScrollToNode(hasTestTag(tag))
             val control = compose.onNodeWithTag(tag)
+            val subject = if (tag == "atrio-account-toggle") "conta" else "ajuda"
+            compose.onNodeWithContentDescription("Expandir $subject").assertExists()
             control.assertHasClickAction().assertHeightIsAtLeast(48.dp)
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido"))
             control.performClick()
             list.performScrollToNode(hasTestTag(tag))
             control.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expandido"))
+            compose.onNodeWithContentDescription("Recolher $subject").assertExists()
             control.performClick()
             control.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido"))
+            compose.onNodeWithContentDescription("Expandir $subject").assertExists()
         }
     }
 

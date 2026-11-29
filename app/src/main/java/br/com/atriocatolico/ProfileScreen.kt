@@ -260,7 +260,7 @@ internal fun OnlineProfileScreen(
                                             fontWeight = FontWeight.SemiBold,
                                             style = MaterialTheme.typography.titleMedium)
                                         Icon(if (accountExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                            contentDescription = null,
+                                            contentDescription = if (accountExpanded) "Recolher conta" else "Expandir conta",
                                             tint = Wine)
                                     }
                                 }
@@ -302,7 +302,7 @@ internal fun OnlineProfileScreen(
                                         modifier = Modifier.weight(1f))
                                     Spacer(Modifier.width(8.dp))
                                     Icon(if (helpExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                        contentDescription = null,
+                                        contentDescription = if (helpExpanded) "Recolher ajuda" else "Expandir ajuda",
                                         tint = Wine)
                                 }
                                 if (helpExpanded) {
