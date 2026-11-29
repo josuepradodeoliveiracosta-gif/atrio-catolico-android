@@ -1,0 +1,23 @@
+{
+  "name": "atrio-guardian-v2",
+  "entry": "src/production-entry.js",
+  "deploymentAuthorized": false,
+  "vars": {
+    "GUARDIAN_V2_ENABLED": "false",
+    "GUARDIAN_V2_HOLD_ENABLED": "false",
+    "GUARDIAN_V2_PRODUCTION_APPROVED": "false",
+    "GUARDIAN_V2_IDENTITY_APPROVED": "false",
+    "GUARDIAN_V2_HOLD_APPROVED": "false",
+    "GUARDIAN_V2_ADMIN_WRITES_ENABLED": "false",
+    "GUARDIAN_V2_QA_FIRESTORE_BRIDGE": "false",
+    "GUARDIAN_V2_QA_SHADOW_READS": "false",
+    "GUARDIAN_V2_QA_AUTO_DISPATCH": "false",
+    "GUARDIAN_QA_DISPATCH_READY": "false",
+    "GUARDIAN_INSTANCE": "production",
+    "GUARDIAN_TARGET_PROJECT": "atrio-catolico",
+    "GUARDIAN_V2_TEST_MODE": "false"
+  },
+  "bindings": [],
+  "secrets": [],
+  "cronChangesAuthorized": false
+}
