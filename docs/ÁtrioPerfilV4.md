@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 em desenvolvimento na PR #491, draft.  
-**Progresso ponderado estimado:** 54% (4 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 54,5% (4 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -63,7 +63,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
-| 05. Fotografias e avatares | 10% | 90% | Preservar recorte, limites, remoção, moderação e controles de cache |
+| 05. Fotografias e avatares | 10% | 95% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
@@ -387,6 +387,14 @@ Auditoria focal: ProfilePhotoStore.load verificava tamanho em bytes, mas não fo
 
 Validação local efetivamente executada nesta etapa: /mnt/data/atrio-v4-local/marco05-cache/PhotoCachePolicy.kt e PhotoCachePolicyCheck.kt compilados via kotlinc e executados com java -jar, 16/16 verificações aprovadas (6 cabeçalhos, 5 estados de URL, 5 cenários de remoção de arquivos reais temporários). Funções puras iguais às inseridas no código; não equivale à compilação Android. Gradle/SDK/emulador não disponíveis localmente. Novos testes instrumentados pendentes. CI automático do candidato final: 14 execuções na consulta ({"in_progress":5,"skipped":4,"success":5}); [QA Android amplo 46207865961](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46207865961), [QA Perfil V3 46207865988](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46207865988). Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Sem novo arquivo de repositório, regra, Worker, dependência, workflow, deploy ou uso de produção. Marco 5 estimado 90%, geral 54%, até homologação do SHA final. Main 89684f8 preservada; não integrar ou publicar sem autorização específica.
 
+### 6.30. Marco 5 — fotos aprovadas e estabilização focal do teste de boas-vindas
+
+Candidato 9cd18d6: 9 workflows aprovados, 4 dispensados, 1 reprovado (QA Android amplo). [QA Android 46207865961](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46207865961): profiles 141174612686, bots 141174613031 e Firestore 141174612986 aprovados; interaction 141174612899 reprovado. Logs profiles confirmam ProfilePhotoUiTest 9/9, zero skips/falhas, incluindo integridade local e confirmação de avatar offline, e demais suítes de perfil aprovadas. QA Perfil V3, CodeQL e segurança aprovados.
+
+Falha recorrente não relacionada por evidência direta ao fluxo de fotografia: WelcomeVitralUiTest.realWelcomeNavigatesToLoginAndRegistrationInAllSixSeasons. ZIP 15288732826 baixado e inspecionado localmente: XML confirma timeout de 10 s em waitForTheme (linha 133), chamado na linha 159 após entrada no login e comando shell Voltar, mesma localização da primeira tentativa do Marco 4. Capturas advent-arte/advent-acoes presentes. Logcat inclui aviso de OnBackInvokedCallback não habilitado, mas não demonstra causa raiz nem entrega do evento. Não mudar manifesto ou tela funcional com base nessa evidência. Candidato anterior a275ab4 aprovou a suíte integralmente.
+
+Por recorrência, correção focal no próprio teste em vez de repetir o mesmo candidato: [commit 66ac413](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/66ac413586d2fa366f08e0fd29b09e51d8a4ec85) altera somente WelcomeVitralUiTest.kt (+8/-6). Troca input keyevent 4 via shell por Instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK), com sincronização Compose antes/depois, assertIsEnabled no botão de login e assertDoesNotExist no campo de login após voltar. Mantém tecla real, seis tempos litúrgicos, timeout de 10 s, capturas e todas as asserções anteriores. Hipótese de sincronização a confirmar; não é causa comprovada. Sem mudanças funcionais ou relaxamento da cobertura. Verificação local: parser Kotlin PSI de trecho exato WelcomeBackSnippet.kt sem erros sintáticos; não equivale à compilação nem teste instrumentado (SDK/Gradle/ADB indisponíveis). Blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. CI automático do novo SHA: 14 execuções ({"skipped":4,"in_progress":5,"success":5}), [QA Android 46208906013](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46208906013). Sem novo arquivo, dependência, regra, workflow ou deploy. Marco 5 95%, geral 54,5%, pendente aprovação integral do SHA final. PR #491 draft e main 89684f8 preservada.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -441,6 +449,8 @@ Validação local efetivamente executada nesta etapa: /mnt/data/atrio-v4-local/m
 
 | 28/11/2026 | Marco 5 — armazenamento e confirmação | PR #491, 9cd18d6; candidato anterior integralmente aprovado; 16/16 verificações locais, CI final pendente; 90% do marco / 54% geral |
 
+| 28/11/2026 | Marco 5 — fotos aprovadas | PR #491, 9cd18d6 com 9/9 testes de fotos aprovados; 66ac413 sincroniza teste de Voltar; 95% do marco / 54,5% geral, CI pendente |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -453,4 +463,4 @@ Validação local efetivamente executada nesta etapa: /mnt/data/atrio-v4-local/m
 
 ## 9. Próxima ação
 
-Prosseguir Marco 5: conferir CI do candidato 9cd18d6 na PR #491, particularmente ProfilePhotoUiTest e confirmação do avatar offline; resolver falhas fundamentadas antes de encerrar. Solicitar autorização de merge após homologação. Não integrar nem publicar sem autorização específica.
+Prosseguir Marco 5: conferir CI do candidato 66ac413, especialmente WelcomeVitralUiTest e ProfilePhotoUiTest. Se aprovado, encerrar homologação e solicitar autorização de merge da PR #491; se repetir falha, investigar entrega de tecla/foco e carregamento de arte, sem enfraquecer testes ou reexecutar indefinidamente. Não integrar ou publicar sem autorização específica.
