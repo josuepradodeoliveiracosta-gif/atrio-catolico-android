@@ -12,6 +12,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.view.KeyEvent
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -149,14 +150,15 @@ class WelcomeVitralUiTest {
             captureWelcome(label + "-arte")
             compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed()
             captureWelcome(label + "-acoes")
-            compose.onNodeWithTag("atrio-welcome-login").performClick()
+            compose.onNodeWithTag("atrio-welcome-login").assertIsEnabled().performClick()
             compose.onNodeWithTag("atrio-auth-email").performScrollTo().assertIsDisplayed()
-            // LOGIN não possui RegistrationCompactHeader. Exercitar BackHandler real.
-            ParcelFileDescriptor.AutoCloseInputStream(
-                InstrumentationRegistry.getInstrumentation().uiAutomation
-                    .executeShellCommand("input keyevent 4")
-            ).use { it.readBytes() }
+            // LOGIN não possui RegistrationCompactHeader. Exercitar a tecla Voltar real,
+            // sincronizada com a janela de instrumentação, sem comando shell assíncrono.
+            compose.waitForIdle()
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
             waitForTheme(season)
+            compose.onNodeWithTag("atrio-auth-email").assertDoesNotExist()
             compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
             compose.onNodeWithText("Como você quer participar?").assertExists()
             compose.onNodeWithText("Sou católico(a)").performScrollTo().performClick()
