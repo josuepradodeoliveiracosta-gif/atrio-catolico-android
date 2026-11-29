@@ -1,0 +1,18 @@
+name: Guardião — validação offline da rotação WIF
+on:
+  push:
+    branches: [qa/guardian-session-emulator-ci]
+    paths:
+      - '.github/workflows/guardian-wif-rotation-unit-ci.yml'
+      - 'scripts/*guardian_qa_wif_commit_rotation.py'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v scripts.test_guardian_qa_wif_commit_rotation
