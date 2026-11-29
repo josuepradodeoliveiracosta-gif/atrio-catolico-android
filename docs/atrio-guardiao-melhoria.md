@@ -20,7 +20,7 @@ Um motor compartilhado no mesmo repositório; duas instâncias de execução com
 | Componente | QA | Produção |
 | --- | --- | --- |
 | Cloudflare Worker existente | atrio-guardian-v2-qa | atrio-guardian-v2 |
-| Firebase | QA Geral para os ensaios já realizados; vínculo do Worker a confirmar | atrio-catolico (inventário administrativo pendente) |
+| Firebase | QA Geral para os ensaios já realizados; vínculo do Worker a confirmar | atrio-catolico (inventário consultivo aprovado; autorização efetiva pendente) |
 | Dados | Fixtures sintéticas | Somente conteúdo expressamente autorizado |
 | Identidade | Dedicada ao ambiente | Exclusiva, revogável, de curta duração; a homologar |
 | Operação | Testes e regressão | Desativado por padrão; sombra, triagem e modo educativo em gates separados |
@@ -83,7 +83,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 
 | Marco | Peso | Estado | Entrega e critério de aceite |
 | --- | ---: | --- | --- |
-| 01 — Auditoria da infraestrutura | 10% | 50% interno | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
+| 01 — Auditoria da infraestrutura | 10% | 66,7% interno | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
 | 02 — Separação dos ambientes | 10% | Não iniciado | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
 | 03 — Identidade e autenticação | 15% | Não iniciado | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
 | 04 — Persistência transacional do Feed | 15% | Não iniciado | Contratos de casos, auditoria e avisos; idempotência, concorrência, revisão de versão, ausência de punição indevida; emulador e QA |
@@ -92,7 +92,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 | 07 — Ativação operacional gradual | 15% | Não iniciado | Triagem, revisão humana, orientações educativas aprovadas, contestação, auditoria e reversão; sem punições autônomas |
 | 08 — Auditoria e encerramento | 5% | Não iniciado | Evidências, segurança, inventário final, manutenção, rollback e parecer definitivo |
 
-**Progresso ponderado atual: 5%; 0/8 marcos completos.** Marco 01: 3/6 tarefas internas contabilizadas, com verificações residuais explícitas.
+**Progresso ponderado atual: 6,67%; 0/8 marcos completos.** Marco 01: 4/6 tarefas internas contabilizadas, com verificações residuais explícitas.
 
 ### Etapas operacionais
 
@@ -116,10 +116,10 @@ Fonte: consultas GET autenticadas do Cloudflare e leitura do código GitHub em 2
 - [x] Identificação dos recursos reutilizáveis.
 - [x] Auditoria inicial das configurações e código publicado (rotas de zona permanecem como pendência residual de encerramento).
 - [ ] Verificação de faturamento, limites e dependências.
-- [ ] Inventário Firebase oficial: projeto, billing, APIs, IAM direto, contas/quantidade de chaves de usuário, pools e provedores WIF, release/hash. Usar bloco Python somente leitura já fornecido ao operador Debian; não consultar documentos dos usuários.
+- [x] Inventário Firebase oficial: projeto, billing, APIs, IAM direto, contas/quantidade de chaves de usuário, pools e provedores WIF, release/hash. Usar bloco Python somente leitura já fornecido ao operador Debian; não consultar documentos dos usuários.
 - [ ] Parecer definitivo: rotas de zona, fronteiras de acesso, divergência do leitor QA, riscos e evidência do baseline.
 
-O último bloco Debian ainda não teve resultado apresentado neste processo. Não marcar auditoria Firebase ou Marco 01 como concluídos. Sem permissões suficientes, registrar lacuna e solicitar somente acesso de leitura necessário ou evidência do operador.
+O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do operador de 22:48. Inventário Firebase concluído no escopo consultado; Marco 01 ainda aberto. Sem permissões suficientes, registrar lacuna e solicitar somente acesso de leitura necessário ou evidência do operador.
 
 ## 6. Matriz de liberação atual
 
@@ -146,10 +146,14 @@ O último bloco Debian ainda não teve resultado apresentado neste processo. Nã
 
 ## 8. Ponto de retomada
 
-**Próxima ação:** concluir o Marco 01 do plano de produção. Receber o resultado do inventário Firebase exclusivamente consultivo, completar a auditoria de rotas e faturamento Cloudflare e emitir o parecer de infraestrutura. Nenhuma autorização para o Marco 02 ou ativação operacional é inferida desta documentação.
+**Próxima ação:** concluir o Marco 01 do plano de produção. Com o inventário Firebase consultivo aprovado, completar a auditoria de rotas e faturamento Cloudflare e emitir o parecer de infraestrutura. Nenhuma autorização para o Marco 02 ou ativação operacional é inferida desta documentação.
 
 Referências oficiais já utilizadas no trabalho: [sessões Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions), [Auth REST](https://firebase.google.com/docs/reference/rest/auth/), [registro técnico QA](guardian-qa-general-release-gates.md).
 
 ---
 
 Este dossiê consolida o processo documentado até 28/11/2026. Foi criado apenas na branch de trabalho, sem alterações ao código executável, configurações de nuvem, workflows ou ambiente de produção.
+
+### Marco 01 Produção — evidência do inventário Firebase (28/11/2026, 22:48)
+
+Captura do operador Debian: projeto atrio-catolico ACTIVE, faturamento desativado, zero consultas inconclusivas, MARCO01_FIREBASE_INVENTARIO_OK, NENHUMA CONFIGURACAO ALTERADA, NENHUM DOCUMENTO DE USUARIO CONSULTADO, NO_GO_DEPLOY_PRODUCAO. Cinco contas de serviço no inventário, duas do Guardião (guardian-v2-writer e guardian-v2-runner), ambas não desativadas e zero chaves gerenciadas pelo usuário para cada. Dois vínculos diretos encontrados pelo filtro: projects/atrio-catolico/roles/guardianV2CaseWriter sem condição e roles/datastore.viewer condicional; 13 bindings totais da política. O bloco não associa os papéis aos membros na saída nem comprova a eficácia das condições, permissões indiretas ou escopo efetivo. Dois pools ativos e não desativados: guardian-v2-writer (provedor github-moderator ativo) e guardian-v2-prod (github-main ativo); nomes não comprovam configuração de confiança ou compatibilidade com runtime Cloudflare. Firestore, Firebase Rules, Identity Toolkit, IAM Credentials e FCM reportadas ativas; IAM, STS, Cloud Functions, Cloud Run, Cloud Scheduler, Eventarc e Cloud Asset reportadas inativas na listagem. Não habilitar APIs por inferência. Release Firestore e SHA256 identificados pelo operador; última atualização informada em 06/11/2026. Evidência do operador, não consulta administrativa independente; nenhum conteúdo privado armazenado. Reaproveitar identidades e federação se os contratos e permissões forem adequados, sem novas contas ou chaves. Inventário Firebase concluído no escopo consultado; auditoria efetiva de autorização pertence aos gates seguintes. Marco 01: 4/6 tarefas internas (66,7%); plano ponderado 6,67%, 0/8 marcos completos. Pendências: faturamento/limites Cloudflare (403 billing:read), rotas de zona, dependências e parecer de encerramento. Nenhuma alteração produtiva autorizada.
