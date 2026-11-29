@@ -101,9 +101,16 @@ internal fun PublicMemberProfileScreen(
     var infoError by remember(db, viewer, viewerUid, uid) { mutableStateOf(false) }
     var viewerInfo by remember(db, viewer, viewerUid, uid) { mutableStateOf<PublicMemberInfo?>(null) }
     val managed = BuildConfig.ATRIO_QA_INBOX_DISCOVERY
-    val blocked = if (managed) {
-        managedBlocks?.confirmed(uid)?.blocked != false || uid in managedBlocks.hiddenPeers()
-    } else uid in rememberBlockedMembers(db, viewerUid)
+    val legacyBlocks = if (managed) null else rememberProfileBlockedMembersState(db, viewerUid)
+    val blockConfirmed = uid == viewerUid || if (managed) {
+        managedBlocks?.confirmed(uid) != null
+    } else legacyBlocks?.confirmed == true
+    val knownBlocked = if (managed) {
+        managedBlocks?.confirmed(uid)?.blocked == true || uid in managedBlocks.hiddenPeers()
+    } else uid in legacyBlocks?.ids.orEmpty()
+    // Ausência de confirmação não é autorização para conversar ou mostrar publicações.
+    val blocked = uid != viewerUid && (!blockConfirmed || knownBlocked)
+    val interactionsAllowed by rememberUpdatedState(viewer != null && !blocked)
     // Paginação e ações pertencem à sessão atual, não apenas ao perfil visitado.
     val entries = remember(db, viewer, viewerUid, uid, blocked, forumRetired) {
         mutableStateListOf<PublicMemberDiscussion>()
@@ -276,7 +283,7 @@ internal fun PublicMemberProfileScreen(
                                     resolver = resolver,
                                     stillVisible = {
                                         val current = info
-                                        auth.currentUser === viewer && !blocked && current != null &&
+                                        auth.currentUser === viewer && interactionsAllowed && current != null &&
                                             current.revision != null && current.revision == publicProfile.revision &&
                                             label in current.interests
                                     },
@@ -291,7 +298,9 @@ internal fun PublicMemberProfileScreen(
         if (viewer != null && uid != viewerUid) item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!blocked && onConverse != null) {
-                    Button(onClick = onConverse,
+                    Button(onClick = {
+                        if (auth.currentUser === viewer && interactionsAllowed) onConverse()
+                    },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .testTag("atrio-public-profile-converse")) {
                         Text("Conversar")
@@ -302,31 +311,34 @@ internal fun PublicMemberProfileScreen(
                         managedBlocks, uid, "atrio-member-block"
                     )
                 } else OutlinedButton(
-                    enabled = !actionBusy,
+                    enabled = !actionBusy && blockConfirmed,
                     onClick = {
-                        if (auth.currentUser !== viewer) return@OutlinedButton
+                        if (auth.currentUser !== viewer || !blockConfirmed || actionBusy) return@OutlinedButton
                         actionBusy = true
                         val ref = db.collection("users").document(viewerUid)
                             .collection("blockedMembers").document(uid)
-                        val task = if (blocked) ref.delete()
+                        val task = if (knownBlocked) ref.delete()
                             else ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
                         task.addOnCompleteListener { result ->
                             if (auth.currentUser !== viewer) return@addOnCompleteListener
                             actionBusy = false
                             reportMessage = if (result.isSuccessful) {
-                                if (blocked) "Participante desbloqueado." else "Participante bloqueado."
+                                if (knownBlocked) "Participante desbloqueado." else "Participante bloqueado."
                             } else "Não foi possível atualizar o bloqueio. Tente novamente."
                         }
                     },
                     modifier = Modifier.fillMaxWidth().testTag("atrio-member-block")
-                ) { Text(if (blocked) "Desbloquear participante" else "Bloquear participante") }
+                ) { Text(if (knownBlocked) "Desbloquear participante" else "Bloquear participante") }
                 OutlinedButton(
                     onClick = { reportOpen = true },
                     modifier = Modifier.fillMaxWidth().testTag("atrio-member-report")
                 ) { Text("Denunciar participante") }
                 if (reportMessage.isNotBlank()) Text(reportMessage,
                     style = MaterialTheme.typography.bodySmall, color = Muted)
-                if (blocked) Text("As publicações deste participante estão ocultas para você.",
+                if (!blockConfirmed) Text("Aguardando confirmação das permissões de interação.",
+                    modifier = Modifier.testTag("atrio-member-block-unconfirmed"),
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                else if (knownBlocked) Text("As publicações deste participante estão ocultas para você.",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
@@ -344,7 +356,7 @@ internal fun PublicMemberProfileScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!forumRetired && viewer != null && !blocked) items(entries, key = { "public-post-${it.id}" }) { post ->
-            Card(onClick = { if (auth.currentUser === viewer) onOpenDiscussion(post.id) }, modifier = Modifier.fillMaxWidth()
+            Card(onClick = { if (auth.currentUser === viewer && interactionsAllowed) onOpenDiscussion(post.id) }, modifier = Modifier.fillMaxWidth()
                 .testTag("atrio-public-post-${post.id}")) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(post.title, style = MaterialTheme.typography.titleMedium)

@@ -207,6 +207,86 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertDoesNotExist()
     }
 
+    @Test fun publicProfileInteractionsRequireConfirmedBlockState() {
+        val post = owner.collection("posts").document()
+        await(post.set(mapOf(
+            "uid" to uid, "title" to "Discussão para bloqueio de QA",
+            "body" to "Conteúdo fictício.", "authorName" to "Pessoa de teste",
+            "category" to "Pedidos de oração", "createdAt" to FieldValue.serverTimestamp()
+        )))
+        val block = visitor.document("users/$visitorUid/blockedMembers/$uid")
+        val list = compose.onNodeWithTag("atrio-public-profile")
+        val converse = "atrio-public-profile-converse"
+        val postTag = "atrio-public-post-${post.id}"
+        fun waitVisible(tag: String) = compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(tag)) }.isSuccess
+        }
+        try {
+            compose.setContent {
+                AtrioTheme {
+                    PublicMemberProfileScreen(visitor, PublicMemberTarget(uid, "Pessoa de teste"),
+                        onBack = {}, onOpenDiscussion = {}, viewerUid = visitorUid,
+                        onConverse = {})
+                }
+            }
+            waitVisible(converse)
+            waitVisible(postTag)
+            await(visitor.disableNetwork())
+            waitVisible("atrio-member-block-unconfirmed")
+            compose.onNodeWithTag("atrio-member-block").assertIsNotEnabled()
+            compose.onNodeWithTag(converse).assertDoesNotExist()
+            compose.onNodeWithTag(postTag).assertDoesNotExist()
+            await(visitor.enableNetwork())
+            waitVisible(converse)
+            await(block.set(mapOf("createdAt" to FieldValue.serverTimestamp())))
+            compose.waitUntil(15_000) {
+                runCatching {
+                    list.performScrollToNode(hasTestTag("atrio-member-block"))
+                    compose.onNodeWithTag("atrio-member-block")
+                        .assertTextContains("Desbloquear participante")
+                }.isSuccess
+            }
+            compose.onNodeWithTag(converse).assertDoesNotExist()
+            compose.onNodeWithTag(postTag).assertDoesNotExist()
+            await(block.delete())
+            waitVisible(converse)
+            waitVisible(postTag)
+        } finally {
+            await(visitor.enableNetwork())
+            await(block.delete())
+        }
+    }
+
+    @Test fun privateHistoryNeverLoadsAnotherOwnersPosts() {
+        val post = owner.collection("posts").document()
+        await(post.set(mapOf(
+            "uid" to uid, "title" to "Histórico da conta proprietária",
+            "body" to "Conteúdo fictício.", "authorName" to "Pessoa de teste",
+            "category" to "Pedidos de oração", "createdAt" to FieldValue.serverTimestamp()
+        )))
+        val displayedUid = mutableStateOf(uid)
+        val tag = "atrio-history-item-${post.id}"
+        compose.setContent {
+            AtrioTheme { ProfileDiscussionHistory(owner, displayedUid.value, onBack = {}, onOpen = {}) }
+        }
+        val list = compose.onNodeWithTag("atrio-profile-history")
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(tag)) }.isSuccess
+        }
+        compose.runOnIdle { displayedUid.value = visitorUid }
+        compose.onNodeWithTag("atrio-history-retry").assertExists()
+        compose.onNodeWithTag(tag).assertDoesNotExist()
+        compose.runOnIdle { displayedUid.value = uid }
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(tag)) }.isSuccess
+        }
+        FirebaseAuth.getInstance(owner.app).signOut()
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("atrio-history-retry").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag(tag).assertDoesNotExist()
+    }
+
     @Test fun followedDiscussionsAreClearedWhenSessionNoLongerMatches() {
         val post = owner.collection("posts").document()
         await(post.set(mapOf(

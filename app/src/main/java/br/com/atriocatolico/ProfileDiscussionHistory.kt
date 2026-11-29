@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
@@ -40,23 +42,37 @@ internal fun ProfileDiscussionHistory(
     onBack: () -> Unit,
     onOpen: ((String) -> Unit)?
 ) {
-    var entries by remember(uid) { mutableStateOf<List<MyDiscussion>>(emptyList()) }
-    var cursor by remember(uid) { mutableStateOf<DocumentSnapshot?>(null) }
-    var page by remember(uid) { mutableIntStateOf(0) }
-    var retry by remember(uid) { mutableIntStateOf(0) }
-    var loading by remember(uid) { mutableStateOf(true) }
-    var error by remember(uid) { mutableStateOf(false) }
-    var hasMore by remember(uid) { mutableStateOf(true) }
-    var legacyStarted by remember(uid) { mutableStateOf(false) }
-    var legacyCursor by remember(uid) { mutableStateOf<DocumentSnapshot?>(null) }
-    var legacyPage by remember(uid) { mutableIntStateOf(0) }
-    var legacyPageLoaded by remember(uid) { mutableIntStateOf(-1) }
-    var legacyRetry by remember(uid) { mutableIntStateOf(0) }
-    var legacyLoading by remember(uid) { mutableStateOf(false) }
-    var legacyError by remember(uid) { mutableStateOf(false) }
-    var legacyHasMore by remember(uid) { mutableStateOf(true) }
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    val actor = session?.takeIf { it.uid == uid && auth.currentUser === it }
+    var entries by remember(db, uid, actor) { mutableStateOf<List<MyDiscussion>>(emptyList()) }
+    var cursor by remember(db, uid, actor) { mutableStateOf<DocumentSnapshot?>(null) }
+    var page by remember(db, uid, actor) { mutableIntStateOf(0) }
+    var retry by remember(db, uid, actor) { mutableIntStateOf(0) }
+    var loading by remember(db, uid, actor) { mutableStateOf(true) }
+    var error by remember(db, uid, actor) { mutableStateOf(false) }
+    var hasMore by remember(db, uid, actor) { mutableStateOf(true) }
+    var legacyStarted by remember(db, uid, actor) { mutableStateOf(false) }
+    var legacyCursor by remember(db, uid, actor) { mutableStateOf<DocumentSnapshot?>(null) }
+    var legacyPage by remember(db, uid, actor) { mutableIntStateOf(0) }
+    var legacyPageLoaded by remember(db, uid, actor) { mutableIntStateOf(-1) }
+    var legacyRetry by remember(db, uid, actor) { mutableIntStateOf(0) }
+    var legacyLoading by remember(db, uid, actor) { mutableStateOf(false) }
+    var legacyError by remember(db, uid, actor) { mutableStateOf(false) }
+    var legacyHasMore by remember(db, uid, actor) { mutableStateOf(true) }
 
-    DisposableEffect(db, uid, page, retry) {
+    DisposableEffect(db, uid, actor, page, retry) {
+        if (actor == null) {
+            entries = emptyList()
+            loading = false
+            error = true
+            return@DisposableEffect onDispose {}
+        }
         var active = true
         loading = true
         error = false
@@ -66,10 +82,11 @@ internal fun ProfileDiscussionHistory(
             .limit(PROFILE_HISTORY_PAGE_SIZE.toLong())
         val last = cursor
         val request = if (page > 0 && last != null) base.startAfter(last) else base
-        request.get().addOnCompleteListener { result ->
-            if (!active) return@addOnCompleteListener
+        request.get(Source.SERVER).addOnCompleteListener { result ->
+            if (!active || auth.currentUser !== actor) return@addOnCompleteListener
             loading = false
-            if (!result.isSuccessful) {
+            if (!result.isSuccessful || result.result?.metadata?.isFromCache != false ||
+                result.result?.metadata?.hasPendingWrites() != false) {
                 error = true
                 return@addOnCompleteListener
             }
@@ -93,8 +110,8 @@ internal fun ProfileDiscussionHistory(
 
     // Consulta alternativa, opt-in, que percorre até 20 documentos por vez.
     // orderBy(createdAt) exclui registros sem esse campo: nenhum dado é migrado.
-    DisposableEffect(db, uid, legacyStarted, legacyPage, legacyRetry) {
-        if (!legacyStarted) return@DisposableEffect onDispose {}
+    DisposableEffect(db, uid, actor, legacyStarted, legacyPage, legacyRetry) {
+        if (!legacyStarted || actor == null) return@DisposableEffect onDispose {}
         var active = true
         legacyLoading = true
         legacyError = false
@@ -104,10 +121,11 @@ internal fun ProfileDiscussionHistory(
             .limit(PROFILE_HISTORY_PAGE_SIZE.toLong())
         val last = legacyCursor
         val request = if (legacyPage > 0 && last != null) base.startAfter(last) else base
-        request.get().addOnCompleteListener { result ->
-            if (!active) return@addOnCompleteListener
+        request.get(Source.SERVER).addOnCompleteListener { result ->
+            if (!active || auth.currentUser !== actor) return@addOnCompleteListener
             legacyLoading = false
-            if (!result.isSuccessful) {
+            if (!result.isSuccessful || result.result?.metadata?.isFromCache != false ||
+                result.result?.metadata?.hasPendingWrites() != false) {
                 legacyError = true
                 return@addOnCompleteListener
             }
@@ -175,7 +193,7 @@ internal fun ProfileDiscussionHistory(
                     // Perfil QA: exibir o post sem abrir respostas ou tela comunitária.
                     Card(modifier = modifier) { content() }
                 } else {
-                    Card(onClick = { open(item.id) }, modifier = modifier) { content() }
+                    Card(onClick = { if (actor != null && auth.currentUser === actor) open(item.id) }, modifier = modifier) { content() }
                 }
             }
         }
