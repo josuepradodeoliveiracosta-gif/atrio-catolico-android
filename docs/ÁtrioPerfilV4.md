@@ -4,7 +4,7 @@
 
 **Última atualização:** 28/11/2026  
 **Estado:** Marcos 1–5 concluídos; Marcos 2–5 integrados à main 4e9faf0; Marco 6 em desenvolvimento na PR #492, draft.  
-**Progresso ponderado estimado:** 57,5% (5 de 10 marcos encerrados)  
+**Progresso ponderado estimado:** 59% (5 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,7 +55,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[████████████░░░░░░░░] 57,5%` (barra ilustrativa; percentual ponderado é a referência).
+`[████████████░░░░░░░░] 59%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
@@ -64,7 +64,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 100% | Preservar recorte, limites, remoção, moderação e controles de cache |
-| 06. Identidade e participação católica | 10% | 25% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
+| 06. Identidade e participação católica | 10% | 40% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
 | 09. Homologação Perfil QA | 10% | 0% | Testes do escopo permitido no piloto; casos completos em QA Geral local |
@@ -423,6 +423,14 @@ Achado: MemberBadgeRow aceitava documentos em cache/pendingWrites; explicação 
 
 Regressão em ProfileV3SessionEmulatorUiTest.kt: autodeclaração leiga, diálogo, perda de confirmação, revogação e nova identificação via conta titular, recuperação da rede, saída da sessão, tudo no emulador isolado com duas contas. Teste instrumentado escrito, ainda pendente. Verificação local real: /mnt/data/atrio-v4-local/marco06/BadgeConfirmationCheck.kt compilado via kotlinc e executado com java -jar; 8/8 combinações da função pura publicBadgeSnapshotConfirmed (existência/cache/pendingWrites) aprovadas. Não equivale a compilação Android; Gradle/ADB indisponíveis localmente. Diff confirmado de três arquivos existentes; blob protegido ProfileV3ConsentEmulatorUiTest.kt permanece 76010ef72767a569a3e745b0779686d7d44ae17a. Sem mudanças de regra, backend, dependência ou workflow. CI automático do candidato: 13 execuções na consulta ({"skipped":3,"in_progress":6,"success":4}). Marco 6 estimado 25%, geral 57,5%; revisar estados de gerenciamento e pedidos de selo, devoção/interesses e participação/publicações/salvos antes de encerrar. Main preservada; não integrar ou publicar sem autorização específica.
 
+### 6.35. Marco 6 — gerenciamento de selos e confirmação do titular
+
+Candidato anterior 51af1b4: 13 workflows concluídos, 9 success, 3 skipped, 1 failure. [QA Perfil V3 46210900610](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46210900610), android-consent 141184144653: ProfileV3SessionEmulatorUiTest 5/5 aprovado, incluindo nova regressão de selo público e isolamento; Firestore aprovado. [QA amplo 46210900803](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46210900803): profiles, bots e Firestore aprovados; interaction 141184145441 reprovado por WelcomeVitralUiTest.allSixWelcomeArtsLoadWithNetworkDisconnected, IllegalStateException de lifecycle Compose (runDetachLifecycle/markAsDetached), diferente do timeout de tecla Voltar. Não há causa raiz comprovada nem evidência direta de relação com selos; não alterar teste ou desativar cobertura sem diagnóstico. Novo candidato executa CI automático e permitirá conferir recorrência.
+
+Achado: BadgeSettings usava estado inicial vazio como se fosse ausência confirmada, permitia ação antes dos dois snapshots e conservava valores/feedback em falha de leitura ou sessão antiga. [Commit c06cc1a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/c06cc1ae203a5efc18a02f9a02d37e5f4a93c617) na [PR #492](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/492) draft: BadgeUi.kt usa Firestore recebido ou contexto já existente, confirma titular por identidade referencial, associa estado à vida da sessão, observa MetadataChanges.INCLUDE para badges e badge_requests, distingue ausência confirmada de falta de confirmação; oculta controles e fecha diálogo quando confirmação é perdida; impede nova solicitação com selo religioso ou pedido pendente, aprovado ou desconhecido. Guarda callbacks e ações com sessão atual; preserva regras e fluxo de solicitação administrativa. ProfileScreen.kt passa db já recebido. ProfileV3SessionEmulatorUiTest.kt acrescenta cenário de gerenciamento com selo real sintético, perda de rede, fechamento de diálogo, restauração e UID divergente sem criar pedido. Novo cenário pendente de homologação.
+
+Validação local efetivamente executada: /mnt/data/atrio-v4-local/marco06/BadgeRequestCheck.kt compilado via kotlinc e executado com java -jar: 9/9 casos da função canRequestBadgeVerification (ausência, recusado, dispensado, revogado, pendente, aprovado, desconhecido e identidade religiosa) aprovados. Modelo puro, não build Android. Gradle/ADB indisponíveis localmente. Diff desta etapa restrito a três arquivos existentes; blob protegido ProfileV3ConsentEmulatorUiTest.kt intacto 76010ef72767a569a3e745b0779686d7d44ae17a. CI do novo SHA: 13 execuções ({"in_progress":5,"success":5,"skipped":3}), [QA Perfil V3 46212391560](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46212391560), [QA amplo 46212391617](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46212391617). Nenhuma alteração de regras, Worker, dependências ou workflows. Limitação: confirmação depende dos metadados entregues pelo SDK; não cancela gravação já enviada. Marco 6 estimado 40%, geral 59%, faltando revisão de devoção/interesses e participação/publicações/salvos, regressão geral e homologação. Main 4e9faf0 preservada.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -485,6 +493,8 @@ Regressão em ProfileV3SessionEmulatorUiTest.kt: autodeclaração leiga, diálog
 
 | Início Marco 6 | Selos confirmados e diálogo isolado | PR #492, 51af1b4; função local 8/8, regressão Android pendente; 25% do marco / 57,5% geral |
 
+| Marco 6 — gerenciamento | Selos e pedidos confirmados | PR #492, c06cc1a; 5/5 testes de sessão aprovados no candidato anterior, 9/9 locais nesta etapa; 40% do marco / 59% geral, CI pendente |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -497,4 +507,4 @@ Regressão em ProfileV3SessionEmulatorUiTest.kt: autodeclaração leiga, diálog
 
 ## 9. Próxima ação
 
-Prosseguir Marco 6: conferir CI pós-merge da main 4e9faf0 e CI do candidato 51af1b4 na PR #492; revisar estados de gerenciamento dos selos e pedidos, resumo de devoção/interesses e listas reais de participação/publicações/salvos, com testes e correções focais. Não integrar ou publicar sem autorização específica.
+Prosseguir Marco 6: conferir CI do candidato c06cc1a na PR #492, especialmente ProfileV3SessionEmulatorUiTest e WelcomeVitralUiTest; diagnosticar eventual repetição da falha de lifecycle antes de corrigir. Revisar devoções, interesses e listas reais de participação/publicações/salvos, com testes e correções focais. Não integrar ou publicar sem autorização específica.
