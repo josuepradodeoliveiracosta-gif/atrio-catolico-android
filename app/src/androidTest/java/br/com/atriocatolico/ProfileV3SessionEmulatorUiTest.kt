@@ -279,6 +279,128 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithText(devotion).assertExists()
     }
 
+    @Test fun contributionBadgeRevocationAndSessionLossClearBadgeAndDialog() {
+        val empty = "atrio-contribution-public-empty"
+        val unavailable = "atrio-contribution-public-error"
+        val badge = "atrio-contribution-public-badge"
+        val conversation = "Conversas que acolhem · Nível 1"
+        val welcome = "Portas abertas · Nível 2"
+        try {
+            seedQaContribution("contribution_public",
+                """{"fields":{"track":{"stringValue":"conversation"},"level":{"integerValue":"1"}}}""")
+            compose.setContent { AtrioTheme { ContributionPublicBadge(visitor, uid) } }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(badge).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(conversation).assertExists()
+            compose.onNodeWithTag(badge).performClick()
+            compose.onNodeWithText("Entendi").assertExists()
+            await(visitor.disableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(badge).assertDoesNotExist()
+            compose.onNodeWithTag(empty).assertDoesNotExist()
+            compose.onNodeWithText("Entendi").assertDoesNotExist()
+            seedQaContribution("contribution_public", null)
+            await(visitor.enableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(empty).fetchSemanticsNodes().isNotEmpty()
+            }
+            seedQaContribution("contribution_public",
+                """{"fields":{"track":{"stringValue":"welcome"},"level":{"integerValue":"2"}}}""")
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText(welcome).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(conversation).assertDoesNotExist()
+            compose.onNodeWithText("Entendi").assertDoesNotExist()
+            compose.onNodeWithTag(badge).performClick()
+            compose.onNodeWithText("Entendi").assertExists()
+            FirebaseAuth.getInstance(visitor.app).signOut()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(badge).assertDoesNotExist()
+            compose.onNodeWithText("Entendi").assertDoesNotExist()
+        } finally {
+            await(visitor.enableNetwork())
+            seedQaContribution("contribution_public", null)
+        }
+    }
+
+    @Test fun contributionHighlightRequiresOwnerAndConfirmedProgress() {
+        val shownUid = mutableStateOf(uid)
+        val track = "atrio-contribution-track-conversation"
+        val highlight = "atrio-contribution-highlight-conversation"
+        val error = "atrio-contribution-error"
+        try {
+            seedQaContribution("contribution_progress",
+                """{"fields":{"points":{"mapValue":{"fields":{"conversation":{"integerValue":"15"}}}}}}""")
+            compose.setContent {
+                AtrioTheme { ContributionProgressScreen(owner, shownUid.value, onBack = {}) }
+            }
+            val list = compose.onNodeWithTag("atrio-contribution-progress")
+            compose.waitUntil(15_000) {
+                runCatching {
+                    list.performScrollToNode(hasTestTag(track))
+                    compose.onNodeWithTag(highlight).assertIsEnabled()
+                }.isSuccess
+            }
+            compose.onNodeWithTag(highlight).performClick()
+            compose.waitUntil(15_000) {
+                runCatching { compose.onNodeWithTag(highlight).assertIsSelected() }.isSuccess
+            }
+            val setting = owner.document("contribution_highlight_settings/$uid")
+            assertTrue(await(setting.get(Source.SERVER)).getString("track") == "conversation")
+            await(owner.disableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(error).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(highlight).assertDoesNotExist()
+            await(owner.enableNetwork())
+            compose.waitUntil(15_000) {
+                runCatching {
+                    list.performScrollToNode(hasTestTag(track))
+                    compose.onNodeWithTag(highlight).assertIsSelected()
+                }.isSuccess
+            }
+            compose.runOnIdle { shownUid.value = visitorUid }
+            compose.onNodeWithTag(error).assertExists()
+            compose.onNodeWithTag(highlight).assertDoesNotExist()
+        } finally {
+            await(owner.enableNetwork())
+            await(owner.document("contribution_highlight_settings/$uid").delete())
+            seedQaContribution("contribution_progress", null)
+        }
+    }
+
+    // Fixture administrativa exclusiva do emulador local, nunca usada no app.
+    private fun seedQaContribution(collection: String, json: String?) {
+        check(BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == "br.com.atriocatolico.qageral" &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && !BuildConfig.ATRIO_QA_GERAL_PUSH &&
+            owner.app.options.projectId == "demo-atrio-v11" &&
+            owner.firestoreSettings.host == "127.0.0.1:8089" && !owner.firestoreSettings.isSslEnabled &&
+            android.os.Build.HARDWARE in setOf("ranchu", "goldfish"))
+        require(collection in setOf("contribution_public", "contribution_progress"))
+        require(uid.matches(Regex("^[a-zA-Z0-9_-]{1,128}$")))
+        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$collection/$uid"
+        val connection = java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection
+        try {
+            connection.requestMethod = if (json == null) "DELETE" else "PATCH"
+            connection.connectTimeout = 5000
+            connection.readTimeout = 5000
+            connection.setRequestProperty("Authorization", "Bearer owner")
+            if (json != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(json.toByteArray()) }
+            }
+            check(connection.responseCode in 200..299 || (json == null && connection.responseCode == 404))
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     @Test fun publicationSettingsRequireConfirmedOwnerSession() {
         val displayedUid = mutableStateOf(uid)
         val action = "atrio-public-profile-visibility"
