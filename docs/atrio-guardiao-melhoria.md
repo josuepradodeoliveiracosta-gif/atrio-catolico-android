@@ -1,7 +1,7 @@
 # Átrio Guardião — Dossiê de evolução e implantação
 
 **Atualização:** 28/11/2026 (America/Fortaleza)  
-**Estado:** aceleração QA concluída; plano de produção com Marcos 01 e 02 concluídos no escopo definido; Marco 03 a iniciar.  
+**Estado:** aceleração QA concluída; plano de produção com Marcos 01 e 02 concluídos no escopo definido; Marco 03 em auditoria.  
 **Branch de trabalho:** `qa/guardian-integration-no-apk`.  
 **Decisão vigente:** NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO.
 
@@ -85,14 +85,14 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 | --- | ---: | --- | --- |
 | 01 — Auditoria da infraestrutura | 10% | Concluído (100% interno) | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
 | 02 — Separação dos ambientes | 10% | Concluído (100% interno) | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
-| 03 — Identidade e autenticação | 15% | Não iniciado | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
+| 03 — Identidade e autenticação | 15% | 33,3% interno | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
 | 04 — Persistência transacional do Feed | 15% | Não iniciado | Contratos de casos, auditoria e avisos; idempotência, concorrência, revisão de versão, ausência de punição indevida; emulador e QA |
 | 05 — Homologação integral do Worker | 15% | Não iniciado | Worker remoto no QA, paginação, limites, recuperação, custos, interrupção e notificações de teste |
 | 06 — Modo sombra em produção | 15% | Não iniciado | Autorização específica; conteúdo permitido; sem escritas de moderação, avisos ou punições; métricas de qualidade, custo e stop |
 | 07 — Ativação operacional gradual | 15% | Não iniciado | Triagem, revisão humana, orientações educativas aprovadas, contestação, auditoria e reversão; sem punições autônomas |
 | 08 — Auditoria e encerramento | 5% | Não iniciado | Evidências, segurança, inventário final, manutenção, rollback e parecer definitivo |
 
-**Progresso ponderado atual: 20%; 2/8 marcos completos.** Marco 01: 6/6 tarefas; Marco 02: 5/5 tarefas de preparação, regressão integral aprovada.
+**Progresso ponderado atual: 25%; 2/8 marcos completos.** Marco 01 e 02 concluídos no escopo definido; Marco 03: 2/6 tarefas preparatórias concluídas.
 
 ### Etapas operacionais
 
@@ -146,7 +146,7 @@ O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do op
 
 ## 8. Ponto de retomada
 
-**Próxima ação:** Marco 03 — identidade e autenticação. Regressão offline do Marco 02 aprovada por evidência do operador; avaliar identidades existentes e fronteira de autorização, sem publicação ou concessão IAM autorizada.
+**Próxima ação:** executar o inventário somente leitura do Marco 03 no Debian, fixado em a5641ec6c21f6c4da13f65629d15dd9df90073ee; avaliar resultados antes de qualquer implementação de identidade ou fronteira. Nenhuma publicação ou concessão IAM autorizada.
 
 Referências oficiais já utilizadas no trabalho: [sessões Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions), [Auth REST](https://firebase.google.com/docs/reference/rest/auth/), [registro técnico QA](guardian-qa-general-release-gates.md).
 
@@ -189,3 +189,13 @@ Testes Node 22 locais: 7/7 aprovados (environment-boundary.test.js e environment
 Em 29/11/2026, 10:57 (Fortaleza), captura do operador Debian apresenta 195 testes, 195 aprovados, 0 falhas, 0 cancelados, 0 ignorados, 0 todo; MARCO02_REGRESSAO_OK, NO_GO_ESCRITA_REAL, NO_GO_DEPLOY_PRODUCAO e DIRETORIO TEMPORARIO REMOVIDO. Evidência fornecida pelo operador em resposta ao procedimento de regressão offline fixado em 17adec4ad9cca883c655029f713419ac35bc3c05. O marcador de sucesso é emitido após validação do checkout, sintaxe e execução da suíte; a captura mostra o resultado final, não a totalidade do log nem uma execução independente do assistente.
 
 **Parecer definitivo — MARCO02_ISOLAMENTO_CANDIDATO_OK:** 5/5 tarefas de preparação concluídas (100% do Marco 02, 20% ponderado do plano de produção, 2/8 marcos completos). Perfis distintos, barreira fail-closed, pontos de entrada e workflows de preparação separados, testes direcionados e regressão integral aprovados no escopo de código candidato. Não equivale a isolamento operacional dos Workers já publicados, comprovação IAM, homologação remota ou execução dos novos workflows no Actions. Os deployments e workflows legados permanecem inalterados; candidatos não são substitutos diretos dos bindings existentes. Próximo: Marco 03 — identidade e autenticação, inventariar e avaliar reutilização das contas e pools existentes, verificar permissões efetivas e compatibilidade da credencial temporária com o runtime, manter bloqueio de chave permanente e definir fronteira efetiva de acesso a dados privados. Não criar recursos ou conceder privilégios sem necessidade comprovada e autorização. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO permanecem. Nenhuma mudança de infraestrutura, merge, APK ou agendamento nesta conclusão.
+
+## Marco 03 Produção — identidade e autenticação: revisão inicial
+
+Revisão direta da main e branch de trabalho: guardiao-v2-prod-runner.yml (blob a8b30482b751a564a270b003eb3e627321760e3e na main) configura guardian-v2-runner, pool guardian-v2-prod/github-main, OAuth 300s, cron preexistente. guardiao-v2-moderator-runner.yml (blob f6415e8b3af45b0b9c8d226393c6abfec673f2b4 na main) usa guardian-v2-writer e guardian-v2-writer/github-moderator, OAuth 300s, tanto para triagem quanto para ativação manual de policy, compartilhando ambiente guardian-v2-production-moderation. Separação de jobs não equivale a segregação de identidades. As condições WIF e papéis efetivos remotos não foram atestados por essa leitura. Os workflows da main não foram alterados ou acionados; seus cron e flags efetivos não são inferidos. O gateway existente production-gateway.js (blob 4c957995340e14facbb1ada500bd985634c751bf na main) usa ID token Firebase original, com validação final pelo Firestore Security Rules; ainda depende de homologação do contrato atual do Feed e de negações para usuários indevidos. Acesso OAuth IAM ao Firestore contorna Rules; condição IAM no nível de banco não restringe automaticamente coleções. Referências: https://firebase.google.com/docs/firestore/security/rules-conditions ; https://docs.cloud.google.com/firestore/native/docs/security/iam ; https://docs.cloud.google.com/firestore/native/docs/manage-databases .
+
+Decisão de arquitetura preliminar: preservar WIF GitHub para o escopo que for efetivamente autorizado; não reutilizar token OAuth administrativo como identidade do Worker Cloudflare. Avaliar gateway sem chave permanente com ID token Firebase e autorização por Rules para operações de usuário; para processamento autônomo, provar emissão temporária, revogação e fronteira por conteúdo permitido antes de implementar/ativar. Não transferir segredo permanente, token de usuário, nem privilégio de assinatura genérica; não contornar bloqueio production_key_auth_disabled, não criar novo signer ou habilitar APIs. Separação de triagem e ativação deve ser demonstrada na fronteira efetiva; não concluir que duas contas existentes bastam. Nenhuma necessidade de plano pago assumida. Gate de publicação continua fechado.
+
+Inventário somente leitura preparado em [scripts/guardian_v2_identity_inventory.py](../scripts/guardian_v2_identity_inventory.py), commit [a5641ec](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/a5641ec6c21f6c4da13f65629d15dd9df90073ee), blob 6e7ce6b4c8412c5f539567d95a9271d8999550be conferido. Consulta projeto/número, billing, hierarquia, role customizado, vínculos diretos do projeto e contas, chaves por metadados, pools/provedores, emissor, mapeamento e comparação estrita de condições esperadas. Nenhum token emitido ou documento consultado. Marcador MARCO03_IAM_INVENTARIO_OK indica ausência de falhas de consulta, não aprovação de todos os controles; SIM/NAO e vínculos precisam de avaliação individual. Condição do runner é hipótese conservadora para comparação, não requisito previamente comprovado. Não imprime membros, credenciais ou condições brutas. Execução remota e testes desse novo script ainda pendentes; não alegar resultado. Inventário não avalia permissões efetivas por herança, grupos, deny ou autorização em outras coleções.
+
+Etapas internas propostas (pesos iguais para acompanhamento): (1) revisão de identidades e workflows existentes — concluída; (2) análise de riscos e arquitetura preliminar sem chaves permanentes — concluída; (3) inventário IAM/WIF remoto e avaliação das permissões — pendente de evidência do operador; (4) implementação/verificação da fronteira de autorização e caminho de emissão compatível — pendente; (5) ensaio QA de emissão/expiração/revogação, negações e segregação — pendente; (6) regressão e parecer definitivo — pendente. Marco 03: 2/6 (33,3%), plano ponderado 25%, 2/8 marcos completos. O progresso mede entregas preparatórias, não implementação de autenticação produtiva. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO. Nenhuma infraestrutura, IAM, cron, configuração de produção, merge, APK ou deploy alterado.
