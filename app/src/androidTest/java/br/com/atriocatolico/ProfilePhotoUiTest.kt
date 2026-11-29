@@ -26,6 +26,13 @@ import com.google.firebase.firestore.FirebaseFirestore
 import org.junit.Assert.*
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.UUID
+import com.google.firebase.firestore.Source
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
@@ -206,6 +213,98 @@ class ProfilePhotoUiTest {
         } finally {
             ProfilePhotoStore.remove(context, first)
             ProfilePhotoStore.remove(context, second)
+        }
+    }
+
+    @Test fun storedPhotoRejectsInvalidDimensionsAndRemoveCleansOrphan() {
+        check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val uid = "qa-photo-integrity-" + UUID.randomUUID()
+        val other = uid + "-other"
+        val digest = MessageDigest.getInstance("SHA-256").digest(uid.toByteArray(Charsets.UTF_8))
+        val hash = digest.joinToString("") { "%02x".format(it) }
+        val dest = File(File(context.filesDir, "private-profile-photos"), "$hash.jpg")
+        val temporary = File(dest.parentFile, dest.name + ".tmp")
+        val valid = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+        val invalid = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        try {
+            ProfilePhotoStore.save(context, uid, valid)
+            ProfilePhotoStore.save(context, other, valid)
+            assertNotNull(ProfilePhotoStore.load(context, uid))
+            dest.outputStream().use { assertTrue(invalid.compress(Bitmap.CompressFormat.JPEG, 82, it)) }
+            assertNull(ProfilePhotoStore.load(context, uid))
+            dest.outputStream().use { assertTrue(valid.compress(Bitmap.CompressFormat.PNG, 90, it)) }
+            assertNull(ProfilePhotoStore.load(context, uid))
+            dest.writeBytes(byteArrayOf(1, 2, 3))
+            assertNull(ProfilePhotoStore.load(context, uid))
+            temporary.writeBytes(byteArrayOf(4, 5, 6))
+            assertTrue(ProfilePhotoStore.remove(context, uid))
+            assertFalse(dest.exists())
+            assertFalse(temporary.exists())
+            temporary.writeBytes(byteArrayOf(7))
+            assertTrue(ProfilePhotoStore.remove(context, uid))
+            assertFalse(temporary.exists())
+            assertNotNull(ProfilePhotoStore.load(context, other))
+        } finally {
+            ProfilePhotoStore.remove(context, uid)
+            ProfilePhotoStore.remove(context, other)
+            valid.recycle()
+            invalid.recycle()
+        }
+    }
+
+    @Test fun publicAvatarUrlIsHiddenWhenFirestoreLosesConfirmation() {
+        val app = FirebaseApp.getInstance()
+        val db = FirebaseFirestore.getInstance(app)
+        check(BuildConfig.DEBUG && app.options.projectId == "demo-atrio-v11" &&
+            db.firestoreSettings.host == "127.0.0.1:8089" && !db.firestoreSettings.isSslEnabled)
+        val auth = FirebaseAuth.getInstance(app)
+        auth.signOut()
+        val viewer = requireNotNull(Tasks.await(auth.signInAnonymously(), 15, TimeUnit.SECONDS).user).uid
+        val target = "qa-avatar-cache-" + UUID.randomUUID()
+        val photoUrl = "https://res.cloudinary.com/example/image/upload/v1/qa.jpg"
+        val reference = db.collection("profile_photos").document(target)
+        fun admin(method: String, body: JSONObject? = null) {
+            val connection = (URL("http://127.0.0.1:8089/v1/projects/demo-atrio-v11/" +
+                "databases/(default)/documents/profile_photos/$target").openConnection() as HttpURLConnection).apply {
+                requestMethod = method
+                connectTimeout = 5_000
+                readTimeout = 5_000
+                setRequestProperty("Authorization", "Bearer owner")
+                if (body != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                }
+            }
+            try {
+                val code = connection.responseCode
+                check(code in 200..299 || (method == "DELETE" && code == 404))
+            } finally { connection.disconnect() }
+        }
+        try {
+            admin("PATCH", JSONObject().put("fields", JSONObject().put("photoUrl",
+                JSONObject().put("stringValue", photoUrl))))
+            compose.setContent {
+                val url = rememberConfirmedAvatarUrl(db, target, viewer)
+                Text(if (url == photoUrl) "Foto confirmada" else "Sem foto confirmada")
+            }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Foto confirmada").fetchSemanticsNodes().isNotEmpty()
+            }
+            Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Sem foto confirmada").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertTrue(Tasks.await(reference.get(Source.CACHE), 15, TimeUnit.SECONDS).metadata.isFromCache)
+            admin("DELETE")
+            Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+            assertFalse(Tasks.await(reference.get(Source.SERVER), 15, TimeUnit.SECONDS).exists())
+            compose.onNodeWithText("Foto confirmada").assertDoesNotExist()
+        } finally {
+            Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+            admin("DELETE")
+            auth.signOut()
         }
     }
 

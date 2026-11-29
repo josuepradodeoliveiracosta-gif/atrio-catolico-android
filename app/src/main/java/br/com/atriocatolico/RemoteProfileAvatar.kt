@@ -6,7 +6,9 @@ import android.util.LruCache
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -69,24 +71,55 @@ internal fun rememberPublicAvatar(uid: String): ImageBitmap? {
     // Nunca consultar collection sem regras publicadas ou Worker configurado.
     if (!CloudinaryAvatarClient.enabled) return null
     val db = LocalAvatarFirestore.current
-    var remoteUrl by remember(db, uid) { mutableStateOf("") }
-
-    DisposableEffect(db, uid) {
-        if (db == null || uid.isBlank()) {
-            onDispose { }
-        } else {
-            val subscription = db.collection("profile_photos").document(uid)
-                .addSnapshotListener { doc, failure ->
-                    remoteUrl = if (failure == null) doc?.getString("photoUrl").orEmpty() else ""
-                }
-            onDispose { subscription.remove() }
-        }
-    }
+    val viewerUid = LocalProfileAvatar.current?.ownerUid
+    val remoteUrl = rememberConfirmedAvatarUrl(db, uid, viewerUid)
     return rememberLoadedAvatar(db, uid, remoteUrl) { url ->
         withContext(Dispatchers.IO) {
             runCatching { AvatarImageCache.download(url)?.asImageBitmap() }.getOrNull()
         }
     }
+}
+
+internal fun confirmedAvatarUrl(url: String?, fromCache: Boolean, pendingWrites: Boolean): String =
+    if (fromCache || pendingWrites) "" else url.orEmpty()
+
+/** Cache de bytes não é autorização para exibir uma foto pública revogável. */
+@Composable
+internal fun rememberConfirmedAvatarUrl(
+    db: FirebaseFirestore?, uid: String, viewerUid: String?
+): String {
+    val auth = remember(db) { db?.let { FirebaseAuth.getInstance(it.app) } }
+    var session by remember(auth) { mutableStateOf(auth?.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        if (auth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+            auth.addAuthStateListener(listener)
+            onDispose { auth.removeAuthStateListener(listener) }
+        }
+    }
+    val actor = session?.takeIf { (viewerUid == null || it.uid == viewerUid) && auth?.currentUser === it }
+    var remoteUrl by remember(db, uid, actor, viewerUid) { mutableStateOf("") }
+    DisposableEffect(db, uid, actor, viewerUid) {
+        if (db == null || auth == null || actor == null || uid.isBlank()) {
+            onDispose { }
+        } else {
+            var active = true
+            val subscription = db.collection("profile_photos").document(uid)
+                .addSnapshotListener(MetadataChanges.INCLUDE) { doc, failure ->
+                    if (!active || auth.currentUser !== actor) return@addSnapshotListener
+                    remoteUrl = if (failure != null || doc == null || !doc.exists()) "" else
+                        confirmedAvatarUrl(doc.getString("photoUrl"),
+                            doc.metadata.isFromCache, doc.metadata.hasPendingWrites())
+                }
+            onDispose {
+                active = false
+                subscription.remove()
+            }
+        }
+    }
+    return remoteUrl
 }
 
 /** A imagem só pertence à combinação atual de sessão, membro e URL.
