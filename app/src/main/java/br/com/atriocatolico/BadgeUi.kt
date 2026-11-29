@@ -103,7 +103,7 @@ internal fun MemberBadgeRow(
                     )) snapshot.asPublicBadges() else PublicBadges()
                 // Um diálogo de selo revogado não pode reaparecer quando a rede voltar.
                 if (selectedKind != null && selectedKind != "fundador" &&
-                    selectedKind !in listBadges(badges, false, Muted).map { it.kind }) selectedKind = null
+                    selectedKind !in listBadges(badges, false, Color.Unspecified).map { it.kind }) selectedKind = null
             }
         onDispose { active = false; registration?.remove() }
     }
