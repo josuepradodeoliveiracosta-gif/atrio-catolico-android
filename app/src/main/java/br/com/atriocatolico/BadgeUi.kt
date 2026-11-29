@@ -12,7 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -69,27 +71,52 @@ private fun listBadges(value: PublicBadges, founder: Boolean, muted: Color): Lis
     }
 }
 
-@Composable
-internal fun MemberBadgeRow(uid: String, modifier: Modifier = Modifier, centered: Boolean = false) {
-    if (uid.isBlank()) return
-    val db = remember { FirebaseFirestore.getInstance() }
-    val founderUid = LocalFounderUid.current
-    var badges by remember(uid) { mutableStateOf(PublicBadges()) }
-    var info by remember { mutableStateOf<BadgeDescription?>(null) }
+internal fun publicBadgeSnapshotConfirmed(exists: Boolean, fromCache: Boolean, pendingWrites: Boolean): Boolean =
+    exists && !fromCache && !pendingWrites
 
-    DisposableEffect(db, uid) {
-        val registration = db.collection("badges").document(uid).addSnapshotListener { snapshot, failure ->
-            // Uma leitura com falha nunca produz um selo privilegiado.
-            badges = if (failure == null) snapshot.asPublicBadges() else PublicBadges()
-        }
-        onDispose { registration.remove() }
+@Composable
+internal fun MemberBadgeRow(
+    uid: String, modifier: Modifier = Modifier, centered: Boolean = false,
+    firestore: FirebaseFirestore? = null
+) {
+    if (uid.isBlank()) return
+    val db = firestore ?: LocalAvatarFirestore.current ?: remember { FirebaseFirestore.getInstance() }
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    val actor = session?.takeIf { auth.currentUser === it }
+    val founderUid = LocalFounderUid.current
+    var badges by remember(db, uid, actor) { mutableStateOf(PublicBadges()) }
+    var selectedKind by remember(db, uid, actor) { mutableStateOf<String?>(null) }
+
+    DisposableEffect(db, uid, actor) {
+        var active = true
+        val registration = if (actor == null) null else db.collection("badges").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, failure ->
+                if (!active || auth.currentUser !== actor) return@addSnapshotListener
+                badges = if (failure == null && snapshot != null && publicBadgeSnapshotConfirmed(
+                        snapshot.exists(), snapshot.metadata.isFromCache, snapshot.metadata.hasPendingWrites()
+                    )) snapshot.asPublicBadges() else PublicBadges()
+                // Um diálogo de selo revogado não pode reaparecer quando a rede voltar.
+                if (selectedKind != null && selectedKind != "fundador" &&
+                    selectedKind !in listBadges(badges, false, Muted).map { it.kind }) selectedKind = null
+            }
+        onDispose { active = false; registration?.remove() }
     }
     val visible = listBadges(badges, founderUid.isNotBlank() && founderUid == uid, Muted)
+    val info = visible.firstOrNull { it.kind == selectedKind }
+    LaunchedEffect(selectedKind, info) {
+        if (selectedKind != null && info == null) selectedKind = null
+    }
     if (visible.isNotEmpty()) {
         LazyRow(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start)) {
             items(visible, key = { it.name }) { badge ->
                 AssistChip(
-                    onClick = { info = badge },
+                    onClick = { selectedKind = badge.kind },
                     label = {
                         Row(verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -103,10 +130,10 @@ internal fun MemberBadgeRow(uid: String, modifier: Modifier = Modifier, centered
     }
     info?.let { badge ->
         AlertDialog(
-            onDismissRequest = { info = null },
+            onDismissRequest = { selectedKind = null },
             title = { Text(badge.name) },
             text = { Text(badge.details) },
-            confirmButton = { TextButton(onClick = { info = null }) { Text("Entendi") } }
+            confirmButton = { TextButton(onClick = { selectedKind = null }) { Text("Entendi") } }
         )
     }
 }

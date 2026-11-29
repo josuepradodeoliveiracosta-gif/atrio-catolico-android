@@ -98,6 +98,47 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithTag(postTag).assertExists()
     }
 
+    @Test fun publicLayBadgeAndExplanationDisappearWhenConfirmationIsLost() {
+        val badge = owner.document("badges/$uid")
+        await(badge.set(mapOf("lay" to "leiga")))
+        try {
+            compose.setContent {
+                AtrioTheme {
+                    MemberBadgeRow(uid, firestore = visitor)
+                }
+            }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Leiga").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Leiga").performClick()
+            compose.onNodeWithText("Identificação opcional declarada pelo próprio membro.").assertExists()
+            await(visitor.disableNetwork())
+            await(badge.update("lay", ""))
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Leiga").fetchSemanticsNodes().isEmpty() &&
+                    compose.onAllNodesWithText("Entendi").fetchSemanticsNodes().isEmpty()
+            }
+            assertTrue(await(visitor.document(badge.path).get(Source.CACHE)).metadata.isFromCache)
+            await(badge.update("lay", "leigo"))
+            await(visitor.enableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Leigo").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Leiga").assertDoesNotExist()
+            compose.onNodeWithText("Entendi").assertDoesNotExist()
+            compose.onNodeWithText("Leigo").performClick()
+            compose.onNodeWithText("Entendi").assertExists()
+            FirebaseAuth.getInstance(visitor.app).signOut()
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithText("Leigo").fetchSemanticsNodes().isEmpty() &&
+                    compose.onAllNodesWithText("Entendi").fetchSemanticsNodes().isEmpty()
+            }
+        } finally {
+            await(visitor.enableNetwork())
+            await(badge.update("lay", ""))
+        }
+    }
+
     @Test fun optionalFieldsStayHiddenWhenServerConfirmationIsLost() {
         compose.setContent {
             AtrioTheme {
