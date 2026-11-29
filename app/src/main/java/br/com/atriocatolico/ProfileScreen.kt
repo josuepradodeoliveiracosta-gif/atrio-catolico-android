@@ -26,6 +26,9 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -243,7 +246,11 @@ internal fun OnlineProfileScreen(
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Surface(onClick = { accountExpanded = !accountExpanded },
                                     color = MaterialTheme.colorScheme.surface,
-                                    modifier = Modifier.fillMaxWidth().testTag("atrio-account-toggle")) {
+                                    modifier = Modifier.fillMaxWidth().testTag("atrio-account-toggle")
+                                        .semantics {
+                                            role = Role.Button
+                                            stateDescription = if (accountExpanded) "Expandido" else "Recolhido"
+                                        }) {
                                     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -253,7 +260,7 @@ internal fun OnlineProfileScreen(
                                             fontWeight = FontWeight.SemiBold,
                                             style = MaterialTheme.typography.titleMedium)
                                         Icon(if (accountExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                            contentDescription = if (accountExpanded) "Recolher conta" else "Expandir conta",
+                                            contentDescription = null,
                                             tint = Wine)
                                     }
                                 }
@@ -288,12 +295,14 @@ internal fun OnlineProfileScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 OutlinedButton(onClick = { helpExpanded = !helpExpanded },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        .testTag("atrio-help-toggle")) {
+                                        .testTag("atrio-help-toggle").semantics {
+                                            stateDescription = if (helpExpanded) "Expandido" else "Recolhido"
+                                        }) {
                                     Text(if (helpExpanded) "Recolher ajuda e ferramentas" else "Ver ajuda e ferramentas",
                                         modifier = Modifier.weight(1f))
                                     Spacer(Modifier.width(8.dp))
                                     Icon(if (helpExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                        contentDescription = if (helpExpanded) "Recolher ajuda" else "Expandir ajuda",
+                                        contentDescription = null,
                                         tint = Wine)
                                 }
                                 if (helpExpanded) {
@@ -505,7 +514,8 @@ private fun ProfileAction(
     title: String, description: String, icon: ImageVector, tag: String, onClick: () -> Unit
 ) {
     Surface(
-        onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag),
+        onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)
+            .semantics { role = Role.Button },
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(

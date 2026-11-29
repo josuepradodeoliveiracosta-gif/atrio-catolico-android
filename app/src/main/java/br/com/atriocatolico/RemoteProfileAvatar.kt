@@ -53,16 +53,31 @@ private object AvatarImageCache {
                 }
             }
             val data = bytes.toByteArray()
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-            if (bounds.outWidth !in 1..2000 || bounds.outHeight !in 1..2000) return null
-            val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return null
+            val bitmap = decodeRemoteAvatar(data) ?: return null
             put(url, bitmap)
             return bitmap
         } finally {
             connection.disconnect()
         }
     }
+}
+
+/** Limite de bytes e resolução antes de alocar os pixels; não altera a autorização da foto. */
+internal fun decodeRemoteAvatar(data: ByteArray): Bitmap? {
+    if (data.size !in 1..2_000_000) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+    if (bounds.outWidth !in 1..2000 || bounds.outHeight !in 1..2000) return null
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = remoteAvatarSampleSize(bounds.outWidth, bounds.outHeight)
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: return null
+    if (bitmap.width !in 1..512 || bitmap.height !in 1..512) {
+        bitmap.recycle()
+        return null
+    }
+    return bitmap
 }
 
 /** Cada item visível observa apenas profile_photos/{uid}; listagem proibida por regras. */

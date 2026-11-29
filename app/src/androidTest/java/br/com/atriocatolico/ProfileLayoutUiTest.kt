@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -171,6 +172,44 @@ class ProfileLayoutUiTest {
             .performTouchInput { click() }
         list.performScrollToNode(hasTestTag("atrio-ota-section"))
         compose.onNodeWithTag("atrio-ota-section").assertExists()
+    }
+
+    @Test fun expandableProfileControlsExposeStateAndRoleAtTwoHundredPercent() {
+        check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                AtrioTheme {
+                    Box(Modifier.size(width = 320.dp, height = 420.dp)) {
+                        OnlineProfileScreen(
+                            db = FirebaseFirestore.getInstance(), uid = "profile-a11y-expanded-state",
+                            name = "Maria da Comunidade", email = "maria@example.test",
+                            biography = "Uma caminhada de fé.", onSignOut = {},
+                            onModeration = null, onClergyReview = null, onOpen = {},
+                            onNotifications = {}, onReviews = {}, forumRetired = true
+                        )
+                    }
+                }
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-profile-list")
+        val reviewsTag = "atrio-profile-participation-reviews"
+        list.performScrollToNode(hasTestTag(reviewsTag))
+        compose.onNodeWithTag(reviewsTag).assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assertHeightIsAtLeast(48.dp)
+        for (tag in listOf("atrio-account-toggle", "atrio-help-toggle")) {
+            list.performScrollToNode(hasTestTag(tag))
+            val control = compose.onNodeWithTag(tag)
+            control.assertHasClickAction().assertHeightIsAtLeast(48.dp)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido"))
+            control.performClick()
+            list.performScrollToNode(hasTestTag(tag))
+            control.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expandido"))
+            control.performClick()
+            control.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido"))
+        }
     }
 
     @Test fun participationRespectsRetiredForumAndOptionalChat() {
