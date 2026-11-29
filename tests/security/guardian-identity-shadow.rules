@@ -14,12 +14,27 @@ service cloud.firestore {
     function sessionOpen() {
       let p = get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data;
       return p.active == true && p.role == 'triage'
-        && p.sessionAuthTime is int && p.sessionAuthTime > 0
-        && request.auth.token.get('auth_time', 0) == p.sessionAuthTime
         && p.sessionStartsAt is timestamp && p.sessionExpiresAt is timestamp
         && p.sessionStartsAt <= request.time && request.time < p.sessionExpiresAt
         && p.sessionExpiresAt > p.sessionStartsAt
-        && p.sessionExpiresAt <= p.sessionStartsAt + duration.value(15, 'm');
+        && ((p.get('mode','supervised') == 'supervised'
+          && p.sessionAuthTime is int && p.sessionAuthTime > 0
+          && request.auth.token.get('auth_time', 0) == p.sessionAuthTime
+          && p.sessionExpiresAt <= p.sessionStartsAt + duration.value(15, 'm'))
+          || (p.get('mode','supervised') == 'autonomous' && freshLogin(p)));
+    }
+    // Bounded QA campaign: trusted operator sets a new start on each reopening.
+    // Fresh password login per cycle, no client permission to extend the lease.
+    function freshLogin(p) {
+      let auth = request.auth.token.get('auth_time', 0);
+      let issued = request.auth.token.get('iat', 0);
+      return p.sessionExpiresAt <= p.sessionStartsAt + duration.value(24, 'h')
+        && request.auth.token.get('firebase', {}).get('sign_in_provider','') == 'password'
+        && auth is int && issued is int && auth > 0
+        && issued >= auth && issued <= auth + 10
+        && auth * 1000 >= p.sessionStartsAt.toMillis()
+        && issued * 1000 <= request.time.toMillis()
+        && request.time.toMillis() - auth * 1000 < 90000;
     }
     function shadowOpen() {
       let p = get(/databases/$(database)/documents/qa_guardian_control/policy).data;

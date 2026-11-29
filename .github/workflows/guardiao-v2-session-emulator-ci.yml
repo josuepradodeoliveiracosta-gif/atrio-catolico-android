@@ -8,6 +8,7 @@ on:
       - 'scripts/guardian_identity_shadow_compose.py'
       - 'scripts/guardian_qa_compose_rules.py'
       - 'firestore.rules'
+      - 'cloudflare/guardian-worker/src/qa-autonomous-identity*'
 permissions:
   contents: read
 concurrency:
@@ -42,6 +43,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -m unittest -v scripts.test_guardian_identity_shadow_compose
           python3 scripts/guardian_identity_shadow_compose.py --out "$RUNNER_TEMP/candidate.rules"
+      - name: Regressão do Worker sem rede ou credenciais
+        working-directory: cloudflare/guardian-worker
+        run: |
+          set -euo pipefail
+          npm run check
+          npm test
       - name: Diagnóstico de sessões no projeto demo
         working-directory: tests/security
         run: |
