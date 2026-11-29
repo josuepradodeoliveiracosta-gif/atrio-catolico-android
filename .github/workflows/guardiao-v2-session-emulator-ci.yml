@@ -1,0 +1,55 @@
+name: Guardião V2 — sessão QA no emulador (sem deploy)
+on:
+  push:
+    branches: [qa/guardian-session-emulator-ci]
+    paths:
+      - '.github/workflows/guardiao-v2-session-emulator-ci.yml'
+      - 'tests/security/guardian-identity-shadow*'
+      - 'scripts/guardian_identity_shadow_compose.py'
+      - 'scripts/guardian_qa_compose_rules.py'
+      - 'firestore.rules'
+permissions:
+  contents: read
+concurrency:
+  group: guardian-session-emulator-ci
+  cancel-in-progress: false
+jobs:
+  session:
+    if: github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/qa/guardian-session-emulator-ci' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: 'true'
+      GCLOUD_PROJECT: demo-atrio-v11
+      GOOGLE_CLOUD_PROJECT: demo-atrio-v11
+      GOOGLE_APPLICATION_CREDENTIALS: ''
+      FIREBASE_TOKEN: ''
+      CLOUDFLARE_API_TOKEN: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Composição isolada e testes unitários
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m unittest -v scripts.test_guardian_identity_shadow_compose
+          python3 scripts/guardian_identity_shadow_compose.py --out "$RUNNER_TEMP/candidate.rules"
+      - name: Diagnóstico de sessões no projeto demo
+        working-directory: tests/security
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund
+          node prepare.mjs
+          export GUARDIAN_IDENTITY_CANDIDATE="$RUNNER_TEMP/candidate.rules"
+          ./node_modules/.bin/firebase emulators:exec --config firebase.json --only firestore --project demo-atrio-v11 "node guardian-identity-shadow.test.mjs"
+          echo MARCO03_SESSAO_EMULADOR_OK
+          echo NO_GO_ESCRITA_REAL
+          echo NO_GO_DEPLOY_PRODUCAO
