@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1–4 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 em desenvolvimento na PR #491, draft.  
-**Progresso ponderado estimado:** 54,5% (4 de 10 marcos encerrados)  
+**Estado:** Marcos 1–5 concluídos; Marcos 2–4 integrados à main 89684f8; Marco 5 homologado na PR #491, draft, integração pendente de autorização; Marco 6 em preparação.  
+**Progresso ponderado estimado:** 55% (5 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,7 +55,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[███████████░░░░░░░░░] 54%` (barra ilustrativa; percentual ponderado é a referência).
+`[███████████░░░░░░░░░] 55%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
@@ -63,7 +63,7 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
 | 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
-| 05. Fotografias e avatares | 10% | 95% | Preservar recorte, limites, remoção, moderação e controles de cache |
+| 05. Fotografias e avatares | 10% | 100% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
 | 08. Desempenho e acessibilidade | 5% | 0% | Medição frente à base, TalkBack, fonte ampliada e estados de carregamento |
@@ -401,6 +401,12 @@ Candidato 66ac413 na PR #491 draft, base main 89684f8. Nova consulta: 14 workflo
 
 Preparação somente leitura do Marco 6 — Identidade e participação católica: inventário dos componentes existentes ProfileScreen.kt, ProfileV3.kt, ProfileV3InterestUi.kt, ProfileV3Interests.kt, ProfileV3DiscussionClient.kt, PublicMemberProfile.kt, BadgeUi.kt e painéis de selos; testes existentes ProfileV3PolicyTest, ProfileV3ConsentEmulatorUiTest, ProfileV3DiscussionHttpEmulatorUiTest, ProfileV3SessionEmulatorUiTest e PublicMemberProfileUiTest. Critério já definido no plano: selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real. Reutilizar a implementação e verificar lacunas de dados, estados e consentimento antes de propor mudanças; preservar o escopo isolado do Perfil QA. Preparação não constitui implementação, Marco 6 permanece 0%. Próximo passo continua a homologação integral do candidato atual e autorização específica de merge.
 
+### 6.32. Encerramento do Marco 5 — fotografias e avatares homologados
+
+Candidato 66ac413586d2fa366f08e0fd29b09e51d8a4ec85, [PR #491](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/491) draft, base main 89684f8d81bb32f2b67499845334976843e92a87. Todos os 14 workflows concluídos: 10 success, 4 skipped, nenhuma falha pendente; 26 check-runs (22 success, 4 skipped). [QA Android amplo 46208906013](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46208906013): quatro jobs aprovados. Profiles 141177925674: ProfilePhotoUiTest 9/9, zero falhas/dispensas, status=0. Interaction 141177925763: WelcomeVitralUiTest 8/8, zero falhas/dispensas, status=0. A falha recorrente não se reproduziu na primeira execução após a sincronização da tecla Voltar; causa raiz não comprovada. [QA Perfil V3 46208905963](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46208905963): android-consent 141177925067 e firestore-emulator 141177925335 aprovados.
+
+Aceite: validação de formato/tamanho, recorte e limites existentes, seletor isolado, armazenamento local íntegro, limpeza de temporários, confirmação de URL pública e privacidade offline, proteções HTTP e moderação preservada. Testado em emulador isolado, sem homologação física ou upload real ao Cloudinary; workflow debug Cloudinary dispensado. As limitações de revogação offline e operações já enviadas permanecem registradas. Sem alterações funcionais adicionais nesta conferência. Marco 5 100%, progresso geral 55%, cinco de dez marcos concluídos. Main permanece intacta. Merge exige autorização específica. Marco 6 preparado, sem implementação.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -457,6 +463,8 @@ Preparação somente leitura do Marco 6 — Identidade e participação católic
 
 | 28/11/2026 | Marco 5 — fotos aprovadas | PR #491, 9cd18d6 com 9/9 testes de fotos aprovados; 66ac413 sincroniza teste de Voltar; 95% do marco / 54,5% geral, CI pendente |
 
+| Marco 5 concluído | Homologação de fotos e avatares | PR #491, 66ac413; 10 workflows aprovados, 4 dispensados, zero falhas pendentes; 100% do marco / 55% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -469,4 +477,4 @@ Preparação somente leitura do Marco 6 — Identidade e participação católic
 
 ## 9. Próxima ação
 
-Prosseguir Marco 5: conferir CI do candidato 66ac413, especialmente WelcomeVitralUiTest e ProfilePhotoUiTest. Se aprovado, encerrar homologação e solicitar autorização de merge da PR #491; se repetir falha, investigar entrega de tecla/foco e carregamento de arte, sem enfraquecer testes ou reexecutar indefinidamente. Não integrar ou publicar sem autorização específica.
+Marco 5 encerrado em QA no 66ac413. Solicitar autorização específica para merge da PR #491. Após integração e conferência da main, iniciar Marco 6 — Identidade e participação católica, aproveitando recursos existentes. Não publicar ou realizar deploy sem autorização.
