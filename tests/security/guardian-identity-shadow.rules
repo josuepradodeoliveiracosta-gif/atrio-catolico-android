@@ -6,8 +6,20 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.uid == 'fixture_triage'
         && request.auth.token.get('guardianQaRole', '') == 'triage'
-        && get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data.active == true
-        && get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data.role == 'triage';
+        && sessionOpen();
+    }
+    // A trusted operator approves a specific authentication epoch, not a reusable
+    // role alone. Refreshing a token does not change its auth_time. Never reuse
+    // an old epoch when opening another session. No client can write this record.
+    function sessionOpen() {
+      let p = get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data;
+      return p.active == true && p.role == 'triage'
+        && p.sessionAuthTime is int && p.sessionAuthTime > 0
+        && request.auth.token.get('auth_time', 0) == p.sessionAuthTime
+        && p.sessionStartsAt is timestamp && p.sessionExpiresAt is timestamp
+        && p.sessionStartsAt <= request.time && request.time < p.sessionExpiresAt
+        && p.sessionExpiresAt > p.sessionStartsAt
+        && p.sessionExpiresAt <= p.sessionStartsAt + duration.value(15, 'm');
     }
     function shadowOpen() {
       let p = get(/databases/$(database)/documents/qa_guardian_control/policy).data;

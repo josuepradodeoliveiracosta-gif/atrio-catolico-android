@@ -10,7 +10,9 @@ const time=new Date('2026-11-16T10:00:00Z');
 const p={authorUid:'qa-nav-alice',destination:'channel',published:true,hasImage:false,format:'post',body:'Texto sintético',createdAt:time};
 const c={authorUid:'qa-nav-bob',parentId:'',body:'Comentário sintético',createdAt:time};
 const pol={enabled:false,shadowEnabled:true,approved:true,emergencyStop:false,allowHold:false};
-const pr={active:true,role:'triage'};
+const sessionAuthTime=Math.floor(Date.now()/1000)-120;
+const leaseStart=new Date(Date.now()-60000),leaseEnd=new Date(Date.now()+10*60*1000);
+const pr={active:true,role:'triage',sessionAuthTime,sessionStartsAt:leaseStart,sessionExpiresAt:leaseEnd};
 const approval=(d)=>({active:true,synthetic:true,ownerUid:d.authorUid,snapshot:d});
 const ordinary='feed_posts/unapproved-channel', timeline='feed_posts/private-timeline', media=ordinary+'/media/image';
 const edge='feed_friendships/qa-nav-alice/feed_friendship_edges/qa-nav-bob';
@@ -22,7 +24,7 @@ let checks=0;
 async function exercise(rules,candidate){
  const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:8089,rules}});
  const client=(uid,claims={})=>env.authenticatedContext(uid,{email_verified:true,...claims}).firestore();
- const tri=client('fixture_triage',{guardianQaRole:'triage'}),act=client('fixture_activation',{guardianQaRole:'activation'});
+ const tri=client('fixture_triage',{guardianQaRole:'triage',auth_time:sessionAuthTime}),act=client('fixture_activation',{guardianQaRole:'activation'});
  const wrong=client('fixture_triage',{guardianQaRole:'activation'}), noClaim=client('fixture_triage');
  const claimed=client('unreserved-user',{guardianQaRole:'triage'}), normal=client('qa-nav-bob');
  const guest=env.unauthenticatedContext().firestore();
@@ -74,6 +76,24 @@ async function exercise(rules,candidate){
    await seed([[policy,pol],[principal,pr]]);
    await assertSucceeds(read(tri,post));
   });
+  await check('bounded session expiry and new authentication epoch deny old token',async()=>{
+   const next=client('fixture_triage',{guardianQaRole:'triage',auth_time:sessionAuthTime+1});
+   for(const invalid of [
+    {active:true,role:'triage'},
+    {...pr,sessionAuthTime:0},
+    {...pr,sessionExpiresAt:new Date(Date.now()-1000)},
+    {...pr,sessionStartsAt:new Date(Date.now()+60000)},
+    {...pr,sessionExpiresAt:new Date(leaseStart.getTime()+16*60*1000)},
+    {...pr,sessionAuthTime:String(sessionAuthTime)}
+   ]){
+    await seed([[principal,invalid]]);await assertFails(read(tri,post));await assertFails(read(tri,comment));
+   }
+   await seed([[principal,{...pr,sessionAuthTime:sessionAuthTime+1}]]);
+   await assertFails(read(tri,post));await assertFails(read(tri,comment));
+   await assertSucceeds(read(next,post));await assertSucceeds(read(next,comment));
+   await assertSucceeds(read(normal,post));
+   await seed([[principal,pr]]);
+  });
   await check('snapshot, media, removed and unapproved source deny',async()=>{
    for(const data of [{...p,body:'Alterado'},{...p,hasImage:true},{...p,published:false},{...p,destination:'timeline'}]){
     await seed([[post,data]]);await assertFails(read(tri,post));await assertFails(read(tri,comment));
@@ -86,5 +106,5 @@ async function exercise(rules,candidate){
 }
 await exercise(readFileSync(new URL('../../firestore.rules',import.meta.url),'utf8'),false);
 await exercise(readFileSync(process.env.GUARDIAN_IDENTITY_CANDIDATE,'utf8'),true);
-assert.equal(checks,7);
+assert.equal(checks,8);
 console.log('MARCO03_RULES_EMULATOR_OK',checks);
