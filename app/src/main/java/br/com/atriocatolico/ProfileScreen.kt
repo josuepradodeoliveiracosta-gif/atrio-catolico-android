@@ -116,7 +116,7 @@ internal fun OnlineProfileScreen(
             }
             item { MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true) }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { BadgeSettings(uid) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { BadgeSettings(uid, firestore = db) }
             }
         }
     } else if (profilePreviewOpen) {

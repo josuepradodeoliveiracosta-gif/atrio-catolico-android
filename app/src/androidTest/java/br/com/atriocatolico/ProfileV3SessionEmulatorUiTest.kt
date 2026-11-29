@@ -139,6 +139,42 @@ class ProfileV3SessionEmulatorUiTest {
         }
     }
 
+    @Test fun badgeSettingsRequireConfirmedOwnerAndDoNotOfferStaleRequests() {
+        val badge = owner.document("badges/$uid")
+        await(badge.set(mapOf("lay" to "leiga")))
+        val displayedUid = mutableStateOf(uid)
+        try {
+            compose.setContent {
+                AtrioTheme { androidx.compose.foundation.layout.Column { BadgeSettings(displayedUid.value, firestore = owner) } }
+            }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("atrio-badge-lay-leiga").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("atrio-badge-lay-leiga").assertIsSelected()
+            compose.onNodeWithText("Solicitar verificação").performClick()
+            compose.onNodeWithText("Enviar solicitação").assertExists()
+            await(owner.disableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("atrio-badge-unconfirmed").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Enviar solicitação").assertDoesNotExist()
+            compose.onNodeWithTag("atrio-badge-lay-leiga").assertDoesNotExist()
+            await(owner.enableNetwork())
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("atrio-badge-lay-leiga").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Enviar solicitação").assertDoesNotExist()
+            compose.runOnIdle { displayedUid.value = visitorUid }
+            compose.onNodeWithTag("atrio-badge-unconfirmed").assertExists()
+            compose.onNodeWithTag("atrio-badge-lay-leiga").assertDoesNotExist()
+            compose.onNodeWithText("Solicitar verificação").assertDoesNotExist()
+            assertFalse(await(owner.document("badge_requests/$uid").get(Source.SERVER)).exists())
+        } finally {
+            await(owner.enableNetwork())
+            await(badge.update("lay", ""))
+        }
+    }
+
     @Test fun optionalFieldsStayHiddenWhenServerConfirmationIsLost() {
         compose.setContent {
             AtrioTheme {

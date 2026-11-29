@@ -138,32 +138,67 @@ internal fun MemberBadgeRow(
     }
 }
 
-@Composable
-internal fun BadgeSettings(uid: String) {
-    val db = remember { FirebaseFirestore.getInstance() }
-    var badges by remember(uid) { mutableStateOf(PublicBadges()) }
-    var requestKind by remember(uid) { mutableStateOf("") }
-    var requestStatus by remember(uid) { mutableStateOf("") }
-    var busy by remember(uid) { mutableStateOf(false) }
-    var choosingKind by remember(uid) { mutableStateOf(false) }
-    var selectedKind by remember(uid) { mutableStateOf("padre") }
-    var feedback by remember(uid) { mutableStateOf("") }
+internal fun canRequestBadgeVerification(clergy: String, status: String): Boolean =
+    clergy.isBlank() && status in setOf("", "rejected", "dismissed", "revoked")
 
-    DisposableEffect(db, uid) {
-        val badgeRegistration = db.collection("badges").document(uid).addSnapshotListener { data, error ->
-            if (error == null) badges = data.asPublicBadges()
-        }
-        val requestRegistration = db.collection("badge_requests").document(uid)
-            .addSnapshotListener { data, error ->
-                if (error == null) {
-                    requestKind = data?.getString("kind").orEmpty()
-                    requestStatus = data?.getString("status").orEmpty()
+@Composable
+internal fun BadgeSettings(uid: String, firestore: FirebaseFirestore? = null) {
+    val db = firestore ?: LocalAvatarFirestore.current ?: remember { FirebaseFirestore.getInstance() }
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    val actor = session?.takeIf { it.uid == uid && auth.currentUser === it }
+    val lifetime = remember(db, uid, actor) { ProfileEditorSession() }
+    fun active() = lifetime.active && actor != null && auth.currentUser === actor
+    var badges by remember(lifetime) { mutableStateOf(PublicBadges()) }
+    var requestKind by remember(lifetime) { mutableStateOf("") }
+    var requestStatus by remember(lifetime) { mutableStateOf("") }
+    var badgeConfirmed by remember(lifetime) { mutableStateOf(false) }
+    var requestConfirmed by remember(lifetime) { mutableStateOf(false) }
+    var busy by remember(lifetime) { mutableStateOf(false) }
+    var choosingKind by remember(lifetime) { mutableStateOf(false) }
+    var selectedKind by remember(lifetime) { mutableStateOf("padre") }
+    var feedback by remember(lifetime) { mutableStateOf("") }
+
+    DisposableEffect(db, uid, lifetime) {
+        val badgeRegistration = if (actor == null) null else db.collection("badges").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { data, error ->
+                if (!active()) return@addSnapshotListener
+                badgeConfirmed = error == null && data != null &&
+                    !data.metadata.isFromCache && !data.metadata.hasPendingWrites()
+                badges = if (badgeConfirmed) data.asPublicBadges() else PublicBadges()
+                if (!badgeConfirmed || badges.clergy.isNotBlank()) choosingKind = false
+            }
+        val requestRegistration = if (actor == null) null else db.collection("badge_requests").document(uid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { data, error ->
+                if (!active()) return@addSnapshotListener
+                requestConfirmed = error == null && data != null &&
+                    !data.metadata.isFromCache && !data.metadata.hasPendingWrites()
+                requestKind = if (requestConfirmed) data?.getString("kind").orEmpty() else ""
+                requestStatus = if (requestConfirmed) data?.getString("status").orEmpty() else ""
+                if (!requestConfirmed || !canRequestBadgeVerification(badges.clergy, requestStatus)) {
+                    choosingKind = false
                 }
             }
-        onDispose { badgeRegistration.remove(); requestRegistration.remove() }
+        onDispose {
+            lifetime.active = false
+            badgeRegistration?.remove()
+            requestRegistration?.remove()
+        }
     }
 
     Text("Selos da comunidade", fontWeight = FontWeight.Bold, color = Wine)
+    if (actor == null || !badgeConfirmed || !requestConfirmed) {
+        Text("Não foi possível confirmar seus selos e pedidos. Confira a conexão.",
+            modifier = Modifier.testTag("atrio-badge-unconfirmed"),
+            color = Muted, fontSize = AtrioType.secondary)
+        return
+    }
+    val canRequest = canRequestBadgeVerification(badges.clergy, requestStatus)
     Text("Leigo e Leiga são identificações opcionais escolhidas pelo próprio usuário.",
         color = Muted, fontSize = AtrioType.secondary)
 
@@ -172,11 +207,12 @@ internal fun BadgeSettings(uid: String) {
             FilterChip(
                 modifier = Modifier.testTag("atrio-badge-lay-$value"),
                 selected = badges.lay == value, onClick = {
-                    if (!busy && badges.lay != value) {
+                    if (active() && badgeConfirmed && requestConfirmed && !busy && badges.lay != value) {
                         busy = true
                         db.collection("badges").document(uid)
                             .set(mapOf("lay" to value), SetOptions.merge())
                             .addOnCompleteListener { result ->
+                                if (!active()) return@addOnCompleteListener
                                 busy = false
                                 feedback = if (result.isSuccessful) "Identificação atualizada."
                                     else "Não foi possível atualizar a identificação."
@@ -205,13 +241,18 @@ internal fun BadgeSettings(uid: String) {
                     Text("Solicitação anterior não aprovada. Você pode enviar uma nova.",
                         color = Muted, fontSize = AtrioType.secondary)
                 }
-                OutlinedButton(onClick = { choosingKind = true }, enabled = !busy) {
-                    Text("Solicitar verificação")
+                if (canRequest) {
+                    OutlinedButton(onClick = { if (active() && canRequest) choosingKind = true }, enabled = !busy) {
+                        Text("Solicitar verificação")
+                    }
+                } else {
+                    Text("Estado do pedido indisponível. Confira novamente mais tarde.",
+                        color = Muted, fontSize = AtrioType.secondary)
                 }
             }
         }
     }
-    if (choosingKind) AlertDialog(
+    if (choosingKind && canRequest) AlertDialog(
         onDismissRequest = { if (!busy) choosingKind = false },
         title = { Text("Solicitar verificação") },
         text = {
@@ -229,12 +270,15 @@ internal fun BadgeSettings(uid: String) {
         },
         confirmButton = {
             TextButton(enabled = !busy, onClick = {
+                if (!active() || busy || !badgeConfirmed || !requestConfirmed ||
+                    !canRequestBadgeVerification(badges.clergy, requestStatus)) return@TextButton
                 busy = true
                 feedback = ""
                 db.collection("badge_requests").document(uid).set(
                     mapOf("kind" to selectedKind, "status" to "pending",
                         "createdAt" to FieldValue.serverTimestamp()), SetOptions.merge()
                 ).addOnCompleteListener { result ->
+                    if (!active()) return@addOnCompleteListener
                     busy = false
                     if (result.isSuccessful) {
                         InstantPushRelay.badgeRequest()
