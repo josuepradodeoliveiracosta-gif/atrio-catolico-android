@@ -3,8 +3,8 @@
 > Documento vivo de planejamento, auditoria, implementação e homologação do Perfil V4 do Átrio Católico. Atualizar este mesmo arquivo a cada avanço, com evidências e pendências explícitas. Não confundir planejamento, código integrado, testes, publicação e instalação.
 
 **Última atualização:** 28/11/2026  
-**Estado:** Marcos 1–3 concluídos e Marcos 2/3 integrados em d7c8ac7; CI pós-merge aprovado. Marco 4 em desenvolvimento e homologação na PR #490, draft.  
-**Progresso ponderado estimado:** 44,5% (3 de 10 marcos encerrados)  
+**Estado:** Marcos 1–4 concluídos; Marcos 2/3 integrados em d7c8ac7; Marco 4 homologado na PR #490, draft, integração pendente de autorização. Marco 5 em preparação.  
+**Progresso ponderado estimado:** 45% (4 de 10 marcos encerrados)  
 **Base auditada:** [main@9ad345a](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/9ad345aafda3504a5f2812213edc6622c8189e9c), versão integrada 0.20.4 / versionCode 39, conforme Gradle desse commit. Não representa a versão instalada.
 
 ## 1. Objetivo e limites
@@ -55,14 +55,14 @@ Nenhum código externo incorporado. MIT/Apache-2.0 são licenças candidatas per
 
 ## 5. Plano e progresso
 
-`[█████████░░░░░░░░░░░] 44%` (barra ilustrativa; percentual ponderado é a referência).
+`[█████████░░░░░░░░░░░] 45%` (barra ilustrativa; percentual ponderado é a referência).
 
 | Marco | Peso | Progresso | Entrega e critério de aceite |
 | --- | ---: | ---: | --- |
 | 01. Auditoria e inventário | 10% | 100% | Base fixa, inventário, licenças, contratos de segurança e cobertura de testes revisados |
 | 02. Arquitetura compartilhada | 10% | 100% | Reutilização de componentes sem ampliar indevidamente permissões do piloto |
 | 03. Modernização visual | 15% | 100% | Design Compose acessível com todos os destinos existentes |
-| 04. Editor de perfil | 10% | 95% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
+| 04. Editor de perfil | 10% | 100% | Preservar validações, consentimento, rascunhos, erros e troca de conta |
 | 05. Fotografias e avatares | 10% | 0% | Preservar recorte, limites, remoção, moderação e controles de cache |
 | 06. Identidade e participação católica | 10% | 0% | Selos, devoção, interesses, discussões, publicações e salvos sem dados fictícios na UI real |
 | 07. Privacidade e segurança | 15% | 0% | Testes negativos de acesso, bloqueio, revogação e troca de UID |
@@ -339,6 +339,16 @@ Pendência única: WelcomeVitralUiTest.realWelcomeNavigatesToLoginAndRegistratio
 
 Progresso estimado Marco 4 95%, geral 44,5%; critérios específicos do editor aprovados, aceite global pendente. Sem merge ou publicação.
 
+### 6.24. Encerramento do Marco 4 — candidato homologado (28/11/2026, horário local)
+
+[PR #490](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/490), candidato 22693edf384f89dafb794d0bb2163a2e4fc44dab, base d7c8ac71b91d35198af869cbf40a4d6a9aaf7acd. CI concluído: 13 workflows, 10 success, 3 skipped, zero falhas pendentes; 25 check-runs (22 success, 3 skipped). [QA Android amplo, tentativa 2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202480003/attempts/2): quatro jobs aprovados; job interaction 141161700288 confirma WelcomeVitralUiTest aprovado (8 testes executados) e status=0. Timeout anterior não se reproduziu; causa raiz não demonstrada. Nenhum novo commit funcional nem enfraquecimento do teste para obter aprovação.
+
+Evidências do mesmo SHA: profiles 141157627222 (ProfileEditorUiTest 5/5; PerfilQaSaveEmulatorTest 7/7, incluindo conflito de edição); [QA Perfil V3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46202479992), android-consent 141157581910 (ProfileV3ConsentEmulatorUiTest 17/17; ProfileV3SessionEmulatorUiTest 4/4). Total 33 testes nessas quatro suítes, além dos demais checks aprovados. Proteções de rascunho, descarte, visibilidade da devoção, sessão, callbacks tardios e conflito de edição aceitas para QA isolado. Limites já registrados: callbacks não cancelam transações já enviadas; recuperação de conflito exige reentrada explícita; não houve homologação física ou Firebase remoto. Marco 4 100%, geral 45%, quatro de dez marcos concluídos. PR #490 permanece draft e main intacta. Merge e publicação exigem autorização específica.
+
+### 6.25. Preparação do Marco 5 — fotografias e avatares
+
+Auditoria preliminar somente leitura do candidato 22693ed: ProfilePhotoUi.kt (picker, recorte, estado e remoção), ProfilePhotoStore.kt (limites 5 MB de entrada, dimensão original até 10000 px, saída 400 px e 180 KB), RemoteProfileAvatar.kt (cache LRU 12 MiB, HTTPS e host Cloudinary permitido), CloudinaryAvatarClient.kt (upload, status, remoção e moderação), ProfilePhotoUiTest.kt (decodificação, isolamento UID, remoção, prévia e privacidade). Reutilizar infraestrutura existente; investigar sessão, cancelamento, invalidação de cache, limites de decodificação e recuperação de erros antes de alterar. Nenhum arquivo funcional modificado. Marco 5 permanece 0% até implementação verificável.
+
 ## 7. Evidências e referências internas
 
 - [Gradle da base](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/9ad345aafda3504a5f2812213edc6622c8189e9c/app/build.gradle.kts)
@@ -383,6 +393,8 @@ Progresso estimado Marco 4 95%, geral 44,5%; critérios específicos do editor a
 
 | 28/11/2026 | Marco 4 — validação final | PR #490, 22693ed; testes de perfil aprovados; pendência de boas-vindas, reexecução seletiva; 95% do marco / 44,5% geral |
 
+| 28/11/2026 | Encerramento Marco 4 | PR #490, 22693ed; 10 workflows aprovados, 3 dispensados, zero falhas pendentes; 100% do marco / 45% geral |
+
 ### Modelo para futuras atualizações
 
 - Data, marco e objetivo:
@@ -395,4 +407,4 @@ Progresso estimado Marco 4 95%, geral 44,5%; critérios específicos do editor a
 
 ## 9. Próxima ação
 
-Prosseguir Marco 4: conferir tentativa 2 do QA Android 46202480003 no candidato 22693ed; se interaction aprovar, encerrar homologação e solicitar autorização de merge da PR #490. Se falhar novamente, diagnosticar a causa específica antes de corrigir. Não mesclar nem publicar sem autorização.
+Marco 4 encerrado em QA no 22693ed. Solicitar autorização específica para merge da PR #490. Após integração e verificação da main, executar Marco 5 com auditoria focal, testes locais e commit consolidado. Não publicar, distribuir ou realizar deploy sem autorização.
