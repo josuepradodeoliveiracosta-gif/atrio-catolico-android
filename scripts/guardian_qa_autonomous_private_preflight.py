@@ -50,6 +50,11 @@ def main():
         env=sanitized_env(os.environ)
         with tempfile.TemporaryDirectory(prefix="guardian-private-") as tmp:
             temp=Path(tmp)
+            isolated_home=temp/"home"
+            isolated_home.mkdir(mode=0o700)
+            env["HOME"]=str(isolated_home)
+            env["XDG_CONFIG_HOME"]=str(isolated_home/".config")
+            env["CLOUDSDK_CONFIG"]=str(isolated_home/".gcloud")
             baseline=temp/"baseline.rules"; out=temp/"candidate.rules"
             private_write(baseline,source.encode("utf-8"))
             private_write(out,candidate)
