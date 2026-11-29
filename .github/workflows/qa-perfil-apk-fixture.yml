@@ -45,7 +45,11 @@ jobs:
           umask 077
           cfg=app/src/perfilQa/google-services.json
           apk=app/build/outputs/apk/perfilQa/app-perfilQa.apk
+          # O checkout contém a configuração padrão versionada; remover somente no runner.
+          rm -f -- app/google-services.json
+          test ! -e app/google-services.json
           test -z "$(find app -name google-services.json -print)"
+          echo "Checkout isolado: nenhuma configuração Firebase preexistente."
           trap 'rm -f -- "$cfg" "$apk"' EXIT
           python3 - <<'PY'
           import json
