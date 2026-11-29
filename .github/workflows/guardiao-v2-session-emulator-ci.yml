@@ -7,6 +7,7 @@ on:
       - 'tests/security/guardian-identity-shadow*'
       - 'tests/security/guardian-qa-autonomous-published.test.mjs'
       - 'scripts/guardian_qa_autonomous_private_preflight.py'
+      - 'scripts/*guardian_qa_autonomous_stage.py'
       - 'scripts/guardian_identity_shadow_compose.py'
       - 'scripts/guardian_qa_compose_rules.py'
       - 'firestore.rules'
@@ -43,6 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          PYTHONPATH=scripts python3 -m unittest -v scripts.test_guardian_qa_autonomous_stage
           python3 -m unittest -v scripts.test_guardian_identity_shadow_compose
           python3 scripts/guardian_identity_shadow_compose.py --out "$RUNNER_TEMP/candidate.rules"
       - name: Regressão do Worker sem rede ou credenciais
