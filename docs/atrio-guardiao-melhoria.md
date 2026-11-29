@@ -1,7 +1,7 @@
 # Átrio Guardião — Dossiê de evolução e implantação
 
 **Atualização:** 28/11/2026 (America/Fortaleza)  
-**Estado:** aceleração QA concluída; plano de produção em auditoria.  
+**Estado:** aceleração QA concluída; plano de produção com Marco 01 concluído; Marco 02 a iniciar.  
 **Branch de trabalho:** `qa/guardian-integration-no-apk`.  
 **Decisão vigente:** NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO.
 
@@ -83,7 +83,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 
 | Marco | Peso | Estado | Entrega e critério de aceite |
 | --- | ---: | --- | --- |
-| 01 — Auditoria da infraestrutura | 10% | 83,3% interno | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
+| 01 — Auditoria da infraestrutura | 10% | Concluído (100% interno) | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
 | 02 — Separação dos ambientes | 10% | Não iniciado | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
 | 03 — Identidade e autenticação | 15% | Não iniciado | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
 | 04 — Persistência transacional do Feed | 15% | Não iniciado | Contratos de casos, auditoria e avisos; idempotência, concorrência, revisão de versão, ausência de punição indevida; emulador e QA |
@@ -92,7 +92,7 @@ O percentual de produção é independente dos 100% da aceleração QA. Pesos pr
 | 07 — Ativação operacional gradual | 15% | Não iniciado | Triagem, revisão humana, orientações educativas aprovadas, contestação, auditoria e reversão; sem punições autônomas |
 | 08 — Auditoria e encerramento | 5% | Não iniciado | Evidências, segurança, inventário final, manutenção, rollback e parecer definitivo |
 
-**Progresso ponderado atual: 8,33%; 0/8 marcos completos.** Marco 01: 5/6 tarefas internas contabilizadas, com verificações residuais explícitas.
+**Progresso ponderado atual: 10%; 1/8 marcos completos.** Marco 01: 6/6 tarefas internas concluídas; limitações e gates posteriores documentados.
 
 ### Etapas operacionais
 
@@ -115,11 +115,11 @@ Fonte: consultas GET autenticadas do Cloudflare e leitura do código GitHub em 2
 - [x] Inventário dos Workers.
 - [x] Identificação dos recursos reutilizáveis.
 - [x] Auditoria inicial das configurações e código publicado (inventário de zonas visíveis concluído; nenhuma zona retornada).
-- [x] Verificação do plano Free por declaração do operador, limites públicos e dependências. Consumo efetivo ainda não comprovado; condição do parecer definitivo.
+- [x] Verificação do plano Free por declaração do operador, limites públicos, dependências e métricas reais de utilização da conta. Fatura não verificada independentemente.
 - [x] Inventário Firebase oficial: projeto, billing, APIs, IAM direto, contas/quantidade de chaves de usuário, pools e provedores WIF, release/hash. Usar bloco Python somente leitura já fornecido ao operador Debian; não consultar documentos dos usuários.
-- [ ] Parecer definitivo: fronteiras de acesso, divergência do leitor QA, riscos, limites financeiros e evidência do baseline.
+- [x] Parecer definitivo: fronteiras de acesso, divergência do leitor QA, riscos, limites financeiros e evidência do baseline.
 
-O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do operador de 22:48. Inventário Firebase concluído no escopo consultado; Marco 01 ainda aberto. Sem permissões suficientes, registrar lacuna e solicitar somente acesso de leitura necessário ou evidência do operador.
+O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do operador de 22:48. Inventário Firebase concluído no escopo consultado; Marco 01 posteriormente concluído pelo parecer definitivo abaixo. Sem permissões suficientes, registrar lacuna e solicitar somente acesso de leitura necessário ou evidência do operador.
 
 ## 6. Matriz de liberação atual
 
@@ -146,7 +146,7 @@ O bloco Debian retornou MARCO01_FIREBASE_INVENTARIO_OK conforme evidência do op
 
 ## 8. Ponto de retomada
 
-**Próxima ação:** concluir o Marco 01 do plano de produção. Com o inventário Firebase consultivo aprovado, confirmar o consumo atual e a margem de quota do plano Free declarado pelo operador (inventário de zonas visíveis concluído) e emitir o parecer de infraestrutura. Nenhuma autorização para o Marco 02 ou ativação operacional é inferida desta documentação.
+**Próxima ação:** Marco 02 — separar configurações e implantações de QA e produção no código e nos testes, preservando os deployments existentes. Marco 01 encerrado; nenhuma ativação ou publicação produtiva autorizada.
 
 Referências oficiais já utilizadas no trabalho: [sessões Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions), [Auth REST](https://firebase.google.com/docs/reference/rest/auth/), [registro técnico QA](guardian-qa-general-release-gates.md).
 
@@ -169,3 +169,9 @@ Nova consulta GET de subscriptions confirma HTTP 403 por ausência de billing:re
 ### Marco 01 — confirmação do plano Free pelo operador
 
 O operador informou expressamente que o plano Cloudflare é totalmente gratuito. Aceita-se a declaração como evidência do plano para planejamento (não como verificação independente de assinatura ou fatura). A consulta autenticada de subscriptions permanece bloqueada por billing:read; o consumo atual e a margem real de quota compartilhada não foram confirmados. Referências oficiais: https://developers.cloudflare.com/workers/platform/limits/ (Workers Free: 100.000 requisições/dia por conta), https://developers.cloudflare.com/d1/platform/limits/ e https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/ (cotas D1 e falha de consultas ao esgotar limites). Não mudar para plano pago, ampliar permissões financeiras ou criar serviços para comprovar o plano. Definir limites conservadores e falha fechada; aferir consumo agregado e margem efetiva antes de operação. Decisão de contabilização: tarefa de faturamento, limites e dependências considerada concluída para o planejamento com declaração do operador, dependências inventariadas e limites públicos documentados; a verificação de consumo atual originalmente exigida permanece como condição explícita do parecer definitivo, não dispensada. Marco 01: 5/6 tarefas (83,3%); plano ponderado 8,33%, 0/8 marcos completos. Para fechamento, comprovar uso atual/margem de quota pelo painel ou dados de métricas autorizados. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO. Nenhuma configuração de nuvem alterada.
+
+### Marco 01 Produção — parecer definitivo e métricas de utilização
+
+Em 28/11/2026 (Fortaleza), consulta analítica autenticada do Cloudflare GraphQL (somente leitura, POST com query, sem mutation) permitiu verificar consumo sem billing:read. Janela móvel 2026-11-28T01:58:39.315Z a 2026-11-29T01:58:39.315Z: workersInvocationsAdaptive, soma de requests=1537, errors=0. Janela de sete dias 2026-11-22T01:59:01.903Z a 2026-11-29T01:59:01.903Z, agrupada por data UTC: 22=196 (parcial), 23=95, 24=110, 25=107, 26=143 (7 erros), 27=1631, 28=1537, 29=124 (parcial). Pico diário observado 1631 (1,631% da cota Workers Free de 100.000/dia por conta; margem indicativa 98,369%). Métricas agregadas da conta, não exclusivamente Guardião; sujeitas à cobertura, amostragem e atraso da API; não são medição exata de fatura nem previsão de carga futura. D1 d1AnalyticsAdaptiveGroups entre 22 e 29/11 UTC: dois grupos diários retornados, 25=112 linhas lidas/14 escritas, 26=562 lidas/93 escritas; pico observado 562/93 frente às cotas Free de 5 milhões de leituras e 100 mil escritas por dia. Não interpretar dias sem grupos retornados como ausência comprovada de uso. d1StorageAdaptiveGroups retornou seis valores por data UTC em 28 e 29/11, soma dos máximos de tamanho por banco em cada dia 425984 bytes (416 KiB), frente a 5 GB totais. Todos os retornos GraphQL sem erros de consulta. Fontes: https://developers.cloudflare.com/analytics/graphql-api/tutorials/querying-workers-metrics/ ; https://developers.cloudflare.com/d1/observability/metrics-analytics/ ; https://developers.cloudflare.com/workers/platform/limits/ ; https://developers.cloudflare.com/d1/platform/pricing/ . Plano Free informado expressamente pelo operador; subscription API permanece HTTP 403 e fatura não verificada independentemente. Aceitação do plano declarado mais métricas reais satisfaz o gate de capacidade atual, não comprova custo zero futuro. Não ampliar permissões financeiras.
+
+**Parecer definitivo — MARCO01_INFRAESTRUTURA_OK:** concluídas 6/6 tarefas do inventário e planejamento (100% do Marco 01, 10% ponderado do plano de produção, 1/8 marcos completos). GO somente para iniciar o Marco 02 (separação de ambientes, preparação e testes, sem ativação produtiva). Reutilizar dois Workers, projetos Firebase, contas/pools existentes se adequados, D1 e limitadores QA; não criar recursos redundantes, não compartilhar estado QA com produção. Pendências técnicas transferidas explicitamente aos gates apropriados: divergência entre código publicado e fonte, flag de escritas administrativas, leitor QA, autorização efetiva e identidade de runtime (Marcos 02–03); persistência Feed e homologação integral (04–05); renovar aferição de capacidade, CPU, subrequests, consumo Firestore, limites de execução, orçamento conservador e comportamento fail-closed antes do modo sombra e ativação (05–07). Sete erros da conta em 26/11 não atribuídos a um Worker específico; não declarar ausência geral de falhas. NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO permanecem. Nenhum serviço, agendamento, credencial, permissão, configuração, deploy, merge ou APK alterado. Encerramento do inventário não é homologação de produção.
