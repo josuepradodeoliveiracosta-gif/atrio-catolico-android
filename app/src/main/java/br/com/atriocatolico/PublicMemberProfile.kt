@@ -52,7 +52,7 @@ private fun DocumentSnapshot.toPublicMemberInfo(): PublicMemberInfo? {
         maritalStatus = if (confirmed) getString("maritalStatus").orEmpty() else "",
         interests = if (confirmed) (get("interests") as? List<*>)
             ?.filterIsInstance<String>().orEmpty()
-            .filter { it in RegistrationOptionalPolicy.interests }.take(3) else emptyList(),
+            .filter { it in RegistrationOptionalPolicy.interests }.distinct().take(3) else emptyList(),
         interestQuestions = if (confirmed) {
             val raw = get("interestQuestions") as? Map<*, *>
             ProfileV3Interest.entries.mapNotNull { interest ->
@@ -136,8 +136,10 @@ internal fun PublicMemberProfileScreen(
         var active = true
         val listener = if (viewer == null || viewerUid == uid) null
             else db.collection("public_profiles").document(viewerUid)
-                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, _ ->
-                    if (active && auth.currentUser === viewer) viewerInfo = snapshot?.toPublicMemberInfo()
+                .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                    if (active && auth.currentUser === viewer) {
+                        viewerInfo = if (error == null) snapshot?.toPublicMemberInfo() else null
+                    }
                 }
         onDispose { active = false; listener?.remove() }
     }
@@ -274,7 +276,8 @@ internal fun PublicMemberProfileScreen(
                                     resolver = resolver,
                                     stillVisible = {
                                         val current = info
-                                        !blocked && current != null && current.revision == publicProfile.revision &&
+                                        auth.currentUser === viewer && !blocked && current != null &&
+                                            current.revision != null && current.revision == publicProfile.revision &&
                                             label in current.interests
                                     },
                                     onOpen = onOpenDiscussion

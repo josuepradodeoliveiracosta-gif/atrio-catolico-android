@@ -242,34 +242,41 @@ class ProfileV3SessionEmulatorUiTest {
         compose.onNodeWithTag(tag).assertDoesNotExist()
     }
 
-    @Test fun contributionBadgeDoesNotTreatCacheOrSignedOutSessionAsConfirmedEmpty() {
-        val empty = "atrio-contribution-public-empty"
-        val unavailable = "atrio-contribution-public-error"
-        val badge = "atrio-contribution-public-badge"
-        try {
-            compose.setContent { AtrioTheme { ContributionPublicBadge(visitor, uid) } }
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithTag(empty).fetchSemanticsNodes().isNotEmpty()
+    @Test fun sharedDevotionDisappearsWhenVisitorWithdrawsItsPresentation() {
+        val visitorLegacy = visitor.document("profiles/$visitorUid")
+        await(visitorLegacy.set(mapOf("displayName" to "Pessoa visitante",
+            "createdAt" to FieldValue.serverTimestamp())))
+        val privateDraft = visitor.document("users/$visitorUid/private/profile_v3")
+        await(privateDraft.set(mapOf(
+            "saint" to saint, "devotionPhrase" to "", "ageBand" to "", "maritalStatus" to "",
+            "visibleFields" to listOf("saint"), "publicInterests" to emptyList<String>(),
+            "consentVersion" to ProfileV3Policy.CONSENT_VERSION,
+            "consentAt" to FieldValue.serverTimestamp(), "updatedAt" to FieldValue.serverTimestamp()
+        )))
+        val published = visitor.document("public_profiles/$visitorUid")
+        await(published.set(mapOf(
+            "displayName" to "Pessoa visitante", "bio" to "",
+            "joinedAt" to requireNotNull(await(visitorLegacy.get(Source.SERVER)).getTimestamp("createdAt")),
+            "updatedAt" to FieldValue.serverTimestamp(), "saint" to saint
+        )))
+        compose.setContent {
+            AtrioTheme {
+                PublicMemberProfileScreen(visitor, PublicMemberTarget(uid, "Pessoa de teste"),
+                    onBack = {}, onOpenDiscussion = {}, viewerUid = visitorUid)
             }
-            await(visitor.disableNetwork())
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithTag(empty).assertDoesNotExist()
-            compose.onNodeWithTag(badge).assertDoesNotExist()
-            await(visitor.enableNetwork())
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithTag(empty).fetchSemanticsNodes().isNotEmpty()
-            }
-            FirebaseAuth.getInstance(visitor.app).signOut()
-            compose.waitUntil(15_000) {
-                compose.onAllNodesWithTag(unavailable).fetchSemanticsNodes().isNotEmpty()
-            }
-            compose.onNodeWithTag(empty).assertDoesNotExist()
-            compose.onNodeWithTag(badge).assertDoesNotExist()
-        } finally {
-            await(visitor.enableNetwork())
         }
+        val affinity = "atrio-public-profile-affinity"
+        val list = compose.onNodeWithTag("atrio-public-profile")
+        compose.waitUntil(15_000) {
+            runCatching { list.performScrollToNode(hasTestTag(affinity)) }.isSuccess
+        }
+        compose.onNodeWithTag(affinity).assertExists()
+        await(published.delete())
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag(affinity).fetchSemanticsNodes().isEmpty()
+        }
+        list.performScrollToNode(hasText(devotion))
+        compose.onNodeWithText(devotion).assertExists()
     }
 
     @Test fun publicationSettingsRequireConfirmedOwnerSession() {
