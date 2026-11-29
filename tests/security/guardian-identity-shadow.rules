@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Emulator candidate only; no writes, list, media or generic path.
+    function triage() {
+      return request.auth != null
+        && request.auth.uid == 'fixture_triage'
+        && request.auth.token.get('guardianQaRole', '') == 'triage'
+        && get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data.active == true
+        && get(/databases/$(database)/documents/qa_guardian_principals/fixture_triage).data.role == 'triage';
+    }
+    function shadowOpen() {
+      let p = get(/databases/$(database)/documents/qa_guardian_control/policy).data;
+      let f = get(/databases/$(database)/documents/app_config/community_feed).data;
+      return p.enabled == false && p.shadowEnabled == true && p.approved == true
+        && p.emergencyStop == false && p.allowHold == false
+        && (f.get('enabled', false) == true || f.get('forumRetired', false) == true);
+    }
+    function approved(key,uid,d) {
+      let a = get(/databases/$(database)/documents/qa_guardian_sources/$(key)).data;
+      return a.active == true && a.synthetic == true && a.ownerUid == uid
+        && d.authorUid == uid && a.snapshot == d && d.createdAt is timestamp;
+    }
+    function parentApproved(d) {
+      return d.destination == 'channel' && d.published == true
+        && d.get('hasImage', false) == false
+        && approved('feed_shadow_a','qa-nav-alice',d);
+    }
+    match /feed_posts/qa-guardian-feed-a {
+      allow get: if triage() && shadowOpen() && parentApproved(resource.data);
+      match /comments/qa-guardian-feed-comment-b {
+        allow get: if triage() && shadowOpen()
+          && parentApproved(get(/databases/$(database)/documents/feed_posts/qa-guardian-feed-a).data)
+          && resource.data.parentId == '' && resource.data.get('removed',false) == false
+          && approved('feed_shadow_comment_b','qa-nav-bob',resource.data);
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

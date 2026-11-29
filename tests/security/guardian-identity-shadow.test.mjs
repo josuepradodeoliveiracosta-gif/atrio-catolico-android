@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
+import {Bytes,doc,collection,collectionGroup,query,where,getDocFromServer,getDocsFromServer,setDoc,updateDoc,deleteDoc} from 'firebase/firestore';
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8089');
+assert.ok(process.env.GUARDIAN_IDENTITY_CANDIDATE);
+const projectId='demo-atrio-v11', post='feed_posts/qa-guardian-feed-a', comment=post+'/comments/qa-guardian-feed-comment-b';
+const policy='qa_guardian_control/policy', principal='qa_guardian_principals/fixture_triage';
+const time=new Date('2026-11-16T10:00:00Z');
+const p={authorUid:'qa-nav-alice',destination:'channel',published:true,hasImage:false,format:'post',body:'Texto sintético',createdAt:time};
+const c={authorUid:'qa-nav-bob',parentId:'',body:'Comentário sintético',createdAt:time};
+const pol={enabled:false,shadowEnabled:true,approved:true,emergencyStop:false,allowHold:false};
+const pr={active:true,role:'triage'};
+const approval=(d)=>({active:true,synthetic:true,ownerUid:d.authorUid,snapshot:d});
+const ordinary='feed_posts/unapproved-channel', timeline='feed_posts/private-timeline', media=ordinary+'/media/image';
+const edge='feed_friendships/qa-nav-alice/feed_friendship_edges/qa-nav-bob';
+const privatePaths=['chats/private/messages/x','groups/private/messages/x','users/qa-nav-alice/private/account',
+ 'profiles/qa-nav-alice','users/fixture_triage/private/account','profiles/fixture_triage','feed_reports/private'];
+const read=(db,path)=>getDocFromServer(doc(db,path));
+const list=(db)=>getDocsFromServer(query(collection(db,'feed_posts'),where('destination','==','channel'),where('published','==',true)));
+let checks=0;
+async function exercise(rules,candidate){
+ const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1',port:8089,rules}});
+ const client=(uid,claims={})=>env.authenticatedContext(uid,{email_verified:true,...claims}).firestore();
+ const tri=client('fixture_triage',{guardianQaRole:'triage'}),act=client('fixture_activation',{guardianQaRole:'activation'});
+ const wrong=client('fixture_triage',{guardianQaRole:'activation'}), noClaim=client('fixture_triage');
+ const claimed=client('unreserved-user',{guardianQaRole:'triage'}), normal=client('qa-nav-bob');
+ const guest=env.unauthenticatedContext().firestore();
+ const seed=async rows=>env.withSecurityRulesDisabled(async ctx=>{for(const [path,data] of rows)await setDoc(doc(ctx.firestore(),path),data);});
+ const check=async(name,fn)=>{await fn();checks++;console.log('IDENTITY PASS',name);};
+ try{
+  await env.clearFirestore();
+  await seed([[post,p],[comment,c],[ordinary,{...p,hasImage:true}],[media,{contentType:'image/png',bytes:Bytes.fromUint8Array(new Uint8Array([1,2,3]))}],
+   [timeline,{...p,destination:'timeline'}],[edge,{senderUid:'qa-nav-alice',recipientUid:'qa-nav-bob',status:'accepted',createdAt:time}],
+   ['app_config/community_feed',{enabled:true,forumRetired:true}],['app_config/email_verification',{enabled:true,version:'2026-11-v1'}],
+   [policy,pol],[principal,pr],['qa_guardian_principals/fixture_activation',{active:true,role:'activation'}],
+   ['qa_guardian_sources/feed_shadow_a',approval(p)],['qa_guardian_sources/feed_shadow_comment_b',approval(c)],
+   ...privatePaths.map(path=>[path,{displayName:'Fixture',body:'Synthetic private'}])]);
+  await check(candidate?'ordinary candidate parity':'ordinary baseline parity',async()=>{
+   for(const path of [post,comment,ordinary,media,timeline])await assertSucceeds(read(normal,path));
+   assert.equal((await assertSucceeds(list(normal))).size,2);
+   assert.equal((await assertSucceeds(getDocsFromServer(query(collectionGroup(normal,'feed_friendship_edges'),where('recipientUid','==','qa-nav-bob'))))).size,1);
+   await assertFails(read(guest,post));
+  });
+  if(!candidate){
+   await check('baseline permits native channel reads for fixture identity',async()=>{
+    await assertSucceeds(read(tri,ordinary));await assertSucceeds(read(tri,media));await assertSucceeds(list(tri));
+   });
+   return;
+  }
+  await check('exact two allowed reads only',async()=>{
+   await assertSucceeds(read(tri,post));await assertSucceeds(read(tri,comment));
+   for(const db of [tri,act,wrong,noClaim,claimed]){
+    for(const path of [ordinary,media,timeline,...privatePaths,policy,principal])await assertFails(read(db,path));
+    await assertFails(list(db));await assertFails(getDocsFromServer(collection(db,post+'/comments')));
+   }
+   for(const db of [act,wrong,noClaim,claimed,guest])await assertFails(read(db,post));
+  });
+  await check('no writes, even own documents or approval/policy',async()=>{
+   for(const db of [tri,act,wrong,noClaim,claimed]){
+    await assertFails(setDoc(doc(db,'profiles/fixture_triage'),{displayName:'Outro'}));
+    await assertFails(setDoc(doc(db,'qa_guardian_sources/fake'),approval(p)));
+    await assertFails(updateDoc(doc(db,policy),{enabled:true}));
+    await assertFails(updateDoc(doc(db,post),{published:false}));
+    await assertFails(deleteDoc(doc(db,comment)));
+    await assertFails(setDoc(doc(db,'qa_guardian_cases/fake'),{status:'review'}));
+   }
+  });
+  await check('policy and principal revocation with same authenticated context',async()=>{
+   for(const [path,data] of [[policy,{...pol,emergencyStop:true}],[policy,{...pol,shadowEnabled:false}],[policy,{...pol,enabled:true}],[principal,{...pr,active:false}]]){
+    await seed([[policy,pol],[principal,pr],[path,data]]);
+    await assertFails(read(tri,post));await assertFails(read(tri,comment));await assertSucceeds(read(normal,post));
+   }
+   await seed([[policy,pol],[principal,pr]]);
+   await assertSucceeds(read(tri,post));
+  });
+  await check('snapshot, media, removed and unapproved source deny',async()=>{
+   for(const data of [{...p,body:'Alterado'},{...p,hasImage:true},{...p,published:false},{...p,destination:'timeline'}]){
+    await seed([[post,data]]);await assertFails(read(tri,post));await assertFails(read(tri,comment));
+   }
+   await seed([[post,p],[comment,{...c,removed:true,body:''}]]);await assertFails(read(tri,comment));
+   await seed([[comment,c],['qa_guardian_sources/feed_shadow_a',{...approval(p),active:false}]]);
+   await assertFails(read(tri,post));await assertFails(read(tri,comment));
+  });
+ }finally{await env.cleanup();}
+}
+await exercise(readFileSync(new URL('../../firestore.rules',import.meta.url),'utf8'),false);
+await exercise(readFileSync(process.env.GUARDIAN_IDENTITY_CANDIDATE,'utf8'),true);
+assert.equal(checks,7);
+console.log('MARCO03_RULES_EMULATOR_OK',checks);
