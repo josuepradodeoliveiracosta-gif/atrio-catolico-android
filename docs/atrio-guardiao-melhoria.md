@@ -1,0 +1,155 @@
+# Átrio Guardião — Dossiê de evolução e implantação
+
+**Atualização:** 28/11/2026 (America/Fortaleza)  
+**Estado:** aceleração QA concluída; plano de produção em auditoria.  
+**Branch de trabalho:** `qa/guardian-integration-no-apk`.  
+**Decisão vigente:** NO_GO_ESCRITA_REAL / NO_GO_DEPLOY_PRODUCAO.
+
+Este documento é o índice central de continuidade do trabalho. Consolida o histórico disponível, as decisões, a arquitetura, os resultados, os riscos, os critérios de aceitação e as próximas ações. Não substitui o [registro técnico detalhado e evidências QA](guardian-qa-general-release-gates.md), que permanece preservado. Os marcos anteriores sem evidência individual neste dossiê são apresentados no nível de detalhe sustentado pelo registro técnico. Não contém segredos, tokens, dados de usuários, manifestos privados ou cópias das regras privadas.
+
+## 1. Finalidade e princípios
+
+Evoluir o Guardião para analisar conteúdos autorizados do Feed do Átrio Católico, registrar ocorrências de forma consistente e apoiar revisão humana e orientações educativas, com proteção dos dados privados e capacidade de interrupção/reversão.
+
+Prioridades: (1) segurança e correção; (2) conclusão e prevenção de regressões; (3) experiência, acessibilidade e desempenho; (4) simplicidade. Reaproveitar recursos existentes; não criar infraestrutura redundante. Não reativar o fórum aposentado para contornar lacunas do Feed. Não flexibilizar controles apenas para obter aprovação em testes.
+
+## 2. Arquitetura de destino
+
+Um motor compartilhado no mesmo repositório; duas instâncias de execução com identidades, dados, variáveis, segredos, políticas, permissões e implantação independentes.
+
+| Componente | QA | Produção |
+| --- | --- | --- |
+| Cloudflare Worker existente | atrio-guardian-v2-qa | atrio-guardian-v2 |
+| Firebase | QA Geral para os ensaios já realizados; vínculo do Worker a confirmar | atrio-catolico (inventário administrativo pendente) |
+| Dados | Fixtures sintéticas | Somente conteúdo expressamente autorizado |
+| Identidade | Dedicada ao ambiente | Exclusiva, revogável, de curta duração; a homologar |
+| Operação | Testes e regressão | Desativado por padrão; sombra, triagem e modo educativo em gates separados |
+
+Não criar outro Worker ou projeto Firebase por padrão. Não copiar credenciais entre ambientes. Código de referência: [Worker](../cloudflare/guardian-worker/src/index.js), [adaptador Firestore](../cloudflare/guardian-worker/src/firestore.js), [adaptador QA Geral](../cloudflare/guardian-worker/src/qa-general-adapter.js), [contrato de fronteira QA](../tests/security/guardian-qa-general-boundary.rules). A existência de mecanismos no código-fonte não implica que estejam ativos no deployment.
+
+## 3. Plano de aceleração concluído — QA Geral
+
+**100%: 6/6 marcos no escopo revisado de ensaio sintético e encerramento seguro.**
+
+| Marco | Resultado |
+| --- | --- |
+| 01 — Preparação do ambiente QA | Concluído |
+| 02 — Adaptação dos contratos | Concluído |
+| 03 — Fronteira transacional e regressão | Concluído no escopo testado |
+| 04 — Autorização mínima de leitura | Concluído no escopo testado |
+| 05 — Homologação do modo sombra | Ensaio sintético aprovado |
+| 06 — Execução controlada e reversão | Reversão e validação pós-reversão aprovadas |
+
+### Evidências automatizadas e versões de referência
+
+- [Run 46173600631](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46173600631): regressão de regras QA Geral via WIF, BASELINE=0, BOUNDARY=0, CANDIDATE=0; NO_GO_DEPLOY.
+- [Run 46175641284](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46175641284): job contracts aprovado, 31 testes Python, 188 Worker, 52 QA Geral e 32 regressões direcionadas, entre outras etapas. Não equivale ao ensaio remoto.
+- Preparador QA aprovado: [358fe22](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/358fe22d0f5f5fdad8062e4b0366b807c163e0a1); branch WIF de leitura permaneceu fixada no SHA registrado no dossiê técnico. Não ampliar seus privilégios.
+- Hashes e evidências de integridade do baseline/candidato preservados no registro técnico. O manifesto privado permanece fora do Git.
+
+### Linha do tempo do operador — 28/11/2026 (horário local)
+
+| Horário | Evento | Resultado registrado |
+| --- | --- | --- |
+| 15:47 | Preflight QA | PREFLIGHT_OK; regras e identidades conferidas |
+| 15:54 | Staging inativo | STAGE_OK; release original preservada |
+| 15:57–16:28 | Diagnóstico de identidade, signer e análise de permissões | Alternativa de assinatura não homologada; sem concessão de assinatura |
+| 16:35 | Reversão de recursos redundantes | Signer desativado, não excluído; Cloud Asset API desativada; billing QA desativado |
+| 16:40–16:43 | Preparação Auth, SDK e inventário de dependências | Reutilização das duas fixtures Auth; verificação do aplicativo QA; inventário limitado |
+| 16:48 | Publicação controlada do candidato QA, autorizada | QA_RELEASE_OK; baseline preservado |
+| 17:06 | Login real segregado | AUTH_QA_OK; duas identidades, oito caminhos previstos negados sob política fechada |
+| 17:20 | Modo sombra sintético | SHADOW_QA_OK; 2 fontes, 1 revisão, 1 sem infração, 0 escritas do classificador |
+| 17:26–17:29 | Auditoria e gate de segurança | 23 caminhos livres; rollback interrompido antes do PATCH enquanto tokens poderiam permanecer válidos |
+| 19:52 | Reversão controlada | MARCO06_ROLLBACK_OK; baseline restaurado, candidato preservado |
+| 21:30 | Validação pós-reversão e encerramento | MARCO06_VALIDACAO_OK; 23 caminhos livres; identidades desativadas |
+
+Horários e resultados remotos acima são evidências fornecidas pelo operador e registradas na documentação técnica, não consultas administrativas independentes. Os resultados automatizados são evidências de logs registradas anteriormente.
+
+### Decisões e aprendizados
+
+- Preferir autenticação de cliente real com fixtures existentes no QA, em vez de criar um signer e ampliar IAM. As duas contas foram desativadas e tiveram revogação de refresh tokens registrada. Não reativá-las sob as regras legadas.
+- A revogação do acesso de leitura foi testada com os mesmos tokens após o fechamento da política. A revogação de refresh tokens não invalida instantaneamente todos os ID tokens. Aguardar a janela de segurança de 3660 segundos foi um gate deliberado do rollback; posteriormente o procedimento de validação exigiu pelo menos 600 segundos da atualização da release.
+- O ensaio usou Firestore REST autenticado e classificador JS original executado localmente. Escritas administrativas de preparação/limpeza ocorreram; zero escritas refere-se ao classificador, não a todas as operações do ensaio.
+- Reversão em janela exclusiva, sem CAS comprovado na API de release. Não repetir PATCH ou staging indiscriminadamente.
+- A auditoria final cobre 23 caminhos definidos e metadados da release, não todo o banco, consumidores externos ou teste funcional integral do aplicativo.
+- O contrato transacional legado depende de forumOpen(); o fórum está aposentado. Os testes de emulador não homologam persistência remota no Feed atual.
+- Não remover proteções demo-only; não reativar recursos redundantes sem necessidade comprovada.
+
+**Encerramento:** [44d8a68 — rollback](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/44d8a6806d06e78022d99df87c3f791bc3797450) e [411a31c — parecer definitivo](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/411a31cd925ac25ba484275196c21a69e6e986ed). Nenhum APK, merge ou deploy produtivo nesta conclusão.
+
+## 4. Plano de implantação do Guardião Produção
+
+O percentual de produção é independente dos 100% da aceleração QA. Pesos propostos para controle do trabalho; não representam medição de esforço ou prazo.
+
+| Marco | Peso | Estado | Entrega e critério de aceite |
+| --- | ---: | --- | --- |
+| 01 — Auditoria da infraestrutura | 10% | 50% interno | Inventariar Workers, versões, rotas, identidades, permissões, regras, dependências e custos; reutilização e riscos documentados; baseline confirmado |
+| 02 — Separação dos ambientes | 10% | Não iniciado | Configurações, bindings, endpoints, segredos e workflows independentes; teste de negação cruzada; produção desativada |
+| 03 — Identidade e autenticação | 15% | Não iniciado | Credenciais temporárias, identidade exclusiva, mínimo privilégio efetivo, expiração/revogação comprovadas e fronteira de dados privados |
+| 04 — Persistência transacional do Feed | 15% | Não iniciado | Contratos de casos, auditoria e avisos; idempotência, concorrência, revisão de versão, ausência de punição indevida; emulador e QA |
+| 05 — Homologação integral do Worker | 15% | Não iniciado | Worker remoto no QA, paginação, limites, recuperação, custos, interrupção e notificações de teste |
+| 06 — Modo sombra em produção | 15% | Não iniciado | Autorização específica; conteúdo permitido; sem escritas de moderação, avisos ou punições; métricas de qualidade, custo e stop |
+| 07 — Ativação operacional gradual | 15% | Não iniciado | Triagem, revisão humana, orientações educativas aprovadas, contestação, auditoria e reversão; sem punições autônomas |
+| 08 — Auditoria e encerramento | 5% | Não iniciado | Evidências, segurança, inventário final, manutenção, rollback e parecer definitivo |
+
+**Progresso ponderado atual: 5%; 0/8 marcos completos.** Marco 01: 3/6 tarefas internas contabilizadas, com verificações residuais explícitas.
+
+### Etapas operacionais
+
+Desativado → sombra somente leitura → triagem supervisionada → modo educativo autorizado. A intervenção autônoma não integra a meta deste plano; exige plano e autorização próprios. O modo sombra deve ter caminho de execução realmente sem escrita de casos, auditorias persistentes ou avisos ao usuário; não basta chamar a rotina operacional com retenção desligada.
+
+## 5. Marco 01 Produção — estado efetivamente auditado
+
+Fonte: consultas GET autenticadas do Cloudflare e leitura do código GitHub em 28/11/2026, documentadas em [33b7a9d](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/33b7a9dbe22d824cdd1be4c721f9370884e14eb5) e [56fdfa3](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/56fdfa365255bc0c3eea754a39797c855c1d1a38).
+
+- Foram retornados 14 Workers, incluindo os dois Guardiões. Ambos têm subdomínio workers.dev habilitado, previews desativados, zero segredos e zero domínios personalizados retornados. Rotas de zona ainda não verificadas.
+- Produção: versão 35ad75bf-2c81-47a0-8561-12ae84fb056c (100% do deployment observado); sem cron. Flag de escritas administrativas true, sem credenciais Firebase identificadas nos bindings retornados. Isso não prova capacidade de escrita nem ausência de outros caminhos de acesso.
+- QA: versão d73bf7c4-5857-4181-af4b-ca7e3385e142 (100%); cron preexistente a cada 15 minutos, D1 de orçamento e dois limitadores; modo de teste true, motor/hold/dispatch/bridge/shadow reads false; heartbeat e monitor true. Projeto leitor configurado como atrio-catolico-qa-v2, divergente do QA Geral homologado: investigar intenção antes de alterar.
+- Código publicado diverge da referência em desenvolvimento: marcadores do Feed atual e proteções novas não foram encontrados nos conteúdos retornados; o repositório contém essas funcionalidades. Hashes do texto retornado pela API e blobs de referência constam no registro técnico. Comparação de marcadores não equivale a análise de segurança completa nem build reproduzível.
+- A consulta de faturamento Cloudflare retornou HTTP 403 por ausência de billing:read. Não solicitar billing:write. Custos e limites efetivos permanecem não confirmados.
+- A autenticação por chave permanente de produção está deliberadamente bloqueada em firestore.js. Não retirar o bloqueio para contornar o gate; avaliar alternativa temporária verificável. GitHub Actions WIF não prova identidade federada do runtime Cloudflare.
+- Acesso administrativo Firestore pode contornar Security Rules. Identidade exclusiva não substitui fronteira de autorização efetiva; avaliar acesso restrito mediado a conteúdos permitidos e testes negativos para conversas, grupos privados e outras coleções, incluindo privilégios indiretos/herdados.
+
+### Checklist de continuidade do Marco 01
+
+- [x] Inventário dos Workers.
+- [x] Identificação dos recursos reutilizáveis.
+- [x] Auditoria inicial das configurações e código publicado (rotas de zona permanecem como pendência residual de encerramento).
+- [ ] Verificação de faturamento, limites e dependências.
+- [ ] Inventário Firebase oficial: projeto, billing, APIs, IAM direto, contas/quantidade de chaves de usuário, pools e provedores WIF, release/hash. Usar bloco Python somente leitura já fornecido ao operador Debian; não consultar documentos dos usuários.
+- [ ] Parecer definitivo: rotas de zona, fronteiras de acesso, divergência do leitor QA, riscos e evidência do baseline.
+
+O último bloco Debian ainda não teve resultado apresentado neste processo. Não marcar auditoria Firebase ou Marco 01 como concluídos. Sem permissões suficientes, registrar lacuna e solicitar somente acesso de leitura necessário ou evidência do operador.
+
+## 6. Matriz de liberação atual
+
+| Capacidade | Parecer |
+| --- | --- |
+| Classificação e leitura sombra sintética em QA | GO no escopo ensaiado |
+| Segregação e revogação de leitura em QA | GO no escopo ensaiado |
+| Reversão administrativa QA | Validada por evidência do operador |
+| Reaproveitamento dos dois Workers | GO para planejamento, não para publicação |
+| Persistência real do Feed | NO_GO |
+| Execução integral do Worker remoto | Não homologada |
+| Entrega de notificações | Não homologada |
+| Ativação, escrita real e deploy em produção | NO_GO |
+| Punição, retenção ou exclusão autônoma | Fora do escopo e bloqueada |
+
+## 7. Procedimento de trabalho e atualização
+
+1. Consultar este dossiê e o registro detalhado antes de iniciar cada marco; confirmar branch, projeto e versões relevantes.
+2. Fazer inventário e testes locais/QA antes de qualquer alteração remota. Preferir recursos existentes. Não criar serviços pagos, chaves persistentes, novos grants ou agendamentos sem necessidade comprovada e autorização específica.
+3. Em cada alteração autorizada, definir pré-condições, evidência esperada, teste negativo, limites de custo e procedimento de interrupção/reversão; preservar estado anterior. Não fazer merge, APK ou deploy sem autorização adequada.
+4. Registrar data, escopo, fonte (log automatizado, API direta ou evidência de operador), commit, resultados observados, limitações e decisão GO/NO_GO. Não armazenar credenciais, textos privados ou identificadores de usuários. Não inserir diagnósticos inconclusivos como aprovações.
+5. Atualizar progresso apenas após evidência; distinguir marcos completos de progresso parcial ponderado. Se um gate falhar, interromper sem relaxar proteções, documentar o bloqueio e corrigir somente a causa necessária.
+6. Manter a documentação técnica cronológica como fonte de evidências; atualizar este dossiê com o resumo e links. Não agendar tarefas automáticas para este processo.
+
+## 8. Ponto de retomada
+
+**Próxima ação:** concluir o Marco 01 do plano de produção. Receber o resultado do inventário Firebase exclusivamente consultivo, completar a auditoria de rotas e faturamento Cloudflare e emitir o parecer de infraestrutura. Nenhuma autorização para o Marco 02 ou ativação operacional é inferida desta documentação.
+
+Referências oficiais já utilizadas no trabalho: [sessões Firebase](https://firebase.google.com/docs/auth/admin/manage-sessions), [Auth REST](https://firebase.google.com/docs/reference/rest/auth/), [registro técnico QA](guardian-qa-general-release-gates.md).
+
+---
+
+Este dossiê consolida o processo documentado até 28/11/2026. Foi criado apenas na branch de trabalho, sem alterações ao código executável, configurações de nuvem, workflows ou ambiente de produção.
