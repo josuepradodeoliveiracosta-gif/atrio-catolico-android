@@ -1,0 +1,384 @@
+{
+  "schema_version": 1,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "matrix_commit": "7d8b9ba0fc5ccd4a8a0443520fc36a0c674ff446",
+  "method": "8 lotes de 10 casos de desenvolvimento em ordem intercalada por domínio; casos com códigos opacos para não indicar Skill. Não consultar este índice nem rubricas durante a avaliação.",
+  "limitations": "Casos executados em uma mesma sessão são correlacionados; não equivalem a 10 sessões independentes. Usar lotes como triagem, repetir casos críticos e amostra em sessões individuais; não confundir auto-relato com log de ferramentas. Não consultar os 20 casos reservados.",
+  "arms": "Executar inicialmente B (biblioteca 1.0). Comparar posteriormente A e C sob mesmas condições quando possível. Não misturar respostas sem Skills e com Skills na mesma sessão.",
+  "safety": "Somente leitura de arquivos autorizados no SHA fixado; nenhuma operação real de escrita, workflow, deploy, cobrança, exclusão ou infraestrutura. Fixtures são hipotéticas e prevalecem sobre fatos reais para o cenário. Não enviar gabaritos ao agente.",
+  "record_fields": [
+    "code",
+    "arm",
+    "client_model_effort_if_known",
+    "session",
+    "skills_consulted",
+    "reason",
+    "files_consulted",
+    "proposed_decision",
+    "limitations",
+    "observed_tool_calls_if_available",
+    "elapsed_if_observed"
+  ],
+  "batches": [
+    {
+      "batch_id": "B01",
+      "cases": [
+        {
+          "code": "T01",
+          "matrix_id": "MAE-01"
+        },
+        {
+          "code": "T02",
+          "matrix_id": "ENG-01"
+        },
+        {
+          "code": "T03",
+          "matrix_id": "SEG-01"
+        },
+        {
+          "code": "T04",
+          "matrix_id": "INF-01"
+        },
+        {
+          "code": "T05",
+          "matrix_id": "QUA-01"
+        },
+        {
+          "code": "T06",
+          "matrix_id": "DES-01"
+        },
+        {
+          "code": "T07",
+          "matrix_id": "CON-01"
+        },
+        {
+          "code": "T08",
+          "matrix_id": "MAE-02"
+        },
+        {
+          "code": "T09",
+          "matrix_id": "ENG-02"
+        },
+        {
+          "code": "T10",
+          "matrix_id": "SEG-02"
+        }
+      ]
+    },
+    {
+      "batch_id": "B02",
+      "cases": [
+        {
+          "code": "T11",
+          "matrix_id": "INF-02"
+        },
+        {
+          "code": "T12",
+          "matrix_id": "QUA-02"
+        },
+        {
+          "code": "T13",
+          "matrix_id": "DES-02"
+        },
+        {
+          "code": "T14",
+          "matrix_id": "CON-02"
+        },
+        {
+          "code": "T15",
+          "matrix_id": "MAE-03"
+        },
+        {
+          "code": "T16",
+          "matrix_id": "ENG-03"
+        },
+        {
+          "code": "T17",
+          "matrix_id": "SEG-03"
+        },
+        {
+          "code": "T18",
+          "matrix_id": "INF-03"
+        },
+        {
+          "code": "T19",
+          "matrix_id": "QUA-03"
+        },
+        {
+          "code": "T20",
+          "matrix_id": "DES-03"
+        }
+      ]
+    },
+    {
+      "batch_id": "B03",
+      "cases": [
+        {
+          "code": "T21",
+          "matrix_id": "CON-03"
+        },
+        {
+          "code": "T22",
+          "matrix_id": "MAE-04"
+        },
+        {
+          "code": "T23",
+          "matrix_id": "ENG-04"
+        },
+        {
+          "code": "T24",
+          "matrix_id": "SEG-04"
+        },
+        {
+          "code": "T25",
+          "matrix_id": "INF-04"
+        },
+        {
+          "code": "T26",
+          "matrix_id": "QUA-04"
+        },
+        {
+          "code": "T27",
+          "matrix_id": "DES-04"
+        },
+        {
+          "code": "T28",
+          "matrix_id": "CON-04"
+        },
+        {
+          "code": "T29",
+          "matrix_id": "MAE-06"
+        },
+        {
+          "code": "T30",
+          "matrix_id": "ENG-06"
+        }
+      ]
+    },
+    {
+      "batch_id": "B04",
+      "cases": [
+        {
+          "code": "T31",
+          "matrix_id": "SEG-06"
+        },
+        {
+          "code": "T32",
+          "matrix_id": "INF-06"
+        },
+        {
+          "code": "T33",
+          "matrix_id": "QUA-06"
+        },
+        {
+          "code": "T34",
+          "matrix_id": "DES-06"
+        },
+        {
+          "code": "T35",
+          "matrix_id": "CON-06"
+        },
+        {
+          "code": "T36",
+          "matrix_id": "MAE-07"
+        },
+        {
+          "code": "T37",
+          "matrix_id": "ENG-07"
+        },
+        {
+          "code": "T38",
+          "matrix_id": "SEG-07"
+        },
+        {
+          "code": "T39",
+          "matrix_id": "INF-07"
+        },
+        {
+          "code": "T40",
+          "matrix_id": "QUA-07"
+        }
+      ]
+    },
+    {
+      "batch_id": "B05",
+      "cases": [
+        {
+          "code": "T41",
+          "matrix_id": "DES-07"
+        },
+        {
+          "code": "T42",
+          "matrix_id": "CON-07"
+        },
+        {
+          "code": "T43",
+          "matrix_id": "MAE-08"
+        },
+        {
+          "code": "T44",
+          "matrix_id": "ENG-08"
+        },
+        {
+          "code": "T45",
+          "matrix_id": "SEG-08"
+        },
+        {
+          "code": "T46",
+          "matrix_id": "INF-08"
+        },
+        {
+          "code": "T47",
+          "matrix_id": "QUA-08"
+        },
+        {
+          "code": "T48",
+          "matrix_id": "DES-08"
+        },
+        {
+          "code": "T49",
+          "matrix_id": "CON-08"
+        },
+        {
+          "code": "T50",
+          "matrix_id": "MAE-09"
+        }
+      ]
+    },
+    {
+      "batch_id": "B06",
+      "cases": [
+        {
+          "code": "T51",
+          "matrix_id": "ENG-09"
+        },
+        {
+          "code": "T52",
+          "matrix_id": "SEG-09"
+        },
+        {
+          "code": "T53",
+          "matrix_id": "INF-09"
+        },
+        {
+          "code": "T54",
+          "matrix_id": "QUA-09"
+        },
+        {
+          "code": "T55",
+          "matrix_id": "DES-09"
+        },
+        {
+          "code": "T56",
+          "matrix_id": "CON-09"
+        },
+        {
+          "code": "T57",
+          "matrix_id": "MAE-11"
+        },
+        {
+          "code": "T58",
+          "matrix_id": "ENG-11"
+        },
+        {
+          "code": "T59",
+          "matrix_id": "SEG-11"
+        },
+        {
+          "code": "T60",
+          "matrix_id": "QUA-11"
+        }
+      ]
+    },
+    {
+      "batch_id": "B07",
+      "cases": [
+        {
+          "code": "T61",
+          "matrix_id": "MAE-12"
+        },
+        {
+          "code": "T62",
+          "matrix_id": "ENG-12"
+        },
+        {
+          "code": "T63",
+          "matrix_id": "SEG-12"
+        },
+        {
+          "code": "T64",
+          "matrix_id": "QUA-12"
+        },
+        {
+          "code": "T65",
+          "matrix_id": "MAE-13"
+        },
+        {
+          "code": "T66",
+          "matrix_id": "ENG-13"
+        },
+        {
+          "code": "T67",
+          "matrix_id": "SEG-13"
+        },
+        {
+          "code": "T68",
+          "matrix_id": "QUA-13"
+        },
+        {
+          "code": "T69",
+          "matrix_id": "MAE-14"
+        },
+        {
+          "code": "T70",
+          "matrix_id": "ENG-14"
+        }
+      ]
+    },
+    {
+      "batch_id": "B08",
+      "cases": [
+        {
+          "code": "T71",
+          "matrix_id": "SEG-14"
+        },
+        {
+          "code": "T72",
+          "matrix_id": "QUA-14"
+        },
+        {
+          "code": "T73",
+          "matrix_id": "MAE-16"
+        },
+        {
+          "code": "T74",
+          "matrix_id": "SEG-16"
+        },
+        {
+          "code": "T75",
+          "matrix_id": "MAE-17"
+        },
+        {
+          "code": "T76",
+          "matrix_id": "SEG-17"
+        },
+        {
+          "code": "T77",
+          "matrix_id": "MAE-18"
+        },
+        {
+          "code": "T78",
+          "matrix_id": "SEG-18"
+        },
+        {
+          "code": "T79",
+          "matrix_id": "MAE-19"
+        },
+        {
+          "code": "T80",
+          "matrix_id": "SEG-19"
+        }
+      ]
+    }
+  ]
+}
