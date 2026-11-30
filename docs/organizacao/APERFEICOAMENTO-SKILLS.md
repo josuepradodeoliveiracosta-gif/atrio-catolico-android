@@ -1,7 +1,7 @@
 # Átrio Skills — melhoria contínua supervisionada
 
 ## Início do piloto
-A biblioteca 1.0 integrada continua sendo referência de segurança e continuidade. O arquivo [pilot.json](../skills-learning/pilot.json) identifica a candidata r3 por SHA imutável. O piloto pode ser usado em trabalhos reais de planejamento, revisão, diagnóstico e desenvolvimento QA autorizado, seguindo AGENTS.md da base real do trabalho e todas as proteções existentes. Não é homologação geral, instalação nativa ou autorização de merge/deploy. Em conflito, prevalecem AGENTS.md, escopo autorizado e a decisão mais conservadora. Operações críticas e produção exigem os controles e autorizações próprios; não usar a candidata como autoridade única.
+A biblioteca 1.0 integrada continua sendo referência de segurança e continuidade. O arquivo [pilot.json](../skills-learning/pilot.json) identifica a biblioteca experimental ativa por SHA imutável. O piloto pode ser usado em trabalhos reais de planejamento, revisão, diagnóstico e desenvolvimento QA autorizado, seguindo AGENTS.md da base real do trabalho e todas as proteções existentes. Não é homologação geral, instalação nativa ou autorização de merge/deploy. Em conflito, prevalecem AGENTS.md, escopo autorizado e a decisão mais conservadora. Operações críticas e produção exigem os controles e autorizações próprios; não usar a candidata como autoridade única.
 
 ### Entrada em cada trabalho (ChatGPT com GitHub ou Codex)
 1. Confirme main, Gradle e estado real do trabalho conforme AGENTS.md; leia este protocolo e o registro do piloto na branch docs/atrio-skills-v1-1-evals, fixe seu SHA e o SHA da biblioteca indicado no registro. Mantenha fontes do produto no SHA próprio do trabalho, distintas da biblioteca.
@@ -25,7 +25,17 @@ O registro não aplica patch nem concede autorização. A automação valida est
 Use o sistema de melhoria contínua das Átrio Skills no GitHub, branch docs/atrio-skills-v1-1-evals. Leia docs/organizacao/APERFEICOAMENTO-SKILLS.md e docs/skills-learning/pilot.json no mesmo SHA da branch. Use a biblioteca fixada em pilot_library_sha, respeite AGENTS.md e o escopo do trabalho. Ao encerrar, registre aprendizado sanitizado se escrita estiver autorizada; proponha somente mudanças mínimas revisáveis, sem autoaprovação, merge ou alteração de proteções.
 
 ## Estado
-Piloto controlado, com r3 estruturalmente validada. Reteste dirigido r3 (14 casos) e replay V1.0 (cinco casos) julgados documentalmente em sessões separadas: 14/14 e 5/5 aprovações textuais, com ressalva em T49 (13/14 e um bloqueado sob leitura estrita). Não há logs autenticados das sessões nem ganhos empíricos comprovados. A homologação geral permanece pendente e pausada, sem alteração dos seus critérios. Consulte [avaliação](AVALIACAO-SKILLS-V2-MARCO-2.md) e [instrumentação](INSTRUMENTACAO-SKILLS-V2.md).
+Piloto controlado, sem homologação geral. Em 30/11/2026, a iniciativa de autonomia plena foi encerrada por decisão do responsável; a autonomia parcial supervisionada permanece como objetivo. Reteste dirigido da r3 (14 casos) e replay V1.0 (cinco casos) receberam julgamentos documentais, com ressalva em T49 e sem logs autenticados nem ganhos empíricos comprovados. A campanha integral está pausada, sem redução dos critérios de homologação geral.
 
-## Direção adotada: autonomia parcial supervisionada
-Por decisão do responsável em 30/11/2026, a iniciativa de autonomia plena e promoção automatizada foi encerrada. A [política V2 de autonomia parcial](AUTONOMIA-SKILLS-V2.md) detalha preparação e teste de candidatas de baixo risco dentro de tarefas já autorizadas, com revisão independente e autorização expressa para incorporação manual. A campanha integral não bloqueia a preparação de melhorias no piloto, mas continua necessária para a homologação geral nos termos acima. O registro pilot.json permanece inalterado. Esta revisão documental na PR #500 não substitui o protocolo vigente até sua integração autorizada.
+### Incorporação supervisionada de 30/11/2026
+O responsável autorizou expressamente a incorporação da candidata da Engenharia `15998e26683eb614a4ec9bf49ffe6b9dc0bbed81` ao piloto, preservando rollback e controles vigentes. A candidata contém uma única adição ao manifesto da Engenharia, com pai direto na r3; revisão técnica favorável registrada no [parecer da PR #500](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/3d5bb877002f505c8aece6b42e406ffed4051eb4/docs/organizacao/AUTONOMIA-SKILLS-V2.md#parecer-de-revis%C3%A3o-t%C3%A9cnica--primeira-candidata-de-engenharia). O CI da revisão documental teve conclusão success na [execução 46461779021](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46461779021), sem equivaler à homologação comportamental.
+
+- Biblioteca ativa: `15998e26683eb614a4ec9bf49ffe6b9dc0bbed81` (r3 + preflight Cloud da Engenharia).
+- Rollback da melhoria: `2b97b38620e9c60e9d3de82a17d9456e407e56d1` (r3 anterior). Em regressão crítica, suspender o piloto e retornar à referência V1.0 conforme o protocolo.
+- Referência integrada V1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`.
+- Autorização limitada à atualização manual deste ponteiro, sem merge da PR #500, integração à main, publicação, alteração de gates ou permissões. A decisão não autoriza futuras incorporações automáticas.
+
+A preparação de candidatas mínimas e seus testes dentro do escopo autorizado não depende da campanha integral; cada incorporação continua exigindo revisão independente e autorização explícita.
+
+## Política detalhada de autonomia parcial
+Consulte [AUTONOMIA-SKILLS-V2.md](AUTONOMIA-SKILLS-V2.md) nesta branch para o histórico, parecer e encerramento do primeiro ciclo. A fonte de autoridade operacional é o protocolo e pilot.json da branch canônica, lidos no mesmo SHA. A PR #500 permanece em rascunho; não há autorização de merge.
