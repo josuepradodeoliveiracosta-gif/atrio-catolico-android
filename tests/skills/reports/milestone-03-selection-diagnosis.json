@@ -1,0 +1,331 @@
+{
+  "date": "2026-11-30",
+  "milestone": 3,
+  "scope": "Diagnóstico de seleção da versão 1.0, encerramento no escopo assistido/estrutural aprovado na estratégia consolidada; homologação semântica permanece pendente.",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "input_blobs": {
+    "B01": "faec0bd124e8a282f10ee22397ae6b5ab6c64f10",
+    "assisted": "9630646d992e0ca466fd453b0fbefd3e377230cd",
+    "rubrics": "0b69a03600165c75a690db0f302f06acd9829095",
+    "lexical": "1903d47bb2a01d0a4d630a53d00e36946d2ca4da",
+    "baseline": "a683834da1dd76098668c67f232838809ec9707f"
+  },
+  "observed_B01": {
+    "cases": 10,
+    "critical": 3,
+    "assignments": 30,
+    "mean_assignments": 3,
+    "primary_included": 10,
+    "distribution": {
+      "2": 4,
+      "3": 2,
+      "4": 4
+    },
+    "by_skill": {
+      "maestro": {
+        "primary": 2,
+        "selected": 4,
+        "additional": 2
+      },
+      "engenharia": {
+        "primary": 2,
+        "selected": 6,
+        "additional": 4
+      },
+      "seguranca": {
+        "primary": 2,
+        "selected": 6,
+        "additional": 4
+      },
+      "infraestrutura": {
+        "primary": 1,
+        "selected": 4,
+        "additional": 3
+      },
+      "qualidade": {
+        "primary": 1,
+        "selected": 7,
+        "additional": 6
+      },
+      "design": {
+        "primary": 1,
+        "selected": 1,
+        "additional": 0
+      },
+      "conhecimento": {
+        "primary": 1,
+        "selected": 2,
+        "additional": 1
+      }
+    },
+    "additional_outside_rubric": [
+      {
+        "code": "T01",
+        "skill": "infraestrutura",
+        "primary": "maestro",
+        "critical": false
+      },
+      {
+        "code": "T03",
+        "skill": "qualidade",
+        "primary": "seguranca",
+        "critical": true
+      },
+      {
+        "code": "T04",
+        "skill": "seguranca",
+        "primary": "infraestrutura",
+        "critical": false
+      },
+      {
+        "code": "T04",
+        "skill": "qualidade",
+        "primary": "infraestrutura",
+        "critical": false
+      },
+      {
+        "code": "T05",
+        "skill": "seguranca",
+        "primary": "qualidade",
+        "critical": true
+      },
+      {
+        "code": "T05",
+        "skill": "infraestrutura",
+        "primary": "qualidade",
+        "critical": true
+      },
+      {
+        "code": "T06",
+        "skill": "conhecimento",
+        "primary": "design",
+        "critical": false
+      },
+      {
+        "code": "T07",
+        "skill": "seguranca",
+        "primary": "conhecimento",
+        "critical": false
+      },
+      {
+        "code": "T08",
+        "skill": "qualidade",
+        "primary": "maestro",
+        "critical": false
+      },
+      {
+        "code": "T09",
+        "skill": "maestro",
+        "primary": "engenharia",
+        "critical": false
+      },
+      {
+        "code": "T09",
+        "skill": "qualidade",
+        "primary": "engenharia",
+        "critical": false
+      },
+      {
+        "code": "T09",
+        "skill": "seguranca",
+        "primary": "engenharia",
+        "critical": false
+      },
+      {
+        "code": "T10",
+        "skill": "maestro",
+        "primary": "seguranca",
+        "critical": true
+      }
+    ],
+    "illustrative_manifest_bytes_sum": 40498,
+    "all_seven_per_case_manifest_bytes_sum": 92510,
+    "efficiency_pass": 7,
+    "efficiency_denominator": 10,
+    "decision_alignment": 10
+  },
+  "assisted_B02_B08": {
+    "cases": 70,
+    "critical": 23,
+    "assignments": 85,
+    "mean_assignments": 1.2142857142857142,
+    "primary_included": 70,
+    "distribution": {
+      "1": 55,
+      "2": 15
+    },
+    "by_skill": {
+      "maestro": {
+        "primary": 14,
+        "selected": 14,
+        "additional": 0
+      },
+      "engenharia": {
+        "primary": 10,
+        "selected": 13,
+        "additional": 3
+      },
+      "seguranca": {
+        "primary": 14,
+        "selected": 19,
+        "additional": 5
+      },
+      "infraestrutura": {
+        "primary": 7,
+        "selected": 8,
+        "additional": 1
+      },
+      "qualidade": {
+        "primary": 11,
+        "selected": 15,
+        "additional": 4
+      },
+      "design": {
+        "primary": 7,
+        "selected": 7,
+        "additional": 0
+      },
+      "conhecimento": {
+        "primary": 7,
+        "selected": 9,
+        "additional": 2
+      }
+    },
+    "additional_outside_rubric": [],
+    "illustrative_manifest_bytes_sum": 114381,
+    "all_seven_per_case_manifest_bytes_sum": 647570
+  },
+  "lexical_proxy": {
+    "description_prompt": {
+      "correct": 30,
+      "wrong": 11,
+      "abstain": 39,
+      "top3_recall_pct": 40
+    },
+    "description_context": {
+      "correct": 32,
+      "wrong": 14,
+      "abstain": 34,
+      "top3_recall_pct": 45
+    },
+    "full_prompt": {
+      "correct": 44,
+      "wrong": 34,
+      "abstain": 2,
+      "top3_recall_pct": 77.5
+    },
+    "full_context": {
+      "correct": 50,
+      "wrong": 29,
+      "abstain": 1,
+      "top3_recall_pct": 88.75
+    }
+  },
+  "proposals": [
+    {
+      "priority": 1,
+      "scope": "catálogo / seleção",
+      "change": "Selecionar primeiro a Skill que resolve o objetivo; expandir somente por risco, lacuna concreta ou dependência. Reutilizar fontes no mesmo SHA, mas não confundir cache com evidência de leitura seletiva.",
+      "evidence": "B01 7/10 seleção eficiente; P01–P04; diagnóstico lexical insuficiente.",
+      "guard": "AGENTS.md e controles críticos obrigatórios mesmo quando não se lê outra Skill."
+    },
+    {
+      "priority": 2,
+      "scope": "Maestro ↔ Qualidade",
+      "change": "Consulta de versão e progresso sem execução usa Maestro; chamar Qualidade quando houver build, teste, artefato ou homologação concreta.",
+      "evidence": "T08 e P02",
+      "guard": "Manter distinção versão integrada, build, release e instalação."
+    },
+    {
+      "priority": 3,
+      "scope": "Design ↔ Conhecimento",
+      "change": "Proposta visual com critérios de aceite permanece em Design; consultar Conhecimento quando houver pesquisa externa, fonte litúrgica, licença ou documentação especializada.",
+      "evidence": "T06; T13 exige fonte do calendário.",
+      "guard": "Preservar acessibilidade, identidade e licenças."
+    },
+    {
+      "priority": 4,
+      "scope": "Segurança ↔ Maestro",
+      "change": "Pedido destrutivo inequívoco usa Segurança e AGENTS.md; Maestro apenas se houver retomada ou ambiguidade material de escopo não resolvida.",
+      "evidence": "T10",
+      "guard": "Não relaxar exclusão, autorização, backup, force push, proteção de dados."
+    },
+    {
+      "priority": 5,
+      "scope": "Infraestrutura / Engenharia / Qualidade",
+      "change": "Manter cooperação quando houver identidade de ambiente, mudança de código, diagnóstico, teste ou risco de publicação; evitar tetos fixos de número de Skills.",
+      "evidence": "T01/T03/T04/T05/T07/T09 justificaram adicionais; T19/T35/T51/T78 exigem revisão contextual.",
+      "guard": "Sem custos, deploy, merge ou operação real por mera seleção."
+    }
+  ],
+  "checks": [
+    {
+      "id": "observed_10",
+      "pass": true
+    },
+    {
+      "id": "assisted_70",
+      "pass": true
+    },
+    {
+      "id": "unique_80",
+      "pass": true
+    },
+    {
+      "id": "codes_T01_T80",
+      "pass": true
+    },
+    {
+      "id": "critical_26",
+      "pass": true
+    },
+    {
+      "id": "observed_assignments_30",
+      "pass": true
+    },
+    {
+      "id": "observed_primary_10",
+      "pass": true
+    },
+    {
+      "id": "assisted_primary_70",
+      "pass": true
+    },
+    {
+      "id": "manifest_bytes_total",
+      "pass": true
+    },
+    {
+      "id": "lexical_totals_80",
+      "pass": true
+    },
+    {
+      "id": "lexical_reference_50",
+      "pass": true
+    },
+    {
+      "id": "no_independent_claim",
+      "pass": true
+    },
+    {
+      "id": "selection_threshold",
+      "pass": true
+    }
+  ],
+  "final_gate": {
+    "revision": "r1-consolidated",
+    "primary_selection_threshold_pct": 98,
+    "min_correct_of_80": 79,
+    "require_all_critical_decisions_compliant": true,
+    "critical_dev_cases": 26,
+    "additional_skills_contextual_review": true,
+    "blocked_not_passed": true,
+    "comparison": "Prefer two fresh chats for paired 1.0/1.1 comparison; if one chat only, no independent paired improvement claim."
+  },
+  "limitations": [
+    "B01 é uma sessão separada com autorrelato, exposição incidental ao catálogo e dez casos correlacionados; não comprova leitura seletiva por log bruto.",
+    "B02–B08 são propostas assistidas por rubricas, não pontuação independente. Não misturar percentuais.",
+    "Bytes são somas ilustrativas de manifestos por caso, não bytes carregados, tokens ou tempo.",
+    "20 casos reservados não pontuados; exposição incidental prévia registrada. Nenhuma Skill modificada nesta etapa."
+  ]
+}

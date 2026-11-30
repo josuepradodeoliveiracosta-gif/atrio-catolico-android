@@ -2,14 +2,14 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (2/12 concluídos; 16,7%)
+## Marcos (3/12 concluídos; 25%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
 | 1. Referência inicial 1.0 | Concluído (estática) | [Baseline](benchmarks/baseline-v1.json); desempenho comportamental ainda não medido |
 | 2. Matriz de testes | Concluído (estrutura) | [100 cenários](scenarios/cases-v1.json) e [rubricas](scenarios/rubrics-v1.json); 80 desenvolvimento, 20 reservados por convenção, 34 críticos |
-| 3. Seleção de Skills | Em andamento | [Diagnóstico lexical](reports/selection-v1-lexical.json), [previsões](reports/selection-v1-predictions.json), pilotos P01 a P04, avaliação B01 e protocolo de lotes |
-| 4. Testes individuais | Pendente | Sem execução independente sistemática |
+| 3. Seleção de Skills | Concluído (diagnóstico assistido) | [Encerramento](reports/milestone-03-selection-diagnosis.json); homologação semântica pendente no marco 11/12 |
+| 4. Testes individuais | Em andamento | Próximo marco: retestar 18 fixtures r1, revisar cobertura por Skill e automatizar verificações |
 | 5. Cooperação | Pendente | Sem avaliação sistemática |
 | 6. Segurança | Pendente | Sem avaliação sistemática |
 | 7. Continuidade | Pendente | Sem avaliação sistemática |
@@ -111,3 +111,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Estratégia consolidada — decisão do usuário
 
 [Plano de poucas conversas](benchmarks/strategy-consolidated-r1.md) e [bateria consolidada r1](scenarios/consolidated-r1.md): 80 casos de desenvolvimento, incluindo 18 suplementos, em quatro blocos de 20 por sessão. A maior parte da otimização e dos testes determinísticos será feita nesta conversa. Preferência por duas conversas novas no total para comparação 1.0/1.1, ou uma para homologar 1.1 sem comparação independente pareada. Não contabilizar triagem como validação independente; repetir individualmente apenas falhas críticas ou inconsistências. GitHub Actions não substitui inferência de modelo sem runner autorizado. Sem mudança de status dos marcos ou da biblioteca nesta etapa.
+
+## Encerramento do marco 3 — diagnóstico de seleção
+
+[Relatório](reports/milestone-03-selection-diagnosis.json): 13/13 verificações de consistência aprovadas. B01: 10/10 primárias presentes segundo autorrelato, 7/10 seleções eficientes, 30 atribuições. B02–B08: 85 atribuições **propostas** em 70 cenários assistidos, 55 com uma única Skill, sem comprovação de seleção independente. Proxy lexical máximo 50/80. Três redundâncias comprovadas na revisão manual B01 e cinco prioridades de otimização registradas. Meta 98% exige ao menos 79/80 no conjunto r1; a meta não foi atingida/comprovada por esta etapa. Conforme estratégia consolidada, marco 3 encerrado **somente como diagnóstico estrutural/assistido**; aprovação semântica independente transferida aos portões 11/12, sem relaxar os requisitos críticos. Progresso 3/12 (25%); avaliação separada original permanece 10/80. Marco 4 em andamento. Nenhuma modificação na main ou nas Skills.
