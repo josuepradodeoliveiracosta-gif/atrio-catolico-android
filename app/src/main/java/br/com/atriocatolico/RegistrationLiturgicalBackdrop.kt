@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import br.com.atriocatolico.LiturgicalCalendarBR.Season
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 // Somente QA Geral; não ativar no release antes da homologação e das artes finais.
@@ -36,30 +37,39 @@ internal fun registrationVitralAssetName(season: Season): String = "cadastro-vit
     else -> "cadastro_vitral_tempo_comum.webp"
 }
 
-private fun decodeRegistrationVitral(context: Context, season: Season): ImageBitmap? = try {
+internal fun decodeRegistrationVitral(context: Context, season: Season): ImageBitmap? = try {
     context.assets.open(registrationVitralAssetName(season)).use {
         BitmapFactory.decodeStream(it)?.asImageBitmap()
     }
-} catch (_: Exception) { null }
+} catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+
+@Composable
+internal fun rememberRegistrationVitralBitmap(
+    season: Season,
+    loader: (Context, Season) -> ImageBitmap? = ::decodeRegistrationVitral,
+    cache: PreAuthFormArtCache? = null,
+): ImageBitmap? {
+    val context = LocalContext.current
+    return key(season, context, loader, cache) {
+        val kind = PreAuthFormKind.REGISTRATION
+        val cached = cache?.get(context, season, kind, loader)
+        val bitmap by produceState<ImageBitmap?>(cached) {
+            val decoded = cached ?: if (cache != null) cache.load(context, season, kind, loader)
+                else withContext(Dispatchers.IO) { loader(context, season) }
+            withContext(Dispatchers.Main.immediate) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                value = decoded
+            }
+        }
+        bitmap
+    }
+}
 
 @Composable
 internal fun RegistrationLiturgicalBackdrop(
     season: Season = LocalLiturgicalDay.current.season,
-    loader: (Context, Season) -> ImageBitmap? = ::decodeRegistrationVitral
+    loader: (Context, Season) -> ImageBitmap? = ::decodeRegistrationVitral,
 ) {
-    val context = LocalContext.current
-    Box(Modifier.fillMaxSize().background(Color(0xFF211922)).testTag("atrio-registration-backdrop")) {
-        key(season, context, loader) {
-            val bitmap by produceState<ImageBitmap?>(null) {
-                value = withContext(Dispatchers.IO) { loader(context, season) }
-            }
-            bitmap?.let {
-                Image(bitmap = it, contentDescription = null,
-                    modifier = Modifier.fillMaxSize().testTag("atrio-registration-vitral-${season.name}"),
-                    alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
-            }
-        }
-        // Scrim conservador para texto claro sobre qualquer pixel do vitral.
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .65f)))
-    }
+    val bitmap = rememberRegistrationVitralBitmap(season, loader)
+    PreAuthFormArtwork(bitmap, "registration", season.name)
 }

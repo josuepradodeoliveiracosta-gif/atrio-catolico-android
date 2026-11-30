@@ -6,13 +6,28 @@ import android.content.res.Configuration
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import android.net.ConnectivityManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
-import android.view.KeyEvent
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -41,6 +56,71 @@ class WelcomeVitralUiTest {
     @get:Rule val compose = createComposeRule()
     private val seasons = listOf(Season.ADVENT, Season.CHRISTMAS, Season.ORDINARY,
         Season.LENT, Season.TRIDUUM, Season.EASTER)
+
+    @Test fun glassBlursOnlyPanelAndKeepsActionsInSupportedAndFallbackModes() {
+        assumeTrue(Build.VERSION.SDK_INT >= 31)
+        val enabled = mutableStateOf(false)
+        var clicks = 0
+        val native = Bitmap.createBitmap(160, 160, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(native)
+        val paint = android.graphics.Paint()
+        for (x in 0 until 160 step 4) {
+            paint.color = if (x % 8 == 0) android.graphics.Color.WHITE else android.graphics.Color.BLACK
+            canvas.drawRect(x.toFloat(), 0f, (x+4).toFloat(), 160f, paint)
+        }
+        val bitmap = native.asImageBitmap()
+        compose.setContent {
+            val density = LocalDensity.current
+            val supported = LocalView.current.isHardwareAccelerated
+            Box(Modifier.size(160.dp).testTag("glass-fixture")) {
+                Image(bitmap, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                PreAuthGlassPanel(
+                    backdrop = with(density) {
+                        PreAuthGlassBackdrop(bitmap, IntSize(160.dp.roundToPx(),160.dp.roundToPx()),
+                            IntOffset(20.dp.roundToPx(),20.dp.roundToPx()), Color.White)
+                    },
+                    tint = Color(PreAuthGlassPolicy.darkSurface(PreAuthGlassPolicy.GLASS_BASE)),
+                    localScrim = Color(PreAuthGlassPolicy.ART_SCRIM),
+                    contentColor = Color(PreAuthGlassPolicy.GLASS_BODY),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, Color.Black.copy(alpha=.28f)),
+                    modifier = Modifier.offset(20.dp,20.dp).size(120.dp),
+                    enableBlur = enabled.value && supported,
+                ) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
+                        Button(onClick = { clicks++ }, modifier = Modifier.testTag("glass-fixture-action")) {
+                            Text("Entrar")
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-preauth-glass-blur", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("glass-fixture-action").performClick()
+        val before = compose.onNodeWithTag("glass-fixture").captureToImage().toPixelMap()
+        compose.runOnIdle { enabled.value = true }
+        compose.onNodeWithTag("atrio-preauth-glass-blur", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("glass-fixture-action").performClick()
+        val after = compose.onNodeWithTag("glass-fixture").captureToImage().toPixelMap()
+        assertEquals(before.width, after.width)
+        assertEquals(before.height, after.height)
+        var inside = 0.0
+        var outside = 0.0
+        var count = 0
+        for (x in before.width/4 until before.width*3/4) {
+            for (y in before.height/4 until before.height*3/8) {
+                inside += kotlin.math.abs(before[x,y].red-after[x,y].red)
+                outside += kotlin.math.abs(before[x,y-before.height/4].red-after[x,y-before.height/4].red)
+                count++
+            }
+        }
+        assertTrue("Desfoque deve alterar pixels dentro do vidro", inside/count > .01)
+        assertTrue("Desfoque não pode alcançar arte fora do painel", outside/count < .005)
+        compose.runOnIdle { assertEquals(2, clicks) }
+        compose.runOnIdle { enabled.value = false }
+        compose.onNodeWithTag("atrio-preauth-glass-blur", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("glass-fixture-action").assertIsEnabled()
+    }
 
     @Test fun actualQaAssetsDecodeAndMatchManifest() {
         assumeTrue(BuildConfig.BUILD_TYPE == "qaGeral")
@@ -90,7 +170,47 @@ class WelcomeVitralUiTest {
         compose.runOnIdle { assertEquals(6, creates); assertEquals(6, logins) }
     }
 
-    @Test fun missingAssetKeepsDefaultActions() {
+    @Test fun welcomeReturnReusesOnlyMatchingSuccessfulFrame() {
+        val visible = mutableStateOf(true)
+        val selected = mutableStateOf(Season.ADVENT)
+        val loads = java.util.concurrent.atomic.AtomicInteger()
+        var logins = 0
+        val cache = WelcomeVitralVisitCache()
+        val loader: (Context, WelcomeVitralSpec, Int, Int) -> androidx.compose.ui.graphics.ImageBitmap? =
+            { _, _, _, _ ->
+                loads.incrementAndGet()
+                androidx.compose.ui.graphics.ImageBitmap(32, 32)
+            }
+        compose.setContent {
+            AtrioTheme {
+                if (visible.value) WelcomeVitralEntry({}, { logins++ }, season = selected.value,
+                    buildType = "qaGeral", loader = loader, visitCache = cache)
+            }
+        }
+        fun themeTag(season: Season) = "atrio-welcome-season-" +
+            requireNotNull(WelcomeVitralPolicy.resolve("qaGeral", season)).assetName.substringAfterLast('/')
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(themeTag(Season.ADVENT), useUnmergedTree = true)
+                .fetchSemanticsNodes().size == 1
+        }
+        repeat(3) {
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            compose.runOnIdle { visible.value = true }
+            compose.onNodeWithTag(themeTag(Season.ADVENT), useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("atrio-welcome-login").performScrollTo().performClick()
+        }
+        compose.runOnIdle { assertEquals(1, loads.get()); assertEquals(3, logins) }
+        compose.runOnIdle { selected.value = Season.EASTER }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag(themeTag(Season.EASTER), useUnmergedTree = true)
+                .fetchSemanticsNodes().size == 1
+        }
+        compose.onNodeWithTag(themeTag(Season.ADVENT), useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(2, loads.get()) }
+    }
+
+    @Test fun missingAssetKeepsGlassAndActions() {
         var creates = 0
         compose.setContent {
             WelcomeVitralEntry({ creates++ }, {}, season = Season.ADVENT, buildType = "qaGeral",
@@ -99,6 +219,8 @@ class WelcomeVitralUiTest {
         compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
         compose.onNodeWithTag("atrio-welcome-login").assertExists()
         compose.onNodeWithTag("atrio-welcome-season-boas_vindas_vitral_advento.webp").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-welcome-glass", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("atrio-welcome-no-art", useUnmergedTree = true).assertExists()
         compose.runOnIdle { assertEquals(1, creates) }
     }
 
@@ -110,6 +232,7 @@ class WelcomeVitralUiTest {
         }
         compose.onNodeWithTag("atrio-welcome-create").assertExists()
         compose.onNodeWithTag("atrio-welcome-season-boas_vindas_vitral_advento.webp").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-welcome-glass", useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { assertEquals(0, loads) }
     }
 
@@ -136,6 +259,7 @@ class WelcomeVitralUiTest {
                     .fetchSemanticsNodes().size == 1
             }
             compose.onNodeWithTag("atrio-welcome-create").assertExists()
+            compose.onNodeWithTag("atrio-welcome-glass", useUnmergedTree = true).assertExists()
         }
         var previous: Season? = null
         dates.forEach { (date, season) ->
@@ -150,15 +274,15 @@ class WelcomeVitralUiTest {
             captureWelcome(label + "-arte")
             compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed()
             captureWelcome(label + "-acoes")
-            compose.onNodeWithTag("atrio-welcome-login").assertIsEnabled().performClick()
+            assertDarkEntranceGlass("atrio-welcome-glass")
+            compose.onNodeWithTag("atrio-welcome-login").performClick()
             compose.onNodeWithTag("atrio-auth-email").performScrollTo().assertIsDisplayed()
-            // LOGIN não possui RegistrationCompactHeader. Exercitar a tecla Voltar real,
-            // sincronizada com a janela de instrumentação, sem comando shell assíncrono.
-            compose.waitForIdle()
-            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-            compose.waitForIdle()
+            // LOGIN não possui RegistrationCompactHeader. Exercitar BackHandler real.
+            ParcelFileDescriptor.AutoCloseInputStream(
+                InstrumentationRegistry.getInstrumentation().uiAutomation
+                    .executeShellCommand("input keyevent 4")
+            ).use { it.readBytes() }
             waitForTheme(season)
-            compose.onNodeWithTag("atrio-auth-email").assertDoesNotExist()
             compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
             compose.onNodeWithText("Como você quer participar?").assertExists()
             compose.onNodeWithText("Sou católico(a)").performScrollTo().performClick()
@@ -266,6 +390,23 @@ class WelcomeVitralUiTest {
             val spec = requireNotNull(WelcomeVitralPolicy.resolve("qaGeral", season))
             sample(season.name) { requireNotNull(decodeWelcomeVitral(context, spec, 1080, 2461)).asAndroidBitmap() }
         }
+    }
+
+    private fun assertDarkEntranceGlass(tag: String) {
+        val pixels = compose.onNodeWithTag(tag, useUnmergedTree = true).captureToImage().toPixelMap()
+        // Sample the side padding only, away from rounded corners, text and
+        // liturgical buttons. Test the actual glass rather than foreground colors.
+        var dark = 0
+        var total = 0
+        for (y in pixels.height/5 until pixels.height*4/5 step 4) {
+            for (x in listOf(pixels.width*3/100, pixels.width*97/100)) {
+                val c = pixels[x,y]
+                if (c.red <= .20f && c.green <= .20f && c.blue <= .20f) dark++
+                total++
+            }
+        }
+        assertTrue("Vidro deve permanecer escuro nas margens: $dark/$total",
+            total > 0 && dark.toDouble()/total >= .95)
     }
 
     private fun captureWelcome(name: String) {

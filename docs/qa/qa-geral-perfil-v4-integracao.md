@@ -1,0 +1,11 @@
+# QA Geral Celular — integração do Perfil V4 (candidato)
+
+Fontes fixadas: Perfil V4 homologado b0fbef89f282a093f14a303e34f59d0746c45d37, APK 55 03d2e923dce535732a67a3a6018d877f542ee2fe, ancestral 10f7cb1ba7e69340cb20567f1d262e9880c1a717. A adaptação experimental do Perfil QA após o V4 homologado não integra esta composição.
+
+- 15 dos 24 caminhos alterados em ambas as linhas têm blobs idênticos; 9 exigiram escolha ou conciliação.
+- 83 caminhos exclusivos do APK55 foram incorporados por blob e modo exatos sobre a árvore V4. Os caminhos exclusivos do V4 são preservados.
+- Gradle: manter rodadas 44–55, requisitos de QA remoto e origem HTTPS fixa do APK55, juntamente com opt-in de navegação exclusivamente local do V4/main. Não reservar nova versão ainda.
+- OnlineAtrioApp: conciliar alterações de entrada/arte/Conversas do APK55 com navegação local e proteções de sessão dos Salvos V4. Em Feed manter a variante que contém Loja e navegação local; sem ativar o preview no QA remoto.
+- Cadastro, tela/loader/teste de boas-vindas: manter revisão mais recente APK55. Runner e contrato de grupos: manter suítes de sessão Perfil V4, navegação local e todas as rotas pré-login APK55.
+- Gate histórico Chat 3 não modificado: AtrioConversations.kt do APK55 (0bb7b7a0ff2fc36cbeb48001f94987e20e02ff23) diverge do blob histórico do V4. Reauditoria independente obrigatória no candidato integrado antes de qualquer atualização de referência protegida; não ignorar falha nem declarar aprovação.
+- Candidato de integração de código, não APK funcional. Compilação/testes, auditoria de integridade, versão instalada, assinatura e rota cifrada são gates posteriores. Não mesclar à main, não publicar, não modificar Firebase/Cloudflare/IAM, não ativar serviços pagos. PR de Perfil QA #492 permanece separada.

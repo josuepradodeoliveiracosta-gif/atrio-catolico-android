@@ -160,7 +160,7 @@ run_suite() {
       profiles:ProfileEditorUiTest|profiles:DesignV2UiTest|profiles:EmailVerificationAndroidUiTest|\
       profiles:PerfilQaSaveEmulatorTest|\
       interaction:EngagementUiTest|interaction:ReactionEmojiUiTest|\
-      interaction:DiscussionDetailV2UiTest|interaction:AtrioTypographyAccessibilityUiTest|interaction:LoginLiturgicalBackdropUiTest|interaction:WelcomeVitralUiTest|\
+      interaction:DiscussionDetailV2UiTest|interaction:AtrioTypographyAccessibilityUiTest|interaction:LoginLiturgicalBackdropUiTest|interaction:WelcomeVitralUiTest|interaction:ParticipationVitralUiTest|\
       bots:ThreeBotsAndroidUiTest|bots:ThreeBotsAuthenticatedAndroidUiTest|\
       bots:ThreeBotsOnlineEmulatorTest|bots:AtrioConversasCompostasEmulatorUiTest|\
       bots:AtrioConversasNavegacaoEmulatorUiTest|bots:AtrioConversasForaDaConfiguracaoEmulatorUiTest|\
@@ -256,6 +256,7 @@ PY
   fi
   run_suite ProfileV3SessionEmulatorUiTest
   run_suite WelcomeVitralTalkBackUiTest
+  run_suite ParticipationVitralTalkBackUiTest
   adb logcat -d -s AtrioQaProfileV3:I '*:S' \
     > qa-android-suite-results/profile-v3-offline.log
   if [[ "${ATRIO_QA_PROFILE_V3_DISCUSSIONS_HTTP:-}" == 1 ]]; then
@@ -434,6 +435,180 @@ if [[ "${ATRIO_QA_SUITE:-}" == AtrioNavigationPreviewEmulatorUiTest ]]; then
   run_suite AtrioNavigationPreviewEmulatorUiTest
   exit "$qa_failed"
 fi
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthStandardGlass ]]; then
+  [[ "$qa_apk" == qaGeral && "$qa_group" == all && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Vidro padronizado exige QA Geral local e sem grupos" >&2; exit 2
+  }
+  run_suite WelcomeVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  run_suite ParticipationVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  run_suite LoginLiturgicalBackdropUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  for kind in welcome participation login registration; do
+    mkdir -p "qa-android-suite-results/$kind-preview"
+    if ! adb pull "/data/local/tmp/atrio-$kind-preview/." "qa-android-suite-results/$kind-preview/"; then
+      qa_failed=1
+    fi
+    case "$kind" in
+      welcome) expected=18 ;;
+      participation) expected=12 ;;
+      *) expected=1 ;;
+    esac
+    if [[ "$(find "qa-android-suite-results/$kind-preview" -maxdepth 1 -name '*.png' | wc -l)" -lt "$expected" ]]; then
+      qa_failed=1
+    fi
+  done
+  exit "$qa_failed"
+fi
+# Recover only navigation and the screenshots invalidated by SystemUI ANR.
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthNoLegacyFlashRetry ]]; then
+  [[ "$qa_apk" == qaGeral && "$qa_group" == all && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || exit 2
+  if ! gradle "$test_task" '-Pandroid.testInstrumentationRunnerArguments.class=br.com.atriocatolico.PreAuthNoLegacyFlashUiTest#slowImagesNeverSwitchToLegacyDuringRealNavigation' --daemon --stacktrace; then
+    qa_failed=1
+  fi
+  results="app/build/outputs/androidTest-results/connected/$qa_apk"
+  mkdir -p qa-android-suite-results/PreAuthNoLegacyFlashUiTest
+  if [[ -d "$results" ]]; then
+    cp -a "$results/." qa-android-suite-results/PreAuthNoLegacyFlashUiTest/
+  else
+    qa_failed=1
+  fi
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthNoLegacyFlash ]]; then
+  [[ "$qa_apk" == qaGeral && "$qa_group" == all && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || exit 2
+  run_suite PreAuthNoLegacyFlashUiTest
+  run_suite WelcomeVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  run_suite ParticipationVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  run_suite LoginLiturgicalBackdropUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  for kind in welcome participation login registration; do
+    mkdir -p "qa-android-suite-results/$kind-preview"
+    if ! adb pull "/data/local/tmp/atrio-$kind-preview/." "qa-android-suite-results/$kind-preview/"; then
+      qa_failed=1
+    fi
+    case "$kind" in
+      welcome) expected=18 ;;
+      participation) expected=12 ;;
+      *) expected=1 ;;
+    esac
+    if [[ "$(find "qa-android-suite-results/$kind-preview" -maxdepth 1 -name '*.png' | wc -l)" -lt "$expected" ]]; then
+      qa_failed=1
+    fi
+  done
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthEntranceVisualRetry ]]; then
+  [[ "$qa_apk" == qaGeral && "$qa_group" == all && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || exit 2
+  run_entrance_methods() {
+    local suite="$1" methods="$2"
+    if ! gradle "$test_task" "-Pandroid.testInstrumentationRunnerArguments.class=$methods" --daemon --stacktrace; then
+      qa_failed=1
+    fi
+    local results="app/build/outputs/androidTest-results/connected/$qa_apk"
+    mkdir -p "qa-android-suite-results/$suite"
+    if [[ -d "$results" ]]; then
+      cp -a "$results/." "qa-android-suite-results/$suite/"
+    else
+      qa_failed=1
+    fi
+  }
+  run_entrance_methods WelcomeVitralUiTest 'br.com.atriocatolico.WelcomeVitralUiTest#realWelcomeNavigatesToLoginAndRegistrationInAllSixSeasons,br.com.atriocatolico.WelcomeVitralUiTest#darkModeKeepsSixArtsAndBothActionsAccessible'
+  run_entrance_methods ParticipationVitralUiTest 'br.com.atriocatolico.ParticipationVitralUiTest#realNavigationAllSeasonsAndChoices,br.com.atriocatolico.ParticipationVitralUiTest#realAssetsKeepAllChoicesReachableInBothModes'
+  for kind in welcome participation; do
+    mkdir -p "qa-android-suite-results/$kind-preview"
+    if ! adb pull "/data/local/tmp/atrio-$kind-preview/." "qa-android-suite-results/$kind-preview/"; then
+      qa_failed=1
+    fi
+    expected=12
+    [[ "$kind" != welcome ]] || expected=18
+    if [[ "$(find "qa-android-suite-results/$kind-preview" -maxdepth 1 -name '*.png' | wc -l)" -ne "$expected" ]]; then
+      qa_failed=1
+    fi
+  done
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthEntranceGlass ]]; then
+  [[ "$qa_apk" == qaGeral && "$qa_group" == all && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Vidro de entrada exige QA Geral local e sem grupos" >&2; exit 2
+  }
+  run_suite WelcomeVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  run_suite ParticipationVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  for kind in welcome participation; do
+    mkdir -p "qa-android-suite-results/$kind-preview"
+    if ! adb pull "/data/local/tmp/atrio-$kind-preview/." "qa-android-suite-results/$kind-preview/"; then
+      qa_failed=1
+    fi
+    expected=12
+    [[ "$kind" != welcome ]] || expected=18
+    if [[ "$(find "qa-android-suite-results/$kind-preview" -maxdepth 1 -name '*.png' | wc -l)" -lt "$expected" ]]; then
+      qa_failed=1
+    fi
+  done
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == ParticipationVitralUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Participação exige QA Geral local" >&2; exit 2
+  }
+  run_suite ParticipationVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  mkdir -p qa-android-suite-results/participation-preview
+  if ! adb pull /data/local/tmp/atrio-participation-preview/. qa-android-suite-results/participation-preview/; then
+    qa_failed=1
+  fi
+  if [[ "$(find qa-android-suite-results/participation-preview -maxdepth 1 -name '*.png' | wc -l)" -lt 12 ]]; then
+    qa_failed=1
+  fi
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == WelcomeVitralUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Boas-vindas exige QA Geral local" >&2; exit 2
+  }
+  run_suite WelcomeVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  mkdir -p qa-android-suite-results/welcome-preview
+  if ! adb pull /data/local/tmp/atrio-welcome-preview/. qa-android-suite-results/welcome-preview/; then
+    qa_failed=1
+  fi
+  if [[ "$(find qa-android-suite-results/welcome-preview -maxdepth 1 -name '*.png' | wc -l)" -lt 12 ]]; then
+    qa_failed=1
+  fi
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == LoginLiturgicalBackdropUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Login e cadastro exigem QA Geral local" >&2; exit 2
+  }
+  run_suite LoginLiturgicalBackdropUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+  mkdir -p qa-android-suite-results/login-preview qa-android-suite-results/registration-preview
+  if ! adb pull /data/local/tmp/atrio-login-preview/. qa-android-suite-results/login-preview/; then
+    qa_failed=1
+  fi
+  if ! adb pull /data/local/tmp/atrio-registration-preview/. qa-android-suite-results/registration-preview/; then
+    qa_failed=1
+  fi
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthLegalGlassUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Diálogos legais exigem QA Geral local" >&2; exit 2
+  }
+  run_suite PreAuthLegalGlassUiTest
+  mkdir -p qa-android-suite-results/legal-glass-preview
+  if ! adb pull /data/local/tmp/atrio-legal-glass-preview/. qa-android-suite-results/legal-glass-preview/; then
+    qa_failed=1
+  fi
+  for preview in terms privacy rules; do
+    if [[ ! -s "qa-android-suite-results/legal-glass-preview/$preview.png" ]]; then
+      qa_failed=1
+    fi
+  done
+  exit "$qa_failed"
+fi
+if [[ "${ATRIO_QA_SUITE:-}" == PreAuthGlassAccessibilityUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] || {
+    echo "Acessibilidade pré-login exige QA Geral local" >&2; exit 2
+  }
+  run_suite PreAuthGlassAccessibilityUiTest
+  exit "$qa_failed"
+fi
 if [[ -n "${ATRIO_QA_SUITE:-}" ]]; then
   echo "Suite seletiva desconhecida; negando execucao" >&2
   exit 2
@@ -457,6 +632,11 @@ if [[ "$qa_group" == "interaction" && "$qa_apk" == "qaGeral" && "${CI:-}" == tru
 else
   run_suite WelcomeVitralUiTest
 fi
+if [[ "$qa_group" == "interaction" && "$qa_apk" == "qaGeral" && "${CI:-}" == true ]]; then
+  run_suite ParticipationVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
+else
+  run_suite ParticipationVitralUiTest
+fi
 # Capturas vinculadas ao grupo que produziu cada evidencia.
 if [[ "$qa_group" == "all" || "$qa_group" == "interaction" ]]; then
   if [[ "$qa_apk" == "qaGeral" ]]; then
@@ -469,6 +649,20 @@ if [[ "$qa_group" == "all" || "$qa_group" == "interaction" ]]; then
     if ! adb pull /data/local/tmp/atrio-welcome-preview/. qa-android-suite-results/welcome-preview/; then
       qa_failed=1
       echo "Falha ao coletar capturas das boas-vindas"
+    fi
+    mkdir -p qa-android-suite-results/participation-preview
+    adb logcat -d -s AtrioQaParticipation:I '*:S' > qa-android-suite-results/participation-decode.log
+    if [[ "$(grep -c 'decode=' qa-android-suite-results/participation-decode.log || true)" -lt 6 ]]; then
+      qa_failed=1
+      echo "Diagnosticos de participacao incompletos"
+    fi
+    if ! adb pull /data/local/tmp/atrio-participation-preview/. qa-android-suite-results/participation-preview/; then
+      qa_failed=1
+      echo "Falha ao coletar capturas da participacao"
+    fi
+    if [[ "$(find qa-android-suite-results/participation-preview -maxdepth 1 -name '*.png' | wc -l)" -lt 12 ]]; then
+      qa_failed=1
+      echo "Capturas de participacao incompletas"
     fi
     mkdir -p qa-android-suite-results/login-preview
     if ! adb pull /data/local/tmp/atrio-login-preview/. qa-android-suite-results/login-preview/; then

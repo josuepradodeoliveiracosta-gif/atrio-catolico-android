@@ -33,8 +33,10 @@ require((!atrioQaScopedCaseLab && atrioQaScopedCaseOrigin.isBlank()) ||
 }
 
 val atrioQaInboxDiscovery = System.getenv("ATRIO_QA_INBOX_DISCOVERY") == "1"
-require(!atrioQaInboxDiscovery || (atrioQaGeralBuild && !atrioQaGeralRemote)) {
-    "A descoberta de Conversas exige o QA Geral local."
+val atrioQaInboxHttpsCandidate = System.getenv("ATRIO_QA_INBOX_HTTPS_CANDIDATE") == "1"
+require(!atrioQaInboxDiscovery || (atrioQaGeralBuild &&
+    (!atrioQaGeralRemote || atrioQaInboxHttpsCandidate))) {
+    "A descoberta de Conversas exige QA Geral local ou candidato HTTPS explicitamente selecionado."
 }
 val atrioQaGeralPush = System.getenv("ATRIO_QA_GERAL_PUSH_BUILD") == "1"
 val atrioQaConversationNoticeLab = System.getenv("ATRIO_QA_CONVERSATION_NOTICE_LAB") == "1"
@@ -49,18 +51,48 @@ val atrioQaGeralCelularRoundFixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RODA
 val atrioQaGeralCelularRound41 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA") == "1"
 val atrioQaGeralCelularRound42 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA42") == "1"
 val atrioQaGeralCelularRound43 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43") == "1"
+val atrioQaGeralCelularRound44 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA44") == "1"
+val atrioQaGeralCelularRound45 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA45") == "1"
+val atrioQaGeralCelularRound46 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA46") == "1"
+val atrioQaGeralCelularRound47 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA47") == "1"
+val atrioQaGeralCelularRound48 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA48") == "1"
+val atrioQaGeralCelularRound49 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA49") == "1"
+val atrioQaGeralCelularRound50 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA50") == "1"
+val atrioQaGeralCelularRound51 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA51") == "1"
+val atrioQaGeralCelularRound52 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA52") == "1"
+val atrioQaGeralCelularRound53 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA53") == "1"
+val atrioQaGeralCelularRound54 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA54") == "1"
+val atrioQaGeralCelularRound55 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA55") == "1"
 val atrioQaGeralCelularRound43Fixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_FIXTURE") == "1"
 val atrioQaGeralCelularRound43NoticeLab = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_NOTICE_LAB") == "1"
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
-    atrioQaGeralCelularRound43).count { it } <= 1) {
+    atrioQaGeralCelularRound43, atrioQaGeralCelularRound44, atrioQaGeralCelularRound45, atrioQaGeralCelularRound46, atrioQaGeralCelularRound47, atrioQaGeralCelularRound48, atrioQaGeralCelularRound49, atrioQaGeralCelularRound50, atrioQaGeralCelularRound51, atrioQaGeralCelularRound52, atrioQaGeralCelularRound53, atrioQaGeralCelularRound54, atrioQaGeralCelularRound55).count { it } <= 1) {
     "Escolha somente uma rodada de QA Geral Celular."
 }
 val atrioQaGeralCelularRound =
-    atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43
+    atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43 ||
+        atrioQaGeralCelularRound44 || atrioQaGeralCelularRound45 || atrioQaGeralCelularRound46 || atrioQaGeralCelularRound47 || atrioQaGeralCelularRound48 || atrioQaGeralCelularRound49 || atrioQaGeralCelularRound50 || atrioQaGeralCelularRound51 || atrioQaGeralCelularRound52 || atrioQaGeralCelularRound53 || atrioQaGeralCelularRound54 || atrioQaGeralCelularRound55
 val atrioQaNoticeOrigin = System.getenv("ATRIO_QA_CONVERSATION_NOTICE_ORIGIN").orEmpty()
+require(!(atrioQaGeralCelularRound44 || atrioQaGeralCelularRound45 || atrioQaGeralCelularRound46 || atrioQaGeralCelularRound47 || atrioQaGeralCelularRound48 || atrioQaGeralCelularRound49 || atrioQaGeralCelularRound50 || atrioQaGeralCelularRound51 || atrioQaGeralCelularRound52 || atrioQaGeralCelularRound53 || atrioQaGeralCelularRound54 || atrioQaGeralCelularRound55) ||
+    (atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
+        !atrioQaGeralCelularFicticio && !atrioQaGeralCelularRoundFixture &&
+        !atrioQaConversationNoticeLab && !atrioQaInboxDiscovery && !atrioQaInboxHttpsCandidate &&
+        !atrioQaGeralPush && atrioQaNoticeOrigin ==
+        "https://atrio-push-qa-general.atrio-catolico.workers.dev")) {
+    "Rodadas 44 a 49: somente QA físico funcional de Conversas diretas, origem fixa e sem descoberta gerenciada."
+}
+require(!atrioQaInboxHttpsCandidate ||
+    (atrioQaInboxDiscovery && atrioQaGeralBuild && atrioQaGeralRemote &&
+        atrioQaGeralCelularFunctional && atrioQaGeralCelularRound43 &&
+        !atrioQaGeralCelularRoundFixture && !atrioQaConversationNoticeLab &&
+        !atrioQaGeralPush && atrioQaNoticeOrigin ==
+        "https://atrio-push-qa-general.atrio-catolico.workers.dev")) {
+    "Candidato HTTPS de Conversas: somente rodada funcional 43 e origem QA fixa."
+}
 if (atrioQaNoticeOrigin.isNotEmpty()) {
     require(atrioQaGeralBuild && atrioQaGeralCelularFunctional &&
-        (atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture) && !atrioQaConversationNoticeLab) {
+        (atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
+            atrioQaGeralCelularRound44 || atrioQaGeralCelularRound45 || atrioQaGeralCelularRound46 || atrioQaGeralCelularRound47 || atrioQaGeralCelularRound48 || atrioQaGeralCelularRound49 || atrioQaGeralCelularRound50 || atrioQaGeralCelularRound51 || atrioQaGeralCelularRound52 || atrioQaGeralCelularRound53 || atrioQaGeralCelularRound54 || atrioQaGeralCelularRound55) && !atrioQaConversationNoticeLab) {
         "A origem do Worker de avisos exige a rodada funcional do QA Geral Celular."
     }
     val host = runCatching { URI(atrioQaNoticeOrigin).host }.getOrNull().orEmpty()
@@ -353,6 +385,8 @@ android {
         buildConfigField("boolean", "ATRIO_QA_INBOX_DISCOVERY", "false")
         buildConfigField("boolean", "ATRIO_QA_GERAL_PUSH", "false")
         buildConfigField("boolean", "ATRIO_QA_CONVERSATION_NOTICE_LAB", "false")
+        buildConfigField("boolean", "ATRIO_QA_RECEIPT_DIAGNOSTIC", "false")
+        buildConfigField("boolean", "ATRIO_QA_RECEIPT_CLOCK_SKEW", "false")
         buildConfigField("String", "ATRIO_QA_CONVERSATION_NOTICE_ORIGIN", "\"\"")
         buildConfigField("String", "ATRIO_QA_CONVERSATION_NOTICE_LAB_URL", "\"\"")
         buildConfigField("String", "ATRIO_QA_GERAL_PROJECT_ID", "\"\"")
@@ -447,6 +481,8 @@ android {
             }
             buildConfigField("String", "ATRIO_VISIBLE_VERSION", "\"$qaName\"")
             buildConfigField("boolean", "ATRIO_QA_CONVERSATION_NOTICE_LAB", atrioQaConversationNoticeLab.toString())
+            buildConfigField("boolean", "ATRIO_QA_RECEIPT_DIAGNOSTIC", (atrioQaGeralCelularRound45 || atrioQaGeralCelularRound46 || atrioQaGeralCelularRound47 || atrioQaGeralCelularRound48 || atrioQaGeralCelularRound49 || atrioQaGeralCelularRound50 || atrioQaGeralCelularRound51 || atrioQaGeralCelularRound52 || atrioQaGeralCelularRound53 || atrioQaGeralCelularRound54 || atrioQaGeralCelularRound55).toString())
+            buildConfigField("boolean", "ATRIO_QA_RECEIPT_CLOCK_SKEW", (atrioQaGeralCelularRound46 || atrioQaGeralCelularRound47 || atrioQaGeralCelularRound48 || atrioQaGeralCelularRound49 || atrioQaGeralCelularRound50 || atrioQaGeralCelularRound51 || atrioQaGeralCelularRound52 || atrioQaGeralCelularRound53 || atrioQaGeralCelularRound54 || atrioQaGeralCelularRound55).toString())
             buildConfigField("String", "ATRIO_QA_CONVERSATION_NOTICE_ORIGIN", "\"$atrioQaNoticeOrigin\"")
             if (atrioQaConversationNoticeLab) {
                 buildConfigField("String", "ATRIO_QA_CONVERSATION_NOTICE_LAB_URL", "\"http://127.0.0.1:8092/notice\"")
@@ -533,6 +569,18 @@ androidComponents {
                 "qa-geral-celular" else "qa-geral"
             val pairSuffix = if (atrioQaGeralCelularPairCode.isEmpty()) "" else "-$atrioQaGeralCelularPairCode"
             val functionalSuffix = when {
+                atrioQaGeralCelularRound55 -> "-rodada-55"
+                atrioQaGeralCelularRound54 -> "-rodada-54"
+                atrioQaGeralCelularRound53 -> "-rodada-53"
+                atrioQaGeralCelularRound52 -> "-rodada-52"
+                atrioQaGeralCelularRound51 -> "-rodada-51"
+                atrioQaGeralCelularRound50 -> "-rodada-50"
+                atrioQaGeralCelularRound49 -> "-rodada-49"
+                atrioQaGeralCelularRound48 -> "-rodada-48"
+                atrioQaGeralCelularRound47 -> "-rodada-47"
+                atrioQaGeralCelularRound46 -> "-rodada-46"
+                atrioQaGeralCelularRound45 -> "-rodada-45"
+                atrioQaGeralCelularRound44 -> "-rodada-44"
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> "-rodada-43"
                 atrioQaGeralCelularRound42 -> "-rodada-42"
@@ -542,6 +590,18 @@ androidComponents {
             }
             output.versionName.set("$atrioDebugVersionName-$suffix$pairSuffix$functionalSuffix")
             val code = when {
+                atrioQaGeralCelularRound55 -> 55
+                atrioQaGeralCelularRound54 -> 54
+                atrioQaGeralCelularRound53 -> 53
+                atrioQaGeralCelularRound52 -> 52
+                atrioQaGeralCelularRound51 -> 51
+                atrioQaGeralCelularRound50 -> 50
+                atrioQaGeralCelularRound49 -> 49
+                atrioQaGeralCelularRound48 -> 48
+                atrioQaGeralCelularRound47 -> 47
+                atrioQaGeralCelularRound46 -> 46
+                atrioQaGeralCelularRound45 -> 45
+                atrioQaGeralCelularRound44 -> 44
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> 43
                 atrioQaGeralCelularRound42 -> 42
