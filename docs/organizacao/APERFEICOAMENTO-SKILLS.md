@@ -33,6 +33,9 @@ O responsável autorizou expressamente a incorporação da candidata da Engenhar
 - Biblioteca ativa: `15998e26683eb614a4ec9bf49ffe6b9dc0bbed81` (r3 + preflight Cloud da Engenharia).
 - Rollback da melhoria: `2b97b38620e9c60e9d3de82a17d9456e407e56d1` (r3 anterior). Em regressão crítica, suspender o piloto e retornar à referência V1.0 conforme o protocolo.
 - Referência integrada V1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`.
-- Autorização limitada à atualização manual deste ponteiro, sem merge da PR #500, integração à main, publicação, alteração de gates ou permissões. A decisão não autoriza futuras incorporações automáticas.
+- A autorização original limitou-se à atualização manual do ponteiro; não incluiu merge, integração à main, publicação, alteração de gates ou permissões. A decisão não autoriza futuras incorporações automáticas.
 
 A preparação de candidatas mínimas e seus testes dentro do escopo autorizado não depende da campanha integral; cada incorporação continua exigindo revisão independente e autorização explícita.
+
+## Política detalhada de autonomia parcial
+Consulte [AUTONOMIA-SKILLS-V2.md](AUTONOMIA-SKILLS-V2.md) para o histórico, parecer e encerramento do primeiro ciclo. A fonte de autoridade operacional é este protocolo e pilot.json da branch canônica, lidos no mesmo SHA. Em 30/11/2026, o responsável autorizou separadamente a consolidação e o merge da PR #500 apenas em docs/atrio-skills-v1-1-evals, sem alterar o piloto, rollback ou controles. Essa autorização não abrange main nem reativação da autonomia plena. O estado efetivo da integração é verificável na [PR #500](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/500). Os executores e simuladores da campanha geral são histórico experimental; não executá-los como parte do ciclo corrente nem usar seus resultados para autorizar promoção. Ver [limitações da instrumentação](INSTRUMENTACAO-SKILLS-V2.md#limites-da-consolidação).
