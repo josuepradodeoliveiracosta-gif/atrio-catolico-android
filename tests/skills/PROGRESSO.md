@@ -139,3 +139,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Encerramento do marco 9 — implementação da candidata 1.1
 
 [Relatório](reports/milestone-09-candidate.json): sete manifestos e catálogo operacional revisados, 101/101 verificações textuais de estrutura, referências e controles aprovadas. Seleção progressiva, encaminhamento condicional, cache por SHA e critérios de parada introduzidos. Exemplos de aceite retirados do catálogo operacional e preservados em [arquivo de avaliação](benchmarks/catalog-v1-acceptance-archive.md). Manifestos: 9251 → 11179 bytes; catálogo: 3490 → 3732 bytes. Crescimento de instruções explícitas não significa piora ou ganho empírico de contexto; medir no marco 11. AGENTS.md, main, Android e infraestrutura preservados. Candidata ainda não homologada, sem merge. Progresso 9/12 (75%); marco 10 em andamento.
+
+## Marco 10 — automação preparada
+
+Workflow dedicado [atrio-skills-evals.yml](../../.github/workflows/atrio-skills-evals.yml), [runner](validators/ci-r1.mjs) e [instruções](benchmarks/ci-r1.md) criados na branch isolada. Repositório público confirmado; runner padrão, 5 minutos, token somente leitura e checkout v4.2.2 fixado no SHA confirmado do upstream. Sem serviços pagos, segredos, deploy ou build Android. Aguardando evidência de execução do commit; marco 10 permanece em andamento até confirmação.

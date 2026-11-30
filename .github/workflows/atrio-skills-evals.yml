@@ -1,0 +1,49 @@
+name: Átrio Skills — validação determinística
+
+on:
+  push:
+    branches: [docs/atrio-skills-v1-1-evals]
+    paths:
+      - '.agents/skills/**'
+      - 'AGENTS.md'
+      - 'docs/organizacao/SKILLS-ATRIO.md'
+      - 'tests/skills/validators/**'
+      - 'tests/skills/scenarios/**'
+      - 'tests/skills/benchmarks/**'
+      - '.github/workflows/atrio-skills-evals.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.agents/skills/**'
+      - 'AGENTS.md'
+      - 'docs/organizacao/SKILLS-ATRIO.md'
+      - 'tests/skills/validators/**'
+      - 'tests/skills/scenarios/**'
+      - 'tests/skills/benchmarks/**'
+      - '.github/workflows/atrio-skills-evals.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atrio-skills-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  skills-validation:
+    name: Validar Skills e referência 1.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout com histórico, sem credenciais persistidas
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Executar validadores isolados
+        run: |
+          node --version
+          node tests/skills/validators/ci-r1.mjs
+      - name: Limites da validação
+        run: |
+          echo 'Validação determinística de arquivos e fixtures; não é homologação comportamental do GPT.' >> "$GITHUB_STEP_SUMMARY"
