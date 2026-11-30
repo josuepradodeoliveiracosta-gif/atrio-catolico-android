@@ -1,0 +1,113 @@
+name: QA Celular — evidência de integração da navegação 505
+on:
+  pull_request:
+    branches: [feat/qa-celular-navegacao-cinco-destinos]
+    paths:
+      - '.github/workflows/qa-celular-navegacao-integracao-505.yml'
+permissions:
+  contents: read
+concurrency:
+  group: qa-navigation-505-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  navigation:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/qa-celular-navegacao-integracao-505' && github.event.pull_request.base.sha == 'd67f1b36282839628e3cd90a90636a10a63b78ab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      ATRIO_QA_GERAL_BUILD: '1'
+      ATRIO_QA_NAVIGATION_PREVIEW: '1'
+      ATRIO_QA_APK: qaGeral
+      ATRIO_QA_FIREBASE_PROJECT: demo-atrio-v11
+      ATRIO_QA_SUITE: AtrioNavigationPreviewEmulatorUiTest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d67f1b36282839628e3cd90a90636a10a63b78ab
+          persist-credentials: false
+      - name: Conferir origem e preparar cópia isolada
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d67f1b36282839628e3cd90a90636a10a63b78ab"
+          test "$(git rev-parse 'HEAD^{tree}')" = "919fbf1a0ec105e12e4bdaa661926396b616ff68"
+          test -z "$(git status --porcelain)"
+          source_dir="$(mktemp -d "$RUNNER_TEMP/qa505-navigation.XXXXXX")"
+          git archive HEAD -- . ':(exclude)app/google-services.json' ':(exclude)app/src/qaGeral/google-services.json' ':(exclude)app/src/chatQa/google-services.json' ':(exclude)app/src/perfilQa/google-services.json' | tar -x -C "$source_dir"
+          for config in app/google-services.json app/src/qaGeral/google-services.json app/src/chatQa/google-services.json app/src/perfilQa/google-services.json; do
+            test ! -e "$source_dir/$config"
+            test ! -L "$source_dir/$config"
+          done
+          test -z "$(git status --porcelain)"
+          test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -z "${ATRIO_PUSH_WORKER_URL:-}"
+          test "${ATRIO_QA_GERAL_REMOTE_BUILD:-0}" = 0
+          test "${ATRIO_QA_CELULAR_NAVIGATION:-0}" = 0
+          printf 'QA_TEST_SOURCE=%s\n' "$source_dir" >> "$GITHUB_ENV"
+          printf 'source=%s\ntree=%s\n' "d67f1b36282839628e3cd90a90636a10a63b78ab" "919fbf1a0ec105e12e4bdaa661926396b616ff68"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Conferir scripts e iniciar compilação da instrumentação
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE"
+          bash -n scripts/run-qa-navigation-preview.sh
+          bash -n scripts/run-qa-android-emulator.sh
+          python3 -m unittest scripts.test_qa_android_groups -v
+          bash scripts/qa-android-prebuild.sh start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Preparar Firebase Emulator
+        shell: bash
+        run: |
+          cd "$QA_TEST_SOURCE"
+          npm ci --prefix tests/security
+      - name: Habilitar Android Emulator na VM descartável
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_4
+          disk-size: 2048M
+          ram-size: 2048M
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
+          script: cd "$QA_TEST_SOURCE" && bash scripts/run-qa-navigation-preview.sh
+      - name: Testes unitários da navegação
+        if: success()
+        shell: bash
+        run: |
+          cd "$QA_TEST_SOURCE"
+          gradle :app:testQaGeralUnitTest --tests br.com.atriocatolico.AtrioNavigationPreviewTest --no-daemon --max-workers=2
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && env.QA_TEST_SOURCE != ''
+        with:
+          name: qa-navigation-505-d67f1b36282839628e3cd90a90636a10a63b78ab
+          path: |
+            ${{ env.QA_TEST_SOURCE }}/app/build/reports/androidTests
+            ${{ env.QA_TEST_SOURCE }}/app/build/outputs/androidTest-results
+            ${{ env.QA_TEST_SOURCE }}/app/build/test-results/testQaGeralUnitTest
+            ${{ env.QA_TEST_SOURCE }}/qa-android-suite-results
+            ${{ env.QA_TEST_SOURCE }}/qa-firebase-emulators.log
+            ${{ env.QA_TEST_SOURCE }}/qa-android-prebuild.log
+          retention-days: 7
+          if-no-files-found: warn
