@@ -26,9 +26,15 @@ on:
       - 'scripts/qa_geral_celular_build57_https.sh'
       - 'scripts/qa_geral_celular_round57.py'
       - 'scripts/test_qa_geral_celular_round57*.py'
+      - 'scripts/qa_geral_celular_round57_once.py'
 
 permissions:
   contents: read
+
+# Serialize the entire delivery, not individual jobs. PR tests remain independent.
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'qa-geral-celular-emissao-57' || format('qa-geral-celular-57-review-{0}', github.run_id) }}
+  cancel-in-progress: false
 
 env:
   CANDIDATE_SHA: 97a6cf2155e83545d0b7d27f975fc20e192c97ea
@@ -158,6 +164,8 @@ jobs:
           set -euo pipefail
           [[ "$INSTALLED_CODE" == "55" || "$INSTALLED_CODE" == "56" ]]
           [[ "$HIGHEST_ISSUED_CODE" == "56" ]]
+      - name: Recusar disparos duplicados antes de acessar a configuração real
+        run: python3 -m scripts.qa_geral_celular_round57_once
       - name: Compilar na conta descartável; transferir após encerrar processos
         id: compile
         shell: bash
@@ -251,6 +259,8 @@ jobs:
           python3 -m scripts.qa_geral_celular_round57 metadata "$work/unsigned.apk" \
             --build-tools "$tools"
           printf 'apk_sha256=%s\n' "$QA_EXPECTED_APK_SHA256" >> "$GITHUB_OUTPUT"
+      - name: Revalidar exclusividade antes de acessar a chave permanente
+        run: python3 -m scripts.qa_geral_celular_round57_once
       - name: Assinar somente o APK validado no passo sem segredos
         shell: bash
         env:
