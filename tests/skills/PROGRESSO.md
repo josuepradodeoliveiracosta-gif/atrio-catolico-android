@@ -95,3 +95,7 @@ Manter a biblioteca 1.0 e a main intactas durante a coleta inicial. Registrar ca
 ### Verificação complementar
 
 81/81 verificações de leitura e metadados aprovadas; comparação dos 80 enunciados com a matriz. Corrigido apenas o identificador de blob da Skill Engenharia na baseline, de `a8b74f268411abd826d70373b125a5b945ba9` para `a8b74f268411abd608826d70373b125a5b945ba9`, confirmado no SHA fixado. [Relatório complementar](reports/baseline-metadata-and-batches-recheck.json). A divergência inicial permanece registrada no relatório anterior; nenhum manifesto foi alterado. A coleta comportamental continua 10/80.
+
+## Triagem assistida B02–B08 — 30/11/2026
+
+[70 respostas de decisão](reports/B02-B08-assisted-triage.json) registradas para T11–T80, incluindo 23 cenários críticos; 14 casos sinalizados por falta de fixture concreta, 56 ainda sem pontuação independente. Todos os 80 cenários de desenvolvimento agora têm uma resposta registrada (10 do lote B01 e 70 de triagem assistida). A triagem foi elaborada na mesma conversa com acesso prévio às rubricas e a todos os manifestos; não é execução independente do braço B nem mede precisão de seleção. Os 20 reservados não foram respondidos. Coleta sistemática continua 10/80; marco 3 em andamento. Próxima evidência necessária: sessões novas sem gabarito, usando lotes B02–B08, e repetição individual de críticos/amostra. Sem alterações na main ou na biblioteca 1.0.
