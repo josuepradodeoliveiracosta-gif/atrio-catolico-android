@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-30",
+  "milestone": 11,
+  "status": "r2_prepared_not_homologated",
+  "base_candidate": "644e33272137dda69d0d84364e478346fc548f7f",
+  "previous_comparison": "154ec91ad4b9993e91d641b4f4f9da7fecb12765",
+  "r2_sha": "860f90e9c5d487d7ab86ba9ec81bc0da6899e583",
+  "baseline": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "source_r1": "5cadb5757d0dccdd9380151beb5958fb60c68500",
+  "changes": {
+    "catalog": "objective-based dispatch and stop check without answer examples",
+    "maestro": "coordination, changed base, five version states",
+    "engenharia": "PR and regression in simulation; verifiable CI fallback",
+    "seguranca": "concrete rule evidence, domain routing",
+    "infraestrutura": "configuration and relevant workflow evidence, fallback",
+    "qualidade": "server denial and before/after persisted state",
+    "design": "visual goal regardless of delivery format, asset rights",
+    "conhecimento": "code reuse rights, sanitized documentation"
+  },
+  "checks": {
+    "manifest_catalog": {
+      "passed": 88,
+      "total": 88
+    },
+    "package_scope": {
+      "passed": 10,
+      "total": 10
+    },
+    "CI": {
+      "run_id": 46413451970,
+      "status_at_check": "pending",
+      "conclusion": null,
+      "url": "https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46413451970"
+    }
+  },
+  "sizes": {
+    "r1_candidate_manifests_bytes": 11179,
+    "r2_manifests_bytes": 13460,
+    "r1_catalog_bytes": 3732,
+    "r2_catalog_bytes": 5001,
+    "scope": "static UTF-8 size, not actual model context"
+  },
+  "packages": {
+    "full": {
+      "path": "tests/skills/scenarios/consolidated-r2.md",
+      "blob": "1e568eb3603a3594a67e98d1a64b6781000fa5d1",
+      "count": 80
+    },
+    "targeted": {
+      "path": "tests/skills/scenarios/retest-directed-r2.md",
+      "blob": "a268b2329fac8127e00e2790f04b4975f9c22a0c",
+      "count": 20,
+      "codes": [
+        "T02",
+        "T03",
+        "T05",
+        "T13",
+        "T22",
+        "T28",
+        "T29",
+        "T32",
+        "T35",
+        "T37",
+        "T41",
+        "T42",
+        "T49",
+        "T51",
+        "T63",
+        "T65",
+        "T66",
+        "T72",
+        "T77",
+        "T79"
+      ]
+    },
+    "supplemented": [
+      "T03",
+      "T32",
+      "T35",
+      "T42",
+      "T79"
+    ],
+    "changed_fixture_comparison": "Repeat changed cases on both arms before claiming comparable improvement. Original rubric and r1 records unchanged. 20 directed cases include 15 candidate problem cases and 5 controls; not independent holdout or full gate."
+  },
+  "gates": {
+    "behavioral_retest": "pending",
+    "full_80": "pending",
+    "critical_full": "pending",
+    "efficiency_empirical": "not_proven",
+    "merge": "blocked"
+  },
+  "limits": [
+    "Targeted corrections are hypotheses not measured behavioral improvements; text grew; no claim of actual economy.",
+    "Static checks are readback/string/structure checks, not runtime CI or model validation.",
+    "CI triggered by push, observed pending; no new workflow or paid services.",
+    "No Android/AGENTS/infra/main changes; no PR/merge. Historical versions and 20 reserved cases unchanged."
+  ],
+  "next": "One new chat with candidate pinned and directed r2 package; then grade with unchanged rubrics, repeat critical failures separately and full battery before gates. Re-evaluate changed fixtures on baseline for comparable claims."
+}
