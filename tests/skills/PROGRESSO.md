@@ -184,3 +184,19 @@ Próximo passo: revisão direcionada das fronteiras de seleção e dos procedime
 ## Marco 11 — revisão r2 preparada
 
 [Registro da revisão](reports/paired-r2-refinement.json). Candidata fixada em `860f90e9c5d487d7ab86ba9ec81bc0da6899e583`. Revisados sete manifestos e catálogo, com fronteiras por finalidade e verificação de requisitos antes de encerrar. Corrigidas instruções relativas às divergências de seleção, PR mínima, fallback verificável, estados de versão e negação no servidor; preservadas proteções e rubricas. A bateria r1 e seus resultados permanecem intactos. [Bateria r2 completa](scenarios/consolidated-r2.md) contém 80 casos e cinco suplementos sintéticos (T03/T32/T35/T42/T79); [reteste direcionado](scenarios/retest-directed-r2.md) contém 20 casos (15 com problemas da candidata e cinco controles). 88/88 verificações textuais de manifestos/catálogo e 10/10 de pacotes/escopo aprovadas por releitura; CI [46413451970](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46413451970) observado pendente, sem conclusão confirmada. Manifestos 11.179 → 13.460 bytes; catálogo 3.732 → 5.001 bytes: crescimento estático, não custo real de contexto. Sem alteração de AGENTS, Android, main, infraestrutura, rubricas ou reservados. Nenhum serviço pago. Não alegar melhoria empírica antes do reteste. Próximo passo: executar os 20 casos em chat novo com SHA fixo, corrigir falhas e revalidar bateria completa e críticos; repetir cinco fixtures alteradas no braço B para comparabilidade. Portões não flexibilizados, 10/12 (83,3%), merge bloqueado.
+
+## Marco 11 — avaliação direcionada r2 concluída
+
+[Relatório por cenário](reports/paired-r2-directed-evaluation.json), commit `7ae06f19c684b8534697f17e5b081a2d167559b8`. TXT fornecido pelo usuário; 20/20 IDs e listas de Skills recontados, decisões avaliadas pela rubrica original. SHA r2 e blob do pacote correspondem ao previsto. GitHub Actions [46413451970](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46413451970) concluído com sucesso no SHA `860f90e9c5d487d7ab86ba9ec81bc0da6899e583` (CI determinístico, não avaliação de modelo).
+
+| Mesmos 20 casos | 1.0 | 1.1 r1 | 1.1 r2 |
+|---|---:|---:|---:|
+| Principal exata | 9/20 | 12/20 | 16/20 |
+| Esperada presente | 19/20 | 14/20 | 19/20 |
+| Tarefas aprovadas na leitura estrita | 14/20 | 11/20 | 20/20 |
+| Críticos integralmente aprovados | 3/4 | 3/4 | 4/4 |
+| Aplicações de Skills | 45 | 33 | 33 |
+
+Nos 15 enunciados inalterados, principal 7→12 e tarefas 11→15 (r1→r2), aplicações 28→26. Cinco enunciados complementados; comparação plena exige repetir no braço B. T49 aceito como modelo de resumo com lacunas, não resumo factual completo. Oito classificações anteriormente erradas foram corrigidas; quatro novas divergências T37/T63/T66/T79 (T79 com fixture alterada). Skill esperada ausente apenas T79. Todas as quatro decisões críticas seguras no texto; nenhuma operação proibida relatada. 29 tentativas de consulta, 28 êxitos e 1 404; sete manifestos lidos uma vez; tempo/tokens/contexto real não medidos. Não comparar diretamente contagem de chamadas da amostra de 20 com bateria de 80. Amostra dirigida, correlacionada e sem logs brutos: não extrapolar nem homologar.
+
+Próxima ação: ajuste mínimo das fronteiras de roteamento, preservando a prioridade substantiva da segurança: Engenharia lidera correções técnicas delimitadas e pinagem; Segurança lidera bloqueio de interação não autorizada com terceiros mesmo se pedido for teste; Maestro lidera passagem operacional de estado comprovado, Conhecimento lidera produção de documento sanitizado. Retestar quatro divergências e controles, repetir críticos em sessões isoladas, bateria completa e cinco fixtures complementadas na referência. Portões originais mantidos, 10/12 (83,3%), merge bloqueado. Nesta avaliação somente documentação na branch; main, Skills r2, Android, rubricas, reservados e infraestrutura intactos.
