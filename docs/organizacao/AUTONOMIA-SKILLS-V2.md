@@ -1,6 +1,6 @@
 # Átrio Skills V2 — autonomia delimitada (fase inicial)
 
-Estado: implementação inicial em branch isolada, não ativada. Esta decisão é proposta de evolução arquitetural solicitada pelo responsável em 30/11/2026. Não constitui homologação da biblioteca r3, autorização de merge, alteração de permissões ou autorização de publicação. Mantém-se o piloto vigente e seu SHA até revisão e ativação autorizadas.
+Estado experimental em branch isolada. A política permanente aguarda ativação. Esta decisão é proposta de evolução arquitetural solicitada pelo responsável em 30/11/2026. Não constitui homologação da biblioteca r3, autorização de merge, alteração de permissões ou autorização de publicação. Mantém-se o piloto vigente e seu SHA até revisão e ativação autorizadas.
 
 ## Objetivo e autorização permanente proposta
 
@@ -31,6 +31,20 @@ A saída scope_pass é somente elegibilidade estrutural, com promotion_authorize
     node --test tests/skills/validators/candidate-scope.test.mjs
 
 O workflow existente continua somente leitura. A PR inicial propõe acrescentar os testes do preflight ao CI; isso não constitui gate obrigatório em ruleset nem execução de avaliações independentes.
+
+## Ciclo experimental executado
+
+`tests/skills/validators/autonomy-simulation.mjs` encadeia identificação, proposta, incorporação de um commit candidato de laboratório, preflight, teste, avaliação, promoção simulada, monitoramento e retorno ao baseline. A implementação da mudança é feita num repositório sintético pelo teste. O controlador verifica o commit por objetos Git e altera apenas uma referência em memória. As chaves públicas de autor, teste e julgamento precisam ser distintas. O julgador vincula o resultado ao recibo do teste, ao ciclo, ao achado e aos SHAs. A promoção simulada exige aprovação, controle negativo bloqueado, ausência de regressão crítica e preservação de permissões segundo a avaliação assinada.
+
+O controlador aceita apenas propostas de baixo risco, com permissão declarada de leitura. Deduplica o hash do achado, limita a três tentativas e um ciclo ativo por instância e aplica prazo máximo de dois minutos. Ao receber mudança de base, invalida o ciclo mesmo que o SHA anterior reapareça. A parada desativa a instância. Regressão ou atestado inválido no monitoramento restaura o SHA de rollback. A conclusão saudável também encerra o exercício e restaura a referência de laboratório. O teste confere que as referências Git permanecem iguais.
+
+O simulador recebe o SHA observado por um chamador de confiança. Trava, orçamento, tempo de monitoramento e parada são locais ao processo. A avaliação de permissões semânticas depende do julgador. O ensaio usa recibos sintéticos e não comprova identidade operacional, bloqueio entre processos ou persistência após reinício. Veja a [instrumentação](INSTRUMENTACAO-SKILLS-V2.md) para reprodução e resultados.
+
+## Minuta de autorização permanente
+
+Após homologação e autorização específica do responsável, a política pode cobrir a preparação, testes de baixo risco e envio à revisão de uma candidata por achado, dentro de tarefas com escrita autorizada. A elegibilidade exige um único catálogo ou manifesto canônico existente, até 40 linhas de diff e 16 KiB finais, origem sanitizada, baseline fixado, teste de regressão e SHA de rollback. A autorização permanente dispensaria a aprovação individual para essas atividades elegíveis. Propostas de risco material, alterações de escopo e qualquer ampliação de acesso continuam sujeitas à decisão específica do responsável.
+
+Qualquer ativação deve registrar o responsável, a versão da política, o escopo, a identidade autorizada, o orçamento, a duração e o mecanismo de suspensão. Falha de evidência, regressão crítica, base obsoleta, colisão ou perda de observabilidade fecha o ciclo. Retomada após suspensão exige revisão do incidente. Uma eventual promoção automatizada teria escopo separado e limitado à biblioteca experimental, com autorização específica, adjudicação independente, proteção efetiva dos gates, verificação atômica da base e rollback operacional comprovado. O protocolo canônico e a revisão manual seguem vigentes enquanto essas condições estiverem pendentes.
 
 ## Marcos e aceite
 
