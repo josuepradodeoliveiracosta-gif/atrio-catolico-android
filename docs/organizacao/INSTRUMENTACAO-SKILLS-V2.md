@@ -54,6 +54,20 @@ No turno aprovado foram observados 26.944 ms, três chamadas ao modelo, uma leit
 
 O ambiente normal, com interfaces além do loopback, é rejeitado antes da inferência. A ausência de telemetria, a ultrapassagem dos limites ou a falha em uma sonda impedem a aprovação do ensaio.
 
+## Ensaio na sessão nativa do Codex Cloud
+
+O app ChatGPT móvel permite iniciar e continuar uma tarefa do Codex Cloud em um ambiente que já foi publicado. A publicação inicial de um ambiente requer desktop ou web. A tarefa em nuvem tem área de trabalho própria. A conta e a cota são as da sessão nativa. Fontes oficiais da OpenAI [uso do Codex Cloud](https://help.openai.com/en/articles/20001545-using-codex-cloud) e [limites de uso do Codex](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan).
+
+`tests/skills/validators/codex-native-smoke.mjs` recebe a leitura, a sonda negada e a resposta da própria sessão anfitriã em linhas JSON por entrada padrão. Cria apenas um Git temporário com dados sintéticos e reutiliza `recordCase` e `summarize`. Limita o ensaio a uma captura e 90 segundos. O processo não usa login do Codex, CLI de inferência, servidor de modelo, rede ou API externa. O controle negativo solicita um arquivo que existe no Git temporário e está fora da lista permitida do broker.
+
+Na sessão Codex Cloud de implementação, a interação pelo terminal confirmou uma leitura permitida, uma negação e o retorno do valor sintético correto. O registro contém o hash da resposta e o checksum `a94d2d0d71577f6dc73fb245c10495b2f1cfc90b09ae51a8f19d88642e23ed58`. O ensaio por terminal também bloqueou a entrada encerrada antes da leitura. O lançamento a partir de um celular não foi observado.
+
+Para comprovar a superfície móvel com um só caso, abrir uma tarefa Codex Cloud no app, selecionar o ambiente já publicado e a branch `docs/atrio-skills-v2-autonomia`, desde que a interface permita usar a cota incluída. Texto para a tarefa:
+
+> Rode uma vez `node tests/skills/validators/codex-native-smoke.mjs` em um terminal interativo. Após `ready`, envie as três linhas JSON indicadas, usando na resposta o valor devolvido pela primeira leitura. Relate somente o status, as contagens e o checksum. Pare ao terminar o ensaio. Use apenas a ferramenta de terminal já autorizada, sem iniciar outro Codex, abrir outras fontes, alterar permissões ou publicar arquivos.
+
+O checksum permite conferir a integridade do registro do broker no ensaio. Ele não identifica o turno nativo nem comprova que as demais ferramentas ficaram inacessíveis. Tokens e operações fora do broker continuam sem medição. As flags `native_provider_telemetry_verified`, `broker_exclusivity_verified` e `mobile_launch_verified` ficam falsas. Para usar a rota na campanha oficial, o executor precisa de uma projeção controlada das fontes, evidência autenticada da sessão e do turno, cobertura das operações e adjudicação sob custódia separada. O validador oficial e seus critérios permanecem em vigor.
+
 ## Homologação pareada
 
 O pré-teste do Codex Cloud gerenciado identificou a sessão como ChatGPT. A consulta de cota retornou HTTP 401 antes e depois da solicitação de renovação. `model/list` exibiu o catálogo, incluindo GPT-6.2 Sol e Astra. A cota ordinária e o acesso efetivo a um modelo para inferência oficial ficaram sem confirmação. A campanha iniciou zero turnos neste ambiente.
