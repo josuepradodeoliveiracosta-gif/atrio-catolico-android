@@ -6,6 +6,7 @@ from zipfile import ZipFile
 from unittest import TestCase
 from unittest.mock import patch
 from scripts import qa_geral_celular_round57 as verifier
+from scripts.qa_geral_celular_round56 import EXPECTED_ASSETS
 from scripts.ota_apk_preflight import PreflightError
 
 
@@ -31,9 +32,9 @@ class Round57Test(TestCase):
 
 
     def test_approved_asset_inventory(self):
-        self.assertEqual(len(verifier.EXPECTED_ASSETS), 24)
+        self.assertEqual(len(EXPECTED_ASSETS), 24)
         for area in ("login", "cadastro", "boas-vindas", "participacao"):
-            self.assertEqual(sum(name.startswith(f"assets/{area}-vitrais/") for name in verifier.EXPECTED_ASSETS), 6)
+            self.assertEqual(sum(name.startswith(f"assets/{area}-vitrais/") for name in EXPECTED_ASSETS), 6)
 
     def test_assets_refuse_missing_or_tampered(self):
         name = "assets/boas-vindas-vitrais/fixture.webp"
