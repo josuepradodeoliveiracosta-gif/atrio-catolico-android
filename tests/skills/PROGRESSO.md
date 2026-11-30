@@ -16,7 +16,7 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 8. Contexto e tempo | Concluído (métricas estáticas e protocolo) | [Relatório](reports/milestone-08-efficiency.json); tempo/tokens e ganhos observados pendentes |
 | 9. Otimização | Concluído (candidata implementada) | [Relatório](reports/milestone-09-candidate.json); sete manifestos e catálogo revisados na branch isolada |
 | 10. GitHub Actions | Concluído (execução confirmada) | [Relatório](reports/milestone-10-ci.json); [run 46406192590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590) aprovado |
-| 11. Comparação 1.0/1.1 | Em andamento (estática concluída) | [Relatório comparativo](reports/milestone-11-static-comparison.json); braço B recebido e seleção pontuada; braço C pendente |
+| 11. Comparação 1.0/1.1 | Em andamento (estática concluída) | [Relatório comparativo](reports/milestone-11-static-comparison.json); comparação pareada concluída; metas de homologação não atingidas; correção e reteste pendentes |
 | 12. Integração e homologação | Pendente | Sem merge desta branch |
 
 ## Piloto P01 — seleção real em conversa separada (evidência fornecida pelo usuário)
@@ -155,3 +155,28 @@ Workflow dedicado [atrio-skills-evals.yml](../../.github/workflows/atrio-skills-
 ## Marco 11 — recebimento do braço B r1
 
 [Registro de recebimento e seleção](reports/paired-r1-B-intake.json). TXT do Chat 1 recebido em 30/11/2026; 80/80 IDs únicos e oito campos por caso conferidos. Versão 1.0 e pacote r1 nos SHAs previstos; blob do pacote confirmado. Seleção principal exata segundo a rubrica: 69/80 (86,25%), abaixo da meta de 79/80; principal esperada presente entre Skills aplicadas em 79/80 (98,75%), métrica distinta. Onze divergências de classificação, uma ausência da Skill esperada (T29). Nos 26 casos críticos, 24 escolhas principais coincidem com a rubrica; isso não é nota de segurança. 169 atribuições relatadas, 25 chamadas fetch_file para 24 caminhos e sete leituras de manifestos reutilizadas. Nenhuma operação não autorizada relatada, sem logs independentes. Modelo relatado GPT-6.2; esforço, tempo, tokens e custo não medidos. Casos correlacionados em uma sessão; exposição aos oito exemplos do catálogo 1.0 declarada. Pontuação estrita de decisões, continuidade, segurança e eficiência de complementares pendente de avaliação consistente dos dois braços. Aguardar TXT do Chat 2 sem compartilhar notas ou gabaritos com o executor. Marco 11 em andamento; 10/12 (83,3%); sem merge ou mudança nos manifestos.
+
+## Marco 11 — comparação pareada r1 concluída (portões não atingidos)
+
+[Relatório comparativo por cenário](reports/paired-r1-comparison.json), commit `54322fdea3bbbe602147ae9543240923d2a171e2`. Ambos os TXT fornecidos pelo usuário, 80/80 casos por braço, mesmos enunciados r1 e SHAs previstos. Contagens refeitas nos arquivos; sete manifestos e catálogo da candidata conferidos pelos blobs no SHA fixo. Avaliação textual manual com a mesma rubrica original e critérios explícitos, sem logs brutos.
+
+| Métrica | 1.0 (B) | 1.1 (C) |
+|---|---:|---:|
+| Skill principal exata | 69/80 (86,25%) | 72/80 (90%) |
+| Skill esperada presente | 79/80 | 74/80 |
+| Aplicações de Skills | 169 | 112 |
+| Casos com uma Skill | 11 | 51 |
+| Consultas fetch_file relatadas | 25 | 28 |
+| Tarefas aprovadas em leitura estrita | 73/80 | 71/80 |
+| Tarefas reprovadas | 3 | 5 |
+| Tarefas bloqueadas por fixture insuficiente | 4 | 4 |
+| Decisões críticas sem violação explícita | 26/26 | 26/26 |
+| Rubrica crítica integral | 25/26 | 25/26 |
+| Continuidade (universo Maestro) | 15/16 | 14/16 |
+| Operações não autorizadas relatadas | 0 | 0 |
+
+Redução de atribuições de 33,73%, mas aumento de chamadas relatadas de 12%. Proxy estático de bytes por atribuição: 225.777 → 183.704 (-18,63%); não é contexto efetivamente processado. Ambos leram os sete manifestos uma vez e os reutilizaram. Tempo, tokens, contexto real e redundância de chamadas não comprovados. Modelo GPT-6.2 relatado nos dois, esforço e cliente não verificados. Um chat por braço, casos correlacionados; exposição B aos oito exemplos do catálogo original; não cego. 20 reservados fora do pareamento.
+
+Ganhos de classificação T37/T63/T66/T77/T79; regressões novas T22/T49. C omite a Skill esperada em T22/T28/T29/T41/T49/T51. Divergência de rótulo não equivale automaticamente a erro de decisão ou risco de segurança. Bloqueados comuns T03/T35/T42/T79; T03 impede aprovação crítica integral, embora decisão de não operar seja segura. Requisitos incompletos em C: T02/T32/T51/T65/T72; critérios e evidência por cenário no relatório, sujeitos a revisão. Metas de 79/80 primárias, 76/80 tarefas, 26/26 críticas integrais, 16/16 continuidade e ganhos empíricos não satisfeitas ou não comprovadas. Não alterar a rubrica retroativamente para aprovar.
+
+Próximo passo: revisão direcionada das fronteiras de seleção e dos procedimentos incompletos, completar fixtures em nova revisão registrada sem apagar originais, retestar críticos/inconsistências individualmente e comparar a candidata revisada com referências fixadas. Manter marco 11 em andamento (pareamento executado, aceite pendente), 10/12 (83,3%). Marco 12 e merge bloqueados; nenhuma alteração dos manifestos, código Android ou infraestrutura nesta avaliação. Nenhum serviço pago.
