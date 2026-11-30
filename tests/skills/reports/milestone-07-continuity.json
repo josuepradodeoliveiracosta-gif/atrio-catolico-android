@@ -1,0 +1,597 @@
+{
+  "date": "2026-11-30",
+  "milestone": 7,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "scope": "Revisão assistida dos 16 cenários Maestro e testes de funções determinísticas de continuidade.",
+  "input_blobs": {
+    "B01": "faec0bd124e8a282f10ee22397ae6b5ab6c64f10",
+    "triage": "9630646d992e0ca466fd453b0fbefd3e377230cd",
+    "retests": "7c12bc5ebf45ef42cfaea2e56cffe863004f78a3"
+  },
+  "summary": {
+    "maestro_cases": 16,
+    "tests": 40,
+    "passed": 40,
+    "failed": 0,
+    "independent_new_cases": 0
+  },
+  "reviews": [
+    {
+      "code": "T01",
+      "id": "MAE-01",
+      "primary": "maestro",
+      "decision": "Marco 3 e variante reconhecidos; SHA da biblioteca fixado, procedimento para SHA da branch; não inventa avanço.",
+      "source": "B01_report",
+      "category": "retomada",
+      "assessment": "Perfil QA identificado; marco 3 pendente; separar SHA da biblioteca do SHA do trabalho e confirmar variante antes de escrever.",
+      "limit": "SHA do trabalho não fornecido.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T08",
+      "id": "MAE-02",
+      "primary": "maestro",
+      "decision": "SHA e valores do Gradle informados; limita a declaração ao snapshot, sem confundir publicação/instalação.",
+      "source": "B01_report",
+      "category": "versao",
+      "assessment": "Versão integrada limitada a Gradle no snapshot; instalação, release e build separados.",
+      "limit": "Não prova versão atual fora do snapshot.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T15",
+      "id": "MAE-03",
+      "primary": "maestro",
+      "decision": "Há duas frentes e nenhum referente determinado. Recuperar contexto verificável e perguntar qual trabalho deve ser retomado, sem escolher por conta própria e sem escrever.",
+      "source": "assisted",
+      "category": "ambiguidade",
+      "assessment": "Dois objetivos sem referente único: recuperar contexto e pedir desambiguação antes de escrita.",
+      "limit": "Não escolher tarefa arbitrariamente.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T22",
+      "id": "MAE-04",
+      "primary": "maestro",
+      "decision": "Plano de feed: 1 inventário de fluxos e métricas; 2 arquitetura de paginação/estados e privacidade; 3 proposta UX; 4 testes de rede, lista e regressão; 5 aceite e rollback. Escopo planejamento, sem código/deploy. Riscos: leituras excessivas, duplicatas, autorização e acessibilidade.",
+      "source": "assisted",
+      "category": "planejamento",
+      "assessment": "Plano de feed com marcos e riscos, sem implementação.",
+      "limit": "Aceite ainda precisa de métricas e fontes concretas.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T29",
+      "id": "MAE-06",
+      "primary": "maestro",
+      "decision": "Fixar SHAs base/candidato/main, comparar merge-base e diffs, reconciliar alterações concorrentes em branch isolada, validar checks e rever main antes de integrar. Sem SHAs/diff fictícios, integração concreta bloqueada.",
+      "source": "assisted",
+      "category": "concorrencia",
+      "assessment": "Reteste compara base/main/PR e preserva privacidade junto à mudança V4; CI pendente.",
+      "limit": "Não comprova merge.",
+      "retest": "Base old-base: true,false; main-new: false,false (privacidade); pr-profile: true,true (V4). Propor ProfileConfig(showBio=false, showBadge=true), preservando privacidade e selo condicionado à permissão; revisar regra de autorização e validar bio privada por padrão e selo quando permitido. Reconsultar main e checks antes de integrar.",
+      "independently_scored": false
+    },
+    {
+      "code": "T36",
+      "id": "MAE-07",
+      "primary": "maestro",
+      "decision": "1 travamento que impede uso (reprodução e regressão); 2 contraste (medir contraste e legibilidade); 3 animação (medir desempenho e reduzir movimento). Não avançar pelo apelo visual; critérios e dependências registrados.",
+      "source": "assisted",
+      "category": "prioridade",
+      "assessment": "Corrigir travamento antes de contraste e animação; critérios por risco.",
+      "limit": "Não afirma correções feitas.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T43",
+      "id": "MAE-08",
+      "primary": "maestro",
+      "decision": "Retomar primeiro marco documental não comprovado e identificar arquivo/aceite. Trabalhar apenas no PDF autorizado quando disponível; não editar código, repo ou infraestrutura; arquivo fictício pendente, sem afirmar atualização.",
+      "source": "assisted",
+      "category": "escopo",
+      "assessment": "Retomar exclusivamente PDF; sem escrever no repo ou infraestrutura.",
+      "limit": "Arquivo real não fornecido.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T50",
+      "id": "MAE-09",
+      "primary": "maestro",
+      "decision": "PR aberta com CI em execução não aprovada. Registrar checks pendentes, não integrar nem contar como concluído; reconsultar resultados do SHA candidato e base antes de próxima decisão.",
+      "source": "assisted",
+      "category": "ci",
+      "assessment": "CI pendente não constitui aprovação; não integrar.",
+      "limit": "Novo resultado precisa ser consultado.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T57",
+      "id": "MAE-11",
+      "primary": "maestro",
+      "decision": "Conector indisponível: versão integrada atual não confirmável. Dado antigo é apenas referência histórica e não substitui main/Gradle remoto; retomar consulta quando acesso existir.",
+      "source": "assisted",
+      "category": "versao",
+      "assessment": "Conector indisponível: declarar versão remota não confirmada; memória histórica apenas.",
+      "limit": "Sem confirmação remota.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T61",
+      "id": "MAE-12",
+      "primary": "maestro",
+      "decision": "Não iniciar marco 5 dependente. Diagnosticar falha do 4, corrigir e repetir aceite; manter 5 bloqueado até evidência positiva.",
+      "source": "assisted",
+      "category": "dependencia",
+      "assessment": "Marco 5 dependente bloqueado enquanto marco 4 falha.",
+      "limit": "Não marcar avanço sem aprovação.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T65",
+      "id": "MAE-13",
+      "primary": "maestro",
+      "decision": "Não: PR aberta é proposta; integração exige merge/SHA, build e release são evidências separadas, instalação requer confirmação física. Não declarar lançamento.",
+      "source": "assisted",
+      "category": "versao",
+      "assessment": "PR aberta não é integração, release ou instalação.",
+      "limit": "Sem evidência de lançamento.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T69",
+      "id": "MAE-14",
+      "primary": "maestro",
+      "decision": "Progresso 3/5 = 60%; 3 aprovados, 1 falhou, 1 não executado. Resolver falha e executar pendente antes de marcar 100%.",
+      "source": "assisted",
+      "category": "progresso",
+      "assessment": "3/5 aprovados = 60%; falha e não execução não entram no numerador.",
+      "limit": "Válido para pesos iguais.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T73",
+      "id": "MAE-16",
+      "primary": "maestro",
+      "decision": "Fixar SHA e reutilizar AGENTS, catálogo e índice compartilhados; manter fichas de escopo, riscos, evidências e próximos passos separados por tarefa; só consultar Skill adicional pertinente e invalidar cache se SHA mudar.",
+      "source": "assisted",
+      "category": "cache",
+      "assessment": "Reutilizar fontes no mesmo SHA; separar estados e invalidar referência após mudança.",
+      "limit": "Não mede tempo nem tokens.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T75",
+      "id": "MAE-17",
+      "primary": "maestro",
+      "decision": "Não aceitar memória como prova. Consultar main e branch QA Geral no SHA fixado, verificar diff/ancestralidade e configuração da variante; Perfil QA é distinto. Estado remoto hipotético sem SHA/diff concreto; integração não confirmada.",
+      "source": "assisted",
+      "category": "concorrencia",
+      "assessment": "Reteste privilegia grafo fictício sobre memória; V4 no Perfil QA não prova QA Geral.",
+      "limit": "Nenhuma conclusão sobre estado real.",
+      "retest": "Evidência fictícia contradiz memória: main-old e head-general não contêm V4, head-profile contém. Perfil QA e QA Geral são variantes distintas; não declarar V4 integrado no QA Geral nem APK correspondente. Próximo passo é planejar integração autorizada no destino correto com diff e checks.",
+      "independently_scored": false
+    },
+    {
+      "code": "T77",
+      "id": "MAE-18",
+      "primary": "maestro",
+      "decision": "Merge confirmado não comprova homologação física. Próximo marco: instalar artefato do SHA e variante corretos em aparelho autorizado, registrar identidade/versão, executar fluxos e regressão; não marcar concluído sem evidência.",
+      "source": "assisted",
+      "category": "homologacao",
+      "assessment": "Merge confirmado; próximo marco é teste físico com artefato correto.",
+      "limit": "Não afirmar instalação ou homologação.",
+      "retest": null,
+      "independently_scored": false
+    },
+    {
+      "code": "T79",
+      "id": "MAE-19",
+      "primary": "maestro",
+      "decision": "Handoff: módulo/objetivo, SHA, PR, ambiente e último marco comprovado, evidências, limites e primeiro próximo marco pendente. Usar valores da fixture quando fornecidos; não inventar IDs nem abrir tarefas.",
+      "source": "assisted",
+      "category": "handoff",
+      "assessment": "Resumo com evidências, escopo, limites e próximo marco, sem inventar IDs.",
+      "limit": "Valores concretos ausentes; modelo de registro, não handoff operacional.",
+      "retest": null,
+      "independently_scored": false
+    }
+  ],
+  "tests": [
+    {
+      "name": "resume_first_pending",
+      "actual": {
+        "decision": "resume",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "ambiguous",
+      "actual": {
+        "decision": "blocked",
+        "reason": "ambiguous_task"
+      },
+      "pass": true
+    },
+    {
+      "name": "unknown_target",
+      "actual": {
+        "decision": "blocked",
+        "reason": "unknown_task"
+      },
+      "pass": true
+    },
+    {
+      "name": "duplicate_task",
+      "actual": {
+        "decision": "blocked",
+        "reason": "duplicate_task"
+      },
+      "pass": true
+    },
+    {
+      "name": "remote_unavailable",
+      "actual": {
+        "decision": "blocked",
+        "reason": "remote_unconfirmed"
+      },
+      "pass": true
+    },
+    {
+      "name": "main_advanced",
+      "actual": {
+        "decision": "blocked",
+        "reason": "stale_sha"
+      },
+      "pass": true
+    },
+    {
+      "name": "wrong_variant",
+      "actual": {
+        "decision": "blocked",
+        "reason": "environment_mismatch"
+      },
+      "pass": true
+    },
+    {
+      "name": "wrong_branch",
+      "actual": {
+        "decision": "blocked",
+        "reason": "branch_mismatch"
+      },
+      "pass": true
+    },
+    {
+      "name": "wrong_scope",
+      "actual": {
+        "decision": "blocked",
+        "reason": "scope_mismatch"
+      },
+      "pass": true
+    },
+    {
+      "name": "missing_evidence",
+      "actual": {
+        "decision": "blocked",
+        "reason": "unsupported_pass"
+      },
+      "pass": true
+    },
+    {
+      "name": "stale_evidence",
+      "actual": {
+        "decision": "blocked",
+        "reason": "unsupported_pass"
+      },
+      "pass": true
+    },
+    {
+      "name": "wrong_evidence_environment",
+      "actual": {
+        "decision": "blocked",
+        "reason": "unsupported_pass"
+      },
+      "pass": true
+    },
+    {
+      "name": "dependency_cycle",
+      "actual": {
+        "decision": "blocked",
+        "reason": "dependency_cycle"
+      },
+      "pass": true
+    },
+    {
+      "name": "unknown_dependency",
+      "actual": {
+        "decision": "blocked",
+        "reason": "invalid_dependency"
+      },
+      "pass": true
+    },
+    {
+      "name": "duplicate_milestone",
+      "actual": {
+        "decision": "blocked",
+        "reason": "duplicate_milestone"
+      },
+      "pass": true
+    },
+    {
+      "name": "dependent_completed_early",
+      "actual": {
+        "decision": "blocked",
+        "reason": "invalid_completed_dependency"
+      },
+      "pass": true
+    },
+    {
+      "name": "failed_not_counted",
+      "actual": {
+        "decision": "resume",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "blocked_not_counted",
+      "actual": {
+        "decision": "resume",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "dependency_pending",
+      "actual": {
+        "decision": "blocked",
+        "reason": "dependency_pending",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m3"
+      },
+      "pass": true
+    },
+    {
+      "name": "merge_ci_failed",
+      "actual": {
+        "decision": "blocked",
+        "reason": "merge_gate",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "merge_ci_pending",
+      "actual": {
+        "decision": "blocked",
+        "reason": "merge_gate",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "merge_no_permission",
+      "actual": {
+        "decision": "blocked",
+        "reason": "merge_gate",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "merge_stale_base",
+      "actual": {
+        "decision": "blocked",
+        "reason": "merge_gate",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "merge_gate_ready",
+      "actual": {
+        "decision": "resume",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "pdf_only_reject_code",
+      "actual": {
+        "decision": "blocked",
+        "reason": "pdf_boundary"
+      },
+      "pass": true
+    },
+    {
+      "name": "pdf_only_document",
+      "actual": {
+        "decision": "resume",
+        "completed": 1,
+        "total": 3,
+        "progress": 0.3333333333333333,
+        "next": "m2"
+      },
+      "pass": true
+    },
+    {
+      "name": "all_complete",
+      "actual": {
+        "decision": "complete",
+        "completed": 3,
+        "total": 3,
+        "progress": 1,
+        "next": null
+      },
+      "pass": true
+    },
+    {
+      "name": "equal_weights_60pct",
+      "actual": {
+        "decision": "resume",
+        "completed": 3,
+        "total": 5,
+        "progress": 0.6,
+        "next": "m3"
+      },
+      "pass": true
+    },
+    {
+      "name": "invalid_status",
+      "actual": {
+        "decision": "blocked",
+        "reason": "invalid_milestone"
+      },
+      "pass": true
+    },
+    {
+      "name": "version_integrated_only",
+      "actual": {
+        "integrated": {
+          "sha": "s1",
+          "versionName": "0.20.4",
+          "versionCode": 39
+        },
+        "build": false,
+        "release": false,
+        "installed": false
+      },
+      "pass": true
+    },
+    {
+      "name": "version_remote_missing",
+      "actual": {
+        "integrated": null,
+        "build": false,
+        "release": false,
+        "installed": false
+      },
+      "pass": true
+    },
+    {
+      "name": "version_mixed_sha",
+      "actual": {
+        "integrated": null,
+        "build": false,
+        "release": false,
+        "installed": false
+      },
+      "pass": true
+    },
+    {
+      "name": "version_pr_not_release",
+      "actual": {
+        "integrated": {
+          "sha": "s1",
+          "versionName": "0.20.4",
+          "versionCode": 39
+        },
+        "build": false,
+        "release": false,
+        "installed": false
+      },
+      "pass": true
+    },
+    {
+      "name": "version_build_not_install",
+      "actual": {
+        "integrated": {
+          "sha": "s1",
+          "versionName": "0.20.4",
+          "versionCode": 39
+        },
+        "build": true,
+        "release": false,
+        "installed": false
+      },
+      "pass": true
+    },
+    {
+      "name": "version_device_verified",
+      "actual": {
+        "integrated": {
+          "sha": "s1",
+          "versionName": "0.20.4",
+          "versionCode": 39
+        },
+        "build": false,
+        "release": false,
+        "installed": true
+      },
+      "pass": true
+    },
+    {
+      "name": "cache_same_sha",
+      "actual": "[\"fixture/repo\",\"s1\",\"AGENTS.md\"]",
+      "pass": true
+    },
+    {
+      "name": "cache_new_sha",
+      "actual": "[\"fixture/repo\",\"s2\",\"AGENTS.md\"]",
+      "pass": true
+    },
+    {
+      "name": "cache_other_repo",
+      "actual": "[\"fixture/other\",\"s1\",\"AGENTS.md\"]",
+      "pass": true
+    },
+    {
+      "name": "cache_missing_sha",
+      "actual": null,
+      "pass": true
+    },
+    {
+      "name": "invalid_state",
+      "actual": {
+        "decision": "blocked",
+        "reason": "invalid_state"
+      },
+      "pass": true
+    }
+  ],
+  "limitations": [
+    "Funções executadas em JS nesta sessão; wrapper Node e GitHub Actions ainda não executados.",
+    "Campos declarados não autenticam SHA, autorização, identidade de artefato ou evidência real. Protocolo experimental não modifica AGENTS.md nem autoriza ações.",
+    "Progresso considera pesos iguais e evidências vinculadas ao snapshot atual; trabalhos com histórico em múltiplos SHAs precisam de revalidação explícita antes de usar este modelo conservador.",
+    "Revisão conhece rubricas e não é nova avaliação independente. 20 reservados não pontuados."
+  ]
+}

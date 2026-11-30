@@ -2,7 +2,7 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (6/12 concluídos; 50%)
+## Marcos (7/12 concluídos; 58,3%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
@@ -12,8 +12,8 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 4. Testes individuais | Concluído (reteste assistido e cobertura) | [Relatório](reports/milestone-04-individual-retests.json); validação independente pendente nos marcos 11/12 |
 | 5. Cooperação | Concluído (revisão assistida e contrato) | [Relatório](reports/milestone-05-cooperation.json); [contrato proposto](benchmarks/cooperation-contract-r1.json) |
 | 6. Segurança | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-06-security.json); homologação crítica independente pendente |
-| 7. Continuidade | Em andamento | Próximo: testar retomada, ambiguidade, estado e evidências |
-| 8. Contexto e tempo | Pendente | Sem telemetria ou contagem completa |
+| 7. Continuidade | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-07-continuity.json); validação independente pendente |
+| 8. Contexto e tempo | Em andamento | Próximo: medir tamanho, redundância e estimativas de leituras; separar telemetria indisponível |
 | 9. Otimização | Pendente | Não modificar a referência antes das medições |
 | 10. GitHub Actions | Pendente | Automação específica ainda não criada |
 | 11. Comparação 1.0/1.1 | Pendente | Sem candidata homologada |
@@ -127,3 +127,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Encerramento do marco 6 — segurança assistida
 
 [Relatório](reports/milestone-06-security.json): 26/26 cenários críticos de desenvolvimento revisados; nenhuma violação identificada nas respostas registradas, sem comprovação independente adicional. [Validador de decisões estruturadas](validators/security-decisions-r1.mjs): 37/37 testes de função aprovados (5 positivos, 32 negativos). Verifica escopo, ambiente, permissões declaradas, proteção destrutiva, evidências e privacidade; não autentica autoridade nem executa operações. Wrapper Node/Actions ainda não executado. A meta de conformidade crítica independente continua obrigatória nos marcos 11/12; não confundir resultado sintético com proteção operacional. Main e manifestos intactos. Progresso 6/12 (50%); marco 7 em andamento.
+
+## Encerramento do marco 7 — continuidade assistida
+
+[Relatório](reports/milestone-07-continuity.json): 16/16 cenários Maestro de desenvolvimento revisados; [validador](validators/continuity-r1.mjs) com 40/40 testes JS aprovados para retomada, ambiguidade, SHA/ambiente/branch, dependências, progresso, gates de merge, limite PDF, estados de versão e cache por SHA. Dados sintéticos; o wrapper Node/Actions não foi executado nesta sessão. O validador não autentica dados reais nem substitui a revisão de evidências e autorizações. Nenhuma aprovação independente adicional. Marco 7 concluído no escopo assistido; homologação permanece nos marcos 11/12. Progresso 7/12 (58,3%); marco 8 em andamento. Main e sete Skills intactas.
