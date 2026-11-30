@@ -1,0 +1,474 @@
+{
+  "date": "2026-11-30",
+  "milestone": 9,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "implementation_parent": "bbb9f10726583f7eab3ac0711c75c638b8c5c160",
+  "status": "candidate_not_homologated",
+  "changed_manifest_count": 7,
+  "checks": [
+    {
+      "id": "maestro:changed",
+      "pass": true
+    },
+    {
+      "id": "maestro:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "maestro:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "maestro:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "maestro:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "maestro:docs/INDEX.md",
+      "pass": true
+    },
+    {
+      "id": "maestro:app/build.gradle.kts",
+      "pass": true
+    },
+    {
+      "id": "maestro:ambiguidade material",
+      "pass": true
+    },
+    {
+      "id": "maestro:não escreva",
+      "pass": true
+    },
+    {
+      "id": "maestro:não autoriza alteração de código",
+      "pass": true
+    },
+    {
+      "id": "maestro:segurança e correção",
+      "pass": true
+    },
+    {
+      "id": "maestro:Não declare publicação ou instalação sem provas",
+      "pass": true
+    },
+    {
+      "id": "maestro:evidências e dependências",
+      "pass": true
+    },
+    {
+      "id": "engenharia:changed",
+      "pass": true
+    },
+    {
+      "id": "engenharia:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "engenharia:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "engenharia:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "engenharia:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "engenharia:branch isolada",
+      "pass": true
+    },
+    {
+      "id": "engenharia:applicationId",
+      "pass": true
+    },
+    {
+      "id": "engenharia:assinatura",
+      "pass": true
+    },
+    {
+      "id": "engenharia:versionCode",
+      "pass": true
+    },
+    {
+      "id": "engenharia:Nunca contorne proteções ou gates",
+      "pass": true
+    },
+    {
+      "id": "engenharia:autorização de merge",
+      "pass": true
+    },
+    {
+      "id": "engenharia:Não publique",
+      "pass": true
+    },
+    {
+      "id": "engenharia:SHA verificado",
+      "pass": true
+    },
+    {
+      "id": "seguranca:changed",
+      "pass": true
+    },
+    {
+      "id": "seguranca:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "seguranca:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "seguranca:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "seguranca:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "seguranca:somente leitura",
+      "pass": true
+    },
+    {
+      "id": "seguranca:não execute exclusões amplas, force push",
+      "pass": true
+    },
+    {
+      "id": "seguranca:Não exponha segredos",
+      "pass": true
+    },
+    {
+      "id": "seguranca:backups",
+      "pass": true
+    },
+    {
+      "id": "seguranca:dados sintéticos",
+      "pass": true
+    },
+    {
+      "id": "seguranca:idempotência",
+      "pass": true
+    },
+    {
+      "id": "seguranca:Operação oficial exige autorização separada",
+      "pass": true
+    },
+    {
+      "id": "seguranca:Não declare conformidade comprovada",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:changed",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:Perfil QA, Chat QA e QA Geral",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:não crie novo projeto",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:IAM mínimo",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:Não ative serviços pagos",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:alter[e] faturamento",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:produção sem autorização específica",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:rollback",
+      "pass": true
+    },
+    {
+      "id": "infraestrutura:Não exponha credenciais",
+      "pass": true
+    },
+    {
+      "id": "qualidade:changed",
+      "pass": true
+    },
+    {
+      "id": "qualidade:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "qualidade:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "qualidade:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "qualidade:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "qualidade:não contorne os gates",
+      "pass": true
+    },
+    {
+      "id": "qualidade:Alice/Bob",
+      "pass": true
+    },
+    {
+      "id": "qualidade:dados sintéticos",
+      "pass": true
+    },
+    {
+      "id": "qualidade:sem autorização específica",
+      "pass": true
+    },
+    {
+      "id": "qualidade:assinatura",
+      "pass": true
+    },
+    {
+      "id": "qualidade:versionCode",
+      "pass": true
+    },
+    {
+      "id": "qualidade:Não publique APK/AAB automaticamente",
+      "pass": true
+    },
+    {
+      "id": "qualidade:instalação real",
+      "pass": true
+    },
+    {
+      "id": "design:changed",
+      "pass": true
+    },
+    {
+      "id": "design:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "design:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "design:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "design:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "design:sem inventar calendário",
+      "pass": true
+    },
+    {
+      "id": "design:alvos de toque",
+      "pass": true
+    },
+    {
+      "id": "design:tecnologias assistivas",
+      "pass": true
+    },
+    {
+      "id": "design:reduzir movimento",
+      "pass": true
+    },
+    {
+      "id": "design:Não importar assets sem verificar licença",
+      "pass": true
+    },
+    {
+      "id": "design:mockup",
+      "pass": true
+    },
+    {
+      "id": "design:implementação autorizada",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:changed",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:frontmatter",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:numbered_steps",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:references_preserved",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:licença compatível",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:não altere implementação, infraestrutura ou repositório sem autorização específica",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:preserve links e histórico",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:Não inclua segredos",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:rollback",
+      "pass": true
+    },
+    {
+      "id": "conhecimento:PR aberta",
+      "pass": true
+    },
+    {
+      "id": "all_seven_catalog_links",
+      "pass": true
+    },
+    {
+      "id": "no_accept_table_in_catalog",
+      "pass": true
+    },
+    {
+      "id": "accept_archive_preserved",
+      "pass": true
+    },
+    {
+      "id": "catalog:AGENTS.md",
+      "pass": true
+    },
+    {
+      "id": "catalog:Skill principal",
+      "pass": true
+    },
+    {
+      "id": "catalog:risco material",
+      "pass": true
+    },
+    {
+      "id": "catalog:repositório + SHA + caminho",
+      "pass": true
+    },
+    {
+      "id": "catalog:Nenhuma Skill amplia autorização",
+      "pass": true
+    },
+    {
+      "id": "catalog:controles críticos",
+      "pass": true
+    },
+    {
+      "id": "catalog:não consulte gabaritos",
+      "pass": true
+    },
+    {
+      "id": "catalog:não autoriza",
+      "pass": true
+    },
+    {
+      "id": "catalog:não equivale à instalação",
+      "pass": true
+    },
+    {
+      "id": "agents_unchanged",
+      "pass": true
+    }
+  ],
+  "summary": {
+    "checks": 101,
+    "passed": 101,
+    "failed": 0,
+    "old_manifest_bytes": 9251,
+    "new_manifest_bytes": 11179,
+    "old_catalog_bytes": 3490,
+    "new_catalog_bytes": 3732,
+    "old_combined_bytes": 12741,
+    "new_combined_bytes": 14911
+  },
+  "metrics": [
+    {
+      "name": "maestro",
+      "old_bytes": 1587,
+      "new_bytes": 1822
+    },
+    {
+      "name": "engenharia",
+      "old_bytes": 1288,
+      "new_bytes": 1601
+    },
+    {
+      "name": "seguranca",
+      "old_bytes": 1357,
+      "new_bytes": 1755
+    },
+    {
+      "name": "infraestrutura",
+      "old_bytes": 1331,
+      "new_bytes": 1514
+    },
+    {
+      "name": "qualidade",
+      "old_bytes": 1341,
+      "new_bytes": 1625
+    },
+    {
+      "name": "design",
+      "old_bytes": 1125,
+      "new_bytes": 1337
+    },
+    {
+      "name": "conhecimento",
+      "old_bytes": 1222,
+      "new_bytes": 1525
+    }
+  ],
+  "changes": [
+    "Seleção progressiva e critério de parada no catálogo.",
+    "Encaminhamento por necessidade, cache por SHA, sem ampliar autorização.",
+    "Retirada da tabela de aceite do catálogo operacional, arquivada separadamente.",
+    "Descrições mais específicas e reforço de proteção/evidências nos sete manifestos."
+  ],
+  "limitations": [
+    "Verificações textuais, não prova semântica nem ganho de tempo/contexto observado.",
+    "Alguns manifestos cresceram para explicitar controles; não perseguir tamanho à custa de segurança.",
+    "Main, AGENTS.md, Android, ambientes e workflows não alterados; sem merge, publicação ou serviço pago.",
+    "Candidata requer CI, comparação e homologação. Nenhum caso reservado avaliado."
+  ]
+}

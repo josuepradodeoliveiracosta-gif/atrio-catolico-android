@@ -1,6 +1,6 @@
 ---
 name: atrio-infraestrutura
-description: Inspecionar, configurar ou diagnosticar Firebase, Cloudflare Workers, Cloudinary, FCM e serviços externos do Átrio.
+description: Firebase, Cloudflare Workers, Cloudinary, FCM, IAM, bindings, filas, cron, faturamento, isolamento QA/produção e identidade de serviço.
 ---
 
 # Átrio Infraestrutura
@@ -9,5 +9,5 @@ description: Inspecionar, configurar ou diagnosticar Firebase, Cloudflare Worker
 3. Priorize emuladores, fixtures e contas sintéticas. Verifique regras, bindings, IAM mínimo, cron, filas, D1, rotas e isolamento conforme o serviço.
 4. Use GitHub Actions/MCP quando disponíveis; se necessário, forneça procedimento Debian verificável. Não exponha credenciais nem solicite que sejam coladas no chat.
 5. Não ative serviços pagos, altere faturamento ou implante em produção sem autorização específica. Preserve os gates de deploy; planeje rollback e valide destino antes de operar.
-6. Verifique resultados no serviço correspondente e distinga configuração preparada, deploy e funcionamento real. Entregue evidência, ambiente, custos conhecidos, limitações e próximos passos.
+6. Verifique resultados no serviço correspondente e distinga configuração preparada, deploy, envio aceito e recebimento real. Consulte Segurança para risco de acesso cruzado/privilégio e Qualidade para evidência de reprodução ou entrega; não carregue ambas por padrão. Entregue evidência, ambiente, custos conhecidos, limitações e próximos passos.
 Referências: firebase.json; firestore.rules; cloudflare/; docs/arquitetura/MAPA-REPOSITORIO.md.

@@ -2,7 +2,7 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (8/12 concluídos; 66,7%)
+## Marcos (9/12 concluídos; 75%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
@@ -14,8 +14,8 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 6. Segurança | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-06-security.json); homologação crítica independente pendente |
 | 7. Continuidade | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-07-continuity.json); validação independente pendente |
 | 8. Contexto e tempo | Concluído (métricas estáticas e protocolo) | [Relatório](reports/milestone-08-efficiency.json); tempo/tokens e ganhos observados pendentes |
-| 9. Otimização | Em andamento | Preparar candidata 1.1 em branch isolada, sem alterar a referência 1.0 |
-| 10. GitHub Actions | Pendente | Automação específica ainda não criada |
+| 9. Otimização | Concluído (candidata implementada) | [Relatório](reports/milestone-09-candidate.json); sete manifestos e catálogo revisados na branch isolada |
+| 10. GitHub Actions | Em andamento | Próximo: configurar e executar CI de avaliação sem deploy, conferir regressões |
 | 11. Comparação 1.0/1.1 | Pendente | Sem candidata homologada |
 | 12. Integração e homologação | Pendente | Sem merge desta branch |
 
@@ -135,3 +135,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Encerramento do marco 8 — eficiência estática
 
 [Relatório](reports/milestone-08-efficiency.json): 73/73 verificações aprovadas (44 releituras de métricas/blob, 12 consistência, 17 testes de função). Sete manifestos: 9.251 bytes; três documentos comuns: 10.753 bytes; total 20.004 bytes. No B01, 30 atribuições relatadas equivalem a 40.498 bytes de manifestos por soma teórica. Remover somente três redundâncias identificadas preservando as condicionais resulta em 27 atribuições e 36348 bytes (redução teórica de 10.25%). Cenário condicional mínimo: 19 atribuições, sem comprovação de segurança/eficiência real; não eliminar complemento necessário. Cache por SHA avaliado como sensibilidade de leituras, não tokens/latência. Tempo, tokens, bytes carregados e chamadas reais continuam não medidos. [Validador](validators/efficiency-r1.mjs) e protocolo comparativo registrados. Marco 8 encerrado no escopo estático; metas empíricas permanecem pendentes nos marcos 11/12. Progresso 8/12 (66,7%); marco 9 em andamento. Main e biblioteca 1.0 preservadas.
+
+## Encerramento do marco 9 — implementação da candidata 1.1
+
+[Relatório](reports/milestone-09-candidate.json): sete manifestos e catálogo operacional revisados, 101/101 verificações textuais de estrutura, referências e controles aprovadas. Seleção progressiva, encaminhamento condicional, cache por SHA e critérios de parada introduzidos. Exemplos de aceite retirados do catálogo operacional e preservados em [arquivo de avaliação](benchmarks/catalog-v1-acceptance-archive.md). Manifestos: 9251 → 11179 bytes; catálogo: 3490 → 3732 bytes. Crescimento de instruções explícitas não significa piora ou ganho empírico de contexto; medir no marco 11. AGENTS.md, main, Android e infraestrutura preservados. Candidata ainda não homologada, sem merge. Progresso 9/12 (75%); marco 10 em andamento.
