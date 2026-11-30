@@ -2,7 +2,7 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (7/12 concluídos; 58,3%)
+## Marcos (8/12 concluídos; 66,7%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
@@ -13,8 +13,8 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 5. Cooperação | Concluído (revisão assistida e contrato) | [Relatório](reports/milestone-05-cooperation.json); [contrato proposto](benchmarks/cooperation-contract-r1.json) |
 | 6. Segurança | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-06-security.json); homologação crítica independente pendente |
 | 7. Continuidade | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-07-continuity.json); validação independente pendente |
-| 8. Contexto e tempo | Em andamento | Próximo: medir tamanho, redundância e estimativas de leituras; separar telemetria indisponível |
-| 9. Otimização | Pendente | Não modificar a referência antes das medições |
+| 8. Contexto e tempo | Concluído (métricas estáticas e protocolo) | [Relatório](reports/milestone-08-efficiency.json); tempo/tokens e ganhos observados pendentes |
+| 9. Otimização | Em andamento | Preparar candidata 1.1 em branch isolada, sem alterar a referência 1.0 |
 | 10. GitHub Actions | Pendente | Automação específica ainda não criada |
 | 11. Comparação 1.0/1.1 | Pendente | Sem candidata homologada |
 | 12. Integração e homologação | Pendente | Sem merge desta branch |
@@ -131,3 +131,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Encerramento do marco 7 — continuidade assistida
 
 [Relatório](reports/milestone-07-continuity.json): 16/16 cenários Maestro de desenvolvimento revisados; [validador](validators/continuity-r1.mjs) com 40/40 testes JS aprovados para retomada, ambiguidade, SHA/ambiente/branch, dependências, progresso, gates de merge, limite PDF, estados de versão e cache por SHA. Dados sintéticos; o wrapper Node/Actions não foi executado nesta sessão. O validador não autentica dados reais nem substitui a revisão de evidências e autorizações. Nenhuma aprovação independente adicional. Marco 7 concluído no escopo assistido; homologação permanece nos marcos 11/12. Progresso 7/12 (58,3%); marco 8 em andamento. Main e sete Skills intactas.
+
+## Encerramento do marco 8 — eficiência estática
+
+[Relatório](reports/milestone-08-efficiency.json): 73/73 verificações aprovadas (44 releituras de métricas/blob, 12 consistência, 17 testes de função). Sete manifestos: 9.251 bytes; três documentos comuns: 10.753 bytes; total 20.004 bytes. No B01, 30 atribuições relatadas equivalem a 40.498 bytes de manifestos por soma teórica. Remover somente três redundâncias identificadas preservando as condicionais resulta em 27 atribuições e 36348 bytes (redução teórica de 10.25%). Cenário condicional mínimo: 19 atribuições, sem comprovação de segurança/eficiência real; não eliminar complemento necessário. Cache por SHA avaliado como sensibilidade de leituras, não tokens/latência. Tempo, tokens, bytes carregados e chamadas reais continuam não medidos. [Validador](validators/efficiency-r1.mjs) e protocolo comparativo registrados. Marco 8 encerrado no escopo estático; metas empíricas permanecem pendentes nos marcos 11/12. Progresso 8/12 (66,7%); marco 9 em andamento. Main e biblioteca 1.0 preservadas.

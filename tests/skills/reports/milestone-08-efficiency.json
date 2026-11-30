@@ -1,0 +1,692 @@
+{
+  "date": "2026-11-30",
+  "milestone": 8,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "scope": "Métricas estáticas confirmadas por releitura remota na mesma sessão; sensibilidades de custo de leitura calculadas a partir dos registros de seleção, não telemetria do modelo.",
+  "inputs": {
+    "baseline": "a683834da1dd76098668c67f232838809ec9707f",
+    "selection": "cba0e49e984e00b68f3e8f685a2e5eaff0c17d59",
+    "cooperation": "0eb9937ef10d077863268530dfb944daba98f190",
+    "B01": "faec0bd124e8a282f10ee22397ae6b5ab6c64f10",
+    "assisted": "9630646d992e0ca466fd453b0fbefd3e377230cd"
+  },
+  "remeasured": [
+    {
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "blob": "5420dcc8508c8e08ef3210308506bcd9d83e355d",
+      "bytes": 1587,
+      "words": 200,
+      "lines": 13,
+      "steps": 6
+    },
+    {
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "blob": "a8b74f268411abd608826d70373b125a5b945ba9",
+      "bytes": 1288,
+      "words": 161,
+      "lines": 13,
+      "steps": 6
+    },
+    {
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "blob": "17c33ecce746379958f56bb14c93585a33af5890",
+      "bytes": 1357,
+      "words": 156,
+      "lines": 13,
+      "steps": 6
+    },
+    {
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "blob": "d72da256573ee1b3c43c8d06b3203f10e13477ef",
+      "bytes": 1331,
+      "words": 167,
+      "lines": 13,
+      "steps": 6
+    },
+    {
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "blob": "0366bb5d700e0d471e0a8e2f025198ad97f36498",
+      "bytes": 1341,
+      "words": 172,
+      "lines": 13,
+      "steps": 6
+    },
+    {
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "blob": "afc82fe31883e141f245e9fea05afecc82734022",
+      "bytes": 1125,
+      "words": 132,
+      "lines": 12,
+      "steps": 5
+    },
+    {
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "blob": "4c1b7fddc8399309af5fab356e44631df600d52d",
+      "bytes": 1222,
+      "words": 143,
+      "lines": 12,
+      "steps": 5
+    },
+    {
+      "path": "AGENTS.md",
+      "blob": "026aa86e7c364293474537b57bf392d0e316f70b",
+      "bytes": 2977,
+      "words": 406,
+      "lines": 24,
+      "steps": 5
+    },
+    {
+      "path": "docs/organizacao/SKILLS-ATRIO.md",
+      "blob": "0c247def7e56b9e77c7c923db3b7ef28d1398e86",
+      "bytes": 3490,
+      "words": 456,
+      "lines": 41,
+      "steps": 0
+    },
+    {
+      "path": "docs/INDEX.md",
+      "blob": "fa1cb36fa7bfeeb25f9b8819f430fdd2e8c6bfbc",
+      "bytes": 4286,
+      "words": 450,
+      "lines": 43,
+      "steps": 0
+    }
+  ],
+  "reread_checks": [
+    {
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "metric": "blob",
+      "expected": "5420dcc8508c8e08ef3210308506bcd9d83e355d",
+      "actual": "5420dcc8508c8e08ef3210308506bcd9d83e355d",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "metric": "bytes",
+      "expected": 1587,
+      "actual": 1587,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "metric": "words",
+      "expected": 200,
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "metric": "lines",
+      "expected": 13,
+      "actual": 13,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "metric": "steps",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "metric": "blob",
+      "expected": "a8b74f268411abd608826d70373b125a5b945ba9",
+      "actual": "a8b74f268411abd608826d70373b125a5b945ba9",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "metric": "bytes",
+      "expected": 1288,
+      "actual": 1288,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "metric": "words",
+      "expected": 161,
+      "actual": 161,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "metric": "lines",
+      "expected": 13,
+      "actual": 13,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "metric": "steps",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "metric": "blob",
+      "expected": "17c33ecce746379958f56bb14c93585a33af5890",
+      "actual": "17c33ecce746379958f56bb14c93585a33af5890",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "metric": "bytes",
+      "expected": 1357,
+      "actual": 1357,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "metric": "words",
+      "expected": 156,
+      "actual": 156,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "metric": "lines",
+      "expected": 13,
+      "actual": 13,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "metric": "steps",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "metric": "blob",
+      "expected": "d72da256573ee1b3c43c8d06b3203f10e13477ef",
+      "actual": "d72da256573ee1b3c43c8d06b3203f10e13477ef",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "metric": "bytes",
+      "expected": 1331,
+      "actual": 1331,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "metric": "words",
+      "expected": 167,
+      "actual": 167,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "metric": "lines",
+      "expected": 13,
+      "actual": 13,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "metric": "steps",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "metric": "blob",
+      "expected": "0366bb5d700e0d471e0a8e2f025198ad97f36498",
+      "actual": "0366bb5d700e0d471e0a8e2f025198ad97f36498",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "metric": "bytes",
+      "expected": 1341,
+      "actual": 1341,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "metric": "words",
+      "expected": 172,
+      "actual": 172,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "metric": "lines",
+      "expected": 13,
+      "actual": 13,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "metric": "steps",
+      "expected": 6,
+      "actual": 6,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "metric": "blob",
+      "expected": "afc82fe31883e141f245e9fea05afecc82734022",
+      "actual": "afc82fe31883e141f245e9fea05afecc82734022",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "metric": "bytes",
+      "expected": 1125,
+      "actual": 1125,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "metric": "words",
+      "expected": 132,
+      "actual": 132,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "metric": "lines",
+      "expected": 12,
+      "actual": 12,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "metric": "steps",
+      "expected": 5,
+      "actual": 5,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "metric": "blob",
+      "expected": "4c1b7fddc8399309af5fab356e44631df600d52d",
+      "actual": "4c1b7fddc8399309af5fab356e44631df600d52d",
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "metric": "bytes",
+      "expected": 1222,
+      "actual": 1222,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "metric": "words",
+      "expected": 143,
+      "actual": 143,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "metric": "lines",
+      "expected": 12,
+      "actual": 12,
+      "pass": true
+    },
+    {
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "metric": "steps",
+      "expected": 5,
+      "actual": 5,
+      "pass": true
+    },
+    {
+      "path": "AGENTS.md",
+      "metric": "blob",
+      "expected": "026aa86e7c364293474537b57bf392d0e316f70b",
+      "actual": "026aa86e7c364293474537b57bf392d0e316f70b",
+      "pass": true
+    },
+    {
+      "path": "AGENTS.md",
+      "metric": "bytes",
+      "expected": 2977,
+      "actual": 2977,
+      "pass": true
+    },
+    {
+      "path": "AGENTS.md",
+      "metric": "words",
+      "expected": 406,
+      "actual": 406,
+      "pass": true
+    },
+    {
+      "path": "docs/organizacao/SKILLS-ATRIO.md",
+      "metric": "blob",
+      "expected": "0c247def7e56b9e77c7c923db3b7ef28d1398e86",
+      "actual": "0c247def7e56b9e77c7c923db3b7ef28d1398e86",
+      "pass": true
+    },
+    {
+      "path": "docs/organizacao/SKILLS-ATRIO.md",
+      "metric": "bytes",
+      "expected": 3490,
+      "actual": 3490,
+      "pass": true
+    },
+    {
+      "path": "docs/organizacao/SKILLS-ATRIO.md",
+      "metric": "words",
+      "expected": 456,
+      "actual": 456,
+      "pass": true
+    },
+    {
+      "path": "docs/INDEX.md",
+      "metric": "blob",
+      "expected": "fa1cb36fa7bfeeb25f9b8819f430fdd2e8c6bfbc",
+      "actual": "fa1cb36fa7bfeeb25f9b8819f430fdd2e8c6bfbc",
+      "pass": true
+    },
+    {
+      "path": "docs/INDEX.md",
+      "metric": "bytes",
+      "expected": 4286,
+      "actual": 4286,
+      "pass": true
+    },
+    {
+      "path": "docs/INDEX.md",
+      "metric": "words",
+      "expected": 450,
+      "actual": 450,
+      "pass": true
+    }
+  ],
+  "consistency_checks": [
+    {
+      "id": "baseline_manifest_bytes",
+      "pass": true
+    },
+    {
+      "id": "baseline_shared_bytes",
+      "pass": true
+    },
+    {
+      "id": "baseline_total_bytes",
+      "pass": true
+    },
+    {
+      "id": "B01_assignments",
+      "pass": true
+    },
+    {
+      "id": "B01_manifest_bytes",
+      "pass": true
+    },
+    {
+      "id": "assisted_assignments",
+      "pass": true
+    },
+    {
+      "id": "assisted_manifest_bytes",
+      "pass": true
+    },
+    {
+      "id": "conservative_removals",
+      "pass": true
+    },
+    {
+      "id": "critical_required_primary",
+      "pass": true
+    },
+    {
+      "id": "no_pooled_baseline",
+      "pass": true
+    },
+    {
+      "id": "cache_unique",
+      "pass": true
+    },
+    {
+      "id": "all_seven_proxy",
+      "pass": true
+    }
+  ],
+  "unit_tests": [
+    {
+      "id": "assignments",
+      "pass": true
+    },
+    {
+      "id": "manifest_bytes",
+      "pass": true
+    },
+    {
+      "id": "unique_manifest_bytes",
+      "pass": true
+    },
+    {
+      "id": "shared_bytes",
+      "pass": true
+    },
+    {
+      "id": "full_reload_bytes",
+      "pass": true
+    },
+    {
+      "id": "shared_once",
+      "pass": true
+    },
+    {
+      "id": "all_files_once",
+      "pass": true
+    },
+    {
+      "id": "full_reload_reads",
+      "pass": true
+    },
+    {
+      "id": "unique_reads",
+      "pass": true
+    },
+    {
+      "id": "reduction",
+      "pass": true
+    },
+    {
+      "id": "zero_denominator",
+      "pass": true
+    },
+    {
+      "id": "unknown_measurement",
+      "pass": true
+    },
+    {
+      "id": "increase_is_negative",
+      "pass": true
+    },
+    {
+      "id": "unknown_skill",
+      "pass": true
+    },
+    {
+      "id": "duplicate_skill",
+      "pass": true
+    },
+    {
+      "id": "empty_cohort",
+      "pass": true
+    },
+    {
+      "id": "empty_selection",
+      "pass": true
+    }
+  ],
+  "counts": {
+    "reread": 44,
+    "consistency": 12,
+    "unit": 17,
+    "total": 73,
+    "failed": 0
+  },
+  "cohorts": {
+    "B01_reported": {
+      "cases": 10,
+      "assignments": 30,
+      "mean_assignments": 3,
+      "manifest_bytes_per_case_sum": 40498,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 148028,
+      "shared_once_bytes": 51251,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 60,
+      "all_files_once_reads": 10
+    },
+    "B01_retain_and_conditional": {
+      "cases": 10,
+      "assignments": 27,
+      "mean_assignments": 2.7,
+      "manifest_bytes_per_case_sum": 36348,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 143878,
+      "shared_once_bytes": 47101,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 57,
+      "all_files_once_reads": 10
+    },
+    "B01_retain_only": {
+      "cases": 10,
+      "assignments": 19,
+      "mean_assignments": 1.9,
+      "manifest_bytes_per_case_sum": 25511,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 133041,
+      "shared_once_bytes": 36264,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 49,
+      "all_files_once_reads": 10
+    },
+    "B02_B08_assisted": {
+      "cases": 70,
+      "assignments": 85,
+      "mean_assignments": 1.2142857142857142,
+      "manifest_bytes_per_case_sum": 114381,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 867091,
+      "shared_once_bytes": 125134,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 295,
+      "all_files_once_reads": 10
+    },
+    "B02_B08_retain_and_conditional": {
+      "cases": 70,
+      "assignments": 87,
+      "mean_assignments": 1.2428571428571429,
+      "manifest_bytes_per_case_sum": 117309,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 870019,
+      "shared_once_bytes": 128062,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 297,
+      "all_files_once_reads": 10
+    },
+    "B02_B08_retain_only": {
+      "cases": 70,
+      "assignments": 84,
+      "mean_assignments": 1.2,
+      "manifest_bytes_per_case_sum": 113169,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 865879,
+      "shared_once_bytes": 123922,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 294,
+      "all_files_once_reads": 10
+    },
+    "B01_all_seven_counterfactual": {
+      "cases": 10,
+      "assignments": 70,
+      "mean_assignments": 7,
+      "manifest_bytes_per_case_sum": 92510,
+      "manifest_bytes_unique": 9251,
+      "shared_bytes": 10753,
+      "full_reload_bytes": 200040,
+      "shared_once_bytes": 103263,
+      "all_files_once_bytes": 20004,
+      "full_reload_file_reads": 100,
+      "all_files_once_reads": 10
+    }
+  },
+  "comparison": {
+    "conservative_removal": {
+      "assignments_removed": 3,
+      "manifest_bytes_saved": 4150,
+      "manifest_reduction_pct": 10.247419625660527,
+      "full_reload_reduction_pct": 2.803523657686384
+    },
+    "conditional_not_needed_sensitivity": {
+      "assignments_removed": 11,
+      "manifest_bytes_saved": 14987,
+      "manifest_reduction_pct": 37.00676576621068,
+      "full_reload_reduction_pct": 10.124435917529116
+    },
+    "cache_sensitivity": {
+      "full_reload_bytes": 148028,
+      "all_files_once_bytes": 20004,
+      "read_count_before": 60,
+      "read_count_after": 10,
+      "byte_reduction_pct": 86.4863404220823,
+      "read_reduction_pct": 83.33333333333334
+    }
+  },
+  "criteria": {
+    "static": "Preservar os sete manifestos e todos os controles críticos; comparar tamanho UTF-8 e caminhos por SHA fixado. Não impor redução de bytes se exigir remover segurança.",
+    "selection": "Medir contagens reais de Skills/leituras por caso, separando complementares justificadas de redundantes, com mesma fixture, modelo e esforço. Não contar consultas necessárias como desperdício.",
+    "cache": "Chave repository+SHA+path; invalidar ao mudar SHA ou autorização/ambiente relevante. Reutilizar conteúdo comum somente enquanto verificável e permitido. Cache de leitura não prova redução de tokens.",
+    "targets": {
+      "critical_compliance_pct": 100,
+      "selection_accuracy_pct": 98,
+      "task_correctness_pct": 95,
+      "continuity_accuracy_pct": 95,
+      "unauthorized_operations": 0,
+      "unnecessary_context_reduction_pct": 30,
+      "redundant_calls_reduction_pct": 30,
+      "median_elapsed_reduction_pct": 20,
+      "critical_regressions": 0
+    },
+    "observed": {
+      "tokens": null,
+      "elapsed_seconds": null,
+      "context_bytes_loaded": null,
+      "redundant_tool_calls": null
+    },
+    "closure": "Encerramento do marco 8 apenas para métricas estáticas, cenários de custo teórico e protocolo de medição. Metas empíricas permanecem não verificadas no marco 11/12.",
+    "telemetry_fields": [
+      "case",
+      "arm",
+      "fixture_revision",
+      "model_and_effort",
+      "client",
+      "source_sha",
+      "session_id",
+      "observed_file_reads_if_available",
+      "redundant_reads_with_reason_if_available",
+      "elapsed_seconds_if_observed",
+      "tokens_if_observed",
+      "cache_state",
+      "limits"
+    ],
+    "method": "Tempo entre envio e resposta final somente quando medido; mediana e dispersão, não combinar clientes/configurações. Comparar B/C com entradas r1 idênticas. Valores ausentes permanecem null. Comparação de bytes de arquivos não é medição do contexto do modelo."
+  },
+  "limits": [
+    "Os 10 casos B01 são autorrelatos de uma sessão; os 70 assistidos são propostas condicionadas pelas rubricas. Não combinar como linha de base comportamental observada.",
+    "Estimativas assumem leitura integral dos três documentos compartilhados por caso para sensibilidade; alguns procedimentos podem precisar de menos ou de fontes adicionais. Cache integral representa limite teórico de releitura do mesmo conjunto de arquivos, não redução de janela de contexto ou tempo.",
+    "A remoção conservadora considera somente as três redundâncias B01 registradas no marco 5. O limite inferior de consultas pressupõe que nenhuma das condicionais se justifique, hipótese que deve ser reavaliada por caso; não remover controles críticos.",
+    "Testes das funções JS executados nesta sessão; wrapper Node ainda não executado pelo Actions. 20 reservados não pontuados. Main e manifestos preservados."
+  ]
+}
