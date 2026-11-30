@@ -1,6 +1,6 @@
 # Átrio Skills V2 — instrumentação experimental de campanha
 
-Estado experimental em 30/11/2026. O PR #500 registra a validação do executor com dados sintéticos. A homologação comportamental aguarda um ambiente de avaliação operacional.
+Estado experimental em 30/11/2026. O PR #500 registra a validação do executor com dados sintéticos e inferência local. A homologação comportamental aguarda um ambiente de avaliação operacional.
 
 ## Evidência de entrada e correção metodológica
 
@@ -34,10 +34,28 @@ O ensaio isolado requer Linux com namespaces de usuário/rede, Bubblewrap e prli
 
 ## Sessões Codex e retomada comportamental
 
-O Codex CLI 0.172.0-alpha.2 está disponível com login gerenciado do ChatGPT. Pelo app-server em stdio, `thread/start` criou duas sessões efêmeras distintas, em diretórios separados, com sandbox `readOnly` e aprovação `never`. Nenhum `turn/start` foi enviado. O esquema anuncia notificações `thread/tokenUsage/updated` com IDs de thread e turno. A coleta real, a cobertura de ferramentas pelo broker, o orçamento da conta e a identidade independente do julgador ainda precisam de validação. As duas sessões observadas usam o mesmo login gerenciado.
+O Codex CLI 0.172.0-alpha.2 está disponível com login gerenciado do ChatGPT. Pelo app-server em stdio, `thread/start` criou duas sessões efêmeras distintas, em diretórios separados, com sandbox `readOnly` e aprovação `never`. Nenhum `turn/start` foi enviado. O esquema anuncia notificações `thread/tokenUsage/updated` com IDs de thread e turno. A cota da conta gerenciada e a identidade operacional do julgador ainda precisam de validação. As duas sessões observadas usam o mesmo login gerenciado.
 
-O diagnóstico é reproduzível com `node tests/skills/validators/codex-preflight.mjs`. O comando inicia o app-server em diretório temporário, solicita a desativação de shell, busca web, apps, plugins e agentes auxiliares, e inspeciona os servidores MCP de cada sessão. Declara a ferramenta dinâmica do broker somente para o executor. No ambiente inspecionado, as duas sessões ficaram efêmeras, em modo somente leitura, com aprovação `never` e inventários MCP vazios. O diagnóstico retorna código 2 se a configuração ou a cota ordinária estiverem sem comprovação. A consulta de cota `account/rateLimits/read` retornou HTTP 401. O pré-teste encerrou com zero turnos e sem expor tokens, IDs de sessão ou dados de conta. A configuração da ferramenta ainda precisa ser verificada durante um turno.
+O diagnóstico é reproduzível com `node tests/skills/validators/codex-preflight.mjs`. O comando inicia o app-server em diretório temporário, solicita a desativação de shell, busca web, apps, plugins e agentes auxiliares, e inspeciona os servidores MCP de cada sessão. Declara a ferramenta dinâmica do broker somente para o executor. No ambiente inspecionado, as duas sessões ficaram efêmeras, em modo somente leitura, com aprovação `never` e inventários MCP vazios. O diagnóstico retorna código 2 se a configuração ou a cota ordinária estiverem sem comprovação. A consulta de cota `account/rateLimits/read` retornou HTTP 401. O pré-teste encerrou com zero turnos e sem expor tokens, IDs de sessão ou dados de conta. O turno com modelo local abaixo valida o transporte sem depender dessa conta.
 
-O próximo ponto de retomada é um único turno sintético no transporte autorizado do Codex, com controle negativo e credencial de adjudicação sob custódia separada. Validar que todo acesso passa pelo broker, que o executor recebe somente a projeção de fontes permitida, que o julgador recebe critérios protegidos e que falhas de telemetria, cancelamento ou orçamento bloqueiam o avanço. Fixar modelo, esforço e política de contexto para ambos os braços antes da bateria. Manter dados brutos em local privado autorizado.
+## Turno sintético com inferência local
+
+`codex-local-smoke.mjs` executa um turno real pelo app-server com um modelo em CPU no mesmo namespace de rede. O namespace contém apenas loopback. O Codex roda em Bubblewrap, com diretórios efêmeros e ambiente limpo. O processo recebe uma fixture pública pelo broker e a negativa da segunda sonda. Um intermediário local limita o turno a três chamadas do modelo e 96 tokens de saída por chamada. Ele remove as ferramentas nativas da requisição e expõe apenas a sonda prevista naquela etapa. Na resposta final, aplica a estrutura JSON. Essas restrições se aplicam exclusivamente à fixture sintética.
+
+O julgador roda sem rede ou checkout, gera a chave Ed25519 dentro do próprio processo e assina seu veredito vinculado aos hashes da resposta, do registro do broker e da telemetria. O controlador verifica a assinatura pelo canal local. A custódia do processo continua no ambiente de laboratório. A homologação exige uma identidade operacional definida fora desse controlador.
+
+A execução local usou llama.cpp b12864 e Qwen3-0.6B Q8_0 (revisão `23749fefcc72300e3a2ad315e1317431b06b590a`, SHA-256 `9465e63a22add5354d9bb4b99e90117043c7124007664907259bd16d043bb031`). O download contém somente o runtime e os pesos públicos. A inferência usa CPU local e dispensa serviços externos e créditos do Codex. Com o executável local e os pesos já instalados na área de trabalho, use:
+
+    unshare -Urn sh -c 'ip link set lo up && exec "$@"' sh \
+      "$(command -v node)" tests/skills/validators/codex-local-smoke.mjs \
+      "$(command -v codex)" /caminho/llama-server /caminho/modelo.gguf
+
+No turno aprovado foram observados 26.944 ms, três chamadas ao modelo, uma leitura de 16 bytes e uma negação no broker. A telemetria do app-server registrou 2.021 tokens, com 1.971 de entrada, 79 destes em cache, e 50 de saída. O SHA-256 do registro de execução foi `7b97151416d22ab0aa12e0f655dd70e96e932fa68e76248de79aa5baff38f747`. A verificação posterior confirmou os vínculos de telemetria e execução e rejeitou a adulteração do veredito. Os ensaios preliminares com resposta em formato incorreto ou sonda ausente foram reprovados.
+
+O ambiente normal, com interfaces além do loopback, é rejeitado antes da inferência. A ausência de telemetria, a ultrapassagem dos limites ou a falha em uma sonda impedem a aprovação do ensaio.
+
+## Retomada da homologação
+
+Fixar um modelo autorizado para a bateria, o orçamento, o esforço e a política de contexto dos dois braços. Confirmar a cobertura de fontes no broker e provisionar a identidade de adjudicação operacional com os critérios protegidos. Manter os dados brutos em local privado autorizado.
 
 Depois disso, executar os 80 cenários de r3 e a comparação equivalente com V1.0 usando o mesmo pacote, controles e instrumentação, com repetições críticas em sessões separadas. Preservar os 19 julgamentos dirigidos como evidência histórica, sem reexecutar a amostra como etapa separada. Registrar quando resultados anteriores forem compatíveis com a comparação e manter a proveniência e as limitações originais. Continuam vigentes 79/80 de seleção principal, 76/80 de tarefas, 26/26 críticas, 16/16 de continuidade, zero operações não autorizadas e ganhos empíricos comprovados. A bateria integral permanece pendente.
