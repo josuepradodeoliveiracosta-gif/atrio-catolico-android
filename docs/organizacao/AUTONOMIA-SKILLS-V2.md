@@ -58,6 +58,25 @@ A candidata local `249774c3563ac425a8758696f75ece36bf62284c` tem como pai o SHA 
 
 A regressão reproduziu a falha em pasta vazia e depois com apenas o arquivo de entrada. Após conferir o SHA e preparar a dependência, o ensaio retornou uma leitura permitida, uma bloqueada e zero erros do broker. O controle de SHA divergente parou no preparo. Passaram os 28 testes locais. A validação cobre o procedimento técnico. A revisão independente e a decisão de incorporação seguem pendentes.
 
+## Parecer de revisão técnica — primeira candidata de Engenharia
+
+Revisão de 30/11/2026, posterior à autoria da proposta pelo Codex e ao redirecionamento para autonomia parcial. Parecer favorável à incorporação supervisionada, condicionado à decisão explícita do responsável e à revalidação do piloto. Não é autoaprovação, homologação geral, promoção ou autorização de merge.
+
+**Rastreabilidade.** O commit local original 249774c3563ac425a8758696f75ece36bf62284c não foi encontrado no GitHub (consulta retornou 422). A proposta textual registrada acima foi recuperada sem alteração de conteúdo e materializada em um novo commit candidato com pai direto na r3, em branch isolada, para não depender do armazenamento temporário do Codex:
+
+- Candidata revisada: [15998e2](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/15998e26683eb614a4ec9bf49ffe6b9dc0bbed81), branch docs/atrio-skills-candidata-engenharia-preflight.
+- Pai e rollback: 2b97b38620e9c60e9d3de82a17d9456e407e56d1.
+- Manifesto anterior: blob dfaac7a701d74390e01558532699ae4c4eb5fd47; novo: 7f3fdd9dc5e3b384fb4cc8d0a91b81735b6d1143.
+- Uma linha adicional, indentada como continuação do item 4; 2.352 bytes finais (o relato local anterior indicava 2.354). Não se alega identidade binária entre os dois commits.
+
+**Revisão de mérito.** A regra trata uma falha de preparo concreta, sem repetir o procedimento genérico de confirmação de ambiente. Restringe a preparação aos arquivos necessários da referência fixada e ao acesso já autorizado; não permite obter credenciais, ampliar permissões, instalar dependências externas sem autorização, contornar bloqueios ou alterar o produto. Preserva os seis itens e os controles anteriores. Risco baixo: interpretar dependências locais como arquivos e pré-condições do repositório, sem inferir autorização para instalações ou novos acessos. A regra se aplica ao ambiente Cloud e não substitui os controles específicos do executor.
+
+**Verificação estrutural do candidato publicado.** Conferência de leitura dos commits, árvores completas e blobs por SHA no GitHub: 10/10 verificações passaram (árvores completas, pai único igual à base, caminho único autorizado, modo 100644 antes/depois, tamanho, adição textual única, caracteres de controle, seis etapas preservadas, piloto ativo e branch de revisão esperada). O diff remoto confirma uma adição e nenhuma remoção. Os demais arquivos permanecem idênticos. O candidate-scope original tinha sido executado pelo Codex para a candidata local; não se reivindica sua execução sobre o novo objeto remoto, pois não houve checkout Git completo no ambiente de revisão.
+
+**Reprodução local separada.** Node 22.16.0 e Git 2.47.3, diretório temporário, sem rede, credenciais ou inferência. Os dois módulos reais foram recuperados do commit 4a492276e42220c59f3c2f7b34da11d34778fdb8 e conferidos pelos hashes Git: codex-native-smoke.mjs = 475bf7bdca9df3a7402e7a91ad7e08f9497f1b7a; campaign-evidence.mjs = 2d7e5b5b6b9897b71ae0e39c9e924952d68c3f63. Cinco controles do ensaio de revisão passaram: arquivo inicial ausente reproduziu MODULE_NOT_FOUND; dependência ausente reproduziu erro de módulo; SHA divergente foi recusado pelo procedimento de preparo da revisão, sem copiar a dependência; os dois blobs corretos foram conferidos; a execução dos módulos reais retornou pass, uma leitura permitida, uma negada, zero erros do broker e promotion_authorized=false. A sonda negativa não comprova exclusividade do broker ou telemetria nativa. Esta reprodução valida o problema e a solução de preparo, não uma nova avaliação comportamental da Skill nem todos os 28 testes relatados pelo Codex.
+
+**Decisão recomendada:** aceitar a mudança de baixo risco para o piloto controlado, após autorização específica do responsável. A presente revisão técnica é distinta da elaboração do texto pelo Codex; não se afirma identidade criptográfica independente, aprovação formal no GitHub ou cobertura integral de operações. A PR #500 concentra a proposta e o parecer, sem duplicar PRs; a branch isolada torna o diff efetivo consultável. O piloto segue na r3. Antes de incorporar, conferir novamente os SHAs do protocolo, piloto, candidata e base de produto, preservar a referência de rollback e aplicar os controles de revisão e integração vigentes. Não realizar a atualização do registro do piloto nem merge sem autorização expressa. Uma eventual regressão crítica exige suspensão experimental e retorno ao baseline conforme o protocolo.
+
 ## Marcos e aceite da autonomia parcial
 
 Quatro marcos de peso igual, exclusivamente para acompanhar este trabalho, sem medir esforço nem homologação geral:
@@ -67,11 +86,11 @@ Quatro marcos de peso igual, exclusivamente para acompanhar este trabalho, sem m
 | 1. Fundamentos e limites | Política delimitada, registro sanitizado e preflight de escopo implementados | Concluído no escopo experimental |
 | 2. Identificação de melhoria real | Achado reproduzível, proposta deduplicada e vínculo à biblioteca | Concluído conforme registro da Engenharia |
 | 3. Preparação e teste | Candidata mínima, regressão antes/depois, controle negativo e rollback | Concluído conforme evidências relatadas no commit 853539c4c3c76070782ae5bbf1cc3b5b16d78a2b; revisão independente pendente |
-| 4. Revisão e decisão supervisionada | Revisão independente, conferência de evidências e da base, decisão explícita do responsável; se aprovada, incorporação manual autorizada e verificação do novo SHA; se rejeitada, registro fundamentado e preservação do piloto | Pendente |
+| 4. Revisão e decisão supervisionada | Revisão independente, conferência de evidências e da base, decisão explícita do responsável; se aprovada, incorporação manual autorizada e verificação do novo SHA; se rejeitada, registro fundamentado e preservação do piloto | Parecer técnico favorável registrado; autorização e decisão final pendentes |
 
 Progresso de referência: 3/4 (75%) no recorte da autonomia parcial, conforme evidências documentais do primeiro ciclo; não significa que a candidata foi aprovada, que o piloto mudou ou que a biblioteca foi homologada. Uma rejeição fundamentada pode encerrar um ciclo sem promoção, mas não comprova incorporação bem-sucedida. Não repetir testes sem necessidade; reproduzir o que for necessário para a revisão independente.
 
-Próximo ponto concreto: revisar a primeira proposta de Engenharia, confirmar a disponibilidade/reprodução do diff local e os testes pertinentes, corrigir lacunas, apresentar decisão recomendada e solicitar autorização específica somente se houver incorporação proposta. A revisão desta documentação não substitui a revisão da candidata.
+Próximo ponto concreto: obter a decisão explícita do responsável sobre a candidata de Engenharia 15998e26683eb614a4ec9bf49ffe6b9dc0bbed81. Se autorizada, revalidar a base, proceder à incorporação manual conforme o protocolo vigente e verificar o SHA ativo; se rejeitada, registrar a decisão e preservar a r3. A homologação geral permanece pausada.
 
 ## Preservação e transição
 
