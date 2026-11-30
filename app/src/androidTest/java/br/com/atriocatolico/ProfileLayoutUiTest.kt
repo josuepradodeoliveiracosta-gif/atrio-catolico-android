@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -173,6 +174,96 @@ class ProfileLayoutUiTest {
         compose.onNodeWithTag("atrio-ota-section").assertExists()
     }
 
+    @Test fun expandableProfileControlsExposeStateAndRoleAtTwoHundredPercent() {
+        check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                AtrioTheme {
+                    Box(Modifier.size(width = 320.dp, height = 420.dp)) {
+                        OnlineProfileScreen(
+                            db = FirebaseFirestore.getInstance(), uid = "profile-a11y-expanded-state",
+                            name = "Maria da Comunidade", email = "maria@example.test",
+                            biography = "Uma caminhada de fé.", onSignOut = {},
+                            onModeration = null, onClergyReview = null, onOpen = {},
+                            onNotifications = {}, onReviews = {}, forumRetired = true
+                        )
+                    }
+                }
+            }
+        }
+        val list = compose.onNodeWithTag("atrio-profile-list")
+        val reviewsTag = "atrio-profile-participation-reviews"
+        list.performScrollToNode(hasTestTag(reviewsTag))
+        compose.onNodeWithTag(reviewsTag).assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .assertHeightIsAtLeast(48.dp)
+        for (tag in listOf("atrio-account-toggle", "atrio-help-toggle")) {
+            list.performScrollToNode(hasTestTag(tag))
+            val control = compose.onNodeWithTag(tag)
+            val subject = if (tag == "atrio-account-toggle") "conta" else "ajuda"
+            compose.onNodeWithContentDescription("Expandir $subject").assertExists()
+            control.assertHasClickAction().assertHeightIsAtLeast(48.dp)
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+                .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido"))
+            control.performClick()
+            list.performScrollToNode(hasTestTag(tag))
+            control.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expandido"))
+            compose.onNodeWithContentDescription("Recolher $subject").assertExists()
+            control.performClick()
+            control.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido"))
+            compose.onNodeWithContentDescription("Expandir $subject").assertExists()
+        }
+    }
+
+    @Test fun repeatedProfileMountsAndAccountChangesResetScrollAndExpandedControls() {
+        check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
+        val mounted = mutableStateOf(true)
+        val account = mutableStateOf("profile-lifecycle-a")
+        compose.setContent {
+            AtrioTheme {
+                if (mounted.value) {
+                    OnlineProfileScreen(
+                        db = FirebaseFirestore.getInstance(), uid = account.value,
+                        name = if (account.value.endsWith("-a")) "Maria da Comunidade" else "João da Comunidade",
+                        email = "perfil@example.test", biography = "", onSignOut = {},
+                        onModeration = null, onClergyReview = null, onOpen = {},
+                        onNotifications = {}, onReviews = {}, forumRetired = true
+                    )
+                }
+            }
+        }
+        val listTag = "atrio-profile-list"
+        val toggleTag = "atrio-account-toggle"
+        val collapsed = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Recolhido")
+        val expanded = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expandido")
+        repeat(3) {
+            compose.onNodeWithText("Meu perfil").assertIsDisplayed()
+            val list = compose.onNodeWithTag(listTag)
+            list.performScrollToNode(hasTestTag(toggleTag))
+            compose.onNodeWithTag(toggleTag).assert(collapsed).performClick()
+            list.performScrollToNode(hasTestTag(toggleTag))
+            compose.onNodeWithTag(toggleTag).assert(expanded)
+            list.performScrollToNode(hasTestTag("atrio-profile-signout"))
+            compose.onNodeWithTag("atrio-profile-signout").assertIsDisplayed()
+            // Troca em composição ativa: sem reaproveitar rolagem ou painel da conta anterior.
+            compose.runOnIdle {
+                account.value = if (account.value.endsWith("-a")) "profile-lifecycle-b" else "profile-lifecycle-a"
+            }
+            compose.waitForIdle()
+            compose.onNodeWithText("Meu perfil").assertIsDisplayed()
+            list.performScrollToNode(hasTestTag(toggleTag))
+            compose.onNodeWithTag(toggleTag).assert(collapsed)
+            // Desmontagem explícita permite verificar o ciclo de vida antes de recriar a tela.
+            compose.runOnIdle { mounted.value = false }
+            compose.waitForIdle()
+            compose.onNodeWithTag(listTag).assertDoesNotExist()
+            compose.runOnIdle { mounted.value = true }
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("Meu perfil").assertIsDisplayed()
+    }
+
     @Test fun participationRespectsRetiredForumAndOptionalChat() {
         check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
         val chatEnabled = mutableStateOf(false)
@@ -307,6 +398,11 @@ class ProfileLayoutUiTest {
                 )
             }
         }
+        // A arte é decodificada fora da thread principal; exigir o vitral real após espera limitada.
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("atrio-welcome-vitral", useUnmergedTree = true)
+                .fetchSemanticsNodes().size == 1
+        }
         compose.onNodeWithTag("atrio-welcome-vitral").assertExists()
         compose.onNodeWithText("Boas-vindas!").assertExists()
         compose.waitForIdle()
@@ -314,9 +410,9 @@ class ProfileLayoutUiTest {
             "boas-vindas-vitral",
             compose.onNodeWithTag("atrio-signup-welcome").captureToImage().asAndroidBitmap()
         )
-        compose.onNodeWithTag("atrio-welcome-create").assertExists().performClick()
+        compose.onNodeWithTag("atrio-welcome-create").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("create", selected) }
-        compose.onNodeWithTag("atrio-welcome-login").assertExists().performClick()
+        compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("login", selected) }
     }
 
@@ -327,13 +423,28 @@ class ProfileLayoutUiTest {
             CompositionLocalProvider(LocalDensity provides Density(density, 1.5f)) {
                 AtrioTheme {
                     Box(Modifier.size(width = 320.dp, height = 420.dp)) {
-                        RegistrationWelcomeScreen(
-                            onCreate = { selected = "create" },
-                            onLogin = { selected = "login" }
-                        )
+                        CompositionLocalProvider(LocalLiturgicalDay provides
+                            LiturgicalCalendarBR.day(java.time.LocalDate.parse("2026-11-29"))) {
+                            RegistrationWelcomeScreen(
+                                onCreate = { selected = "create" },
+                                onLogin = { selected = "login" }
+                            )
+                        }
                     }
                 }
             }
+        }
+        // O vitral é decodificado em Dispatchers.IO. Não tocar no layout provisório
+        // enquanto a tela litúrgica definitiva ainda pode substituir suas coordenadas.
+        if (BuildConfig.BUILD_TYPE == "qaGeral") {
+            val spec = requireNotNull(WelcomeVitralPolicy.resolve(
+                "qaGeral", LiturgicalCalendarBR.Season.ADVENT))
+            val tag = "atrio-welcome-season-" + spec.assetName.substringAfterLast('/')
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNodes().size == 1
+            }
+            compose.waitForIdle()
         }
         compose.onNodeWithTag("atrio-welcome-vitral").assertIsDisplayed()
         val create = compose.onNodeWithTag("atrio-welcome-create")

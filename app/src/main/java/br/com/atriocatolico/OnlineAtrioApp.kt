@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -241,13 +242,26 @@ internal fun OnlineAuthScreen(
     onRegistrationCreated: (String) -> Unit = {},
     onVerificationSent: (String, Boolean) -> Unit = { _, _ -> },
     onRegistrationFailed: () -> Unit = {},
-    showWelcomeInIsolatedQa: Boolean = false
+    showWelcomeInIsolatedQa: Boolean = false,
+    artworkLoaders: PreAuthArtworkLoaders = PreAuthArtworkLoaders.Default
 ) {
     val isIsolatedQa = BuildConfig.DEBUG &&
         com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-atrio-v11"
     val startAtLogin = isIsolatedQa && !showWelcomeInIsolatedQa
     var page by rememberSaveable {
         mutableStateOf(if (startAtLogin) AuthPage.LOGIN else AuthPage.WELCOME)
+    }
+    val welcomeVisitCache = remember { WelcomeVitralVisitCache() }
+    val formArtCache = remember { PreAuthFormArtCache() }
+    val artContext = LocalContext.current
+    val authSeason = LocalLiturgicalDay.current.season
+    val prefetchKind = when (page) {
+        AuthPage.WELCOME -> if (loginVitraisEnabled(BuildConfig.BUILD_TYPE)) PreAuthFormKind.LOGIN else null
+        AuthPage.PARTICIPATION -> if (registrationVitraisEnabled(BuildConfig.BUILD_TYPE)) PreAuthFormKind.REGISTRATION else null
+        else -> null
+    }
+    LaunchedEffect(artContext, authSeason, prefetchKind, artworkLoaders) {
+        if (prefetchKind != null) formArtCache.load(artContext, authSeason, prefetchKind, artworkLoaders.form(prefetchKind))
     }
     val registering = page == AuthPage.REGISTER
     var displayName by remember { mutableStateOf("") }
@@ -293,14 +307,15 @@ internal fun OnlineAuthScreen(
         AuthPage.WELCOME -> {
             RegistrationWelcomeScreen(
                 onCreate = { page = AuthPage.PARTICIPATION },
-                onLogin = { page = AuthPage.LOGIN }
+                onLogin = { page = AuthPage.LOGIN },
+                visitCache = welcomeVisitCache, loader = artworkLoaders.entrance
             )
             return
         }
         AuthPage.PARTICIPATION -> {
             RegistrationParticipationScreen(
                 onContinue = { page = AuthPage.REGISTER },
-                onBack = { goBack() }
+                onBack = { goBack() }, loader = artworkLoaders.entrance
             )
             return
         }
@@ -319,12 +334,21 @@ internal fun OnlineAuthScreen(
 
     val dark = isSystemInDarkTheme()
     val stainedRegistration = registering && registrationVitraisEnabled(BuildConfig.BUILD_TYPE)
-    val formBackground = if (stainedRegistration) Color(0xFF211922) else if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
-    val formHeading = if (stainedRegistration) Color(0xFFFFE4AA) else if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
-    val formText = if (stainedRegistration) Color(0xFFFFF5E6) else if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
-    val formOutline = if (stainedRegistration) Color(0xFFD9B97B) else if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
-    val formError = if (stainedRegistration) Color(0xFFFFB4AB) else MaterialTheme.colorScheme.error
-    val fieldColors = if (stainedRegistration) OutlinedTextFieldDefaults.colors(
+    val stainedLogin = !registering && loginVitraisEnabled(BuildConfig.BUILD_TYPE)
+    val artBitmap = when {
+        stainedRegistration -> rememberRegistrationVitralBitmap(authSeason, artworkLoaders.registration, formArtCache)
+        stainedLogin -> rememberLoginVitralBitmap(authSeason, artworkLoaders.login, formArtCache)
+        else -> null
+    }
+    val glassForm = stainedRegistration || stainedLogin
+    val darkForm = glassForm
+    var formViewport by remember { mutableStateOf<PreAuthFormPlacement?>(null) }
+    val formBackground = if (darkForm) Color(PreAuthGlassPolicy.GLASS_BASE) else if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
+    val formHeading = if (darkForm) Color(PreAuthGlassPolicy.GLASS_TITLE) else if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
+    val formText = if (darkForm) Color(PreAuthGlassPolicy.GLASS_BODY) else if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
+    val formOutline = if (darkForm) Color(PreAuthGlassPolicy.GLASS_OUTLINE) else if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
+    val formError = if (darkForm) Color(0xFFFFB4AB) else MaterialTheme.colorScheme.error
+    val fieldColors = if (darkForm) OutlinedTextFieldDefaults.colors(
         focusedTextColor = formText,
         unfocusedTextColor = formText,
         focusedLabelColor = formHeading,
@@ -358,11 +382,10 @@ internal fun OnlineAuthScreen(
         unfocusedSupportingTextColor = formText
     ) else OutlinedTextFieldDefaults.colors()
 
-    val stainedLogin = !registering && loginVitraisEnabled(BuildConfig.BUILD_TYPE)
     val loginHeadingColor = if (stainedLogin) Color.White else MaterialTheme.colorScheme.onPrimary
-    Box(Modifier.fillMaxSize()) {
-        if (stainedLogin) LoginLiturgicalBackdrop()
-        if (stainedRegistration) RegistrationLiturgicalBackdrop()
+    Box(Modifier.fillMaxSize().onGloballyPositioned { formViewport = PreAuthFormPlacement.from(it) }) {
+        if (stainedLogin) PreAuthFormArtwork(artBitmap, "login", authSeason.name)
+        if (stainedRegistration) PreAuthFormArtwork(artBitmap, "registration", authSeason.name)
     Column(
         Modifier.fillMaxSize().background(if (stainedRegistration || stainedLogin) Color.Transparent else if (registering) formBackground else Wine)
             .statusBarsPadding().navigationBarsPadding().imePadding()
@@ -388,24 +411,23 @@ internal fun OnlineAuthScreen(
                 color = loginHeadingColor, fontSize = 15.sp)
             Spacer(Modifier.height(26.dp))
         }
-        Card(
+        PreAuthFormPanel(
             modifier = if (registering || stainedLogin) Modifier.widthIn(max = 440.dp).fillMaxWidth() else Modifier,
-            colors = if (registering) {
-                CardDefaults.cardColors(
-                    containerColor = if (stainedRegistration) formBackground.copy(alpha = .86f) else formBackground,
-                    contentColor = formText
-                )
-            } else CardDefaults.cardColors(containerColor = Paper),
-            shape = RoundedCornerShape(20.dp)
+            bitmap = artBitmap, viewport = formViewport,
+            useStandardGlass = glassForm,
+            fallbackColor = if (registering) {
+                if (stainedRegistration) formBackground.copy(alpha = .86f) else formBackground
+            } else Paper,
+            fallbackInk = if (registering) formText else CardDefaults.cardColors(containerColor = Paper).contentColor,
         ) {
             Column(
-                Modifier.padding(if (stainedRegistration) 16.dp else if (registering) 0.dp else 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.padding(if (glassForm || stainedRegistration) PreAuthGlassPolicy.GLASS_PADDING_DP.dp else if (registering) 0.dp else 20.dp),
+                verticalArrangement = Arrangement.spacedBy(PreAuthGlassPolicy.GLASS_GAP_DP.dp)
             ) {
                 Text(
                     if (registering) "Criar conta" else "Entrar na comunidade",
                     modifier = if (registering) Modifier.fillMaxWidth().padding(top = 12.dp) else Modifier,
-                    color = if (registering) formHeading else Color.Unspecified,
+                    color = if (registering || glassForm) formHeading else Color.Unspecified,
                     textAlign = if (registering) TextAlign.Center else TextAlign.Unspecified,
                     fontSize = if (registering) 28.sp else 22.sp,
                     fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold
@@ -497,7 +519,8 @@ internal fun OnlineAuthScreen(
                                 append("Regras da Comunidade")
                             }
                             append(".")
-                        }, style = MaterialTheme.typography.bodyMedium)
+                        }, style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("atrio-auth-terms-links"))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
@@ -514,17 +537,21 @@ internal fun OnlineAuthScreen(
                                 append("Política de Privacidade")
                             }
                             append(".")
-                        }, style = MaterialTheme.typography.bodyMedium)
+                        }, style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("atrio-auth-privacy-link"))
                     }
                 }
                 if (error.isNotBlank()) {
-                    Text(error, modifier = Modifier.testTag("atrio-auth-error"),
-                        color = if (stainedRegistration) formError else MaterialTheme.colorScheme.error, fontSize = AtrioType.secondary)
+                    Text(error, modifier = Modifier.testTag("atrio-auth-error")
+                        .then(if (glassForm) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+                        color = if (darkForm) formError else MaterialTheme.colorScheme.error, fontSize = AtrioType.secondary)
                 }
-                if (resetInfo.isNotBlank()) Text(resetInfo, color = Wine, fontSize = AtrioType.secondary)
+                if (resetInfo.isNotBlank()) Text(resetInfo, color = if (glassForm) formText else Wine,
+                    fontSize = AtrioType.secondary, modifier = Modifier.testTag("atrio-auth-reset-info")
+                        .then(if (glassForm) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier))
                 Button(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-auth-submit"),
-                    colors = if (stainedRegistration) ButtonDefaults.buttonColors(
+                    colors = if (darkForm) ButtonDefaults.buttonColors(
                         containerColor = Color(0xFFFFEAC5), contentColor = Color(0xFF211922),
                         disabledContainerColor = Color(0xFF50434B), disabledContentColor = Color(0xFFE5D9D2)
                     ) else if (registering) ButtonDefaults.buttonColors(
@@ -613,7 +640,7 @@ internal fun OnlineAuthScreen(
                             else -> AuthPage.PARTICIPATION
                         }
                     }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-auth-toggle"),
-                        colors = if (stainedRegistration) ButtonDefaults.textButtonColors(contentColor = formHeading)
+                        colors = if (darkForm) ButtonDefaults.textButtonColors(contentColor = formHeading)
                             else ButtonDefaults.textButtonColors()) {
                         Text(if (registering) "Já tenho conta" else "Ainda não tenho conta")
                     }
@@ -630,19 +657,23 @@ internal fun OnlineAuthScreen(
                                 else "Não foi possível solicitar a recuperação agora."
                             }
                         }
-                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()
+                        .testTag("atrio-auth-recover").heightIn(min = 48.dp),
+                        colors = if (glassForm) ButtonDefaults.textButtonColors(contentColor = formHeading)
+                            else ButtonDefaults.textButtonColors()) {
                         Text("Esqueci minha senha")
                     }
                 }
                 if (!registering) Text("Cadastro por e-mail · Discussões compartilhadas · Respeito em primeiro lugar",
-                    fontSize = AtrioType.secondary, color = Muted, lineHeight = AtrioType.secondaryLine, textAlign = TextAlign.Center,
+                    fontSize = AtrioType.secondary, color = if (glassForm) formText else Muted, lineHeight = AtrioType.secondaryLine, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth())
             }
         }
     }
     }
     if (legalDocument.isNotEmpty()) {
-        AlertDialog(
+        PreAuthLegalDialog(
+            glass = glassForm,
             onDismissRequest = { legalDocument = "" },
             title = {
                 Text(if (legalDocument == "terms") "Termos de Uso — prévia"
@@ -671,13 +702,13 @@ internal fun OnlineAuthScreen(
                     )
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { legalDocument = "" }) { Text("Fechar") }
-            }
+            confirmLabel = "Fechar",
+            onConfirm = { legalDocument = "" },
         )
     }
     if (showRules) {
-        AlertDialog(
+        PreAuthLegalDialog(
+            glass = glassForm,
             onDismissRequest = { showRules = false },
             title = { Text("Regras da Comunidade") },
             text = {
@@ -686,9 +717,8 @@ internal fun OnlineAuthScreen(
                         style = MaterialTheme.typography.bodyMedium)
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { showRules = false }) { Text("Entendi") }
-            }
+            confirmLabel = "Entendi",
+            onConfirm = { showRules = false },
         )
     }
 }
@@ -1089,27 +1119,53 @@ private fun OnlineCommunity(
         else remember(uid, followedRevision) { LocalFollowedDiscussions.ids(context, uid) }
     var followBusy by remember(uid, detailId) { mutableStateOf(false) }
 
-    // Gravações sequenciais por discussão. A última intenção vence; em erro
-    // o marcador volta ao último estado confirmado. Nenhum backend novo.
-    val saveCoordinator = remember(db, uid) {
+    // Gravações sequenciais por discussão, restritas à sessão que as iniciou.
+    val saveAuth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var saveSession by remember(saveAuth) {
+        mutableStateOf(saveAuth.currentUser, referentialEqualityPolicy())
+    }
+    DisposableEffect(saveAuth) {
+        val listener = FirebaseAuth.AuthStateListener { saveSession = it.currentUser }
+        saveAuth.addAuthStateListener(listener)
+        onDispose { saveAuth.removeAuthStateListener(listener) }
+    }
+    val saveActor = saveSession?.takeIf { it.uid == uid && saveAuth.currentUser === it }
+    val saveLifetime = remember(db, uid, saveActor) { ProfileEditorSession() }
+    fun saveUsable() = saveLifetime.active && saveActor != null && saveAuth.currentUser === saveActor
+    DisposableEffect(saveLifetime) {
+        savedOrder = emptyList()
+        savedIds = emptySet()
+        savedPosts = emptyMap()
+        savedPending = emptySet()
+        savedFailures = emptySet()
+        saveOverrides = emptyMap()
+        pendingSaveIds = emptySet()
+        onDispose { saveLifetime.active = false }
+    }
+    val saveCoordinator = remember(db, uid, saveLifetime) {
         AtrioSaveIntentCoordinator(
             write = { id, shouldSave, done ->
-                val ref = db.collection("users").document(uid)
-                    .collection("savedPosts").document(id)
-                val task = if (shouldSave)
-                    ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
-                else ref.delete()
-                task.addOnCompleteListener { done(it.isSuccessful) }
-            },
-            onState = { id, isSaved, pending ->
-                saveOverrides = if (pending) saveOverrides + (id to isSaved)
-                    else saveOverrides - id
-                pendingSaveIds = if (pending) pendingSaveIds + id else pendingSaveIds - id
-                if (!pending) {
-                    savedIds = if (isSaved) savedIds + id else savedIds - id
+                if (!saveUsable()) done(false)
+                else {
+                    val ref = db.collection("users").document(uid)
+                        .collection("savedPosts").document(id)
+                    val task = if (shouldSave)
+                        ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
+                    else ref.delete()
+                    task.addOnCompleteListener { if (saveUsable()) done(it.isSuccessful) }
                 }
             },
-            onFailure = { message = "Não foi possível atualizar os salvos. Tente novamente." }
+            onState = { id, isSaved, pending ->
+                if (saveUsable()) {
+                    saveOverrides = if (pending) saveOverrides + (id to isSaved)
+                        else saveOverrides - id
+                    pendingSaveIds = if (pending) pendingSaveIds + id else pendingSaveIds - id
+                    if (!pending) {
+                        savedIds = if (isSaved) savedIds + id else savedIds - id
+                    }
+                }
+            },
+            onFailure = { if (saveUsable()) message = "Não foi possível atualizar os salvos. Tente novamente." }
         )
     }
 
@@ -1131,42 +1187,55 @@ private fun OnlineCommunity(
             }
         onDispose { active = false; feed?.remove() }
     }
-    DisposableEffect(db, uid, savedRetry, forumRetired) {
-        savesLoading = true
-        savesError = false
+    DisposableEffect(db, uid, saveLifetime, savedRetry, forumRetired) {
+        var active = true
+        savesLoading = !forumRetired && saveActor != null
+        savesError = !forumRetired && saveActor == null
         val likes = if (forumRetired) null else db.collection("users").document(uid).collection("likedPosts")
             .addSnapshotListener { data, failure ->
                 if (failure != null) message = "Curtidas indisponíveis: ${failure.localizedMessage}"
                 else likedIds = data?.documents?.map { it.id }?.toSet() ?: emptySet()
             }
-        val saves = if (forumRetired) null else db.collection("users").document(uid).collection("savedPosts")
-            .orderBy("createdAt", Query.Direction.DESCENDING).addSnapshotListener { data, failure ->
-                savesLoading = false
-                savesError = failure != null
-                if (failure != null) message = "Salvos indisponíveis: ${failure.localizedMessage}"
-                else {
-                    savedOrder = data?.documents?.map { it.id } ?: emptyList()
+        val saves = if (forumRetired || saveActor == null) null
+        else db.collection("users").document(uid).collection("savedPosts")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { data, failure ->
+                if (!active || !saveUsable()) return@addSnapshotListener
+                if (failure != null || data == null || data.metadata.isFromCache) {
+                    savedOrder = emptyList()
+                    savedIds = emptySet()
+                    savesLoading = false
+                    savesError = true
+                } else if (!data.metadata.hasPendingWrites()) {
+                    savesLoading = false
+                    savesError = false
+                    savedOrder = data.documents.map { it.id }
                     savedIds = savedOrder.toSet()
                 }
             }
-        onDispose { likes?.remove(); saves?.remove() }
+        onDispose { active = false; likes?.remove(); saves?.remove() }
     }
     // Os salvos carregam os documentos por ID, sem depender do feed.
-    val visibleSavedIds = if (!forumRetired && tab == Tab.SAVED && detailId == null && !noticesOpen)
+    val visibleSavedIds = if (saveUsable() && !savesError && !forumRetired &&
+        tab == Tab.SAVED && detailId == null && !noticesOpen)
         savedOrder.take(savedLimit) else emptyList()
-    DisposableEffect(db, uid, visibleSavedIds, savedRetry) {
+    DisposableEffect(db, uid, saveLifetime, visibleSavedIds, savedRetry) {
         var active = true
         savedPosts = emptyMap()
         savedPending = visibleSavedIds.toSet()
         savedFailures = emptySet()
         val registrations = visibleSavedIds.map { id ->
-            db.collection("posts").document(id).addSnapshotListener { snapshot, failure ->
-                if (active) {
-                    savedPending = savedPending - id
-                    if (failure != null) savedFailures = savedFailures + id
-                    else {
+            db.collection("posts").document(id).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, failure ->
+                if (active && saveUsable()) {
+                    if (failure != null || snapshot == null || snapshot.metadata.isFromCache ||
+                        snapshot.metadata.hasPendingWrites()) {
+                        savedPending = savedPending - id
+                        savedFailures = savedFailures + id
+                        savedPosts = savedPosts - id
+                    } else {
+                        savedPending = savedPending - id
                         savedFailures = savedFailures - id
-                        val post = snapshot?.toAtrioPost(uid)
+                        val post = snapshot.takeIf { it.exists() }?.toAtrioPost(uid)
                         savedPosts = if (post == null) savedPosts - id else savedPosts + (id to post)
                     }
                 }
@@ -1241,7 +1310,7 @@ private fun OnlineCommunity(
                 saved = saveOverrides[it.id] ?: (it.id in savedIds),
                 savePending = it.id in pendingSaveIds)
         }
-    val savedDisplay = savedOrder.take(savedLimit).mapNotNull { id ->
+    val savedDisplay = visibleSavedIds.mapNotNull { id ->
         savedPosts[id]?.takeUnless { it.ownerUid in blockedMembers }
             ?.copy(liked = id in likedIds,
                 saved = saveOverrides[id] ?: (id in savedIds),

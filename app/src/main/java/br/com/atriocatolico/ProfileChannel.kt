@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.Blob
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -45,23 +48,39 @@ internal fun ProfileChannel(
     viewerUid: String,
     ownerName: String,
 ) {
+    val actor = rememberProfileFeedActor(db, viewerUid) ?: return
+    key(db, actor, ownerUid) {
+        ProfileChannelContent(db, ownerUid, viewerUid, ownerName, actor)
+    }
+}
+
+@Composable
+private fun ProfileChannelContent(
+    db: FirebaseFirestore, ownerUid: String, viewerUid: String, ownerName: String, actor: FirebaseUser
+) {
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
     val own = ownerUid == viewerUid
     val channel = remember(db, ownerUid) { db.document("feed_channels/$ownerUid") }
     var snapshot by remember(channel, viewerUid) { mutableStateOf<DocumentSnapshot?>(null) }
     var failed by remember(channel, viewerUid) { mutableStateOf(false) }
     var attempt by remember(channel, viewerUid) { mutableStateOf(0) }
     var editing by rememberSaveable(ownerUid, viewerUid) { mutableStateOf(false) }
-    DisposableEffect(channel, viewerUid, attempt) {
+    DisposableEffect(channel, actor, attempt) {
+        var active = true
         failed = false
         val listener = channel.addSnapshotListener(MetadataChanges.INCLUDE) { result, error ->
-            if (result != null && !result.metadata.hasPendingWrites()) {
-                snapshot = result.takeUnless { it.metadata.isFromCache }
-            } else if (error != null) {
+            if (!active || auth.currentUser !== actor) return@addSnapshotListener
+            if (error != null || result == null || result.metadata.isFromCache) {
+                snapshot = null
+            } else if (!result.metadata.hasPendingWrites()) {
+                snapshot = result
+            } else if (!own) {
                 snapshot = null
             }
+            // O titular pode manter o editor com a última versão confirmada durante a gravação.
             failed = error != null
         }
-        onDispose { listener.remove() }
+        onDispose { active = false; listener.remove() }
     }
     val current = snapshot
     if (!own && current?.exists() != true) return
@@ -97,6 +116,8 @@ internal fun ProfileChannel(
 
 @Composable
 internal fun ChannelEditor(ref: DocumentReference, initial: DocumentSnapshot, onClose: () -> Unit) {
+    val actor = rememberProfileFeedActor(ref.firestore, ref.id) ?: return
+    val auth = remember(ref) { FirebaseAuth.getInstance(ref.firestore.app) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by rememberSaveable(ref.path) { mutableStateOf(initial.getString("name").orEmpty()) }
@@ -137,6 +158,7 @@ internal fun ChannelEditor(ref: DocumentReference, initial: DocumentSnapshot, on
         TextButton(enabled = !busy, onClick = { image = null }) { Text("Remover imagem") }
     }
     Button(enabled = !busy && name.isNotBlank(), onClick = {
+        if (auth.currentUser !== actor || busy) return@Button
         busy = true
         error = ""
         val data = mutableMapOf<String, Any>(
@@ -146,6 +168,7 @@ internal fun ChannelEditor(ref: DocumentReference, initial: DocumentSnapshot, on
         )
         image?.let { data["imageJpeg"] = it }
         ref.set(data).addOnCompleteListener {
+            if (auth.currentUser !== actor) return@addOnCompleteListener
             busy = false
             if (it.isSuccessful) onClose()
             else error = "Não foi possível salvar. Confira a conexão e tente novamente."
@@ -174,24 +197,31 @@ internal fun FeedThumbnail(image: Blob?) {
 
 @Composable
 private fun FollowChannel(db: FirebaseFirestore, viewerUid: String, ownerUid: String) {
-    val ref = remember(db, viewerUid, ownerUid) { db.document("feed_following/$viewerUid/channels/$ownerUid") }
+    val actor = rememberProfileFeedActor(db, viewerUid) ?: return
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    val ref = remember(db, viewerUid, ownerUid, actor) { db.document("feed_following/$viewerUid/channels/$ownerUid") }
     var following by remember(ref) { mutableStateOf<Boolean?>(null) }
     var busy by remember(ref) { mutableStateOf(false) }
     var failed by remember(ref) { mutableStateOf(false) }
     var attempt by remember(ref) { mutableStateOf(0) }
-    DisposableEffect(ref, attempt) {
+    DisposableEffect(ref, actor, attempt) {
+        var active = true
         val listener = ref.addSnapshotListener(MetadataChanges.INCLUDE) { result, error ->
-            following = result?.takeUnless { it.metadata.isFromCache }?.exists()
+            if (!active || auth.currentUser !== actor) return@addSnapshotListener
+            following = result?.takeIf { error == null && !it.metadata.isFromCache &&
+                !it.metadata.hasPendingWrites() }?.exists()
             if (error != null) failed = true
         }
-        onDispose { listener.remove() }
+        onDispose { active = false; listener.remove() }
     }
     following?.let { active ->
         OutlinedButton(enabled = !busy, onClick = {
+            if (auth.currentUser !== actor || busy || following != active) return@OutlinedButton
             busy = true
             failed = false
             val task = if (active) ref.delete() else ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
             task.addOnCompleteListener {
+                if (auth.currentUser !== actor) return@addOnCompleteListener
                 busy = false
                 failed = !it.isSuccessful
             }

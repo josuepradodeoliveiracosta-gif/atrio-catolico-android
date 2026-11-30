@@ -33,6 +33,9 @@ jobs:
       ATRIO_QA_SUITE: ScopedConversationModerationEmulatorUiTest
       SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
       SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
+      QA_INTEGRATION_PR: ${{ github.event.pull_request.number }}
+      QA_INTEGRATION_HEAD: ${{ github.head_ref }}
+      QA_INTEGRATION_REPO: ${{ github.event.pull_request.head.repo.full_name }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -52,11 +55,8 @@ jobs:
             app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt \
             app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt \
             app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
-            app/src/main/java/br/com/atriocatolico/AtrioConversations.kt \
             app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
-            app/src/main/java/br/com/atriocatolico/ContributionUi.kt \
             app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
-            app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt \
             firebase/qa-general/chat-moderation-item13-workflow.mjs \
             firebase/qa-general/chat-moderation-item13.mjs \
             firebase/atrio-conversas-v1.rules.fragment \
@@ -64,6 +64,32 @@ jobs:
           do
             test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
           done
+          # Exclusivamente PR497, blob APK55 validado na reauditoria 46326847609 (10/10 Android e JVM).
+          # Demais PRs continuam vinculadas ao blob histórico.
+          path=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
+          if [[ "$QA_INTEGRATION_PR" == 497 && "$QA_INTEGRATION_HEAD" == qa/geral-perfil-v4-integracao && "$QA_INTEGRATION_REPO" == "$GITHUB_REPOSITORY" ]]; then
+            test "$(git rev-parse '4659ac90a738d47136859b9da79938eccfc364fa^{tree}')" = 257f01a29b2b7e7ddc971b33d79cd5f955109d18
+            test "$(git rev-parse "4659ac90a738d47136859b9da79938eccfc364fa:$path")" = 0bb7b7a0ff2fc36cbeb48001f94987e20e02ff23
+            test "$(git rev-parse "HEAD:$path")" = 0bb7b7a0ff2fc36cbeb48001f94987e20e02ff23
+          else
+            test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
+          fi
+          # Exceção de referência autorizada após reauditoria independente do Perfil V4 (#493/#494).
+          # Candidato d0a4eb36d1a94ecd39bad679eb953450ac2e53a5: Actions 46273144510 e 46273144234.
+          # Os nove blobs restantes continuam vinculados à revisão histórica SOURCE_SHA/SOURCE_TREE.
+          test "$(git rev-parse HEAD:app/src/main/java/br/com/atriocatolico/ContributionUi.kt)" = "0c32c897c2cfcc936a1ede40ce7477545dd97d31"
+          # Referência do teste de consentimento autorizada após reauditoria do Marco 07 (#495).
+          # Candidato 60a1b808d837ecac8159bf8666f4675df799faac: Actions 46282621629 e 46282621678.
+          # PR497: sincronização TalkBack confirmada nos runs 46331737162 e 46331737281.
+          path=app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt
+          if [[ "$GITHUB_REPOSITORY" == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && "$QA_INTEGRATION_PR" == 497 && "$QA_INTEGRATION_HEAD" == qa/geral-perfil-v4-integracao && "$QA_INTEGRATION_REPO" == "$GITHUB_REPOSITORY" ]]; then
+            test "$(git rev-parse '99fb31a7b25a887cb60531138cad4408661be6e1^{tree}')" = 243630a25895cc1bbf5fdd56969e038901bd7d48
+            git merge-base --is-ancestor '99fb31a7b25a887cb60531138cad4408661be6e1' HEAD
+            test "$(git rev-parse "99fb31a7b25a887cb60531138cad4408661be6e1:$path")" = 86d3c67452d4c3569b773e2c90bd88c0bbea3979
+            test "$(git rev-parse "HEAD:$path")" = 86d3c67452d4c3569b773e2c90bd88c0bbea3979
+          else
+            test "$(git rev-parse "HEAD:$path")" = fea4254fa510b700156bcb62a5e836d54d1a2f9f
+          fi
           test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
           test -z "${ATRIO_PUSH_WORKER_URL:-}"
           test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"

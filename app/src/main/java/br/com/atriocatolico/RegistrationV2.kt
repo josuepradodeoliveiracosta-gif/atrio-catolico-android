@@ -32,8 +32,10 @@ import com.google.firebase.firestore.Source
  * O passo de boas-vindas não consulta Firebase e não solicita permissões.
  */
 @Composable
-internal fun RegistrationWelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit) {
-    WelcomeVitralEntry(onCreate, onLogin)
+internal fun RegistrationWelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit,
+    visitCache: WelcomeVitralVisitCache? = null,
+    loader: (android.content.Context, WelcomeVitralSpec, Int, Int) -> androidx.compose.ui.graphics.ImageBitmap? = ::decodeWelcomeVitral) {
+    WelcomeVitralEntry(onCreate, onLogin, visitCache = visitCache, loader = loader)
 }
 
 @Composable
@@ -126,7 +128,13 @@ internal fun RegistrationCompactHeader(
 }
 
 @Composable
-internal fun RegistrationParticipationScreen(onContinue: () -> Unit, onBack: () -> Unit) {
+internal fun RegistrationParticipationScreen(onContinue: () -> Unit, onBack: () -> Unit,
+    loader: (android.content.Context, WelcomeVitralSpec, Int, Int) -> androidx.compose.ui.graphics.ImageBitmap? = ::decodeWelcomeVitral) {
+    ParticipationVitralEntry(onContinue, onBack, loader = loader)
+}
+
+@Composable
+internal fun RegistrationParticipationDefault(onContinue: () -> Unit, onBack: () -> Unit) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
     val titleColor = if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)

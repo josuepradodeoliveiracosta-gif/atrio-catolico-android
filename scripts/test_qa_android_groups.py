@@ -7,16 +7,26 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 GROUPS = {
     "profiles": ["GuardianSessionUiTest","ProfileLayoutUiTest","ProfilePhotoUiTest","ProfileEditorUiTest","DesignV2UiTest","EmailVerificationAndroidUiTest","PerfilQaSaveEmulatorTest"],
-    "interaction": ["EngagementUiTest","ReactionEmojiUiTest","DiscussionDetailV2UiTest","AtrioTypographyAccessibilityUiTest","LoginLiturgicalBackdropUiTest","WelcomeVitralUiTest"],
+    "interaction": ["EngagementUiTest","ReactionEmojiUiTest","DiscussionDetailV2UiTest","AtrioTypographyAccessibilityUiTest","LoginLiturgicalBackdropUiTest","WelcomeVitralUiTest","ParticipationVitralUiTest"],
     "bots": ["ThreeBotsAndroidUiTest","ThreeBotsAuthenticatedAndroidUiTest","ThreeBotsOnlineEmulatorTest","AtrioConversasCompostasEmulatorUiTest","AtrioConversasNavegacaoEmulatorUiTest","AtrioConversasForaDaConfiguracaoEmulatorUiTest","AtrioConversasTrocaContaEmulatorUiTest"],
 }
 FOCAL_ROUTES = {
     'if [[ "${ATRIO_QA_SUITE:-}" == AtrioNavigationPreviewEmulatorUiTest ]]; then': (
         "AtrioNavigationPreviewEmulatorUiTest",
     ),
+    'if [[ "${ATRIO_QA_SUITE:-}" == PreAuthNoLegacyFlash ]]; then': (
+        "PreAuthNoLegacyFlashUiTest",
+    ),
+    'if [[ "${ATRIO_QA_SUITE:-}" == PreAuthGlassAccessibilityUiTest ]]; then': (
+        "PreAuthGlassAccessibilityUiTest",
+    ),
+    'if [[ "${ATRIO_QA_SUITE:-}" == PreAuthLegalGlassUiTest ]]; then': (
+        "PreAuthLegalGlassUiTest",
+    ),
     'if [[ "${ATRIO_QA_SUITE:-}" == ProfileV3ConsentEmulatorUiTest ]]; then': (
         "ProfileV3SessionEmulatorUiTest",
         "WelcomeVitralTalkBackUiTest",
+        "ParticipationVitralTalkBackUiTest",
     ),
     'if [[ "${ATRIO_QA_SUITE:-}" == "GuardianV2UiTest" ]]; then': (
         "GuardianV2UiTest",
@@ -74,6 +84,59 @@ class AndroidGroupTests(unittest.TestCase):
                     found = [s for s in found if s not in item15_all]
                 self.assertEqual(found, list(suites))
                 self.assertRegex(block[1], r'(?m)^  exit "\$qa_failed"$')
+
+    def test_participation_focal_keeps_offline_and_captures(self):
+        source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()
+        start = 'if [[ "${ATRIO_QA_SUITE:-}" == ParticipationVitralUiTest ]]; then'
+        block = source.split(start, 1)[1].split("\nfi", 1)[0]
+        self.assertIn("run_suite ParticipationVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true", block)
+        self.assertIn("atrio-participation-preview", block)
+        self.assertIn('exit "$qa_failed"', block)
+
+    def test_welcome_focal_keeps_offline_and_captures(self):
+        source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()
+        start = 'if [[ "${ATRIO_QA_SUITE:-}" == WelcomeVitralUiTest ]]; then'
+        block = source.split(start, 1)[1].split("\nfi", 1)[0]
+        self.assertIn("run_suite WelcomeVitralUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true", block)
+        self.assertIn("atrio-welcome-preview", block)
+        self.assertIn('exit "$qa_failed"', block)
+
+    def test_login_focal_keeps_offline_and_captures(self):
+        source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()
+        start = 'if [[ "${ATRIO_QA_SUITE:-}" == LoginLiturgicalBackdropUiTest ]]; then'
+        block = source.split(start, 1)[1].split("\nfi", 1)[0]
+        self.assertIn("run_suite LoginLiturgicalBackdropUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true", block)
+        self.assertIn("atrio-login-preview", block)
+        self.assertIn("atrio-registration-preview", block)
+        self.assertIn('exit "$qa_failed"', block)
+
+    def test_no_legacy_flash_only_runs_affected_pre_auth_suites(self):
+        source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()
+        start = 'if [[ "${ATRIO_QA_SUITE:-}" == PreAuthNoLegacyFlash ]]; then'
+        block = source.split(start, 1)[1].split("\nfi", 1)[0]
+        self.assertEqual(re.findall(r"(?m)^  run_suite (\w+)", block),
+            ["PreAuthNoLegacyFlashUiTest", "WelcomeVitralUiTest",
+             "ParticipationVitralUiTest", "LoginLiturgicalBackdropUiTest"])
+        self.assertIn('exit "$qa_failed"', block)
+
+    def test_standard_glass_only_runs_three_affected_suites(self):
+        source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()
+        start = 'if [[ "${ATRIO_QA_SUITE:-}" == PreAuthStandardGlass ]]; then'
+        block = source.split(start, 1)[1].split("\nfi", 1)[0]
+        self.assertEqual(re.findall(r"(?m)^  run_suite (\w+)", block),
+            ["WelcomeVitralUiTest", "ParticipationVitralUiTest", "LoginLiturgicalBackdropUiTest"])
+        self.assertEqual(block.count("atrioOfflineVitralQa=true"), 3)
+        self.assertIn("for kind in welcome participation login registration", block)
+        self.assertIn('exit "$qa_failed"', block)
+
+    def test_entrance_glass_only_runs_two_changed_suites(self):
+        source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()
+        start = 'if [[ "${ATRIO_QA_SUITE:-}" == PreAuthEntranceGlass ]]; then'
+        block = source.split(start, 1)[1].split("\nfi", 1)[0]
+        self.assertEqual(re.findall(r"(?m)^  run_suite (\w+)", block),
+            ["WelcomeVitralUiTest", "ParticipationVitralUiTest"])
+        self.assertEqual(block.count("atrioOfflineVitralQa=true"), 2)
+        self.assertIn('exit "$qa_failed"', block)
 
     def test_legacy_and_captures(self):
         source = (ROOT / "scripts/run-qa-android-emulator.sh").read_text()

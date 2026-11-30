@@ -117,15 +117,18 @@ jobs:
           SOURCE_SHA: 7b996255ebab19ed8743b57f3f2866c428462c27
           SOURCE_TREE: 0700ccd943ad65e888050698be49aa7888b9e8f2
           QA_ADMISSION_SHA: 50ec7908cfe14dfb3de87107caee2e04834a0c00
+          QA_INTEGRATION_PR: ${{ github.event.pull_request.number }}
+          QA_INTEGRATION_HEAD: ${{ github.head_ref }}
+          QA_INTEGRATION_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          QA_INTEGRATION_SHA: 99fb31a7b25a887cb60531138cad4408661be6e1
+          QA_INTEGRATION_TREE: 243630a25895cc1bbf5fdd56969e038901bd7d48
         run: |
           set -euo pipefail
           test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
           for path in \
             firebase/qa-geral-celular/pilot/qa-age18-restoration.mjs \
             firebase/qa-geral-celular/pilot/conversation-push-operator-auth.mjs \
-            tests/security/qa-age18-single-use.test.mjs \
-            tests/security/qa-conversation-push-pilot.test.mjs \
-            app/src/main/java/br/com/atriocatolico/QaConversationNotices.kt; do
+            tests/security/qa-age18-single-use.test.mjs; do
             test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
           done
           for path in \
@@ -133,6 +136,25 @@ jobs:
             firebase/qa-geral-celular/pilot/conversation-push-admin-http.mjs; do
             test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$QA_ADMISSION_SHA:$path")"
           done
+          # Exclusivamente PR497: reauditoria 46331737198, fixture e age18/lucia 4/4 Android,
+          # manifesto HTTPS e testes JVM aprovados. Demais PRs mantêm referências históricas.
+          if [[ "$GITHUB_REPOSITORY" == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && "$QA_INTEGRATION_PR" == 497 && "$QA_INTEGRATION_HEAD" == qa/geral-perfil-v4-integracao && "$QA_INTEGRATION_REPO" == "$GITHUB_REPOSITORY" ]]; then
+            test "$(git rev-parse "$QA_INTEGRATION_SHA^{tree}")" = "$QA_INTEGRATION_TREE"
+            git merge-base --is-ancestor "$QA_INTEGRATION_SHA" HEAD
+            git diff --exit-code "$QA_INTEGRATION_SHA" HEAD -- app firebase firestore.rules tests/security scripts cloudflare
+            path=tests/security/qa-conversation-push-pilot.test.mjs
+            test "$(git rev-parse "$QA_INTEGRATION_SHA:$path")" = af0634578de88d08cad48ed532d5a1ecbb5e5327
+            test "$(git rev-parse "HEAD:$path")" = af0634578de88d08cad48ed532d5a1ecbb5e5327
+            path=app/src/main/java/br/com/atriocatolico/QaConversationNotices.kt
+            test "$(git rev-parse "$QA_INTEGRATION_SHA:$path")" = 91f8cdc6d2b182a70260f06a60da13580650d95f
+            test "$(git rev-parse "HEAD:$path")" = 91f8cdc6d2b182a70260f06a60da13580650d95f
+          else
+            for path in \
+              tests/security/qa-conversation-push-pilot.test.mjs \
+              app/src/main/java/br/com/atriocatolico/QaConversationNotices.kt; do
+              test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
+            done
+          fi
           echo 'Item 15: composição histórica preservada nos componentes restantes e extensão QA fixada por SHA.'
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:

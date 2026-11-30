@@ -26,6 +26,9 @@ import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -81,7 +84,8 @@ internal fun OnlineProfileScreen(
     forumRetired: Boolean = false,
     feedEnabled: Boolean = false
 ) {
-    val profileListState = rememberLazyListState()
+    // Não reutilizar a posição de rolagem de outra conta na mesma composição.
+    val profileListState = key(db, uid) { rememberLazyListState() }
     val scope = rememberCoroutineScope()
     var contributionsOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var badgesOpen by rememberSaveable(uid) { mutableStateOf(false) }
@@ -114,9 +118,9 @@ internal fun OnlineProfileScreen(
                 SectionTitle("Gerenciar selos")
                 Text("Sua identificação na comunidade", color = Muted, fontSize = AtrioType.secondary)
             }
-            item { MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true) }
+            item { MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true, firestore = db) }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { BadgeSettings(uid) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { BadgeSettings(uid, firestore = db) }
             }
         }
     } else if (profilePreviewOpen) {
@@ -149,7 +153,7 @@ internal fun OnlineProfileScreen(
                                         fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.testTag("atrio-profile-identity-name"))
-                                    MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true)
+                                    MemberBadgeRow(uid, Modifier.fillMaxWidth(), centered = true, firestore = db)
                                     ContributionPublicBadge(db, uid, Modifier.fillMaxWidth())
                                     Text(biography.ifBlank { "Conte um pouco sobre sua caminhada na fé." },
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -243,7 +247,11 @@ internal fun OnlineProfileScreen(
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Surface(onClick = { accountExpanded = !accountExpanded },
                                     color = MaterialTheme.colorScheme.surface,
-                                    modifier = Modifier.fillMaxWidth().testTag("atrio-account-toggle")) {
+                                    modifier = Modifier.fillMaxWidth().testTag("atrio-account-toggle")
+                                        .semantics {
+                                            role = Role.Button
+                                            stateDescription = if (accountExpanded) "Expandido" else "Recolhido"
+                                        }) {
                                     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -288,7 +296,9 @@ internal fun OnlineProfileScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                                 OutlinedButton(onClick = { helpExpanded = !helpExpanded },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                        .testTag("atrio-help-toggle")) {
+                                        .testTag("atrio-help-toggle").semantics {
+                                            stateDescription = if (helpExpanded) "Expandido" else "Recolhido"
+                                        }) {
                                     Text(if (helpExpanded) "Recolher ajuda e ferramentas" else "Ver ajuda e ferramentas",
                                         modifier = Modifier.weight(1f))
                                     Spacer(Modifier.width(8.dp))
@@ -505,7 +515,8 @@ private fun ProfileAction(
     title: String, description: String, icon: ImageVector, tag: String, onClick: () -> Unit
 ) {
     Surface(
-        onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag),
+        onClick = onClick, modifier = Modifier.fillMaxWidth().testTag(tag)
+            .semantics { role = Role.Button },
         color = MaterialTheme.colorScheme.surface
     ) {
         Row(

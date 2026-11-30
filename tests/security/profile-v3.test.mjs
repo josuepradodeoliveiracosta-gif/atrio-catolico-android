@@ -4,7 +4,7 @@ import {
   initializeTestEnvironment, assertFails, assertSucceeds
 } from '@firebase/rules-unit-testing';
 import {
-  doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, writeBatch
+  collection, getDocs, doc, setDoc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp, writeBatch
 } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({
@@ -17,6 +17,7 @@ const env = await initializeTestEnvironment({
 });
 const owner = env.authenticatedContext('profile-v3-owner').firestore();
 const visitor = env.authenticatedContext('profile-v3-visitor').firestore();
+const anonymous = env.unauthenticatedContext().firestore();
 const ownerPath = 'profiles/profile-v3-owner';
 const preferencesPath = 'users/profile-v3-owner/private/preferences';
 const v3Path = 'users/profile-v3-owner/private/profile_v3';
@@ -71,6 +72,30 @@ try {
   assert.equal(publicView.city, undefined);
   assert.equal(publicView.dateOfBirth, undefined);
 
+  // Matriz de acesso: negar enumeração, leituras privadas e adulteração por terceiros.
+  await assertSucceeds(getDoc(doc(owner, ownerPath)));
+  await assertSucceeds(getDoc(doc(owner, preferencesPath)));
+  await assertSucceeds(getDoc(doc(owner, v3Path)));
+  for (const outsider of [visitor, anonymous]) {
+    for (const path of [ownerPath, preferencesPath, v3Path, 'users/profile-v3-owner/private/account']) {
+      await assertFails(getDoc(doc(outsider, path)));
+    }
+    for (const path of ['profiles', 'public_profiles', 'users/profile-v3-owner/private']) {
+      await assertFails(getDocs(collection(outsider, path)));
+    }
+    await assertFails(setDoc(doc(outsider, publicPath), visible));
+    await assertFails(deleteDoc(doc(outsider, publicPath)));
+  }
+  await assertFails(getDoc(doc(anonymous, publicPath)));
+  const blockPath = 'users/profile-v3-owner/blockedMembers/profile-v3-visitor';
+  await assertSucceeds(setDoc(doc(owner, blockPath), {createdAt: serverTimestamp()}));
+  await assertSucceeds(getDoc(doc(owner, blockPath)));
+  for (const outsider of [visitor, anonymous]) {
+    await assertFails(getDoc(doc(outsider, blockPath)));
+    await assertFails(getDocs(collection(outsider, 'users/profile-v3-owner/blockedMembers')));
+    await assertFails(deleteDoc(doc(outsider, blockPath)));
+  }
+  await assertSucceeds(deleteDoc(doc(owner, blockPath)));
   await assertFails(getDoc(doc(visitor, v3Path)));
   await assertFails(updateDoc(doc(owner, v3Path), {
     dateOfBirth: '1994-02-03', ageBand: '34'

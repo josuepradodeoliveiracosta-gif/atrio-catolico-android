@@ -1,0 +1,145 @@
+name: Perfil QA — APK funcional cifrado sob autorização
+on:
+  pull_request:
+    branches: [main]
+    types: [labeled]
+permissions:
+  contents: read
+concurrency:
+  group: perfil-qa-apk-functional
+  cancel-in-progress: false
+jobs:
+  functional:
+    if: >-
+      github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' &&
+      github.actor == 'josuepradodeoliveiracosta-gif' &&
+      github.event.pull_request.number == 492 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'feature/atrio-perfil-v4-marco-06' &&
+      github.event.label.name == 'perfil-qa-apk-autorizado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: perfil-qa-apk
+    env:
+      SOURCE_SHA: 27eb461a185fd06898322cda184288915d306448
+      SOURCE_TREE: 1bef82d32eb38f2db9d231fc6f4142c11a41693a
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Verificar candidato e compilar somente Perfil QA
+        shell: bash
+        env:
+          PERFIL_QA_INPUT: ${{ secrets.ATRIO_PERFIL_QA_BUILD_INPUT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+          cfg=app/src/perfilQa/google-services.json
+          apk=app/build/outputs/apk/perfilQa/app-perfilQa.apk
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"; rm -f -- "$cfg" "$apk"' EXIT
+          rm -f -- app/google-services.json
+          test -z "$(find app -name google-services.json -print)"
+          export QA_WORK="$work"
+          python3 - <<'PY'
+          import base64, hashlib, json, os, pathlib
+          from scripts.perfil_qa_build_gate import validate
+          try:
+              raw = os.environ.get("PERFIL_QA_INPUT", "")
+              assert 0 < len(raw) < 48000
+              data = json.loads(raw)
+              assert set(data) == {"config_b64", "config_sha256", "recipient_cert_b64"}
+              cfg = pathlib.Path("app/src/perfilQa/google-services.json")
+              content = base64.b64decode(data["config_b64"], validate=True)
+              assert hashlib.sha256(content).hexdigest() == data["config_sha256"]
+              with cfg.open("xb") as f:
+                  f.write(content)
+              validate(cfg, data["config_sha256"])
+              cert = base64.b64decode(data["recipient_cert_b64"], validate=True)
+              assert len(cert) < 10000 and b"PRIVATE KEY" not in cert
+              work = pathlib.Path(os.environ["QA_WORK"])
+              (work / "recipient.pem").write_bytes(cert)
+              (work / "config.sha256").write_text(data["config_sha256"])
+          except Exception:
+              raise SystemExit("PERFIL_QA_INPUT_BLOQUEADO: configuração/hash/certificado inválidos")
+          print("PERFIL_QA_CONFIG_AUTORIZADA_VALIDADA")
+          PY
+          unset PERFIL_QA_INPUT
+          openssl x509 -in "$work/recipient.pem" -noout -checkend 0
+          export ATRIO_PERFIL_QA_CONFIG_SHA256="$(cat "$work/config.sha256")"
+          export ATRIO_PERFIL_QA_BUILD=1
+          python3 scripts/perfil_qa_build_gate.py
+          gradle :app:assemblePerfilQa --no-daemon > "$work/gradle.log" 2>&1 || {
+            echo "PERFIL_QA_BUILD_FALHOU (log privado descartado)"
+            exit 1
+          }
+          test -f "$apk"
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          test "$("$tools/aapt2" dump packagename "$apk")" = br.com.atriocatolico.perfilqa
+          "$tools/apksigner" verify --print-certs "$apk" > "$work/cert.txt"
+          grep -qF 'CN=Android Debug' "$work/cert.txt"
+          analyzer="$(command -v apkanalyzer || find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n1)"
+          test -x "$analyzer"
+          "$analyzer" manifest print "$apk" > "$work/manifest.xml"
+          "$tools/aapt2" dump resources "$apk" > "$work/resources.txt"
+          python3 - <<'PY'
+          import json, os, pathlib, re, xml.etree.ElementTree as ET
+          from scripts.perfil_qa_build_gate import EXPECTED_PROJECT, EXPECTED_APP_ID, EXPECTED_SENDER, EXPECTED_PACKAGE
+          try:
+              work = pathlib.Path(os.environ["QA_WORK"])
+              root = ET.parse(work / "manifest.xml").getroot()
+              ns = "{http://schemas.android.com/apk/res/android}"
+              assert root.get("package") == EXPECTED_PACKAGE
+              app = root.find("application")
+              assert app is not None and app.get(ns + "allowBackup") == "false"
+              def name(node):
+                  s = node.get(ns + "name", "")
+                  return "br.com.atriocatolico" + s if s.startswith(".") else s
+              launchers = [name(a) for a in app.findall("activity") + app.findall("activity-alias")
+                           if any(any(x.get(ns+"name")=="android.intent.action.MAIN" for x in f.findall("action"))
+                                  and any(x.get(ns+"name")=="android.intent.category.LAUNCHER" for x in f.findall("category"))
+                                  for f in a.findall("intent-filter"))]
+              assert launchers == ["br.com.atriocatolico.PerfilQaActivity"]
+              components = {name(n) for n in app if n.tag in ("activity","activity-alias","provider","service")}
+              assert not components.intersection({"br.com.atriocatolico.MainActivity","br.com.atriocatolico.AtrioPushService","androidx.core.content.FileProvider"})
+              permissions = {n.get(ns+"name") for n in root if n.tag.startswith("uses-permission")}
+              assert not permissions.intersection({"android.permission.REQUEST_INSTALL_PACKAGES","android.permission.POST_NOTIFICATIONS"})
+              config = json.loads(pathlib.Path("app/src/perfilQa/google-services.json").read_text())
+              expected = {"project_id":EXPECTED_PROJECT,"google_app_id":EXPECTED_APP_ID,"gcm_defaultSenderId":EXPECTED_SENDER,
+                          "google_api_key":config["client"][0]["api_key"][0]["current_key"]}
+              blocks = re.split(r"(?m)^\s*resource\s+", (work/"resources.txt").read_text())
+              for key,value in expected.items():
+                  matches = [b for b in blocks if re.search(r"\bstring/"+re.escape(key)+r"\b", b.splitlines()[0] if b.splitlines() else "")]
+                  assert len(matches)==1 and '"'+value+'"' in matches[0]
+          except Exception:
+              raise SystemExit("PERFIL_QA_APK_AUDITORIA_BLOQUEADA")
+          print("PERFIL_QA_APK_FUNCIONAL_IDENTIDADE_APROVADA")
+          PY
+          mkdir -p "$RUNNER_TEMP/perfil-qa-entrega"
+          sha256sum "$apk" | cut -d' ' -f1 > "$RUNNER_TEMP/perfil-qa-entrega/apk.sha256"
+          printf '%s\n' "$SOURCE_SHA" > "$RUNNER_TEMP/perfil-qa-entrega/source.sha"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$apk" -outform DER \
+            -out "$RUNNER_TEMP/perfil-qa-entrega/perfil-qa.apk.cms" "$work/recipient.pem"
+          test -s "$RUNNER_TEMP/perfil-qa-entrega/perfil-qa.apk.cms"
+          echo "PERFIL_QA_APK_CIFRADO=OK"
+      - name: Guardar somente a entrega cifrada
+        uses: actions/upload-artifact@v4
+        with:
+          name: perfil-qa-funcional-cifrado
+          path: ${{ runner.temp }}/perfil-qa-entrega/
+          retention-days: 1
+          if-no-files-found: error

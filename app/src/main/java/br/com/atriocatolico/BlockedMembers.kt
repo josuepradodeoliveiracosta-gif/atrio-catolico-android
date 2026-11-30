@@ -1,35 +1,51 @@
 package br.com.atriocatolico
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
+
+internal data class ProfileBlockedMembersState(
+    val ids: Set<String> = emptySet(),
+    val confirmed: Boolean = false
+)
 
 /**
- * Lista de bloqueio privada do próprio usuário; é sincronizada pelo Firestore
- * para que o bloqueio acompanhe a conta em outros aparelhos.
- * Não permite ler a lista de bloqueio de terceiros.
+ * Somente a sessão proprietária pode observar os bloqueios.
+ * Cache pode conservar bloqueios conhecidos, mas nunca confirmar desbloqueio.
  */
 @Composable
-internal fun rememberBlockedMembers(db: FirebaseFirestore, viewerUid: String): Set<String> {
-    var ids by remember(viewerUid) { mutableStateOf<Set<String>>(emptySet()) }
-    DisposableEffect(db, viewerUid) {
-        if (viewerUid.isBlank()) {
-            ids = emptySet()
-            onDispose { }
-        } else {
-            val listener = db.collection("users").document(viewerUid)
-                .collection("blockedMembers")
-                .addSnapshotListener { data, failure ->
-                    if (failure == null) {
-                        ids = data?.documents?.map { it.id }?.toSet().orEmpty()
-                    }
-                }
-            onDispose { listener.remove() }
-        }
+internal fun rememberProfileBlockedMembersState(
+    db: FirebaseFirestore, viewerUid: String
+): ProfileBlockedMembersState {
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
     }
-    return ids
+    val actor = session?.takeIf { it.uid == viewerUid && auth.currentUser === it }
+    var state by remember(db, viewerUid, actor) { mutableStateOf(ProfileBlockedMembersState()) }
+    DisposableEffect(db, viewerUid, actor) {
+        var active = true
+        val listener = if (actor == null) null else db.collection("users").document(viewerUid)
+            .collection("blockedMembers")
+            .addSnapshotListener(MetadataChanges.INCLUDE) { data, failure ->
+                if (!active || auth.currentUser !== actor) return@addSnapshotListener
+                val ids = data?.documents.orEmpty().map { it.id }.toSet()
+                state = if (failure == null && data != null &&
+                    !data.metadata.isFromCache && !data.metadata.hasPendingWrites()) {
+                    ProfileBlockedMembersState(ids, confirmed = true)
+                } else {
+                    ProfileBlockedMembersState(state.ids + ids)
+                }
+            }
+        onDispose { active = false; listener?.remove() }
+    }
+    return state
 }
+
+@Composable
+internal fun rememberBlockedMembers(db: FirebaseFirestore, viewerUid: String): Set<String> =
+    rememberProfileBlockedMembersState(db, viewerUid).ids

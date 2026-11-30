@@ -51,11 +51,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
@@ -663,16 +665,26 @@ class ProfileV3ConsentEmulatorUiTest {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, 1.5f)) {
                 AtrioTheme {
-                    Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                        RegistrationWelcomeScreen(onCreate = {}, onLogin = {})
+                    CompositionLocalProvider(LocalLiturgicalDay provides
+                        LiturgicalCalendarBR.day(java.time.LocalDate.parse("2026-11-29"))) {
+                        Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                            RegistrationWelcomeScreen(onCreate = {}, onLogin = {})
+                        }
                     }
                 }
             }
+        }
+        // Reproduz a espera limitada da suíte WelcomeVitralTalkBackUiTest.
+        // A decodificação em I/O não é sincronizada por waitForIdle.
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("atrio-welcome-season-boas_vindas_vitral_advento.webp",
+                useUnmergedTree = true).fetchSemanticsNodes().size == 1
         }
         val vitral = compose.onNodeWithTag("atrio-welcome-vitral", useUnmergedTree = true)
         assertFalse(vitral.fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription))
         withTalkBack { automation, talkBackIsActive ->
             for (tag in listOf("atrio-welcome-create", "atrio-welcome-login")) {
+                compose.onNodeWithTag(tag).performScrollTo()
                 fun visibleAction() = automation.rootInActiveWindow
                     ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }
                     ?.findVisibleNode(tag)
@@ -1082,8 +1094,12 @@ class ProfileV3ConsentEmulatorUiTest {
             assertTrue(cached.metadata.isFromCache)
             val cachedFields = ProfileV3Policy.publicFields.filter { cached.contains(it) }
             Log.i("AtrioQaProfileV3", "cache_offline_apos_retirada=$cachedFields")
-            waitForText(presentation)
-            recordProfilePhase("offline_apos_retirada")
+            // Privacidade V4: a apresentação anterior também depende de confirmação atual.
+            waitForTag("atrio-public-profile-unconfirmed")
+            waitForTextToDisappear(presentation)
+            compose.onNodeWithText("Este participante não publicou uma apresentação.").assertDoesNotExist()
+            assertEquals("offline_apos_retirada: campos V3 na tela pública",
+                emptyList<String>(), recordProfilePhase("offline_apos_retirada"))
         } finally {
             await(visitor.enableNetwork())
         }

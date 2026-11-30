@@ -3,6 +3,7 @@
  * NUNCA conecta Firebase de produção, nem dispara Push ou publica conteúdo real.
  */
 import assert from 'node:assert/strict';
+import {runThreeBotsProfileV4} from './three-bots-profile-v4.mjs';
 import {readFileSync} from 'node:fs';
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
 import {
@@ -244,11 +245,23 @@ try {
   });
   await verify('Clara pode apagar discussão própria (somente emulador)',()=>assertSucceeds(
     deleteDoc(doc(clara,'posts',postId))));
+  // Reutiliza os mesmos três bots e o mesmo Firestore Emulator.
+  await verify('Três bots homologam consentimento, privacidade e retirada do Perfil V4',async()=>{
+    for(const [actor,uid] of [[clara,a.id],[miguel,b.id]]){
+      const identity=(await getDoc(doc(actor,'profiles',uid))).data();
+      await assertSucceeds(setDoc(doc(actor,'public_profiles',uid),{
+        displayName:identity.displayName,bio:identity.bio??'',
+        joinedAt:identity.createdAt,updatedAt:serverTimestamp()
+      }));
+    }
+    await runThreeBotsProfileV4({clara,miguel,lucia,uid:a.id,visitorUid:b.id,
+      auditorCanReadPublic:true});
+  });
   console.log(JSON.stringify({
     scenario:'qa-extended-three-bots',project:'demo-atrio-v11',
     checks,environment:'firebase-emulator',
     coverage:['profile','posts','replies','likes','saved','notifications','badges',
-      'badge_requests','reports','moderation','security','fcm_registration'],
+      'badge_requests','reports','moderation','security','fcm_registration','profile_v4_consent'],
     productionWrites:0,realDevices:0,
     physicalFcmDelivery:false,androidUiTested:false,result:'passed',
   }));

@@ -1,0 +1,155 @@
+name: QA Geral V4 — reauditoria independente Item 13
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-geral-perfil-v4-item13-reaudit.yml'
+      - 'docs/qa/qa-geral-perfil-v4-integracao.md'
+      - 'app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt'
+      - 'app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt'
+      - 'app/src/main/java/br/com/atriocatolico/ModerationScreen.kt'
+      - 'app/src/main/java/br/com/atriocatolico/AtrioConversations.kt'
+      - 'app/src/main/java/br/com/atriocatolico/AtrioGroups.kt'
+      - 'app/src/main/java/br/com/atriocatolico/ContributionUi.kt'
+      - 'app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt'
+      - 'app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt'
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-geral-perfil-v4-item13-reaudit-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  android-item13-ui:
+    if: github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.event.pull_request.number == 497 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/geral-perfil-v4-integracao'
+    name: 'Atendimento por caso — UI, erro e revogação'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ATRIO_QA_GERAL_BUILD: '1'
+      ATRIO_QA_GERAL_CELULAR_PILOT: '1'
+      ATRIO_QA_APK: qaGeral
+      ATRIO_QA_FIREBASE_PROJECT: demo-atrio-v11
+      ATRIO_QA_SUITE: ScopedConversationModerationEmulatorUiTest
+      SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
+      SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
+      INTEGRATED_SHA: e17294c7e836d5804353dbadfdd2fee47e21ef72
+      INTEGRATED_TREE: 34a9bbce0060f3e9db20876118b2dd5c11cb4da8
+      CONVERSATIONS_SHA: dde45bef002a1ffcb9cda7eeb77642f3e284809b
+      CONVERSATIONS_BLOB: 0bb7b7a0ff2fc36cbeb48001f94987e20e02ff23
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verificar candidato integrado e referências fixas, sem substituir o gate histórico
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          expected_main=58eed18e68be9e261f1286e88d7c62795b4aa31b
+          test "$(git merge-base HEAD "$expected_main")" = "$expected_main"
+          test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+          git diff --check "$expected_main" HEAD
+          test "$(git rev-parse "$INTEGRATED_SHA^{tree}")" = "$INTEGRATED_TREE"
+          git merge-base --is-ancestor "$INTEGRATED_SHA" HEAD
+          # Esta reauditoria só aceita a árvore de app e regras do candidato fixo.
+          git diff --exit-code "$INTEGRATED_SHA" HEAD -- app firebase firestore.rules tests/security scripts
+          path=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
+          test "$(git rev-parse "$CONVERSATIONS_SHA:$path")" = "$CONVERSATIONS_BLOB"
+          test "$(git rev-parse "$INTEGRATED_SHA:$path")" = "$CONVERSATIONS_BLOB"
+          test "$(git rev-parse "HEAD:$path")" = "$CONVERSATIONS_BLOB"
+          for path in \
+            app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt \
+            app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt \
+            app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
+            app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
+            app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
+            firebase/qa-general/chat-moderation-item13-workflow.mjs \
+            firebase/qa-general/chat-moderation-item13.mjs \
+            firebase/atrio-conversas-v1.rules.fragment \
+            firebase/atrio-grupos-v1.rules.fragment
+          do
+            test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
+          done
+          # Exceção de referência autorizada após reauditoria independente do Perfil V4 (#493/#494).
+          # Candidato d0a4eb36d1a94ecd39bad679eb953450ac2e53a5: Actions 46273144510 e 46273144234.
+          # Nove blobs históricos e duas exceções já fixadas permanecem obrigatórios.
+          test "$(git rev-parse HEAD:app/src/main/java/br/com/atriocatolico/ContributionUi.kt)" = "0c32c897c2cfcc936a1ede40ce7477545dd97d31"
+          # Referência do teste de consentimento autorizada após reauditoria do Marco 07 (#495).
+          # Candidato 60a1b808d837ecac8159bf8666f4675df799faac: Actions 46282621629 e 46282621678.
+          # Candidato de sincronização TalkBack, ainda em reauditoria (não altera gate histórico).
+          path=app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt
+          test "$(git rev-parse "$INTEGRATED_SHA:$path")" = "86d3c67452d4c3569b773e2c90bd88c0bbea3979"
+          test "$(git rev-parse "HEAD:$path")" = "86d3c67452d4c3569b773e2c90bd88c0bbea3979"
+          test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -z "${ATRIO_PUSH_WORKER_URL:-}"
+          test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"
+          test -z "${ATRIO_QA_MODERATION_CASE_LAB:-}"
+          echo "Referências conferidas; executar integralmente a regressão independente."
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.13'
+      - name: Compilar variante QA isolada antes do boot
+        shell: bash
+        run: |
+          rm -f -- app/google-services.json
+          bash scripts/qa-android-prebuild.sh start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tests/security/package-lock.json
+      - name: Dependencias fixadas do Firebase Emulator
+        run: npm ci --prefix tests/security
+      - name: Preparar KVM em VM efemera
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+      - name: Testar triagem, decisão, recurso e isolamento no Android virtual
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_4
+          disk-size: 2048M
+          ram-size: 2048M
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
+          script: bash scripts/run-qa-android-emulator.sh
+      - name: Compilar e verificar testes JVM do QA Geral
+        run: gradle :app:testQaGeralUnitTest
+      - name: Verificar pacote e SHA-256 do APK QA, sem assinatura permanente
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='app/build/outputs/apk/qaGeral/app-qaGeral.apk'
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n1)"
+          test "$("$aapt" dump packagename "$apk")" = br.com.atriocatolico.qageral.celular
+          sha256sum "$apk"
+      - name: Preservar XML, Logcat e logs do Firebase Emulator
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-geral-perfil-v4-item13-reaudit-${{ github.event.pull_request.head.sha }}
+          path: |
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+            qa-android-suite-results
+            qa-firebase-emulators.log
+            qa-android-prebuild.log
+          retention-days: 7
+          if-no-files-found: warn
