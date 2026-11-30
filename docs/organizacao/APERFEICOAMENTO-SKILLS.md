@@ -26,3 +26,6 @@ Use o sistema de melhoria contínua das Átrio Skills no GitHub, branch docs/atr
 
 ## Estado
 Piloto controlado, com r3 estruturalmente validada; reteste de 14 casos e replay de cinco fixtures ainda pendentes. O mecanismo complementa, não substitui, a homologação em andamento.
+
+## Evolução arquitetural em avaliação
+A [proposta V2 de autonomia delimitada](AUTONOMIA-SKILLS-V2.md) prepara a autonomia de candidatas e os critérios para uma futura promoção automatizada independente. Enquanto não houver ativação autorizada e evidência de homologação, prevalecem integralmente o piloto, a revisão e a política de promoção acima.
