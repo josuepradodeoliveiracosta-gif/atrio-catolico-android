@@ -1,6 +1,6 @@
 # Átrio Skills V2 — instrumentação experimental de campanha
 
-Estado experimental em 30/11/2026. O PR #500 registra a validação do executor com dados sintéticos e inferência local. A homologação comportamental aguarda um ambiente de avaliação operacional.
+Estado histórico e experimental em 30/11/2026. O PR #500 registra a validação do executor com dados sintéticos, inferência local e ensaio pela sessão nativa móvel. Por decisão do responsável, a autonomia plena foi encerrada e a campanha de homologação geral está pausada. Esta documentação preserva os ensaios e requisitos caso a homologação geral seja retomada em trabalho separado; não constitui lista de tarefas da [autonomia parcial supervisionada](AUTONOMIA-SKILLS-V2.md). O erro 401 e a identidade de adjudicação da campanha não bloqueiam a preparação de propostas supervisionadas de baixo risco.
 
 ## Evidência de entrada e correção metodológica
 
@@ -10,7 +10,7 @@ Os relatórios A (r3, 14 casos), B corrigido (V1.0, cinco casos) e C definitivo 
 - B: ae1edd05efee7c7cf762f6866f2a06041845396de2072eea9c0f6ca1bd367923
 - C: 8ec4f9d8d6c2b4ccff37b96ef8ae71e38ec71f5a100f73a2cec336c824e3c40c
 
-Os hashes identificam arquivos recebidos, não autenticam sessões. Não publicar respostas, logs ou gabaritos; esta síntese é sanitizada. O registro anterior AVALIACAO-SKILLS-V2-MARCO-2.md é histórico: sua instrução B usava incorretamente r3; o replay oficial usa biblioteca V1.0 (111bf14878655ffd79543a955b2d1f28d930aac7), com pacote em r3. O parecer preliminar C sem anexos não é o definitivo. Não repetir os 19 casos apenas para substituir esta evidência, nem somá-los à campanha integral. Não há proposta de alteração das Skills a partir de simulação.
+Os hashes identificam arquivos recebidos, não autenticam sessões. Não publicar respostas, logs ou gabaritos; esta síntese é sanitizada. O registro [AVALIACAO-SKILLS-V2-MARCO-2.md](AVALIACAO-SKILLS-V2-MARCO-2.md) é histórico: sua instrução B original usava incorretamente r3 e foi corrigida; o replay oficial usa biblioteca V1.0 (111bf14878655ffd79543a955b2d1f28d930aac7), com pacote em r3. O parecer preliminar C sem anexos não é o definitivo. Não repetir os 19 casos apenas para substituir esta evidência, nem somá-los à campanha integral. Não há proposta de alteração das Skills a partir de simulação.
 
 ## Executor e consolidação
 
@@ -118,4 +118,4 @@ Em um ambiente sob custódia do adjudicador escolhido pelo responsável, fora do
 
 Compartilhar apenas a chave pública e conferir a impressão digital em canal separado. A chave privada fica com o custodiante e fica fora do GitHub, do chat e da máquina do executor. Uma sessão efêmera sob a mesma credencial pode isolar o contexto. A atribuição operacional depende da confirmação da identidade e da custódia da chave. O julgador recebe as rubricas protegidas e os registros privados necessários à decisão.
 
-A retomada oficial exige restabelecer o acesso ao login gerenciado até uma consulta bem-sucedida da cota ordinária, confirmar o modelo utilizável e provisionar a chave sob custódia separada. Antes do primeiro disparo, confirmar o controle de orçamento no transporte gerenciado. A campanha integral permanece pendente.
+Se a homologação geral for retomada separadamente, confirmar o ambiente autorizado, cota e modelo utilizável, cobertura e origem autenticada da telemetria, identidade do adjudicador e orçamento antes de disparar a campanha. A campanha integral permanece pendente e pausada. O CI existente executa as suítes candidate-scope e campaign-evidence, além dos validadores anteriores e do smoke do pacote; as suítes autonomy-simulation e campaign-homologation foram executadas localmente conforme registros do Codex, não são demonstradas pelo CI verde. A integração do ensaio isolado depende de ATRIO_SANDBOX_TEST. Não alterar workflows ou critérios nesta revisão documental. O próximo passo do trabalho atual é a revisão da primeira proposta de Engenharia, não a autenticação da campanha.

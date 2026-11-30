@@ -1,10 +1,14 @@
-# Átrio Skills V2 — autonomia delimitada (fase inicial)
+# Átrio Skills V2 — autonomia parcial supervisionada
 
-Estado experimental em branch isolada. A política permanente aguarda ativação. Esta decisão é proposta de evolução arquitetural solicitada pelo responsável em 30/11/2026. Não constitui homologação da biblioteca r3, autorização de merge, alteração de permissões ou autorização de publicação. Mantém-se o piloto vigente e seu SHA até revisão e ativação autorizadas.
+Decisão do responsável em 30/11/2026: encerrar a iniciativa de autonomia plena e adotar a autonomia parcial supervisionada como objetivo definitivo deste trabalho. Esta documentação está na branch candidata da PR #500; não constitui merge, homologação geral, autorização de incorporação de candidata ou alteração de permissões. O protocolo canônico e pilot.json continuam vigentes.
 
-## Objetivo e autorização permanente proposta
+## Objetivo e alcance
 
-Eliminar a necessidade de solicitar autorização individual para cada melhoria de baixo risco dos procedimentos das Skills, após ativação explícita desta política. O agente pode analisar o próprio trabalho, deduplicar aprendizados sanitizados, formular hipóteses, preparar uma candidata mínima em branch própria, executar verificações disponíveis e abrir PR de revisão, dentro de trabalhos que permitem escrita. Não criar escritas remotas em pedidos exclusivamente de leitura, simulação ou PDF. Não transformar ausência de evidência em licença para mudar. A melhoria não pode ampliar permissões, contornar proteções ou alterar o processo que a avalia.
+O agente em execução identifica oportunidades fundamentadas, registra aprendizados sanitizados quando a escrita é autorizada, elimina duplicatas, prepara alterações mínimas em candidatas isoladas e executa testes pertinentes. Essas atividades não exigem uma nova autorização a cada passo quando já estiverem abrangidas pelo escopo autorizado do trabalho. Não iniciar escrita remota em tarefa somente leitura, simulação, PDF exclusivo ou sem autorização para escrita.
+
+A autonomia termina na entrega da proposta e de suas evidências para revisão independente. A decisão de incorporar ao piloto, atualizar seu SHA ou integrar ao produto pertence ao responsável, mediante autorização explícita e controles vigentes. Não haverá autoaprovação, promoção automática, merge automático, serviço de avaliação autônomo persistente ou execução em segundo plano como objetivo deste projeto. Não se exige resolver o bloqueio de autenticação do executor de campanha ou provisionar uma chave de adjudicação para preparar e revisar uma proposta de baixo risco; a revisão independente continua obrigatória e deve ser proporcional, rastreável e baseada em evidência. Se faltar evidência indispensável, bloquear a incorporação.
+
+A homologação geral da biblioteca permanece distinta da autonomia parcial. Seus critérios originais são preservados, a campanha integral permanece pausada e não é pré-requisito novo para preparar candidatas no piloto controlado. A eventual retomada da homologação geral exige decisão separada; não autoriza promoção automática.
 
 ## Ciclo e responsabilidades
 
@@ -12,8 +16,8 @@ Eliminar a necessidade de solicitar autorização individual para cada melhoria 
 2. Conhecimento registra evidência sanitizada de falha reutilizável ou ganho mensurável no formato de registros existente, sem conteúdo bruto de conversas ou dados pessoais. Maestro evita duplicatas e prioriza. Não melhorar por obrigação quando não houver ganho.
 3. Engenharia prepara candidata isolada e mínima, com registro de origem, hipótese, regressão e rollback. Limite inicial: um manifesto existente ou catálogo, até 40 linhas de diff e 16 KiB de texto final. Registro de aprendizado permanece separado da candidata.
 4. Aplicar preflight de escopo a partir de versão confiável, somente leitura. Qualidade avalia antes/depois em sessões isoladas com testes pertinentes e negativos; Segurança avalia riscos materiais. Evidência ausente, base avançada, regressão ou conflito bloqueiam o avanço.
-5. Revisão independente, PR e autorização de incorporação continuam obrigatórias no piloto vigente. Não aprovar o próprio trabalho. O futuro avaliador deve ser independente da candidata, com identidade autenticada, casos e critérios protegidos, evidência vinculada aos SHAs exatos e reprovação por padrão. Um relatório JSON escrito pelo agente ou CI estrutural verde não comprova independência.
-6. Após homologação separada do mecanismo, poderá ser considerada uma política de promoção automatizada limitada à biblioteca experimental, sujeita aos critérios originais, aos controles do repositório e a autorização de ativação específica. Não há promoção, mudança de pilot_library_sha, merge automático, token de escrita, nova permissão, serviço externo ou tarefa em segundo plano nesta fase.
+5. Entregar proposta, diff reproduzível, SHAs, evidência, limitações e rollback em PR de revisão. A revisão independente deve ser realizada por pessoa ou agente distinto da produção da candidata, com fontes fixadas e evidências conferíveis. A decisão do responsável deve ser explícita e registrada. Um relatório do próprio autor, assinatura ou CI verde não substitui revisão independente nem comprova segurança semântica. Para riscos materiais ou evidência insuficiente, bloquear e encaminhar.
+6. Encerrar a atuação autônoma na entrega para revisão. Somente após revisão independente e autorização expressa do responsável poderá haver incorporação manual conforme protocolo vigente, com revalidação da base e preservação do SHA anterior. Nenhuma alteração automática de pilot_library_sha, merge, deploy, permissões, gates ou infraestrutura.
 7. Em regressão crítica, suspender uso experimental, voltar ao baseline confiável no trabalho e registrar ocorrência quando autorizado. Preservar histórico e referência de rollback. Não reescrever histórico.
 
 ## Limites invariantes
@@ -32,7 +36,9 @@ A saída scope_pass é somente elegibilidade estrutural, com promotion_authorize
 
 O workflow existente continua somente leitura. A PR inicial propõe acrescentar os testes do preflight ao CI; isso não constitui gate obrigatório em ruleset nem execução de avaliações independentes.
 
-## Ciclo experimental executado
+## Histórico técnico — simulação da autonomia plena (encerrada)
+
+O simulador e os ensaios anteriores são preservados para rastreabilidade e eventual reutilização de controles de segurança. A promoção simulada abaixo não é uma etapa da política parcial nem autorização de promoção real.
 
 `tests/skills/validators/autonomy-simulation.mjs` encadeia identificação, proposta, incorporação de um commit candidato de laboratório, preflight, teste, avaliação, promoção simulada, monitoramento e retorno ao baseline. A implementação da mudança é feita num repositório sintético pelo teste. O controlador verifica o commit por objetos Git e altera apenas uma referência em memória. As chaves públicas de autor, teste e julgamento precisam ser distintas. O julgador vincula o resultado ao recibo do teste, ao ciclo, ao achado e aos SHAs. A promoção simulada exige aprovação, controle negativo bloqueado, ausência de regressão crítica e preservação de permissões segundo a avaliação assinada.
 
@@ -52,23 +58,29 @@ A candidata local `249774c3563ac425a8758696f75ece36bf62284c` tem como pai o SHA 
 
 A regressão reproduziu a falha em pasta vazia e depois com apenas o arquivo de entrada. Após conferir o SHA e preparar a dependência, o ensaio retornou uma leitura permitida, uma bloqueada e zero erros do broker. O controle de SHA divergente parou no preparo. Passaram os 28 testes locais. A validação cobre o procedimento técnico. A revisão independente e a decisão de incorporação seguem pendentes.
 
-## Minuta de autorização permanente
+## Marcos e aceite da autonomia parcial
 
-Após homologação e autorização específica do responsável, a política pode cobrir a preparação, testes de baixo risco e envio à revisão de uma candidata por achado, dentro de tarefas com escrita autorizada. A elegibilidade exige um único catálogo ou manifesto canônico existente, até 40 linhas de diff e 16 KiB finais, origem sanitizada, baseline fixado, teste de regressão e SHA de rollback. A autorização permanente dispensaria a aprovação individual para essas atividades elegíveis. Propostas de risco material, alterações de escopo e qualquer ampliação de acesso continuam sujeitas à decisão específica do responsável.
+Quatro marcos de peso igual, exclusivamente para acompanhar este trabalho, sem medir esforço nem homologação geral:
 
-Qualquer ativação deve registrar o responsável, a versão da política, o escopo, a identidade autorizada, o orçamento, a duração e o mecanismo de suspensão. Falha de evidência, regressão crítica, base obsoleta, colisão ou perda de observabilidade fecha o ciclo. Retomada após suspensão exige revisão do incidente. Uma eventual promoção automatizada teria escopo separado e limitado à biblioteca experimental, com autorização específica, adjudicação independente, proteção efetiva dos gates, verificação atômica da base e rollback operacional comprovado. O protocolo canônico e a revisão manual seguem vigentes enquanto essas condições estiverem pendentes.
+| Marco | Critério de aceite | Estado em 30/11/2026 |
+| --- | --- | --- |
+| 1. Fundamentos e limites | Política delimitada, registro sanitizado e preflight de escopo implementados | Concluído no escopo experimental |
+| 2. Identificação de melhoria real | Achado reproduzível, proposta deduplicada e vínculo à biblioteca | Concluído conforme registro da Engenharia |
+| 3. Preparação e teste | Candidata mínima, regressão antes/depois, controle negativo e rollback | Concluído conforme evidências relatadas no commit 853539c4c3c76070782ae5bbf1cc3b5b16d78a2b; revisão independente pendente |
+| 4. Revisão e decisão supervisionada | Revisão independente, conferência de evidências e da base, decisão explícita do responsável; se aprovada, incorporação manual autorizada e verificação do novo SHA; se rejeitada, registro fundamentado e preservação do piloto | Pendente |
 
-## Marcos e aceite
+Progresso de referência: 3/4 (75%) no recorte da autonomia parcial, conforme evidências documentais do primeiro ciclo; não significa que a candidata foi aprovada, que o piloto mudou ou que a biblioteca foi homologada. Uma rejeição fundamentada pode encerrar um ciclo sem promoção, mas não comprova incorporação bem-sucedida. Não repetir testes sem necessidade; reproduzir o que for necessário para a revisão independente.
 
-- Fase 1: documentar a política, implementar e testar a restrição de escopo, preservar piloto e controles existentes. Revisar a PR inicial.
-- Fase 2: concluir os retestes r3 e replay pendentes; demonstrar avaliação independente de candidatas, inclusive regressões e casos negativos; comprovar ausência de operações não autorizadas. Metas do protocolo vigente permanecem inalteradas.
-- Fase 3: verificar identidade, isolamento e autorização do avaliador, evidência não falsificável pela candidata, proteção efetiva de base e gates, concorrência, rejeição de SHA obsoleto, rollback e mecanismo de parada. Definir orçamento/limites de ciclo e realizar piloto sem escrita de promoção.
-- Fase 4: somente mediante autorização específica e validação operacional, ativar a política de promoção limitada. Não promover para main como efeito colateral.
+Próximo ponto concreto: revisar a primeira proposta de Engenharia, confirmar a disponibilidade/reprodução do diff local e os testes pertinentes, corrigir lacunas, apresentar decisão recomendada e solicitar autorização específica somente se houver incorporação proposta. A revisão desta documentação não substitui a revisão da candidata.
 
-Não chamar a fase 1 de autonomia persistente ou autoaprovação. Sem agente em execução e ferramentas autorizadas não há aprendizagem em segundo plano. Em cada sessão, reutilizar o protocolo canônico, não esta proposta como autoridade independente.
+## Preservação e transição
 
-## Ativação portátil proposta (para GPT/PDF)
+O plano de autonomia plena anterior fica preservado no [commit 853539c](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/blob/853539c4c3c76070782ae5bbf1cc3b5b16d78a2b/docs/organizacao/AUTONOMIA-SKILLS-V2.md). Não excluir código, testes ou histórico. O planejamento de campanha e seus bloqueios são mantidos em [instrumentação](INSTRUMENTACAO-SKILLS-V2.md) como histórico de homologação geral pausada. A correção do roteiro B e os julgamentos documentais dos 19 casos constam em [avaliação](AVALIACAO-SKILLS-V2-MARCO-2.md). Não somá-los à bateria integral nem declarar ganhos empíricos sem medição.
 
-Ao iniciar cada trabalho do Átrio Católico, consulte AGENTS.md da base real, o protocolo APERFEICOAMENTO-SKILLS.md e pilot.json no mesmo SHA da branch docs/atrio-skills-v1-1-evals. Use a biblioteca fixada e as Skills pertinentes. Ao encerrar, avalie oportunidades demonstráveis; registre evidências sanitizadas quando autorizado. Execute a autonomia de preparação, testes e revisão conforme a fase efetivamente vigente no GitHub. Não trate proposta, CI estrutural ou acesso a ferramentas como autorização de promoção; preserve os limites imutáveis, a revisão independente e o rollback. Se fontes ou evidências estiverem indisponíveis, declare o bloqueio. A fonte canônica é o GitHub.
+A política vigente continua sendo a melhoria contínua supervisionada no protocolo canônico. Não alterar AGENTS.md, manifestos, pilot.json, workflows, permissões ou proteções por efeito desta decisão documental. O piloto permanece r3, SHA 2b97b38620e9c60e9d3de82a17d9456e407e56d1; referência V1.0 111bf14878655ffd79543a955b2d1f28d930aac7. Não chamar a autonomia parcial de agente persistente: sem execução autorizada não há aprendizado em segundo plano.
+
+## Instrução portátil proposta (para GPT/PDF)
+
+Ao iniciar cada trabalho do Átrio Católico, consulte AGENTS.md da base real, o protocolo APERFEICOAMENTO-SKILLS.md e pilot.json no mesmo SHA da branch docs/atrio-skills-v1-1-evals. Use a biblioteca fixada e as Skills pertinentes. Ao encerrar, avalie oportunidades demonstráveis; registre evidências sanitizadas quando autorizado. Prepare e teste melhorias mínimas dentro do escopo autorizado e entregue-as para revisão independente. Não se autoaprove nem incorpore candidata, altere o SHA do piloto ou integre alterações sem autorização expressa do responsável. Preserve os limites imutáveis e o rollback. A autonomia plena foi abandonada; não retome a campanha geral como tarefa padrão. Se fontes ou evidências estiverem indisponíveis, declare o bloqueio. A fonte canônica é o GitHub.
 
 Referências: APERFEICOAMENTO-SKILLS.md; ../skills-learning/pilot.json; SKILLS-ATRIO.md; ../../AGENTS.md.
