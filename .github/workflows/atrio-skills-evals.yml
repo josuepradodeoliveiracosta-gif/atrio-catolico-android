@@ -50,6 +50,8 @@ jobs:
           node tests/skills/validators/ci-r1.mjs
           node tests/skills/validators/learning-loop.mjs
           node --test tests/skills/validators/candidate-scope.test.mjs
+          node --test tests/skills/validators/campaign-evidence.test.mjs
+          node --input-type=module -e 'import {prepareCampaign} from "./tests/skills/validators/campaign-evidence.mjs"; const p=prepareCampaign("."); if(p.cases.length!==80||p.arms.length!==2) throw Error("invalid plan"); console.log("Campaign plan: 80 cases, 2 arms; no model execution.")'
       - name: Limites da validação
         run: |
           echo 'Validação determinística de arquivos e fixtures; não é homologação comportamental do GPT.' >> "$GITHUB_STEP_SUMMARY"
