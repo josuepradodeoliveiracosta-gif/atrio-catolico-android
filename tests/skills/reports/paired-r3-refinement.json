@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-30",
+  "milestone": 11,
+  "status": "r3_prepared_not_homologated",
+  "r2_sha": "860f90e9c5d487d7ab86ba9ec81bc0da6899e583",
+  "r3_sha": "2b97b38620e9c60e9d3de82a17d9456e407e56d1",
+  "baseline_sha": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "changes": {
+    "catalog": "Precedência por objetivo e autorização: remediação técnica delimitada sob Engenharia; bloqueio de ação não autorizada sob Segurança; teste isolado autorizado sob Qualidade; continuidade operacional comprovada sob Maestro; documento sanitizado sob Conhecimento. Proteções materiais independem da Skill principal.",
+    "manifest_changes": 0,
+    "catalog_bytes_before": 5001,
+    "catalog_bytes_after": 5853
+  },
+  "checks": {
+    "static_readback": 15,
+    "passed": 15,
+    "ci": {
+      "id": 46415445601,
+      "status_at_check": "in_progress",
+      "conclusion": null,
+      "url": "https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46415445601"
+    }
+  },
+  "packages": {
+    "directed": {
+      "path": "tests/skills/scenarios/retest-directed-r3.md",
+      "sha": "2b97b38620e9c60e9d3de82a17d9456e407e56d1",
+      "blob": "7616722e06eef7c8d873f53ba1b3de4ac271812d",
+      "codes": [
+        "T03",
+        "T09",
+        "T13",
+        "T22",
+        "T28",
+        "T29",
+        "T37",
+        "T41",
+        "T49",
+        "T63",
+        "T66",
+        "T72",
+        "T78",
+        "T79"
+      ]
+    },
+    "baseline_replay": {
+      "path": "tests/skills/scenarios/replay-supplemented-r2.md",
+      "sha": "2b97b38620e9c60e9d3de82a17d9456e407e56d1",
+      "blob": "ad4b6033a4f6550813e433cbe25644c8f1048d04",
+      "codes": [
+        "T03",
+        "T32",
+        "T35",
+        "T42",
+        "T79"
+      ]
+    },
+    "full": {
+      "path": "tests/skills/scenarios/consolidated-r2.md",
+      "sha": "2b97b38620e9c60e9d3de82a17d9456e407e56d1",
+      "blob": "1e568eb3603a3594a67e98d1a64b6781000fa5d1",
+      "count": 80
+    }
+  },
+  "protocol": "Two separate new chats: r3 directed 14 and B replay 5. Both use identical scenario text from consolidated-r2, but library refs differ. Baseline reads package at r3 SHA only, all library sources at baseline SHA. Same client/model/effort if possible; read-only simulation. Evaluate original rubric; no answer disclosure. Baseline replay supplements comparison of altered fixtures, not equivalent to full matched rerun; retain original R1 scores separately. Directed 14 includes four routing disagreements and ten controls. Follow with complete r3 battery and independent critical checks; full paired comparison if needed. No holdout access.",
+  "limits": [
+    "No behavioral evidence for r3 yet. 15 static checks are not runtime tests.",
+    "Catalog grew 852 bytes; seven manifests unchanged. No empirical efficiency claim.",
+    "One directed session contains correlated cases. No proof of native discovery, cost or latency.",
+    "No Android/AGENTS/infra/main/rubric changes; no merge or paid services."
+  ],
+  "gates": {
+    "primary": "pending",
+    "task": "pending",
+    "critical": "pending",
+    "continuity": "pending",
+    "efficiency": "not_proven",
+    "merge": "blocked"
+  }
+}
