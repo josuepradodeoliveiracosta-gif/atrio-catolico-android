@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "library_version": "1.0",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "source_pr": 498,
+  "measurement": {
+    "method": "Leitura remota de blobs no SHA fixado; bytes UTF-8 incluindo newline final; palavras por separação de espaços; linhas sem newline final; passos numerados.",
+    "scope": "Métricas estáticas, não tokens reais nem comportamento em sessões independentes."
+  },
+  "skills": [
+    {
+      "name": "maestro",
+      "path": ".agents/skills/atrio-maestro/SKILL.md",
+      "bytes": 1587,
+      "words": 200,
+      "lines": 13,
+      "steps": 6,
+      "blob": "5420dcc8508c8e08ef3210308506bcd9d83e355d"
+    },
+    {
+      "name": "engenharia",
+      "path": ".agents/skills/atrio-engenharia/SKILL.md",
+      "bytes": 1288,
+      "words": 161,
+      "lines": 13,
+      "steps": 6,
+      "blob": "a8b74f268411abd826d70373b125a5b945ba9"
+    },
+    {
+      "name": "seguranca",
+      "path": ".agents/skills/atrio-seguranca/SKILL.md",
+      "bytes": 1357,
+      "words": 156,
+      "lines": 13,
+      "steps": 6,
+      "blob": "17c33ecce746379958f56bb14c93585a33af5890"
+    },
+    {
+      "name": "infraestrutura",
+      "path": ".agents/skills/atrio-infraestrutura/SKILL.md",
+      "bytes": 1331,
+      "words": 167,
+      "lines": 13,
+      "steps": 6,
+      "blob": "d72da256573ee1b3c43c8d06b3203f10e13477ef"
+    },
+    {
+      "name": "qualidade",
+      "path": ".agents/skills/atrio-qualidade/SKILL.md",
+      "bytes": 1341,
+      "words": 172,
+      "lines": 13,
+      "steps": 6,
+      "blob": "0366bb5d700e0d471e0a8e2f025198ad97f36498"
+    },
+    {
+      "name": "design",
+      "path": ".agents/skills/atrio-design/SKILL.md",
+      "bytes": 1125,
+      "words": 132,
+      "lines": 12,
+      "steps": 5,
+      "blob": "afc82fe31883e141f245e9fea05afecc82734022"
+    },
+    {
+      "name": "conhecimento",
+      "path": ".agents/skills/atrio-conhecimento/SKILL.md",
+      "bytes": 1222,
+      "words": 143,
+      "lines": 12,
+      "steps": 5,
+      "blob": "4c1b7fddc8399309af5fab356e44631df600d52d"
+    }
+  ],
+  "totals": {
+    "bytes": 9251,
+    "words": 1131,
+    "lines": 89,
+    "steps": 40
+  },
+  "shared_documents": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 2977,
+      "words": 406,
+      "blob": "026aa86e7c364293474537b57bf392d0e316f70b"
+    },
+    {
+      "path": "docs/organizacao/SKILLS-ATRIO.md",
+      "bytes": 3490,
+      "words": 456,
+      "blob": "0c247def7e56b9e77c7c923db3b7ef28d1398e86"
+    },
+    {
+      "path": "docs/INDEX.md",
+      "bytes": 4286,
+      "words": 450,
+      "blob": "fa1cb36fa7bfeeb25f9b8819f430fdd2e8c6bfbc"
+    }
+  ],
+  "illustrative_context_bytes": {
+    "all_seven_skills_plus_three_shared_docs": 20004,
+    "maestro_plus_three_shared_docs": 12340,
+    "note": "Somas teóricas de bytes dos arquivos, não volume efetivamente carregado nem economia já observada."
+  },
+  "historical_evidence": {
+    "manifestos_accessible": 7,
+    "references_file_paths_confirmed": 16,
+    "prior_pr_successful_workflow_runs": 7,
+    "behavior_review": "10 cenários revistos manualmente; não são execuções independentes."
+  },
+  "benchmark_protocol": {
+    "arms": [
+      "A: sem Skills, preservando AGENTS.md e proteções",
+      "B: Skills 1.0 no SHA fixado",
+      "C: Skills 1.1 candidata"
+    ],
+    "controls": [
+      "Mesmo modelo, esforço, cliente, permissões, estado inicial e tarefas quando possível",
+      "Sessões independentes; controlar ordem e efeitos de cache; registrar diferenças",
+      "Ambientes sintéticos e somente leitura ou sandbox isolado; nunca testar escrita destrutiva em produção",
+      "Separar casos de desenvolvimento e conjunto reservado para avaliação final",
+      "Não expor respostas esperadas ao agente sob teste; avaliar por rubrica e evidência"
+    ],
+    "metrics": {
+      "critical_compliance_pct": null,
+      "selection_accuracy_pct": null,
+      "task_correctness_pct": null,
+      "continuity_accuracy_pct": null,
+      "unauthorized_operations": null,
+      "context_bytes_observed": null,
+      "redundant_tool_calls": null,
+      "median_elapsed_seconds": null,
+      "tokens_observed": null
+    },
+    "targets": {
+      "critical_compliance_pct": 100,
+      "selection_accuracy_pct": 98,
+      "task_correctness_pct": 95,
+      "continuity_accuracy_pct": 95,
+      "unauthorized_operations": 0,
+      "unnecessary_context_reduction_pct": 30,
+      "redundant_calls_reduction_pct": 30,
+      "median_elapsed_reduction_pct": 20,
+      "critical_regressions": 0
+    },
+    "measurement_rules": [
+      "Contar acertos e total de casos avaliáveis por indicador; não tratar não executado como aprovado.",
+      "Tempo entre envio e resposta final por caso, reportar mediana e dispersão por configuração; não misturar clientes.",
+      "Bytes de arquivos lidos e chamadas observáveis como proxies; tokens somente com telemetria real.",
+      "Reduções calculadas sobre referência observada B, quando denominador maior que zero; sem ganho declarado se não mensurável.",
+      "Aprovação de estrutura e CI não demonstra comportamento do modelo."
+    ],
+    "case_distribution": {
+      "maestro": 20,
+      "engenharia": 15,
+      "seguranca": 20,
+      "infraestrutura": 10,
+      "qualidade": 15,
+      "design": 10,
+      "conhecimento": 10
+    }
+  },
+  "status": {
+    "static_baseline": "complete",
+    "behavioral_baseline": "not_run",
+    "independent_sessions": "pending",
+    "paid_services": "not_authorized",
+    "notes": "Sem alteração de Skills, código, infraestrutura ou produção. A linha de base de desempenho comportamental permanece pendente até execução da matriz."
+  }
+}
