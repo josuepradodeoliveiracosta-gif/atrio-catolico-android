@@ -52,6 +52,11 @@ jobs:
       - name: Testar regras do Firestore no emulador (sem acessar producao)
         working-directory: tests/security
         run: npm test
+      - name: Testar regras candidatas do Perfil QA V4 isoladamente
+        working-directory: tests/security
+        run: |
+          node prepare.mjs
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 "node qa-perfil-v4-candidate.test.mjs"
       - name: Instalar dependencias das Cloud Functions
         working-directory: functions
         run: npm install --no-audit --no-fund

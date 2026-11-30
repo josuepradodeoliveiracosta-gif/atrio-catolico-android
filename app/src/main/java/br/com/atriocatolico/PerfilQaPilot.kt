@@ -55,7 +55,7 @@ class PerfilQaActivity : ComponentActivity() {
             AtrioTheme {
                 if (authorized && app != null) {
                     PerfilQaPilotApp(FirebaseAuth.getInstance(app),
-                        FirebaseFirestore.getInstance(app))
+                        FirebaseFirestore.getInstance(app), enableV4 = true)
                 } else {
                     Surface(Modifier.fillMaxSize()) {
                         Text(
@@ -113,8 +113,22 @@ internal class PerfilQaController(
         private set
     private var generation = 0
     private var closed = false
+    private var verifiedActor: FirebaseUser? = null
+    private val authListener = FirebaseAuth.AuthStateListener { changed ->
+        val ready = state as? PerfilQaScreenState.Ready
+        if (!closed && ready != null &&
+            (changed.currentUser !== verifiedActor || !ownerSession(ready.uid))) {
+            // Descartar tela, rascunho e callbacks da conta anterior imediatamente.
+            generation++
+            verifiedActor = null
+            state = PerfilQaScreenState.Login(error = "Sessão de teste alterada. Entre novamente.")
+        }
+    }
 
-    fun start() = verify(auth.currentUser)
+    fun start() {
+        auth.addAuthStateListener(authListener)
+        verify(auth.currentUser)
+    }
 
     fun login(email: String, password: String) {
         if (state !is PerfilQaScreenState.Login ||
@@ -138,6 +152,7 @@ internal class PerfilQaController(
 
     private fun verify(user: FirebaseUser?) {
         val seq = ++generation
+        verifiedActor = null
         state = PerfilQaScreenState.Checking
         if (user == null) {
             state = PerfilQaScreenState.Login()
@@ -148,13 +163,13 @@ internal class PerfilQaController(
         user.reload().addOnCompleteListener { refreshed ->
             if (!active(seq)) return@addOnCompleteListener
             val current = auth.currentUser
-            if (!refreshed.isSuccessful || current == null || current.uid != uid) {
+            if (!refreshed.isSuccessful || current == null || current !== user || current.uid != uid) {
                 reject("Não foi possível verificar a sessão de teste.")
                 return@addOnCompleteListener
             }
             current.getIdToken(true).addOnCompleteListener token@{ token ->
                 if (!active(seq)) return@token
-                if (!token.isSuccessful || auth.currentUser?.uid != uid ||
+                if (!token.isSuccessful || auth.currentUser !== current ||
                     current.isEmailVerified != true ||
                     token.result?.claims?.get("email_verified") != true) {
                     reject("Confirme o e-mail da conta de teste antes de acessar o perfil.")
@@ -171,11 +186,13 @@ internal class PerfilQaController(
                         val createdAt = document?.getTimestamp("createdAt")
                         val name = document?.getString("displayName").orEmpty()
                         if (!loaded.isSuccessful || document?.exists() != true ||
+                            document.metadata.isFromCache || document.metadata.hasPendingWrites() ||
                             createdAt == null || name.isBlank() ||
-                            auth.currentUser?.uid != uid) {
+                            auth.currentUser !== current) {
                             reject("Perfil de teste indisponível. Solicite provisionamento autorizado.")
                             return@profile
                         }
+                        verifiedActor = current
                         state = PerfilQaScreenState.Ready(
                             uid = uid, email = current.email.orEmpty(),
                             displayName = name, bio = document.getString("bio").orEmpty(),
@@ -188,6 +205,7 @@ internal class PerfilQaController(
 
     private fun reject(message: String) {
         generation++
+        verifiedActor = null
         auth.signOut()
         state = PerfilQaScreenState.Login(error = message)
     }
@@ -195,7 +213,9 @@ internal class PerfilQaController(
     private fun active(seq: Int) = !closed && generation == seq
 
     private fun ownerSession(uid: String): Boolean =
-        auth.currentUser?.uid == uid && auth.currentUser?.isEmailVerified == true
+        verifiedActor?.let { actor ->
+            auth.currentUser === actor && actor.uid == uid && actor.isEmailVerified
+        } == true
 
     fun showHistory() {
         val ready = state as? PerfilQaScreenState.Ready ?: return
@@ -241,6 +261,7 @@ internal class PerfilQaController(
             // Transação: não recriar opt-in público se alguém o revogar
             // entre a leitura e o commit. Toda leitura precede a escrita.
             db.runTransaction { tx ->
+                check(auth.currentUser === currentUser) { "Sessão de teste alterada." }
                 val profile = tx.get(privateRef)
                 check(profile.exists() && profile.getTimestamp("createdAt") == ready.createdAt) {
                     "Perfil QA ausente ou desatualizado."
@@ -253,6 +274,7 @@ internal class PerfilQaController(
                 )
                 if (decision != PerfilQaSaveDecision.SAVE) return@runTransaction decision
                 val publicProfile = tx.get(publicRef)
+                check(auth.currentUser === currentUser) { "Sessão de teste alterada." }
                 val fields = mapOf("displayName" to name, "bio" to bio)
                 tx.update(privateRef, fields)
                 if (publicProfile.exists()) {
@@ -285,6 +307,7 @@ internal class PerfilQaController(
 
     fun signOut() {
         generation++
+        verifiedActor = null
         auth.signOut()
         state = PerfilQaScreenState.Login()
     }
@@ -292,11 +315,13 @@ internal class PerfilQaController(
     fun close() {
         closed = true
         generation++
+        verifiedActor = null
+        auth.removeAuthStateListener(authListener)
     }
 }
 
 @Composable
-internal fun PerfilQaPilotApp(auth: FirebaseAuth, db: FirebaseFirestore) {
+internal fun PerfilQaPilotApp(auth: FirebaseAuth, db: FirebaseFirestore, enableV4: Boolean = false) {
     val controller = remember(auth, db) { PerfilQaController(auth, db) }
     LaunchedEffect(controller) { controller.start() }
     DisposableEffect(controller) { onDispose { controller.close() } }
@@ -309,6 +334,16 @@ internal fun PerfilQaPilotApp(auth: FirebaseAuth, db: FirebaseFirestore) {
         onShowHistory = controller::showHistory,
         onBack = controller::backToProfile,
         onSave = controller::saveProfile,
+        v4Content = { owner ->
+            if (enableV4) key(db, owner.uid) {
+                Text("Perfil V4 · consentimento e visibilidade", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("perfilqa-v4-section").semantics { heading() })
+                RegistrationOptionalPreferences(db, owner.uid, firstAccess = false)
+                ProfileV3Editor(db, owner.uid, allowInterestLinks = false)
+                ProfileV3Summary(db, owner.uid)
+                PublicProfilePublicationSettings(db, owner.uid)
+            }
+        },
         history = { ready ->
             ProfileDiscussionHistory(
                 db = db, uid = ready.uid,
@@ -328,6 +363,7 @@ internal fun PerfilQaPilotContent(
     onShowHistory: () -> Unit,
     onBack: () -> Unit,
     onSave: (String, String, () -> Unit) -> Unit,
+    v4Content: @Composable (PerfilQaScreenState.Ready) -> Unit = {},
     history: @Composable (PerfilQaScreenState.Ready) -> Unit
 ) {
     when (state) {
@@ -467,6 +503,9 @@ internal fun PerfilQaPilotContent(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                 .testTag("perfilqa-history-open")
                         ) { Text("Minhas discussões") }
+                    }
+                    if (!editing && !state.working) item(key = "perfilqa-v4") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { v4Content(state) }
                     }
                     item { AppearanceSettings(state.uid) }
                     state.message?.let { message ->

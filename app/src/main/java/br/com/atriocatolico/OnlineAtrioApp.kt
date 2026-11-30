@@ -1089,27 +1089,53 @@ private fun OnlineCommunity(
         else remember(uid, followedRevision) { LocalFollowedDiscussions.ids(context, uid) }
     var followBusy by remember(uid, detailId) { mutableStateOf(false) }
 
-    // Gravações sequenciais por discussão. A última intenção vence; em erro
-    // o marcador volta ao último estado confirmado. Nenhum backend novo.
-    val saveCoordinator = remember(db, uid) {
+    // Gravações sequenciais por discussão, restritas à sessão que as iniciou.
+    val saveAuth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var saveSession by remember(saveAuth) {
+        mutableStateOf(saveAuth.currentUser, referentialEqualityPolicy())
+    }
+    DisposableEffect(saveAuth) {
+        val listener = FirebaseAuth.AuthStateListener { saveSession = it.currentUser }
+        saveAuth.addAuthStateListener(listener)
+        onDispose { saveAuth.removeAuthStateListener(listener) }
+    }
+    val saveActor = saveSession?.takeIf { it.uid == uid && saveAuth.currentUser === it }
+    val saveLifetime = remember(db, uid, saveActor) { ProfileEditorSession() }
+    fun saveUsable() = saveLifetime.active && saveActor != null && saveAuth.currentUser === saveActor
+    DisposableEffect(saveLifetime) {
+        savedOrder = emptyList()
+        savedIds = emptySet()
+        savedPosts = emptyMap()
+        savedPending = emptySet()
+        savedFailures = emptySet()
+        saveOverrides = emptyMap()
+        pendingSaveIds = emptySet()
+        onDispose { saveLifetime.active = false }
+    }
+    val saveCoordinator = remember(db, uid, saveLifetime) {
         AtrioSaveIntentCoordinator(
             write = { id, shouldSave, done ->
-                val ref = db.collection("users").document(uid)
-                    .collection("savedPosts").document(id)
-                val task = if (shouldSave)
-                    ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
-                else ref.delete()
-                task.addOnCompleteListener { done(it.isSuccessful) }
-            },
-            onState = { id, isSaved, pending ->
-                saveOverrides = if (pending) saveOverrides + (id to isSaved)
-                    else saveOverrides - id
-                pendingSaveIds = if (pending) pendingSaveIds + id else pendingSaveIds - id
-                if (!pending) {
-                    savedIds = if (isSaved) savedIds + id else savedIds - id
+                if (!saveUsable()) done(false)
+                else {
+                    val ref = db.collection("users").document(uid)
+                        .collection("savedPosts").document(id)
+                    val task = if (shouldSave)
+                        ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
+                    else ref.delete()
+                    task.addOnCompleteListener { if (saveUsable()) done(it.isSuccessful) }
                 }
             },
-            onFailure = { message = "Não foi possível atualizar os salvos. Tente novamente." }
+            onState = { id, isSaved, pending ->
+                if (saveUsable()) {
+                    saveOverrides = if (pending) saveOverrides + (id to isSaved)
+                        else saveOverrides - id
+                    pendingSaveIds = if (pending) pendingSaveIds + id else pendingSaveIds - id
+                    if (!pending) {
+                        savedIds = if (isSaved) savedIds + id else savedIds - id
+                    }
+                }
+            },
+            onFailure = { if (saveUsable()) message = "Não foi possível atualizar os salvos. Tente novamente." }
         )
     }
 
@@ -1131,42 +1157,55 @@ private fun OnlineCommunity(
             }
         onDispose { active = false; feed?.remove() }
     }
-    DisposableEffect(db, uid, savedRetry, forumRetired) {
-        savesLoading = true
-        savesError = false
+    DisposableEffect(db, uid, saveLifetime, savedRetry, forumRetired) {
+        var active = true
+        savesLoading = !forumRetired && saveActor != null
+        savesError = !forumRetired && saveActor == null
         val likes = if (forumRetired) null else db.collection("users").document(uid).collection("likedPosts")
             .addSnapshotListener { data, failure ->
                 if (failure != null) message = "Curtidas indisponíveis: ${failure.localizedMessage}"
                 else likedIds = data?.documents?.map { it.id }?.toSet() ?: emptySet()
             }
-        val saves = if (forumRetired) null else db.collection("users").document(uid).collection("savedPosts")
-            .orderBy("createdAt", Query.Direction.DESCENDING).addSnapshotListener { data, failure ->
-                savesLoading = false
-                savesError = failure != null
-                if (failure != null) message = "Salvos indisponíveis: ${failure.localizedMessage}"
-                else {
-                    savedOrder = data?.documents?.map { it.id } ?: emptyList()
+        val saves = if (forumRetired || saveActor == null) null
+        else db.collection("users").document(uid).collection("savedPosts")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { data, failure ->
+                if (!active || !saveUsable()) return@addSnapshotListener
+                if (failure != null || data == null || data.metadata.isFromCache) {
+                    savedOrder = emptyList()
+                    savedIds = emptySet()
+                    savesLoading = false
+                    savesError = true
+                } else if (!data.metadata.hasPendingWrites()) {
+                    savesLoading = false
+                    savesError = false
+                    savedOrder = data.documents.map { it.id }
                     savedIds = savedOrder.toSet()
                 }
             }
-        onDispose { likes?.remove(); saves?.remove() }
+        onDispose { active = false; likes?.remove(); saves?.remove() }
     }
     // Os salvos carregam os documentos por ID, sem depender do feed.
-    val visibleSavedIds = if (!forumRetired && tab == Tab.SAVED && detailId == null && !noticesOpen)
+    val visibleSavedIds = if (saveUsable() && !savesError && !forumRetired &&
+        tab == Tab.SAVED && detailId == null && !noticesOpen)
         savedOrder.take(savedLimit) else emptyList()
-    DisposableEffect(db, uid, visibleSavedIds, savedRetry) {
+    DisposableEffect(db, uid, saveLifetime, visibleSavedIds, savedRetry) {
         var active = true
         savedPosts = emptyMap()
         savedPending = visibleSavedIds.toSet()
         savedFailures = emptySet()
         val registrations = visibleSavedIds.map { id ->
-            db.collection("posts").document(id).addSnapshotListener { snapshot, failure ->
-                if (active) {
-                    savedPending = savedPending - id
-                    if (failure != null) savedFailures = savedFailures + id
-                    else {
+            db.collection("posts").document(id).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, failure ->
+                if (active && saveUsable()) {
+                    if (failure != null || snapshot == null || snapshot.metadata.isFromCache ||
+                        snapshot.metadata.hasPendingWrites()) {
+                        savedPending = savedPending - id
+                        savedFailures = savedFailures + id
+                        savedPosts = savedPosts - id
+                    } else {
+                        savedPending = savedPending - id
                         savedFailures = savedFailures - id
-                        val post = snapshot?.toAtrioPost(uid)
+                        val post = snapshot.takeIf { it.exists() }?.toAtrioPost(uid)
                         savedPosts = if (post == null) savedPosts - id else savedPosts + (id to post)
                     }
                 }
@@ -1241,7 +1280,7 @@ private fun OnlineCommunity(
                 saved = saveOverrides[it.id] ?: (it.id in savedIds),
                 savePending = it.id in pendingSaveIds)
         }
-    val savedDisplay = savedOrder.take(savedLimit).mapNotNull { id ->
+    val savedDisplay = visibleSavedIds.mapNotNull { id ->
         savedPosts[id]?.takeUnless { it.ownerUid in blockedMembers }
             ?.copy(liked = id in likedIds,
                 saved = saveOverrides[id] ?: (id in savedIds),

@@ -1,0 +1,57 @@
+name: Três bots — homologação remota Perfil V4 (QA Geral)
+
+# Nunca em PR. A branch exclusiva permite disparo pontual antes de qualquer
+# merge à main, mas somente com opt-in, SHA aprovado e environment protegido.
+# Não usar credencial de produção, Admin SDK ou ADC administrativo do proprietário.
+on:
+  push:
+    branches: [qa/perfil-v4-bots-remote]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atrio-qa-geral-perfil-v4-remote
+  cancel-in-progress: false
+
+jobs:
+  qa-remoto:
+    if: ${{ github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/qa/perfil-v4-bots-remote' && vars.ATRIO_QA_BOTS_REMOTE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: qa-geral-bots-remoto
+    timeout-minutes: 12
+    steps:
+      - name: Confirmar revisão autorizada
+        env:
+          APPROVED_SHA: ${{ vars.ATRIO_QA_APPROVED_COMMIT }}
+        run: |
+          test -n "$APPROVED_SHA"
+          test "$GITHUB_SHA" = "$APPROVED_SHA"
+      - name: Obter exclusivamente revisão aprovada
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Instalar dependências sem acesso a credenciais
+        working-directory: tests/security
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Conferir sintaxe da suíte dos três bots
+        working-directory: tests/security
+        run: node --check three-bots-profile-v4.mjs
+      - name: Executar cenário remoto autorizado com Alice e Bob
+        working-directory: tests/security
+        env:
+          ATRIO_QA_REMOTE_CONFIRM: atrio-catolico-qa-general
+          ATRIO_QA_APPROVED_RULES_SHA256: ${{ vars.ATRIO_QA_APPROVED_RULES_SHA256 }}
+          ATRIO_QA_WEB_API_KEY: ${{ secrets.ATRIO_QA_WEB_API_KEY }}
+          ATRIO_QA_ALICE_PASSWORD: ${{ secrets.ATRIO_QA_ALICE_PASSWORD }}
+          ATRIO_QA_BOB_PASSWORD: ${{ secrets.ATRIO_QA_BOB_PASSWORD }}
+          ATRIO_QA_RULES_READ_TOKEN: ${{ secrets.ATRIO_QA_RULES_READ_TOKEN }}
+        run: node three-bots-profile-v4.mjs --remote
+      # O cenário faz limpeza com precondições e reporta falha ambígua.
+      # Não enviar snapshots, regras, credenciais ou logs brutos como artefato.

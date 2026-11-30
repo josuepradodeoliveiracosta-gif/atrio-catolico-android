@@ -206,6 +206,26 @@ class PerfilQaSaveEmulatorTest {
         assertEquals(publicBefore, document(publicPath).getString("updateTime"))
     }
 
+    @Test fun externalSignOutDiscardsPrivateProfileAndUnsavedDraft() {
+        seed(privatePath, "createdAt")
+        seedPublic()
+        val privateBefore = document(privatePath).getString("updateTime")
+        val publicBefore = document(publicPath).getString("updateTime")
+        openEditor()
+        val draft = "Rascunho da sessão encerrada"
+        compose.onNodeWithTag("perfilqa-bio").performTextReplacement(draft)
+        compose.runOnIdle { auth.signOut() }
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasTestTag("perfilqa-login")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("perfilqa-profile").assertDoesNotExist()
+        compose.onNodeWithTag("perfilqa-bio").assertDoesNotExist()
+        compose.onNodeWithTag("perfilqa-save").assertDoesNotExist()
+        compose.onNodeWithTag("perfilqa-login-error").assertTextContains("Sessão de teste alterada.", substring = true)
+        assertEquals(privateBefore, document(privatePath).getString("updateTime"))
+        assertEquals(publicBefore, document(publicPath).getString("updateTime"))
+    }
+
     private fun openEditor() {
         compose.setContent { AtrioTheme { PerfilQaPilotApp(auth, db) } }
         compose.waitUntil(30_000) {

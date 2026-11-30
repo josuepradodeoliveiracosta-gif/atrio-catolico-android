@@ -105,6 +105,15 @@ internal fun ProfileV3Editor(
     uid: String,
     identity: ProfileIdentity? = null,
     onPhotoChanged: () -> Unit = {}
+) = ProfileV3Editor(db, uid, identity, onPhotoChanged, allowInterestLinks = true)
+
+@Composable
+internal fun ProfileV3Editor(
+    db: FirebaseFirestore,
+    uid: String,
+    identity: ProfileIdentity? = null,
+    onPhotoChanged: () -> Unit = {},
+    allowInterestLinks: Boolean
 ) {
     var editorOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var status by remember(uid) { mutableStateOf<String?>(null) }
@@ -127,7 +136,8 @@ internal fun ProfileV3Editor(
             status = "Consentimento retirado. Dados opcionais do Perfil V3 apagados."
         },
         identity = identity,
-        onPhotoChanged = onPhotoChanged
+        onPhotoChanged = onPhotoChanged,
+        allowInterestLinks = allowInterestLinks
     )
     LaunchedEffect(uid, editorOpen, saveFeedbackPending) {
         if (editorOpen || !saveFeedbackPending) return@LaunchedEffect
@@ -253,6 +263,19 @@ internal fun ProfileV3EditorDialog(
     onConsentWithdrawn: () -> Unit,
     identity: ProfileIdentity? = null,
     onPhotoChanged: () -> Unit = {}
+) = ProfileV3EditorDialog(db, uid, onClose, onSaved, onConsentWithdrawn,
+    identity, onPhotoChanged, allowInterestLinks = true)
+
+@Composable
+internal fun ProfileV3EditorDialog(
+    db: FirebaseFirestore,
+    uid: String,
+    onClose: () -> Unit,
+    onSaved: () -> Unit,
+    onConsentWithdrawn: () -> Unit,
+    identity: ProfileIdentity? = null,
+    onPhotoChanged: () -> Unit = {},
+    allowInterestLinks: Boolean
 ) {
     val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
     val actor = remember(auth, uid) { auth.currentUser?.takeIf { it.uid == uid } }
@@ -574,7 +597,7 @@ internal fun ProfileV3EditorDialog(
                                 color = Muted
                             )
                         }
-                        if (selected) ProfileV3InterestEditor(
+                        if (selected && allowInterestLinks) ProfileV3InterestEditor(
                             db = db,
                             actor = actor,
                             interest = interest,
@@ -596,6 +619,10 @@ internal fun ProfileV3EditorDialog(
                         Text("Adicione interesses em Conta e privacidade antes de publicá-los.",
                             style = MaterialTheme.typography.bodySmall, color = Muted)
                     }
+                }
+                if (!allowInterestLinks && draft.publicInterests.isNotEmpty()) item {
+                    Text("Nesta etapa do Perfil QA, perguntas e vínculos de discussão ficam indisponíveis.",
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
                 if (identity == null && draft.publicInterests.isNotEmpty()) item {
                     TextButton(onClick = { draftPreview = true }, enabled = !busy) {

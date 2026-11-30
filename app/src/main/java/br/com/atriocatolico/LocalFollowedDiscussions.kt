@@ -10,7 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 
 /**
  * Lista de acompanhadas privada deste aparelho.
@@ -55,15 +57,28 @@ internal fun FollowedDiscussionsScreen(
     remoteLoading: Boolean = false, remoteFailed: Boolean = false
 ) {
     val context = LocalContext.current
-    val ids = remember(uid, revision, remoteEnabled, remoteIds) {
-        if (remoteEnabled) remoteIds.sorted() else LocalFollowedDiscussions.ids(context, uid).sorted()
+    val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    var session by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { session = it.currentUser }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
     }
-    var found by remember(uid, revision) { mutableStateOf<List<FollowedDiscussion>>(emptyList()) }
-    var loading by remember(uid, revision) { mutableStateOf(ids.isNotEmpty()) }
-    var error by remember(uid, revision) { mutableStateOf(false) }
-    var retry by remember(uid, revision) { mutableIntStateOf(0) }
+    val actor = session?.takeIf { it.uid == uid && auth.currentUser === it }
+    val ids = remember(context, db, uid, actor, revision, remoteEnabled, remoteIds, remoteLoading, remoteFailed) {
+        when {
+            actor == null -> emptyList()
+            remoteEnabled && (remoteLoading || remoteFailed) -> emptyList()
+            remoteEnabled -> remoteIds.sorted()
+            else -> LocalFollowedDiscussions.ids(context, uid).sorted()
+        }
+    }
+    var found by remember(db, uid, actor, ids) { mutableStateOf<List<FollowedDiscussion>>(emptyList()) }
+    var loading by remember(db, uid, actor, ids) { mutableStateOf(ids.isNotEmpty()) }
+    var error by remember(db, uid, actor, ids) { mutableStateOf(false) }
+    var retry by remember(db, uid, actor, ids) { mutableIntStateOf(0) }
 
-    DisposableEffect(db, uid, ids, retry) {
+    DisposableEffect(db, uid, actor, ids, retry) {
         var active = true
         found = emptyList()
         error = false
@@ -75,12 +90,14 @@ internal fun FollowedDiscussionsScreen(
             var pending = ids.size
             val entries = mutableMapOf<String, FollowedDiscussion>()
             ids.forEach { id ->
-                db.collection("posts").document(id).get()
+                db.collection("posts").document(id).get(Source.SERVER)
                     .addOnCompleteListener { task ->
-                        if (!active) return@addOnCompleteListener
+                        if (!active || actor == null || auth.currentUser !== actor) return@addOnCompleteListener
                         if (task.isSuccessful) {
                             val doc = task.result
-                            if (doc?.exists() == true) {
+                            if (doc == null || doc.metadata.isFromCache || doc.metadata.hasPendingWrites()) {
+                                error = true
+                            } else if (doc.exists()) {
                                 entries[id] = FollowedDiscussion(id,
                                     doc.getString("title").orEmpty().ifBlank { "Discussão" })
                             }
@@ -109,8 +126,13 @@ internal fun FollowedDiscussionsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
         }
-        if (loading || remoteLoading) item { CircularProgressIndicator() }
-        if (remoteFailed) item {
+        if (actor == null) item {
+            Text("Entre na conta para consultar suas discussões acompanhadas.",
+                modifier = Modifier.testTag("atrio-followed-session-unavailable"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (actor != null && (loading || remoteLoading)) item { CircularProgressIndicator() }
+        if (actor != null && remoteFailed) item {
             Text("Não foi possível sincronizar suas discussões. Confira a conexão.",
                 color = MaterialTheme.colorScheme.error)
         }
@@ -118,14 +140,16 @@ internal fun FollowedDiscussionsScreen(
             Text("Algumas discussões não puderam ser carregadas.", color = MaterialTheme.colorScheme.error)
             OutlinedButton(onClick = { retry++ }) { Text("Tentar novamente") }
         }
-        if (!loading && !remoteLoading && !remoteFailed && ids.isEmpty()) item {
+        if (actor != null && !loading && !remoteLoading && !remoteFailed && ids.isEmpty()) item {
             Text("Acompanhe uma discussão pelo botão disponível na conversa.")
         }
         if (!loading && found.isEmpty() && ids.isNotEmpty() && !error) item {
             Text("Essas discussões não estão mais disponíveis.")
         }
-        if (!loading) items(found, key = { it.id }) { item ->
-            Card(onClick = { onOpen(item.id) }, modifier = Modifier.fillMaxWidth()) {
+        if (actor != null && !loading && !remoteLoading && !remoteFailed) items(found, key = { it.id }) { item ->
+            Card(onClick = {
+                if (auth.currentUser === actor && item.id in ids) onOpen(item.id)
+            }, modifier = Modifier.fillMaxWidth().testTag("atrio-followed-item-${item.id}")) {
                 Text(item.title, Modifier.padding(16.dp),
                     style = MaterialTheme.typography.titleMedium)
             }

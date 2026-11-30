@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
-  collection, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch
+  collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch
 } from 'firebase/firestore';
 
 const parity = readFileSync('qa-parity.generated.rules', 'utf8');
@@ -139,6 +139,77 @@ try {
   await assertFails(getDoc(doc(bob, protocol)));
   await assertFails(setDoc(doc(alice, 'admins', aliceUid), { enabled: true }));
   console.log('Perfil e denúncias: selo visível, bio privada e protocolo restrito ao autor.');
+
+  // Perfil V4 no mesmo ambiente composto de fórum, chat e grupos.
+  // Somente identidades sintéticas do QA Geral; nenhum acesso ao Firebase remoto.
+  const ownerProfilePath = 'profiles/' + aliceUid;
+  const preferencesPath = 'users/' + aliceUid + '/private/preferences';
+  const detailsPath = 'users/' + aliceUid + '/private/profile_v3';
+  const publicPath = 'public_profiles/' + aliceUid;
+  const originalProfile = await requireDocument(alice, ownerProfilePath);
+  const prefs = {
+    interests: ['Oração', 'Formação'], participation: '', city: '', parish: '',
+    consentVersion: 'cadastro-v2-2026-11',
+    consentAt: serverTimestamp(), updatedAt: serverTimestamp()
+  };
+  const details = {
+    saint: 'Santa Teresinha', devotionPhrase: 'Fazer o simples com amor.',
+    ageBand: '25–34', maritalStatus: 'Casado(a)',
+    visibleFields: ['saint'], publicInterests: ['Oração'],
+    consentVersion: 'perfil-v3-2026-11',
+    consentAt: serverTimestamp(), updatedAt: serverTimestamp()
+  };
+  const projection = {
+    displayName: originalProfile.displayName, bio: originalProfile.bio,
+    joinedAt: originalProfile.createdAt, updatedAt: serverTimestamp(),
+    saint: details.saint, devotionPhrase: details.devotionPhrase,
+    interests: details.publicInterests
+  };
+  await assertSucceeds(setDoc(doc(alice, preferencesPath), prefs));
+  await assertSucceeds(setDoc(doc(alice, detailsPath), details));
+  await assertSucceeds(setDoc(doc(alice, publicPath), projection));
+  const savedPrefs = await requireDocument(alice, preferencesPath);
+  const published = await requireDocument(bob, publicPath);
+  assert.equal(published.saint, details.saint);
+  assert.deepEqual(published.interests, ['Oração']);
+  assert.equal(published.ageBand, undefined);
+  assert.equal(published.maritalStatus, undefined);
+  for (const outsider of [bob, wrongEmail, wrongUid, unverified, guest]) {
+    for (const privatePath of [ownerProfilePath, preferencesPath, detailsPath]) {
+      await assertFails(getDoc(doc(outsider, privatePath)));
+    }
+    await assertFails(updateDoc(doc(outsider, publicPath), {
+      saint: 'Adulteração fictícia', updatedAt: serverTimestamp()
+    }));
+    await assertFails(deleteDoc(doc(outsider, detailsPath)));
+  }
+  for (const outsider of [wrongEmail, wrongUid, unverified, guest]) {
+    await assertFails(getDoc(doc(outsider, publicPath)));
+  }
+  await assertFails(getDocs(collection(bob, 'public_profiles')));
+  await assertFails(deleteDoc(doc(alice, detailsPath)));
+  assert.deepEqual(await requireDocument(bob, publicPath), published);
+  const withdrawal = writeBatch(alice);
+  withdrawal.delete(doc(alice, detailsPath));
+  withdrawal.update(doc(alice, publicPath), {
+    saint: deleteField(), devotionPhrase: deleteField(),
+    ageBand: deleteField(), maritalStatus: deleteField(),
+    interests: deleteField(), updatedAt: serverTimestamp()
+  });
+  await assertSucceeds(withdrawal.commit());
+  assert.equal((await assertSucceeds(getDoc(doc(alice, detailsPath)))).exists(), false);
+  const {updatedAt, ...remaining} = await requireDocument(bob, publicPath);
+  assert.ok(updatedAt);
+  assert.deepEqual(remaining, {
+    displayName: originalProfile.displayName, bio: originalProfile.bio,
+    joinedAt: originalProfile.createdAt
+  });
+  assert.deepEqual(await requireDocument(alice, ownerProfilePath), originalProfile);
+  assert.deepEqual(await requireDocument(alice, preferencesPath), savedPrefs);
+  await assertFails(updateDoc(doc(alice, publicPath), {
+    saint: details.saint, updatedAt: serverTimestamp()
+  }));
+  console.log('PASS QA GERAL PERFIL V4: consentimento, projecao e retirada atomica sem afetar identidade privada.');
 
   await requireDocument(alice, chat + '/messages/first');
   await requireDocument(bob, chat + '/messages/first');

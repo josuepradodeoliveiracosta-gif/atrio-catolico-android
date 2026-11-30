@@ -41,6 +41,34 @@ import org.junit.Test
 class ProfilePhotoUiTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun remoteAvatarDecoderBoundsPixelAllocationWithoutReducingNormalPhoto() {
+        fun jpeg(width: Int, height: Int): ByteArray {
+            val source = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            return try {
+                java.io.ByteArrayOutputStream().use { output ->
+                    check(source.compress(Bitmap.CompressFormat.JPEG, 85, output))
+                    output.toByteArray()
+                }
+            } finally {
+                source.recycle()
+            }
+        }
+        val normal = requireNotNull(decodeRemoteAvatar(jpeg(400, 400)))
+        try {
+            assertEquals(400, normal.width)
+            assertEquals(400, normal.height)
+        } finally { normal.recycle() }
+        val large = requireNotNull(decodeRemoteAvatar(jpeg(2000, 2000)))
+        try {
+            assertEquals(500, large.width)
+            assertEquals(500, large.height)
+            assertTrue(large.byteCount <= 512 * 512 * 4)
+        } finally { large.recycle() }
+        assertNull(decodeRemoteAvatar(jpeg(2001, 400)))
+        assertNull(decodeRemoteAvatar(ByteArray(2_000_001)))
+        assertNull(decodeRemoteAvatar(byteArrayOf(1, 2, 3)))
+    }
+
     @Test fun galleryDecoderAcceptsValidPhotosAndRejectsCorruptOnes() {
         check(FirebaseApp.getInstance().options.projectId == "demo-atrio-v11")
         val original = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply {
