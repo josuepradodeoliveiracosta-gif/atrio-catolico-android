@@ -1,0 +1,33 @@
+name: Guardião V2 — preparar candidato Produção (sem deploy)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guardian-worker-prepare-production-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare-production:
+    if: github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/qa/guardian-integration-no-apk' && github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Validar perfil Produção fechado e executar regressão
+        working-directory: cloudflare/guardian-worker
+        run: |
+          set -euo pipefail
+          node --input-type=module -e "import {readFileSync} from 'node:fs'; import {isolatedConfig} from './src/environment-boundary.js'; const p=JSON.parse(readFileSync('deployment-profiles/production.json','utf8')); if(p.name!=='atrio-guardian-v2' || p.entry!=='src/production-entry.js' || p.deploymentAuthorized!==false || p.cronChangesAuthorized!==false || !isolatedConfig('production',p.vars) || p.bindings.length || p.secrets.length) process.exit(2);"
+          node --check src/production-entry.js
+          npm run check
+          npm test
+          echo "CANDIDATO_PRODUCAO_VALIDADO_SEM_DEPLOY"

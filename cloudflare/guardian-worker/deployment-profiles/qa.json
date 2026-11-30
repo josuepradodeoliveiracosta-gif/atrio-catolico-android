@@ -1,0 +1,25 @@
+{
+  "name": "atrio-guardian-v2-qa",
+  "entry": "src/qa-entry.js",
+  "deploymentAuthorized": false,
+  "vars": {
+    "GUARDIAN_V2_ENABLED": "false",
+    "GUARDIAN_V2_HOLD_ENABLED": "false",
+    "GUARDIAN_V2_PRODUCTION_APPROVED": "false",
+    "GUARDIAN_V2_IDENTITY_APPROVED": "false",
+    "GUARDIAN_V2_HOLD_APPROVED": "false",
+    "GUARDIAN_V2_ADMIN_WRITES_ENABLED": "false",
+    "GUARDIAN_V2_QA_FIRESTORE_BRIDGE": "false",
+    "GUARDIAN_V2_QA_SHADOW_READS": "false",
+    "GUARDIAN_V2_QA_AUTO_DISPATCH": "false",
+    "GUARDIAN_QA_DISPATCH_READY": "false",
+    "GUARDIAN_INSTANCE": "qa",
+    "GUARDIAN_TARGET_PROJECT": "atrio-catolico-qa-general",
+    "GUARDIAN_V2_TEST_MODE": "true",
+    "GUARDIAN_V2_QA_POLICY_HEARTBEAT": "true",
+    "GUARDIAN_V2_QA_RUN_MONITOR": "true"
+  },
+  "bindings": [],
+  "secrets": [],
+  "cronChangesAuthorized": false
+}
