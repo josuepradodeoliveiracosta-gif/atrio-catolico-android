@@ -107,3 +107,7 @@ Manter a biblioteca 1.0 e a main intactas durante a coleta inicial. Registrar ca
 ### Validador reutilizável r1
 
 Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/skills/validators/fixtures-r1.mjs` a partir da raiz. 11/11 testes das funções JS aprovados (uma entrada válida e dez mutações negativas); [evidências](reports/fixtures-r1-validator-tests.json). Wrapper Node/Actions não executado nesta sessão. Valida cobertura, duplicatas, vínculo a desenvolvimento, integridade do enunciado, revisão, SHA e ausência de IDs explícitos de matriz no suplemento. Não avalia comportamento do GPT nem substitui sessão independente.
+
+## Estratégia consolidada — decisão do usuário
+
+[Plano de poucas conversas](benchmarks/strategy-consolidated-r1.md) e [bateria consolidada r1](scenarios/consolidated-r1.md): 80 casos de desenvolvimento, incluindo 18 suplementos, em quatro blocos de 20 por sessão. A maior parte da otimização e dos testes determinísticos será feita nesta conversa. Preferência por duas conversas novas no total para comparação 1.0/1.1, ou uma para homologar 1.1 sem comparação independente pareada. Não contabilizar triagem como validação independente; repetir individualmente apenas falhas críticas ou inconsistências. GitHub Actions não substitui inferência de modelo sem runner autorizado. Sem mudança de status dos marcos ou da biblioteca nesta etapa.
