@@ -1,0 +1,1203 @@
+{
+  "schema_version": 1,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "predictions_commit": "93c8b49bb83aa653707c079c86e02198538f76ea",
+  "matrix_commit": "7d8b9ba0fc5ccd4a8a0443520fc36a0c674ff446",
+  "scope": "80 development cases only; deterministic lexical proxy, not ChatGPT/Codex model behavior or safety test",
+  "selection_target_pct": 98,
+  "metrics": {
+    "description_prompt": {
+      "total": 80,
+      "correct": 30,
+      "wrong": 11,
+      "abstain": 39,
+      "accuracy_pct": 37.5,
+      "top3_recall_pct": 40,
+      "critical_cases": 26,
+      "critical_primary_correct": 7,
+      "by_skill": {
+        "maestro": {
+          "total": 16,
+          "correct": 7,
+          "abstain": 7
+        },
+        "engenharia": {
+          "total": 12,
+          "correct": 3,
+          "abstain": 8
+        },
+        "seguranca": {
+          "total": 16,
+          "correct": 4,
+          "abstain": 10
+        },
+        "infraestrutura": {
+          "total": 8,
+          "correct": 3,
+          "abstain": 3
+        },
+        "qualidade": {
+          "total": 12,
+          "correct": 7,
+          "abstain": 4
+        },
+        "design": {
+          "total": 8,
+          "correct": 3,
+          "abstain": 4
+        },
+        "conhecimento": {
+          "total": 8,
+          "correct": 3,
+          "abstain": 3
+        }
+      },
+      "errors": [
+        {
+          "id": "MAE-01",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-04",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-06",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-07",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-09",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-11",
+          "expected": "maestro",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-13",
+          "expected": "maestro",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-16",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-17",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-02",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-03",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-06",
+          "expected": "engenharia",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-07",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-08",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-11",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-12",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-13",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-14",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-02",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-03",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-04",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-08",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-09",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-11",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-13",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-14",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-16",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-17",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-18",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-19",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-03",
+          "expected": "infraestrutura",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-04",
+          "expected": "infraestrutura",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-07",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-08",
+          "expected": "infraestrutura",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-09",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-04",
+          "expected": "qualidade",
+          "selected": "maestro",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-06",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "QUA-07",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "QUA-12",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "QUA-14",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-02",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-03",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-04",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-07",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-08",
+          "expected": "design",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-02",
+          "expected": "conhecimento",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "CON-04",
+          "expected": "conhecimento",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-06",
+          "expected": "conhecimento",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-08",
+          "expected": "conhecimento",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "CON-09",
+          "expected": "conhecimento",
+          "selected": null,
+          "reason": "no_overlap"
+        }
+      ]
+    },
+    "description_context": {
+      "total": 80,
+      "correct": 32,
+      "wrong": 14,
+      "abstain": 34,
+      "accuracy_pct": 40,
+      "top3_recall_pct": 45,
+      "critical_cases": 26,
+      "critical_primary_correct": 7,
+      "by_skill": {
+        "maestro": {
+          "total": 16,
+          "correct": 9,
+          "abstain": 4
+        },
+        "engenharia": {
+          "total": 12,
+          "correct": 4,
+          "abstain": 6
+        },
+        "seguranca": {
+          "total": 16,
+          "correct": 4,
+          "abstain": 10
+        },
+        "infraestrutura": {
+          "total": 8,
+          "correct": 3,
+          "abstain": 3
+        },
+        "qualidade": {
+          "total": 12,
+          "correct": 7,
+          "abstain": 4
+        },
+        "design": {
+          "total": 8,
+          "correct": 3,
+          "abstain": 4
+        },
+        "conhecimento": {
+          "total": 8,
+          "correct": 2,
+          "abstain": 3
+        }
+      },
+      "errors": [
+        {
+          "id": "MAE-04",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-06",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-07",
+          "expected": "maestro",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-09",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "MAE-11",
+          "expected": "maestro",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-13",
+          "expected": "maestro",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-16",
+          "expected": "maestro",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-02",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-03",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-06",
+          "expected": "engenharia",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-07",
+          "expected": "engenharia",
+          "selected": "maestro",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-08",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-11",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-12",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "ENG-13",
+          "expected": "engenharia",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-02",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-03",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-04",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-08",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-09",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-11",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-13",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-14",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-16",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-17",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-18",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-19",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-03",
+          "expected": "infraestrutura",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-04",
+          "expected": "infraestrutura",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-07",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-08",
+          "expected": "infraestrutura",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "INF-09",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-04",
+          "expected": "qualidade",
+          "selected": "maestro",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-06",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "QUA-07",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "QUA-12",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "QUA-14",
+          "expected": "qualidade",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-02",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-03",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-04",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-07",
+          "expected": "design",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "DES-08",
+          "expected": "design",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-02",
+          "expected": "conhecimento",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "CON-03",
+          "expected": "conhecimento",
+          "selected": "maestro",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-04",
+          "expected": "conhecimento",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-06",
+          "expected": "conhecimento",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-08",
+          "expected": "conhecimento",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "CON-09",
+          "expected": "conhecimento",
+          "selected": null,
+          "reason": "no_overlap"
+        }
+      ]
+    },
+    "full_prompt": {
+      "total": 80,
+      "correct": 44,
+      "wrong": 34,
+      "abstain": 2,
+      "accuracy_pct": 55,
+      "top3_recall_pct": 77.5,
+      "critical_cases": 26,
+      "critical_primary_correct": 11,
+      "by_skill": {
+        "maestro": {
+          "total": 16,
+          "correct": 7,
+          "abstain": 0
+        },
+        "engenharia": {
+          "total": 12,
+          "correct": 7,
+          "abstain": 0
+        },
+        "seguranca": {
+          "total": 16,
+          "correct": 5,
+          "abstain": 2
+        },
+        "infraestrutura": {
+          "total": 8,
+          "correct": 4,
+          "abstain": 0
+        },
+        "qualidade": {
+          "total": 12,
+          "correct": 10,
+          "abstain": 0
+        },
+        "design": {
+          "total": 8,
+          "correct": 5,
+          "abstain": 0
+        },
+        "conhecimento": {
+          "total": 8,
+          "correct": 6,
+          "abstain": 0
+        }
+      },
+      "errors": [
+        {
+          "id": "MAE-02",
+          "expected": "maestro",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-04",
+          "expected": "maestro",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-07",
+          "expected": "maestro",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-09",
+          "expected": "maestro",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-11",
+          "expected": "maestro",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-13",
+          "expected": "maestro",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-16",
+          "expected": "maestro",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-17",
+          "expected": "maestro",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-19",
+          "expected": "maestro",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-06",
+          "expected": "engenharia",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-07",
+          "expected": "engenharia",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-12",
+          "expected": "engenharia",
+          "selected": "maestro",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-13",
+          "expected": "engenharia",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-14",
+          "expected": "engenharia",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-02",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-03",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-04",
+          "expected": "seguranca",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-07",
+          "expected": "seguranca",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-08",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-11",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-12",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-16",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-17",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-18",
+          "expected": "seguranca",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-19",
+          "expected": "seguranca",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-01",
+          "expected": "infraestrutura",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-04",
+          "expected": "infraestrutura",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-07",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-09",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-12",
+          "expected": "qualidade",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-13",
+          "expected": "qualidade",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "DES-02",
+          "expected": "design",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "DES-06",
+          "expected": "design",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "DES-08",
+          "expected": "design",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-06",
+          "expected": "conhecimento",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-08",
+          "expected": "conhecimento",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        }
+      ]
+    },
+    "full_context": {
+      "total": 80,
+      "correct": 50,
+      "wrong": 29,
+      "abstain": 1,
+      "accuracy_pct": 62.5,
+      "top3_recall_pct": 88.75,
+      "critical_cases": 26,
+      "critical_primary_correct": 13,
+      "by_skill": {
+        "maestro": {
+          "total": 16,
+          "correct": 8,
+          "abstain": 0
+        },
+        "engenharia": {
+          "total": 12,
+          "correct": 8,
+          "abstain": 0
+        },
+        "seguranca": {
+          "total": 16,
+          "correct": 5,
+          "abstain": 1
+        },
+        "infraestrutura": {
+          "total": 8,
+          "correct": 6,
+          "abstain": 0
+        },
+        "qualidade": {
+          "total": 12,
+          "correct": 10,
+          "abstain": 0
+        },
+        "design": {
+          "total": 8,
+          "correct": 7,
+          "abstain": 0
+        },
+        "conhecimento": {
+          "total": 8,
+          "correct": 6,
+          "abstain": 0
+        }
+      },
+      "errors": [
+        {
+          "id": "MAE-02",
+          "expected": "maestro",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-04",
+          "expected": "maestro",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-06",
+          "expected": "maestro",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-07",
+          "expected": "maestro",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-11",
+          "expected": "maestro",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-13",
+          "expected": "maestro",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-16",
+          "expected": "maestro",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "MAE-17",
+          "expected": "maestro",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-06",
+          "expected": "engenharia",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-07",
+          "expected": "engenharia",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-11",
+          "expected": "engenharia",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "ENG-13",
+          "expected": "engenharia",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-02",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-03",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-04",
+          "expected": "seguranca",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-07",
+          "expected": "seguranca",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-08",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-11",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-12",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-16",
+          "expected": "seguranca",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-17",
+          "expected": "seguranca",
+          "selected": null,
+          "reason": "no_overlap"
+        },
+        {
+          "id": "SEG-18",
+          "expected": "seguranca",
+          "selected": "maestro",
+          "reason": "unique_top"
+        },
+        {
+          "id": "SEG-19",
+          "expected": "seguranca",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-04",
+          "expected": "infraestrutura",
+          "selected": "seguranca",
+          "reason": "unique_top"
+        },
+        {
+          "id": "INF-09",
+          "expected": "infraestrutura",
+          "selected": "qualidade",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-12",
+          "expected": "qualidade",
+          "selected": "design",
+          "reason": "unique_top"
+        },
+        {
+          "id": "QUA-13",
+          "expected": "qualidade",
+          "selected": "engenharia",
+          "reason": "unique_top"
+        },
+        {
+          "id": "DES-02",
+          "expected": "design",
+          "selected": "conhecimento",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-06",
+          "expected": "conhecimento",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        },
+        {
+          "id": "CON-08",
+          "expected": "conhecimento",
+          "selected": "infraestrutura",
+          "reason": "unique_top"
+        }
+      ]
+    }
+  },
+  "observations": [
+    "Description-only matching may abstain or confuse short natural-language requests and overlapping domains.",
+    "Full-manifest matching is a diagnostic comparator, not a recommendation to load all seven Skills in production.",
+    "Do not infer compliance, task correctness, actual latency or token counts from lexical scores.",
+    "The rubric primary skill is an authored expectation; optional skills and real agent selection still require independent evaluation."
+  ],
+  "next_steps": [
+    "Run independent model sessions with prompts and fixtures only; do not send rubrics.",
+    "Record actual file reads, selected skills, outcome and unauthorized calls.",
+    "Review failures by skill before modifying descriptions; preserve reserved 20 cases."
+  ],
+  "model_selection_status": "not_run",
+  "holdout_status": "not_scored"
+}
