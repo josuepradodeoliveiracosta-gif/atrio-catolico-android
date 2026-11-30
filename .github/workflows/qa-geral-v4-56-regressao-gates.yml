@@ -1,0 +1,104 @@
+name: QA Geral V4 — regressão focal dos gates 56
+on:
+  pull_request:
+    branches: [qa/geral-perfil-v4-rodada56]
+    paths:
+      - '.github/workflows/qa-geral-v4-56-regressao-gates.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'qa/geral-v4-56-regressao-gates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: dc1da5d739a5a9fa31144c49185ab0878f199cbd
+          persist-credentials: false
+      - name: Conferir fonte imutável
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "dc1da5d739a5a9fa31144c49185ab0878f199cbd"
+          test "$(git rev-parse 'HEAD^{tree}')" = "f4c5564c3fb2b3e908266eb0d4aa244282a925f3"
+          test -z "$(git status --porcelain)"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Preparar cópia temporária sem configuração Firebase oficial
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$(mktemp -d "$RUNNER_TEMP/qa56-regression.XXXXXX")"
+          git archive HEAD -- . ':(exclude)app/google-services.json' ':(exclude)app/src/qaGeral/google-services.json' ':(exclude)app/src/chatQa/google-services.json' ':(exclude)app/src/perfilQa/google-services.json' | tar -x -C "$source_dir"
+          for config in app/google-services.json app/src/qaGeral/google-services.json app/src/chatQa/google-services.json app/src/perfilQa/google-services.json; do
+            test ! -e "$source_dir/$config"
+            test ! -L "$source_dir/$config"
+          done
+          test -z "$(git status --porcelain)"
+          printf 'QA_TEST_SOURCE=%s\n' "$source_dir" >> "$GITHUB_ENV"
+      - name: Regressão local sem configuração remota
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE"
+          test ! -e app/google-services.json
+          test ! -e app/src/qaGeral/google-services.json
+          ATRIO_QA_GERAL_BUILD=1 ATRIO_QA_GERAL_CELULAR_PILOT=1 gradle :app:testQaGeralUnitTest --no-daemon --max-workers=2
+      - name: Gates negativos do Gradle e controles positivos 55 e 56
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE"
+          config=app/src/qaGeral/google-services.json
+          test ! -e "$config"
+          trap 'rm -f -- "$config"' EXIT
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.qa_geral_remote_build_gate import QA_PROJECT, REGISTERED_APP_ID, fixture
+          cfg = fixture(QA_PROJECT, REGISTERED_APP_ID)
+          cfg["client"][0]["api_key"][0]["current_key"] = "qa56-regressao-sem-token-remoto"
+          p = Path("app/src/qaGeral/google-services.json")
+          p.parent.mkdir(parents=True, exist_ok=True)
+          p.write_text(json.dumps(cfg))
+          PY
+          python3 scripts/qa_geral_remote_build_gate.py --registered "$config"
+          app_id="$(python3 -c 'from scripts.qa_geral_remote_build_gate import REGISTERED_APP_ID; print(REGISTERED_APP_ID)')"
+          common=(ATRIO_QA_GERAL_BUILD=1 ATRIO_QA_GERAL_REMOTE_BUILD=1 ATRIO_QA_GERAL_CELULAR_FUNCIONAL=1 "ATRIO_QA_GERAL_CELULAR_APP_ID=$app_id" ATRIO_QA_CONVERSATION_NOTICE_ORIGIN=https://atrio-push-qa-general.atrio-catolico.workers.dev)
+          positive() {
+            env "${common[@]}" "$@" gradle :app:assembleQaGeral --dry-run --no-daemon --max-workers=2
+          }
+          reject() {
+            local label="$1" reason="$2" log
+            shift 2
+            log="$(mktemp)"
+            if env "${common[@]}" ATRIO_QA_GERAL_CELULAR_RODADA56=1 "$@" gradle :app:assembleQaGeral --dry-run --no-daemon --max-workers=2 >"$log" 2>&1; then
+              echo "FALHA: $label foi aceito"; rm -f "$log"; return 1
+            fi
+            if ! grep -Fq "$reason" "$log"; then
+              echo "FALHA: $label não apresentou a negação esperada"; rm -f "$log"; return 1
+            fi
+            rm -f "$log"
+            echo "PASS: $label recusado pelo gate esperado"
+          }
+          positive ATRIO_QA_GERAL_CELULAR_RODADA55=1
+          positive ATRIO_QA_GERAL_CELULAR_RODADA56=1
+          reject rodadas-simultaneas 'Escolha somente uma rodada' ATRIO_QA_GERAL_CELULAR_RODADA55=1
+          reject origem-incorreta 'Rodadas 44 a 56:' ATRIO_QA_CONVERSATION_NOTICE_ORIGIN=https://example.invalid
+          reject sem-remote 'Rodadas 44 a 56:' ATRIO_QA_GERAL_REMOTE_BUILD=0
+          reject sem-funcional 'Rodadas 44 a 56:' ATRIO_QA_GERAL_CELULAR_FUNCIONAL=0
+          reject push-incompativel 'Rodadas 44 a 56:' ATRIO_QA_GERAL_PUSH_BUILD=1
+          reject fixture-incompativel 'Rodadas 44 a 56:' ATRIO_QA_GERAL_CELULAR_RODADA_FIXTURE=1
+          reject app-id-invalido 'Informe o App ID independente' ATRIO_QA_GERAL_CELULAR_APP_ID=invalid
+          reject preview-remoto 'Navegação nova: somente QA Geral com emulador local.' ATRIO_QA_NAVIGATION_PREVIEW=1
+          reject credencial-admin 'QA Geral nao aceita endpoints, credenciais Admin ou assinatura real.' GOOGLE_APPLICATION_CREDENTIALS=fixture-invalida
+          echo 'Regressão focal: dois controles positivos e nove negativos aprovados.'
