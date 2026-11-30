@@ -1,4 +1,4 @@
-# Biblioteca de Skills do Átrio — v1.1 candidata — revisão r2
+# Biblioteca de Skills do Átrio — v1.1 candidata — revisão r3
 
 Procedimentos reutilizáveis para agentes. AGENTS.md e proteções técnicas continuam sendo a autoridade do projeto. Skills não concedem permissões nem disparam operações por si só.
 
@@ -14,7 +14,14 @@ Procedimentos reutilizáveis para agentes. AGENTS.md e proteções técnicas con
 | [Design](../../.agents/skills/atrio-design/SKILL.md) | Interface, experiência, acessibilidade, animações, temas litúrgicos e seleção/proveniência de assets visuais |
 | [Conhecimento](../../.agents/skills/atrio-conhecimento/SKILL.md) | Pesquisa, fontes, licença de reutilização de código, documentação, resumo sanitizado e planos exclusivamente documentais sem domínio próprio |
 
-A finalidade principal prevalece sobre o formato de entrega: uma proposta visual continua sendo Design mesmo em PDF. Diferencie coordenação/retomada de trabalho (Maestro), produção de registro/documento (Conhecimento) e execução técnica (Engenharia). Em licenças, escolha pelo objeto: asset visual (Design), reutilização de código/fonte (Conhecimento), auditoria jurídica ou risco material (Segurança). Planejar um teste específico é Qualidade; auditar autorização ou privilégio é Segurança. Para limitações do runner e escolha do mecanismo de execução, Engenharia; para atestar resultado, Qualidade. Riscos materiais e proteções sempre prevalecem sobre economia de contexto.
+Selecione pela finalidade e pelo limite de autorização, não por palavra-chave:
+
+- Segurança lidera contenção, auditoria de autorização/privilégio e bloqueio de interação não autorizada com terceiros, inclusive se apresentada como teste. O bloqueio não depende de executar o teste. Qualidade lidera desenho de teste autorizado em ambiente isolado, inclusive negação no servidor.
+- Engenharia lidera remediação técnica delimitada de código, dependência ou workflow (inclusive pinagem e compatibilidade), com Segurança para risco material e Qualidade para regressão concreta. Auditoria de privilégio/autoridade sem remediação delimitada permanece Segurança. Para limitação do runner, Engenharia define mecanismo; Qualidade atesta resultado.
+- Maestro lidera coordenação, retomada e passagem operacional de estado comprovado (marco, dependências e próximo passo), inclusive em PR cuja base mudou. Engenharia lidera resolução técnica de conflito. Conhecimento lidera produção de registro, síntese de fontes ou documento sanitizado como entrega principal.
+- Design lidera proposta visual mesmo em PDF. Em licenças, escolha pelo objeto: asset visual (Design), reutilização de código/fonte (Conhecimento), auditoria jurídica (Segurança). Preserve o escopo documental quando exigido.
+
+A Skill principal coordena a entrega, não substitui controles: riscos materiais e proteções sempre prevalecem sobre economia de contexto. Se houver risco material, carregue a especialidade necessária, mesmo quando não principal.
 
 ## Procedimento comum
 
