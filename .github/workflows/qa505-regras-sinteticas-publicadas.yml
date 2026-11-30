@@ -1,0 +1,56 @@
+name: QA — modelo focal das regras publicadas 505
+on:
+  pull_request:
+    branches: [feat/qa-celular-navegacao-cinco-destinos]
+    paths:
+      - '.github/workflows/qa505-regras-sinteticas-publicadas.yml'
+      - 'tests/security/qa505-published-model.rules'
+      - 'tests/security/qa505-published-model.test.mjs'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/qa505-regras-sinteticas-publicadas-r2' && github.event.pull_request.base.sha == 'd67f1b36282839628e3cd90a90636a10a63b78ab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Conferir escopo e preparar laboratório
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "d67f1b36282839628e3cd90a90636a10a63b78ab"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "919fbf1a0ec105e12e4bdaa661926396b616ff68"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" -eq 3
+          test "$(git diff --diff-filter=A --name-only HEAD^ HEAD | wc -l)" -eq 3
+          work="$(mktemp -d "$RUNNER_TEMP/qa505-model.XXXXXX")"
+          git show HEAD^:tests/security/package.json > "$work/package.json"
+          git show HEAD^:tests/security/package-lock.json > "$work/package-lock.json"
+          cp 'tests/security/qa505-published-model.rules' "$work/model.rules"
+          cp 'tests/security/qa505-published-model.test.mjs' "$work/audit.mjs"
+          printf '%s\n' '{"firestore":{"rules":"model.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8089},"ui":{"enabled":false},"singleProjectMode":true}}' > "$work/firebase.json"
+          mkdir "$work/home"
+          printf 'QA_TEST_SOURCE=%s\n' "$work" >> "$GITHUB_ENV"
+          test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -z "${FIREBASE_TOKEN:-}"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Testes no emulador, sem credenciais
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE"
+          export HOME="$QA_TEST_SOURCE/home"
+          export FIREBASE_CLI_DISABLE_UPDATE_CHECK=true
+          node --check audit.mjs
+          npm ci --no-audit --no-fund
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 --config firebase.json 'node audit.mjs'
