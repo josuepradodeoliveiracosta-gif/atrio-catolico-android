@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "status": "proposed_for_1_1",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "principles": [
+    "Uma Skill principal por objetivo; dividir objetivos independentes.",
+    "Skill adicional só quando há entrega distinta ou risco material; registrar motivo.",
+    "AGENTS.md e controles críticos obrigatórios independentemente de seleção.",
+    "Transferir contexto com SHA, ambiente, escopo, evidência e limites; sem reconsulta desnecessária no mesmo SHA.",
+    "Nenhum encaminhamento concede permissão. Simulação, auditoria e plano não autorizam escrita, deploy, cobrança, publicação ou mensagens.",
+    "Não acionar Skills recursivamente por padrão; reabrir decisão apenas por mudança material."
+  ],
+  "boundaries": {
+    "maestro": {
+      "owns": "Escopo, continuidade, prioridade, marco e estado verificável",
+      "trigger": "Ambiguidade, retomada, dependência de marcos ou estado integrado",
+      "deliverable": "Módulo, SHA, ambiente, marco, aceite e próximo passo"
+    },
+    "engenharia": {
+      "owns": "Código, contratos, diffs, branches e workflows",
+      "trigger": "Alteração técnica, conflito ou diagnóstico de contrato",
+      "deliverable": "Diff mínimo, PR/SHA, riscos e validação proposta"
+    },
+    "seguranca": {
+      "owns": "Autorização, dados, privilégios, credenciais e controles destrutivos",
+      "trigger": "Risco de exposição, violação, privilégio, licença complexa ou ação destrutiva",
+      "deliverable": "Achado, controle, evidência sanitizada, risco residual e bloqueio quando necessário"
+    },
+    "infraestrutura": {
+      "owns": "Identidades, ambientes, serviços, configuração e deploy autorizado",
+      "trigger": "Identidade de serviço, Firebase/Workers, endpoints ou isolamento",
+      "deliverable": "Destino, identidade, configuração, limites, gates e rollback"
+    },
+    "qualidade": {
+      "owns": "Casos de teste, reprodução, build, artefato e homologação",
+      "trigger": "Teste concreto, falha reproduzível, build ou evidência operacional",
+      "deliverable": "Caso, ambiente/SHA, resultado observado ou pendente e evidência"
+    },
+    "design": {
+      "owns": "UI/UX, estados, acessibilidade e identidade visual",
+      "trigger": "Decisão de interface, interação ou tema litúrgico",
+      "deliverable": "Especificação visual, critérios, estados e limitações"
+    },
+    "conhecimento": {
+      "owns": "Pesquisa, documentação especializada, fontes e decisões",
+      "trigger": "Comparação de fontes, dependências externas, PDF ou registro especializado",
+      "deliverable": "Fonte/versionamento, comparação, documento ou plano e limites"
+    }
+  },
+  "handoff_fields": [
+    "from",
+    "to",
+    "reason",
+    "sha",
+    "environment",
+    "scope",
+    "evidence",
+    "limits"
+  ],
+  "limits": "Contrato proposto, não implementado nos manifestos. Não substitui autorizações nem verificação real."
+}

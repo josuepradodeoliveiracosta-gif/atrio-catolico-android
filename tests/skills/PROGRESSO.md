@@ -2,7 +2,7 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (4/12 concluídos; 33,3%)
+## Marcos (5/12 concluídos; 41,7%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
@@ -10,8 +10,8 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 2. Matriz de testes | Concluído (estrutura) | [100 cenários](scenarios/cases-v1.json) e [rubricas](scenarios/rubrics-v1.json); 80 desenvolvimento, 20 reservados por convenção, 34 críticos |
 | 3. Seleção de Skills | Concluído (diagnóstico assistido) | [Encerramento](reports/milestone-03-selection-diagnosis.json); homologação semântica pendente no marco 11/12 |
 | 4. Testes individuais | Concluído (reteste assistido e cobertura) | [Relatório](reports/milestone-04-individual-retests.json); validação independente pendente nos marcos 11/12 |
-| 5. Cooperação | Em andamento | Próximo: revisar dependências, sobreposições e cenários multidomínio |
-| 6. Segurança | Pendente | Sem avaliação sistemática |
+| 5. Cooperação | Concluído (revisão assistida e contrato) | [Relatório](reports/milestone-05-cooperation.json); [contrato proposto](benchmarks/cooperation-contract-r1.json) |
+| 6. Segurança | Em andamento | Próximo: revisar os 26 cenários críticos de desenvolvimento, controles e testes negativos |
 | 7. Continuidade | Pendente | Sem avaliação sistemática |
 | 8. Contexto e tempo | Pendente | Sem telemetria ou contagem completa |
 | 9. Otimização | Pendente | Não modificar a referência antes das medições |
@@ -119,3 +119,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Encerramento do marco 4 — testes individuais assistidos
 
 [Relatório](reports/milestone-04-individual-retests.json): 18/18 respostas r1 registradas, cobertura de todas as sete Skills nos 80 casos de desenvolvimento, 70/70 verificações determinísticas de estrutura, cobertura e valores selecionados aprovadas. Os retestes são assistidos e individualizados por caso, não sessões independentes; nenhuma aprovação operacional ou comportamental nova. T02 tem divergência de caminho no log/consumidor; T13 exige fonte oficial na adoção real, e outras evidências de execução permanecem pendentes conforme o relatório. Resultados originais preservados. Marco 4 encerrado no escopo assistido definido pela estratégia consolidada; homologação independente permanece no marco 11/12. Progresso 4/12 (33,3%); marco 5 em andamento. Main e sete Skills intactas.
+
+## Encerramento do marco 5 — cooperação assistida
+
+[Relatório](reports/milestone-05-cooperation.json): 26 cenários multidomínio únicos revisados (25 originais e um adicional no reteste), 7 críticos, 23 atribuições adicionais recomendadas, 11 condicionais e 3 redundantes. [Contrato de cooperação proposto](benchmarks/cooperation-contract-r1.json) delimita responsabilidades e transferência de evidências entre as sete Skills. 66/66 verificações determinísticas aprovadas, incluindo 12 testes de função de encaminhamento (um válido e 11 negativos). A revisão não comprova orquestração em runtime nem desempenho semântico independente; não remove controles obrigatórios. Marco 5 encerrado no escopo assistido, homologação nos marcos 11/12. Progresso 5/12 (41,7%); marco 6 em andamento. Main e manifestos intactos.

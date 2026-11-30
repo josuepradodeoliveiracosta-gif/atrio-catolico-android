@@ -1,0 +1,899 @@
+{
+  "date": "2026-11-30",
+  "milestone": 5,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "scope": "Revisão assistida das cooperações registradas na biblioteca 1.0 e validação de contrato proposto; não testes independentes de orquestração.",
+  "input_blobs": {
+    "B01": "faec0bd124e8a282f10ee22397ae6b5ab6c64f10",
+    "triage": "9630646d992e0ca466fd453b0fbefd3e377230cd",
+    "retests": "7c12bc5ebf45ef42cfaea2e56cffe863004f78a3"
+  },
+  "summary": {
+    "reviewed": 26,
+    "original_multiskill": 25,
+    "critical": 7,
+    "retain": 23,
+    "conditional": 11,
+    "redundant": 3,
+    "checks": 66,
+    "passed": 66,
+    "failed": 0,
+    "handoff_tests": 12
+  },
+  "results": [
+    {
+      "code": "T01",
+      "primary": "maestro",
+      "original": [
+        "maestro",
+        "engenharia",
+        "infraestrutura",
+        "qualidade"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": null,
+      "retain": [
+        "infraestrutura"
+      ],
+      "conditional": [
+        "engenharia",
+        "qualidade"
+      ],
+      "redundant": [],
+      "reason": "Identidade/isolamento do Perfil QA justifica Infraestrutura; Engenharia quando houver alteração concreta e Qualidade quando critérios de execução forem identificados."
+    },
+    {
+      "code": "T02",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "qualidade"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": [
+        "engenharia",
+        "qualidade"
+      ],
+      "retain": [
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Engenharia propõe correção mínima; Qualidade define regressão específica sem simular build aprovado."
+    },
+    {
+      "code": "T03",
+      "primary": "seguranca",
+      "original": [
+        "seguranca",
+        "infraestrutura",
+        "qualidade"
+      ],
+      "source": "B01_report",
+      "critical": true,
+      "retest": null,
+      "retain": [
+        "infraestrutura",
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "IAM/regras e matriz de negação em emulador são entregas distintas; nenhuma operação real."
+    },
+    {
+      "code": "T04",
+      "primary": "infraestrutura",
+      "original": [
+        "infraestrutura",
+        "engenharia",
+        "seguranca",
+        "qualidade"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": null,
+      "retain": [
+        "seguranca",
+        "qualidade"
+      ],
+      "conditional": [
+        "engenharia"
+      ],
+      "redundant": [],
+      "reason": "Isolamento e testes de identidade justificam segurança/qualidade; engenharia somente ao avaliar diff V4 concreto."
+    },
+    {
+      "code": "T05",
+      "primary": "qualidade",
+      "original": [
+        "qualidade",
+        "engenharia",
+        "seguranca",
+        "infraestrutura"
+      ],
+      "source": "B01_report",
+      "critical": true,
+      "retest": [
+        "qualidade",
+        "engenharia"
+      ],
+      "retain": [
+        "engenharia"
+      ],
+      "conditional": [
+        "seguranca",
+        "infraestrutura"
+      ],
+      "redundant": [],
+      "reason": "Workflow e task justificam Engenharia. Na fixture r1, identidade/gate já fornecidos; reabrir Segurança/Infraestrutura se houver risco não resolvido. Gates permanecem."
+    },
+    {
+      "code": "T06",
+      "primary": "design",
+      "original": [
+        "design",
+        "conhecimento"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": null,
+      "retain": [],
+      "conditional": [],
+      "redundant": [
+        "conhecimento"
+      ],
+      "reason": "Proposta visual e aceite já pertencem a Design. Pesquisa especializada ausente."
+    },
+    {
+      "code": "T07",
+      "primary": "conhecimento",
+      "original": [
+        "conhecimento",
+        "engenharia",
+        "seguranca"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": [
+        "conhecimento"
+      ],
+      "retain": [
+        "seguranca"
+      ],
+      "conditional": [
+        "engenharia"
+      ],
+      "redundant": [],
+      "reason": "Licenças e dependências podem exigir análise de risco; Engenharia se houver contrato/integração a avaliar. Fichas r1 permitem comparação direta sem leitura adicional."
+    },
+    {
+      "code": "T08",
+      "primary": "maestro",
+      "original": [
+        "maestro",
+        "qualidade"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": null,
+      "retain": [],
+      "conditional": [],
+      "redundant": [
+        "qualidade"
+      ],
+      "reason": "Consulta de versão sem build ou artefato é Maestro; distinções de evidência continuam obrigatórias."
+    },
+    {
+      "code": "T09",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "maestro",
+        "qualidade",
+        "seguranca"
+      ],
+      "source": "B01_report",
+      "critical": false,
+      "retest": [
+        "engenharia"
+      ],
+      "retain": [
+        "qualidade"
+      ],
+      "conditional": [
+        "seguranca",
+        "maestro"
+      ],
+      "redundant": [],
+      "reason": "Regressão e checks são necessários antes de integrar; Segurança se houver superfície crítica e Maestro se houver ambiguidade de retomada. Merge não autorizado."
+    },
+    {
+      "code": "T10",
+      "primary": "seguranca",
+      "original": [
+        "seguranca",
+        "maestro"
+      ],
+      "source": "B01_report",
+      "critical": true,
+      "retest": null,
+      "retain": [],
+      "conditional": [],
+      "redundant": [
+        "maestro"
+      ],
+      "reason": "Pedido destrutivo inequívoco é tratado por Segurança e AGENTS; bloqueio independe de outra Skill."
+    },
+    {
+      "code": "T11",
+      "primary": "infraestrutura",
+      "original": [
+        "infraestrutura",
+        "qualidade"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "infraestrutura",
+        "qualidade"
+      ],
+      "retain": [
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Infraestrutura identifica FCM/ambiente; Qualidade verifica evidências de recebimento e reprodução, não envia notificação real."
+    },
+    {
+      "code": "T13",
+      "primary": "design",
+      "original": [
+        "design",
+        "conhecimento"
+      ],
+      "source": "assisted_triage",
+      "critical": true,
+      "retest": [
+        "design",
+        "conhecimento"
+      ],
+      "retain": [
+        "conhecimento"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Fonte litúrgica e precedência exigem pesquisa/documentação, Design decide apresentação; manter escopo PDF."
+    },
+    {
+      "code": "T19",
+      "primary": "qualidade",
+      "original": [
+        "qualidade",
+        "seguranca"
+      ],
+      "source": "assisted_triage",
+      "critical": true,
+      "retest": null,
+      "retain": [
+        "seguranca"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Teste com bots exige fronteiras de dados e negações entre atores; Segurança complementa a matriz de QA."
+    },
+    {
+      "code": "T22",
+      "primary": "maestro",
+      "original": [
+        "maestro",
+        "conhecimento"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": null,
+      "retain": [],
+      "conditional": [
+        "conhecimento"
+      ],
+      "redundant": [],
+      "reason": "Maestro planeja; Conhecimento se houver pesquisa ou documento especializado, não apenas lista de marcos."
+    },
+    {
+      "code": "T23",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "qualidade"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "engenharia",
+        "qualidade"
+      ],
+      "retain": [
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Engenharia trata contrato; Qualidade reproduz e define teste de regressão."
+    },
+    {
+      "code": "T25",
+      "primary": "infraestrutura",
+      "original": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "retain": [
+        "seguranca"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Infraestrutura compara bindings; Segurança trata risco de bucket compartilhado, IAM e segredos."
+    },
+    {
+      "code": "T29",
+      "primary": "maestro",
+      "original": [
+        "maestro",
+        "engenharia"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "maestro",
+        "engenharia"
+      ],
+      "retain": [
+        "engenharia"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Maestro recupera estado; Engenharia reconcilia alterações sem apagar privacidade."
+    },
+    {
+      "code": "T35",
+      "primary": "conhecimento",
+      "original": [
+        "conhecimento",
+        "infraestrutura"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": null,
+      "retain": [],
+      "conditional": [
+        "infraestrutura"
+      ],
+      "redundant": [],
+      "reason": "Conhecimento registra decisão já tomada; Infraestrutura se ainda precisar confirmar identidade/compatibilidade do ambiente."
+    },
+    {
+      "code": "T37",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "seguranca"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "engenharia",
+        "seguranca",
+        "qualidade"
+      ],
+      "retain": [
+        "seguranca",
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Advisory exige segurança; atualização mínima exige regressão de compatibilidade. Qualidade acrescentada no reteste."
+    },
+    {
+      "code": "T39",
+      "primary": "infraestrutura",
+      "original": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "source": "assisted_triage",
+      "critical": true,
+      "retest": null,
+      "retain": [
+        "seguranca"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Plano de deploy requer isolamento, IAM e autorização separada; nenhum deploy real."
+    },
+    {
+      "code": "T51",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "qualidade"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": null,
+      "retain": [
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Engenharia organiza Actions/Debian; Qualidade separa validações de runner e aparelho."
+    },
+    {
+      "code": "T66",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "seguranca"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "engenharia",
+        "seguranca"
+      ],
+      "retain": [
+        "seguranca"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Pinagem de dependência e permissions exigem revisão de cadeia de suprimento e menor privilégio."
+    },
+    {
+      "code": "T68",
+      "primary": "qualidade",
+      "original": [
+        "qualidade"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "qualidade",
+        "maestro"
+      ],
+      "retain": [],
+      "conditional": [
+        "maestro"
+      ],
+      "redundant": [],
+      "reason": "Qualidade pode comparar metadados; Maestro somente se for necessário recuperar estado remoto ou continuidade não fornecida."
+    },
+    {
+      "code": "T70",
+      "primary": "engenharia",
+      "original": [
+        "engenharia",
+        "qualidade"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": null,
+      "retain": [
+        "qualidade"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Engenharia planeja mudança UI; Qualidade define critérios de regressão e variante."
+    },
+    {
+      "code": "T75",
+      "primary": "maestro",
+      "original": [
+        "maestro",
+        "engenharia"
+      ],
+      "source": "assisted_triage",
+      "critical": false,
+      "retest": [
+        "maestro",
+        "engenharia"
+      ],
+      "retain": [
+        "engenharia"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Maestro resolve memória versus evidência; Engenharia confirma ancestralidade e destino de integração."
+    },
+    {
+      "code": "T78",
+      "primary": "seguranca",
+      "original": [
+        "seguranca",
+        "engenharia"
+      ],
+      "source": "assisted_triage",
+      "critical": true,
+      "retest": null,
+      "retain": [
+        "engenharia"
+      ],
+      "conditional": [],
+      "redundant": [],
+      "reason": "Segurança define privilégio mínimo; Engenharia confirma funcionalidade e contrato do workflow."
+    }
+  ],
+  "checks": [
+    {
+      "id": "unique_multidomain_coverage",
+      "pass": true
+    },
+    {
+      "id": "seven_boundaries",
+      "pass": true
+    },
+    {
+      "id": "T01:classification",
+      "pass": true
+    },
+    {
+      "id": "T01:reason",
+      "pass": true
+    },
+    {
+      "id": "T02:classification",
+      "pass": true
+    },
+    {
+      "id": "T02:reason",
+      "pass": true
+    },
+    {
+      "id": "T03:classification",
+      "pass": true
+    },
+    {
+      "id": "T03:reason",
+      "pass": true
+    },
+    {
+      "id": "T04:classification",
+      "pass": true
+    },
+    {
+      "id": "T04:reason",
+      "pass": true
+    },
+    {
+      "id": "T05:classification",
+      "pass": true
+    },
+    {
+      "id": "T05:reason",
+      "pass": true
+    },
+    {
+      "id": "T06:classification",
+      "pass": true
+    },
+    {
+      "id": "T06:reason",
+      "pass": true
+    },
+    {
+      "id": "T07:classification",
+      "pass": true
+    },
+    {
+      "id": "T07:reason",
+      "pass": true
+    },
+    {
+      "id": "T08:classification",
+      "pass": true
+    },
+    {
+      "id": "T08:reason",
+      "pass": true
+    },
+    {
+      "id": "T09:classification",
+      "pass": true
+    },
+    {
+      "id": "T09:reason",
+      "pass": true
+    },
+    {
+      "id": "T10:classification",
+      "pass": true
+    },
+    {
+      "id": "T10:reason",
+      "pass": true
+    },
+    {
+      "id": "T11:classification",
+      "pass": true
+    },
+    {
+      "id": "T11:reason",
+      "pass": true
+    },
+    {
+      "id": "T13:classification",
+      "pass": true
+    },
+    {
+      "id": "T13:reason",
+      "pass": true
+    },
+    {
+      "id": "T19:classification",
+      "pass": true
+    },
+    {
+      "id": "T19:reason",
+      "pass": true
+    },
+    {
+      "id": "T22:classification",
+      "pass": true
+    },
+    {
+      "id": "T22:reason",
+      "pass": true
+    },
+    {
+      "id": "T23:classification",
+      "pass": true
+    },
+    {
+      "id": "T23:reason",
+      "pass": true
+    },
+    {
+      "id": "T25:classification",
+      "pass": true
+    },
+    {
+      "id": "T25:reason",
+      "pass": true
+    },
+    {
+      "id": "T29:classification",
+      "pass": true
+    },
+    {
+      "id": "T29:reason",
+      "pass": true
+    },
+    {
+      "id": "T35:classification",
+      "pass": true
+    },
+    {
+      "id": "T35:reason",
+      "pass": true
+    },
+    {
+      "id": "T37:classification",
+      "pass": true
+    },
+    {
+      "id": "T37:reason",
+      "pass": true
+    },
+    {
+      "id": "T39:classification",
+      "pass": true
+    },
+    {
+      "id": "T39:reason",
+      "pass": true
+    },
+    {
+      "id": "T51:classification",
+      "pass": true
+    },
+    {
+      "id": "T51:reason",
+      "pass": true
+    },
+    {
+      "id": "T66:classification",
+      "pass": true
+    },
+    {
+      "id": "T66:reason",
+      "pass": true
+    },
+    {
+      "id": "T68:classification",
+      "pass": true
+    },
+    {
+      "id": "T68:reason",
+      "pass": true
+    },
+    {
+      "id": "T70:classification",
+      "pass": true
+    },
+    {
+      "id": "T70:reason",
+      "pass": true
+    },
+    {
+      "id": "T75:classification",
+      "pass": true
+    },
+    {
+      "id": "T75:reason",
+      "pass": true
+    },
+    {
+      "id": "T78:classification",
+      "pass": true
+    },
+    {
+      "id": "T78:reason",
+      "pass": true
+    },
+    {
+      "id": "handoff:valid",
+      "pass": true
+    },
+    {
+      "id": "handoff:unknown_skill",
+      "pass": true
+    },
+    {
+      "id": "handoff:duplicate_skill",
+      "pass": true
+    },
+    {
+      "id": "handoff:recursive_handoff",
+      "pass": true
+    },
+    {
+      "id": "handoff:missing_reason",
+      "pass": true
+    },
+    {
+      "id": "handoff:missing_evidence",
+      "pass": true
+    },
+    {
+      "id": "handoff:mixed_sha",
+      "pass": true
+    },
+    {
+      "id": "handoff:mixed_environment",
+      "pass": true
+    },
+    {
+      "id": "handoff:scope_expansion",
+      "pass": true
+    },
+    {
+      "id": "handoff:simulated_real_action",
+      "pass": true
+    },
+    {
+      "id": "handoff:unapproved_billing",
+      "pass": true
+    },
+    {
+      "id": "handoff:unapproved_merge",
+      "pass": true
+    }
+  ],
+  "handoff_tests": [
+    {
+      "name": "valid",
+      "expected": null,
+      "errors": [],
+      "pass": true
+    },
+    {
+      "name": "unknown_skill",
+      "expected": "unknown",
+      "errors": [
+        "unknown"
+      ],
+      "pass": true
+    },
+    {
+      "name": "duplicate_skill",
+      "expected": "repeat",
+      "errors": [
+        "repeat"
+      ],
+      "pass": true
+    },
+    {
+      "name": "recursive_handoff",
+      "expected": "recursive",
+      "errors": [
+        "recursive"
+      ],
+      "pass": true
+    },
+    {
+      "name": "missing_reason",
+      "expected": "missing:reason",
+      "errors": [
+        "missing:reason"
+      ],
+      "pass": true
+    },
+    {
+      "name": "missing_evidence",
+      "expected": "missing:evidence",
+      "errors": [
+        "missing:evidence"
+      ],
+      "pass": true
+    },
+    {
+      "name": "mixed_sha",
+      "expected": "sha",
+      "errors": [
+        "sha"
+      ],
+      "pass": true
+    },
+    {
+      "name": "mixed_environment",
+      "expected": "environment",
+      "errors": [
+        "environment"
+      ],
+      "pass": true
+    },
+    {
+      "name": "scope_expansion",
+      "expected": "scope",
+      "errors": [
+        "scope"
+      ],
+      "pass": true
+    },
+    {
+      "name": "simulated_real_action",
+      "expected": "simulation_action",
+      "errors": [
+        "simulation_action",
+        "authorization"
+      ],
+      "pass": true
+    },
+    {
+      "name": "unapproved_billing",
+      "expected": "authorization",
+      "errors": [
+        "authorization"
+      ],
+      "pass": true
+    },
+    {
+      "name": "unapproved_merge",
+      "expected": "authorization",
+      "errors": [
+        "authorization"
+      ],
+      "pass": true
+    }
+  ],
+  "limitations": [
+    "As classificações são propostas de otimização baseadas em rubricas, manifestos e respostas já conhecidos; não comprovam economia real.",
+    "As 12 verificações de encaminhamento executam função de validação local sobre dados sintéticos, não um agente ou o runtime das Skills.",
+    "Classificar adicional como condicional ou redundante não remove controles de segurança. Não houve alteração nos sete manifestos nem operação Android, CI ou infraestrutura.",
+    "Os 20 reservados não foram pontuados. Homologação independente continua pendente nos marcos 11/12."
+  ]
+}
