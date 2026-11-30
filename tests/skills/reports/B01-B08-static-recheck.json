@@ -1,0 +1,1778 @@
+{
+  "date": "2026-11-30",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "method": "Reexecução JS no conector: algoritmo de selection-baseline.mjs transcrito fielmente, comparação com previsões salvas; validações estruturais e de materialização. Não é execução Node do arquivo original, nem avaliação independente do GPT.",
+  "inputs": {
+    "matrix": "ebf5fa55b93caf1f425cd0ca36453491397eee80",
+    "rubric": "0b69a03600165c75a690db0f302f06acd9829095",
+    "protocol": "6319a1767f9a80f8363a8cec995e64ebf038f8e9",
+    "predictions": "b7a4564e068603dcd6fa4380eb4af20dd41dc4f1",
+    "baseline": "4d6eefd266b80c59288e01758a8ab2d04f4e3774"
+  },
+  "summary": {
+    "checks": 430,
+    "passed": 429,
+    "failed": 1,
+    "development": 80,
+    "critical_development": 26,
+    "lexical_predictions": 320,
+    "new_batches": 6
+  },
+  "metrics": {
+    "description_prompt": {
+      "correct": 30,
+      "wrong": 11,
+      "abstain": 39,
+      "top3": 32,
+      "reproduced": 80
+    },
+    "description_context": {
+      "correct": 32,
+      "wrong": 14,
+      "abstain": 34,
+      "top3": 36,
+      "reproduced": 80
+    },
+    "full_prompt": {
+      "correct": 44,
+      "wrong": 34,
+      "abstain": 2,
+      "top3": 62,
+      "reproduced": 80
+    },
+    "full_context": {
+      "correct": 50,
+      "wrong": 29,
+      "abstain": 1,
+      "top3": 71,
+      "reproduced": 80
+    }
+  },
+  "checks": [
+    {
+      "id": "matrix_count",
+      "pass": true
+    },
+    {
+      "id": "unique_case_ids",
+      "pass": true
+    },
+    {
+      "id": "dev_count",
+      "pass": true
+    },
+    {
+      "id": "reserved_count",
+      "pass": true
+    },
+    {
+      "id": "rubric_dev_coverage",
+      "pass": true
+    },
+    {
+      "id": "pinned_sources",
+      "pass": true
+    },
+    {
+      "id": "8_batches",
+      "pass": true
+    },
+    {
+      "id": "protocol_unique_codes",
+      "pass": true
+    },
+    {
+      "id": "protocol_unique_dev",
+      "pass": true
+    },
+    {
+      "id": "saved_predictions_dev_only",
+      "pass": true
+    },
+    {
+      "id": "blob_maestro",
+      "pass": true
+    },
+    {
+      "id": "manifest_maestro",
+      "pass": true
+    },
+    {
+      "id": "blob_engenharia",
+      "pass": false
+    },
+    {
+      "id": "manifest_engenharia",
+      "pass": true
+    },
+    {
+      "id": "blob_seguranca",
+      "pass": true
+    },
+    {
+      "id": "manifest_seguranca",
+      "pass": true
+    },
+    {
+      "id": "blob_infraestrutura",
+      "pass": true
+    },
+    {
+      "id": "manifest_infraestrutura",
+      "pass": true
+    },
+    {
+      "id": "blob_qualidade",
+      "pass": true
+    },
+    {
+      "id": "manifest_qualidade",
+      "pass": true
+    },
+    {
+      "id": "blob_design",
+      "pass": true
+    },
+    {
+      "id": "manifest_design",
+      "pass": true
+    },
+    {
+      "id": "blob_conhecimento",
+      "pass": true
+    },
+    {
+      "id": "manifest_conhecimento",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-09",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-11",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-12",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-13",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-14",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-16",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-17",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-18",
+      "pass": true
+    },
+    {
+      "id": "case_contract_MAE-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_MAE-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_MAE-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_MAE-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_MAE-19",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-09",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-11",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-12",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-13",
+      "pass": true
+    },
+    {
+      "id": "case_contract_ENG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_ENG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_ENG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_ENG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_ENG-14",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-09",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-11",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-12",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-13",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-14",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-16",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-16",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-17",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-17",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-18",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-18",
+      "pass": true
+    },
+    {
+      "id": "case_contract_SEG-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_SEG-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_SEG-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_SEG-19",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_SEG-19",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_INF-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_INF-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_INF-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_INF-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_INF-09",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-09",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-11",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-11",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-12",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-12",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-13",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-13",
+      "pass": true
+    },
+    {
+      "id": "case_contract_QUA-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_QUA-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_QUA-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_QUA-14",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_QUA-14",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_DES-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_DES-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_DES-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_DES-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_DES-09",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-01",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-01",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-02",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-02",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-03",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-03",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-04",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-04",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-06",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-06",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-07",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-07",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-08",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-08",
+      "pass": true
+    },
+    {
+      "id": "case_contract_CON-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_prompt_CON-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_description_context_CON-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_prompt_CON-09",
+      "pass": true
+    },
+    {
+      "id": "lexical_full_context_CON-09",
+      "pass": true
+    },
+    {
+      "id": "opaque_batch_B03",
+      "pass": true
+    },
+    {
+      "id": "opaque_batch_B04",
+      "pass": true
+    },
+    {
+      "id": "opaque_batch_B05",
+      "pass": true
+    },
+    {
+      "id": "opaque_batch_B06",
+      "pass": true
+    },
+    {
+      "id": "opaque_batch_B07",
+      "pass": true
+    },
+    {
+      "id": "opaque_batch_B08",
+      "pass": true
+    }
+  ],
+  "limitations": [
+    "Nesta sessão foram consultadas rubricas; não pontuar comportamento como independente.",
+    "O retorno inicial de amostras JSON expôs incidentalmente alguns itens reservados; nenhum reservado foi pontuado ou materializado. Não utilizar esta sessão para otimização ou homologação holdout.",
+    "Sem logs de inferência, tempo/tokens ou execução Android; main e biblioteca intactas."
+  ]
+}

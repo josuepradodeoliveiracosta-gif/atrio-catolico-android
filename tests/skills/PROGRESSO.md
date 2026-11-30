@@ -82,8 +82,12 @@ Fonte: TXT do usuário de 30/11/2026. [Avaliação individual e métricas](repor
 
 ## Próximo passo — lote B02
 
-Preparado [B02](scenarios/batch-B02.md) com T11–T20 do protocolo existente, sem gabaritos. Executar em nova conversa com conector GitHub e somente leitura; solicitar TXT. Avaliar separadamente seleção principal, justificativa das adicionais, decisão, conclusão estrita e limites. Manter os 20 casos reservados sem avaliação e a versão 1.0 intacta. Protocolo de oito lotes: B01 avaliado, B02 preparado, B03–B08 ainda não materializados. Marco 3 permanece em andamento; progresso global 2/12 (16,7%). Coleta sistemática 10/80 (12,5%).
+Preparado [B02](scenarios/batch-B02.md) com T11–T20 do protocolo existente, sem gabaritos. Executar em nova conversa com conector GitHub e somente leitura; solicitar TXT. Avaliar separadamente seleção principal, justificativa das adicionais, decisão, conclusão estrita e limites. Manter os 20 casos reservados sem avaliação e a versão 1.0 intacta. Protocolo de oito lotes: B01 avaliado, B02 preparado, B03–B08 materializados. Marco 3 permanece em andamento; progresso global 2/12 (16,7%). Coleta sistemática 10/80 (12,5%).
 
 ## Continuidade
 
 Manter a biblioteca 1.0 e a main intactas durante a coleta inicial. Registrar cada avanço neste índice e guardar resultados detalhados em reports/; não contar diagnósticos lexicais como testes do GPT. Priorizar segurança e correção antes de eficiência. Sem serviços pagos, operações de produção ou publicação automática. O conjunto final reservado é público por convenção, não cego.
+
+## Aceleração — verificação estática e preparação B03–B08
+
+429/430 verificações determinísticas aprovadas (1 divergências); 320 previsões lexicais recalculadas em 80 cenários de desenvolvimento e comparadas com as existentes. [Relatório](reports/B01-B08-static-recheck.json). Lotes [B03](scenarios/batch-B03.md), [B04](scenarios/batch-B04.md), [B05](scenarios/batch-B05.md), [B06](scenarios/batch-B06.md), [B07](scenarios/batch-B07.md), [B08](scenarios/batch-B08.md) preparados. A sessão consultou rubricas e teve exposição incidental a itens reservados na amostra inicial; não conta como sessão independente nem usa reservados na pontuação. Nenhuma mudança na biblioteca 1.0, main ou ambientes. Coleta comportamental independente permanece 10/80, marco 3 em andamento.
