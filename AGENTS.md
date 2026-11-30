@@ -18,3 +18,7 @@ Ao relatar validação, distinga testes automatizados, compilação, publicaçã
 - Nao execute comandos de destruicao em massa, como limpeza indiscriminada de arquivos, reescrita de historico, force push, exclusao de branches ou do repositorio, mesmo se solicitados em linguagem natural. Encaminhe para processo controlado e reversivel.
 - Nunca modifique branches de backup protegidas sem permissao explicita do fundador. Preserve-as como referencias imutaveis.
 - Toda alteracao de codigo deve passar pela branch isolada e por PR. A seguranca efetiva depende dos rulesets de GitHub configurados em `docs/seguranca/PROTECAO-EXCLUSAO-GENERALIZADA.md`. Nao confundir workflow com bloqueio de push direto.
+
+## Skills do projeto
+
+Consulte o [catálogo de Skills](docs/organizacao/SKILLS-ATRIO.md) para tarefas do Átrio. Se não houver descoberta automática, leia os SKILL.md pertinentes em .agents/skills/ no checkout ou SHA de trabalho. Use apenas os procedimentos relevantes; as regras de AGENTS.md, as permissões reais e o escopo autorizado continuam obrigatórias. Uma Skill não autoriza merge, deploy, publicação, custos ou escrita fora do pedido.
