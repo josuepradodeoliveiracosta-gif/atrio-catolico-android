@@ -1,6 +1,8 @@
 """Structural checks of round 57 protected route; no real signing in CI."""
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+from scripts import qa_geral_celular_round57_once as once
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTE = ROOT / ".github/workflows/qa-geral-celular-57-https.yml"
@@ -45,6 +47,48 @@ class Round57RouteTest(unittest.TestCase):
         self.assertIn("atrio-qa57.apk.age", sign)
         self.assertIn("retention-days: 1", sign)
         self.assertIn('for area in ("login", "cadastro", "boas-vindas", "participacao"):', build)
+
+    def test_single_dispatch_checks_precede_sensitive_steps(self):
+        data = ROUTE.read_text()
+        self.assertIn("concurrency:\n", data)
+        self.assertIn("'qa-geral-celular-emissao-57'", data)
+        self.assertIn("cancel-in-progress: false", data)
+        build, sign = data.split("  sign:\n", 1)
+        guard = "run: python3 -m scripts.qa_geral_celular_round57_once"
+        self.assertEqual(data.count(guard), 2)
+        self.assertLess(build.index(guard), build.index("secrets.ATRIO_QA_CELULAR_GOOGLE_SERVICES_JSON"))
+        self.assertLess(sign.index(guard), sign.index("secrets.ATRIO_QA_CELULAR_KEYSTORE_BASE64"))
+
+
+class Round57OnceTest(unittest.TestCase):
+    def setUp(self):
+        self.sha = "a" * 40
+        self.run = {"id": 123, "head_sha": self.sha, "head_branch": "main",
+                    "event": "workflow_dispatch", "run_attempt": 1}
+
+    def test_single_current_dispatch_allowed(self):
+        once.validate_history({"total_count": 1, "workflow_runs": [self.run]}, 123, self.sha)
+
+    def test_missing_or_duplicate_history_denied(self):
+        for payload in (None, {}, {"total_count": 0, "workflow_runs": []},
+                        {"total_count": 2, "workflow_runs": [self.run]},
+                        {"total_count": 1, "workflow_runs": [self.run, self.run]},
+                        {"total_count": True, "workflow_runs": [self.run]}):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                once.validate_history(payload, 123, self.sha)
+
+    def test_wrong_run_branch_sha_event_and_attempt_denied(self):
+        for key, value in (("id", 122), ("head_sha", "b"*40),
+                           ("head_branch", "other"), ("event", "pull_request"),
+                           ("run_attempt", 2)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                once.validate_history({"total_count": 1, "workflow_runs": [dict(self.run, **{key: value})]},
+                                      123, self.sha)
+
+    def test_network_or_invalid_history_fails_closed(self):
+        for error in (OSError("network"), ValueError("invalid"), KeyError("missing")):
+            with patch.object(once, "check_current_dispatch", side_effect=error):
+                self.assertEqual(once.main(), 1)
 
 
 if __name__ == "__main__":
