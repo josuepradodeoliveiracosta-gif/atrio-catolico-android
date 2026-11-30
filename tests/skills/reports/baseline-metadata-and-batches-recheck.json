@@ -1,0 +1,581 @@
+{
+  "date": "2026-11-30",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "readback_commit": "7a35012e1779b4278dd405c17914a2a3406d8529",
+  "method": "Releitura dos oito lotes e comparação literal de prompt/fixture por código. Correção somente de metadado do blob Engenharia.",
+  "engineering_blob": {
+    "previous": "a8b74f268411abd826d70373b125a5b945ba9",
+    "verified": "a8b74f268411abd608826d70373b125a5b945ba9"
+  },
+  "summary": {
+    "checks": 81,
+    "passed": 81,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "materialized:T01",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T02",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T03",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T04",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T05",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T06",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T07",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T08",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T09",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T10",
+      "pass": true,
+      "details": {
+        "batch": "B01"
+      }
+    },
+    {
+      "id": "materialized:T11",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T12",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T13",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T14",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T15",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T16",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T17",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T18",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T19",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T20",
+      "pass": true,
+      "details": {
+        "batch": "B02"
+      }
+    },
+    {
+      "id": "materialized:T21",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T22",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T23",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T24",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T25",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T26",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T27",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T28",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T29",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T30",
+      "pass": true,
+      "details": {
+        "batch": "B03"
+      }
+    },
+    {
+      "id": "materialized:T31",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T32",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T33",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T34",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T35",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T36",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T37",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T38",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T39",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T40",
+      "pass": true,
+      "details": {
+        "batch": "B04"
+      }
+    },
+    {
+      "id": "materialized:T41",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T42",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T43",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T44",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T45",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T46",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T47",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T48",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T49",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T50",
+      "pass": true,
+      "details": {
+        "batch": "B05"
+      }
+    },
+    {
+      "id": "materialized:T51",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T52",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T53",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T54",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T55",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T56",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T57",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T58",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T59",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T60",
+      "pass": true,
+      "details": {
+        "batch": "B06"
+      }
+    },
+    {
+      "id": "materialized:T61",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T62",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T63",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T64",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T65",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T66",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T67",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T68",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T69",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T70",
+      "pass": true,
+      "details": {
+        "batch": "B07"
+      }
+    },
+    {
+      "id": "materialized:T71",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T72",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T73",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T74",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T75",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T76",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T77",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T78",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T79",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "materialized:T80",
+      "pass": true,
+      "details": {
+        "batch": "B08"
+      }
+    },
+    {
+      "id": "engineering_blob_corrected",
+      "pass": true
+    }
+  ]
+}

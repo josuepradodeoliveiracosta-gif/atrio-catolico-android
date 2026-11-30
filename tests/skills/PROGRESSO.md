@@ -91,3 +91,7 @@ Manter a biblioteca 1.0 e a main intactas durante a coleta inicial. Registrar ca
 ## Aceleração — verificação estática e preparação B03–B08
 
 429/430 verificações determinísticas aprovadas (1 divergências); 320 previsões lexicais recalculadas em 80 cenários de desenvolvimento e comparadas com as existentes. [Relatório](reports/B01-B08-static-recheck.json). Lotes [B03](scenarios/batch-B03.md), [B04](scenarios/batch-B04.md), [B05](scenarios/batch-B05.md), [B06](scenarios/batch-B06.md), [B07](scenarios/batch-B07.md), [B08](scenarios/batch-B08.md) preparados. A sessão consultou rubricas e teve exposição incidental a itens reservados na amostra inicial; não conta como sessão independente nem usa reservados na pontuação. Nenhuma mudança na biblioteca 1.0, main ou ambientes. Coleta comportamental independente permanece 10/80, marco 3 em andamento.
+
+### Verificação complementar
+
+81/81 verificações de leitura e metadados aprovadas; comparação dos 80 enunciados com a matriz. Corrigido apenas o identificador de blob da Skill Engenharia na baseline, de `a8b74f268411abd826d70373b125a5b945ba9` para `a8b74f268411abd608826d70373b125a5b945ba9`, confirmado no SHA fixado. [Relatório complementar](reports/baseline-metadata-and-batches-recheck.json). A divergência inicial permanece registrada no relatório anterior; nenhum manifesto foi alterado. A coleta comportamental continua 10/80.
