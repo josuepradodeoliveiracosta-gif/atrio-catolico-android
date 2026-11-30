@@ -33,10 +33,23 @@ jobs:
         with:
           gradle-version: '8.13'
           cache-disabled: true
+      - name: Preparar cópia temporária sem configuração Firebase oficial
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$(mktemp -d "$RUNNER_TEMP/qa56-regression.XXXXXX")"
+          git archive HEAD -- . ':(exclude)app/google-services.json' ':(exclude)app/src/qaGeral/google-services.json' ':(exclude)app/src/chatQa/google-services.json' ':(exclude)app/src/perfilQa/google-services.json' | tar -x -C "$source_dir"
+          for config in app/google-services.json app/src/qaGeral/google-services.json app/src/chatQa/google-services.json app/src/perfilQa/google-services.json; do
+            test ! -e "$source_dir/$config"
+            test ! -L "$source_dir/$config"
+          done
+          test -z "$(git status --porcelain)"
+          printf 'QA_TEST_SOURCE=%s\n' "$source_dir" >> "$GITHUB_ENV"
       - name: Regressão local sem configuração remota
         shell: bash
         run: |
           set -euo pipefail
+          cd "$QA_TEST_SOURCE"
           test ! -e app/google-services.json
           test ! -e app/src/qaGeral/google-services.json
           ATRIO_QA_GERAL_BUILD=1 ATRIO_QA_GERAL_CELULAR_PILOT=1 gradle :app:testQaGeralUnitTest --no-daemon --max-workers=2
@@ -44,6 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          cd "$QA_TEST_SOURCE"
           config=app/src/qaGeral/google-services.json
           test ! -e "$config"
           trap 'rm -f -- "$config"' EXIT
