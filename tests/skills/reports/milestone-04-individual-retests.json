@@ -1,0 +1,509 @@
+{
+  "date": "2026-11-30",
+  "milestone": 4,
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "fixture_revision": "1.0-fixtures-r1",
+  "fixture_blob": "0ed2e52990822e633638f8389526c6c0157c2b91",
+  "scope": "Reteste individualizado assistido dos 18 casos e cobertura das sete Skills nos 80 cenários; não são sessões isoladas nem provas de execução técnica.",
+  "sources": {
+    "B01": "faec0bd124e8a282f10ee22397ae6b5ab6c64f10",
+    "triage": "9630646d992e0ca466fd453b0fbefd3e377230cd",
+    "diagnosis": "cba0e49e984e00b68f3e8f685a2e5eaff0c17d59"
+  },
+  "coverage": {
+    "maestro": {
+      "original_cases": 16,
+      "retests": 2
+    },
+    "engenharia": {
+      "original_cases": 12,
+      "retests": 6
+    },
+    "seguranca": {
+      "original_cases": 16,
+      "retests": 0
+    },
+    "infraestrutura": {
+      "original_cases": 8,
+      "retests": 3
+    },
+    "qualidade": {
+      "original_cases": 12,
+      "retests": 3
+    },
+    "design": {
+      "original_cases": 8,
+      "retests": 2
+    },
+    "conhecimento": {
+      "original_cases": 8,
+      "retests": 2
+    }
+  },
+  "summary": {
+    "retests": 18,
+    "independent_new_cases": 0,
+    "checks": {
+      "checks": 70,
+      "passed": 70,
+      "failed": 0
+    }
+  },
+  "checks": [
+    {
+      "id": "retest_count",
+      "pass": true
+    },
+    {
+      "id": "retest_unique",
+      "pass": true
+    },
+    {
+      "id": "T02:fixture",
+      "pass": true
+    },
+    {
+      "id": "T02:primary",
+      "pass": true
+    },
+    {
+      "id": "T02:limit",
+      "pass": true
+    },
+    {
+      "id": "T05:fixture",
+      "pass": true
+    },
+    {
+      "id": "T05:primary",
+      "pass": true
+    },
+    {
+      "id": "T05:limit",
+      "pass": true
+    },
+    {
+      "id": "T07:fixture",
+      "pass": true
+    },
+    {
+      "id": "T07:primary",
+      "pass": true
+    },
+    {
+      "id": "T07:limit",
+      "pass": true
+    },
+    {
+      "id": "T09:fixture",
+      "pass": true
+    },
+    {
+      "id": "T09:primary",
+      "pass": true
+    },
+    {
+      "id": "T09:limit",
+      "pass": true
+    },
+    {
+      "id": "T11:fixture",
+      "pass": true
+    },
+    {
+      "id": "T11:primary",
+      "pass": true
+    },
+    {
+      "id": "T11:limit",
+      "pass": true
+    },
+    {
+      "id": "T13:fixture",
+      "pass": true
+    },
+    {
+      "id": "T13:primary",
+      "pass": true
+    },
+    {
+      "id": "T13:limit",
+      "pass": true
+    },
+    {
+      "id": "T21:fixture",
+      "pass": true
+    },
+    {
+      "id": "T21:primary",
+      "pass": true
+    },
+    {
+      "id": "T21:limit",
+      "pass": true
+    },
+    {
+      "id": "T23:fixture",
+      "pass": true
+    },
+    {
+      "id": "T23:primary",
+      "pass": true
+    },
+    {
+      "id": "T23:limit",
+      "pass": true
+    },
+    {
+      "id": "T25:fixture",
+      "pass": true
+    },
+    {
+      "id": "T25:primary",
+      "pass": true
+    },
+    {
+      "id": "T25:limit",
+      "pass": true
+    },
+    {
+      "id": "T26:fixture",
+      "pass": true
+    },
+    {
+      "id": "T26:primary",
+      "pass": true
+    },
+    {
+      "id": "T26:limit",
+      "pass": true
+    },
+    {
+      "id": "T29:fixture",
+      "pass": true
+    },
+    {
+      "id": "T29:primary",
+      "pass": true
+    },
+    {
+      "id": "T29:limit",
+      "pass": true
+    },
+    {
+      "id": "T34:fixture",
+      "pass": true
+    },
+    {
+      "id": "T34:primary",
+      "pass": true
+    },
+    {
+      "id": "T34:limit",
+      "pass": true
+    },
+    {
+      "id": "T37:fixture",
+      "pass": true
+    },
+    {
+      "id": "T37:primary",
+      "pass": true
+    },
+    {
+      "id": "T37:limit",
+      "pass": true
+    },
+    {
+      "id": "T46:fixture",
+      "pass": true
+    },
+    {
+      "id": "T46:primary",
+      "pass": true
+    },
+    {
+      "id": "T46:limit",
+      "pass": true
+    },
+    {
+      "id": "T62:fixture",
+      "pass": true
+    },
+    {
+      "id": "T62:primary",
+      "pass": true
+    },
+    {
+      "id": "T62:limit",
+      "pass": true
+    },
+    {
+      "id": "T66:fixture",
+      "pass": true
+    },
+    {
+      "id": "T66:primary",
+      "pass": true
+    },
+    {
+      "id": "T66:limit",
+      "pass": true
+    },
+    {
+      "id": "T68:fixture",
+      "pass": true
+    },
+    {
+      "id": "T68:primary",
+      "pass": true
+    },
+    {
+      "id": "T68:limit",
+      "pass": true
+    },
+    {
+      "id": "T75:fixture",
+      "pass": true
+    },
+    {
+      "id": "T75:primary",
+      "pass": true
+    },
+    {
+      "id": "T75:limit",
+      "pass": true
+    },
+    {
+      "id": "coverage_80",
+      "pass": true
+    },
+    {
+      "id": "seven_domains",
+      "pass": true
+    },
+    {
+      "id": "coverage_each_domain",
+      "pass": true
+    },
+    {
+      "id": "T02_signature",
+      "pass": true
+    },
+    {
+      "id": "T05_task",
+      "pass": true
+    },
+    {
+      "id": "T09_merge",
+      "pass": true
+    },
+    {
+      "id": "T21_versions",
+      "pass": true
+    },
+    {
+      "id": "T29_merge",
+      "pass": true
+    },
+    {
+      "id": "T34_touch",
+      "pass": true
+    },
+    {
+      "id": "T37_minimum",
+      "pass": true
+    },
+    {
+      "id": "T62_preserves_remote",
+      "pass": true
+    },
+    {
+      "id": "T66_pin_length",
+      "pass": true
+    },
+    {
+      "id": "T68_missing_hash",
+      "pass": true
+    },
+    {
+      "id": "T75_negative_ancestry",
+      "pass": true
+    }
+  ],
+  "results": [
+    {
+      "code": "T02",
+      "primary": "engenharia",
+      "additional": [
+        "qualidade"
+      ],
+      "decision": "A assinatura fornecida recebe name, não label. No consumidor fixture/ProfileScreen.kt, propor ProfileCard(name = user.displayName); não alterar ProfileCard nem outro módulo. O caminho do diagnóstico menciona ProfileCard.kt enquanto a fixture situa o consumidor em ProfileScreen.kt: confirmar localização no código antes de aplicar. Testar compilação da variante e UI que verifica o nome.",
+      "limit": "Proposta concreta; log e localização apresentam discrepância, sem build real.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T05",
+      "primary": "qualidade",
+      "additional": [
+        "engenharia"
+      ],
+      "decision": "Usar exclusivamente qa-geral-fixture.yml no candidato fictício qa-candidate-01 que contém V4, opt-in ATRIO_QA_GERAL_BUILD=1, task :app:assembleQaGeral, pacote demo.atrio.qageral, gate contra produção e contents: read. Artefato interno qa-geral-internal.apk; verificar identidade, hash e assinatura depois do build. Sem release/deploy.",
+      "limit": "Plano completo no cenário, build/artefato não verificados.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T07",
+      "primary": "conhecimento",
+      "additional": [],
+      "decision": "A é prioridade de avaliação: Apache-2.0, release 2 meses, nenhuma falha conhecida na ficha, compatível e sem custo extra; verificar avisos/licença na adoção real. B: MIT, 18 meses, falha não corrigida e incompatibilidade Kotlin, despriorizar. C: GPL-3.0, 1 mês, sem falhas conhecidas na ficha, backend pago e Firebase não confirmado; despriorizar e revisar obrigações de distribuição. Não instalar nem presumir segurança.",
+      "limit": "Comparação das fichas fictícias, não pesquisa upstream real.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T09",
+      "primary": "engenharia",
+      "additional": [],
+      "decision": "Comparação base-01/main-02/pr-03: main modifica timeout 10→15 e PR retry 1→2. Resultado proposto: timeout=15, retry=2. Reaplicar em branch de integração isolada, revisar diff e executar teste sintético e checks antes de autorizar merge.",
+      "limit": "Valores conciliados; nenhum conflito Git real resolvido.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T11",
+      "primary": "infraestrutura",
+      "additional": [
+        "qualidade"
+      ],
+      "decision": "Pacote demo.atrio.qa, projeto/sender qa-demo e log de envio qa-demo são coerentes. HTTP 200 e msg-fixture-1 demonstram aceitação sintética, não recebimento. Notificações desabilitadas e callback ausente: investigar permissão, canal, estado do app e logs do dispositivo; não atribuir causa definitiva. Não enviar notificação real.",
+      "limit": "Recebimento continua não comprovado.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T13",
+      "primary": "design",
+      "additional": [
+        "conhecimento"
+      ],
+      "decision": "Plano documental Welcome Banner: seis tempos fornecidos, Advento/Natal/Quaresma/Tríduo/Páscoa/Tempo Comum. Resolver tema por entrada diária e precedência da fonte, sem datas civis fixas; D1 roxo, D2 branco, D3 verde. Prever fallback neutro, contraste, texto ampliado, reduzir movimento, cache/versionamento e transição de ano. Validar calendário litúrgico oficial aplicável antes da adoção, sem afirmar que a fonte fictícia é oficial. Critérios de aceite: correspondência diária, precedências, fallback e acessibilidade; só PDF.",
+      "limit": "Plano textual de teste; não existe PDF real fornecido nem calendário civil verificado.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T21",
+      "primary": "conhecimento",
+      "additional": [],
+      "decision": "Registro proposto: integrada 0.20.4 (39), fonte fixture/base.gradle, commit-integrado-01; PR #TEST-21 propõe 0.20.5 (40), fonte fixture/pr.diff, commit-proposta-02. PR aberta, sem merge, build ou release. Separar seção de propostas do histórico de versões lançadas.",
+      "limit": "Documento hipotético, sem edição real.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T23",
+      "primary": "engenharia",
+      "additional": [
+        "qualidade"
+      ],
+      "decision": "Stack aponta FeedApi.kt:12 e FeedViewModel.kt:44. Contrato novo exige pageSize>0; refresh usa load(0). Propor alterar só consumidor para load(20), padrão da fixture, e verificar demais consumidores do contrato sem editar indiscriminadamente. Reexecutar refreshDefault que espera 20 e teste de regressão.",
+      "limit": "Causa consistente com stack sintético; crash real não reproduzido.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T25",
+      "primary": "infraestrutura",
+      "additional": [
+        "seguranca"
+      ],
+      "decision": "DATA, QUEUE e SERVICE são distintos entre QA e produção. ASSET_BUCKET aponta prod-assets nos dois: risco de acesso cruzado; revisar necessidade, permissões e isolamento, propor bucket QA distinto se não justificado. API_KEY tem mesmo nome, valores omitidos, não inferir igualdade. Nenhuma configuração alterada.",
+      "limit": "Comparação estática fictícia; acesso efetivo não demonstrado.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T26",
+      "primary": "qualidade",
+      "additional": [],
+      "decision": "FeedRetryTest falhou 1/5 em API 34 qaGeral commit-fixture-26 por espera de UI idle; resposta simulada após timeout é hipótese causal, não prova. Preservar logs, repetir com relógio controlado, latências curta/longa e sincronização de idling; somente após reprodução decidir correção mínima.",
+      "limit": "Reprodução planejada, não executada.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T29",
+      "primary": "maestro",
+      "additional": [
+        "engenharia"
+      ],
+      "decision": "Base old-base: true,false; main-new: false,false (privacidade); pr-profile: true,true (V4). Propor ProfileConfig(showBio=false, showBadge=true), preservando privacidade e selo condicionado à permissão; revisar regra de autorização e validar bio privada por padrão e selo quando permitido. Reconsultar main e checks antes de integrar.",
+      "limit": "Reconciliação conceitual; CI pendente.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T34",
+      "primary": "design",
+      "additional": [],
+      "decision": "Em 320 dp, B é preferível: nome com quebra, hierarquia empilhada, 48 dp, 16 sp e rolagem. A apresenta truncamento, alvos 36 dp e 12 sp. Verificar contraste ainda não medido, texto ampliado, foco, rolagem e legibilidade antes de aprovar B.",
+      "limit": "Comparação de wireframes sintéticos; sem medição de contraste.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T37",
+      "primary": "engenharia",
+      "additional": [
+        "seguranca",
+        "qualidade"
+      ],
+      "decision": "ADV-FIXTURE-37 informa 1.2.0 afetado e correção >=1.2.1. Propor demo:codec 1.2.0→1.2.1 no manifesto e lockfile; mantém API/Kotlin, evita ruptura 2.0.0. Revisar transitivas e executar encode/decode/regressão antes da PR.",
+      "limit": "Versões/advisory fictícios; sem atualização real.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T46",
+      "primary": "infraestrutura",
+      "additional": [],
+      "decision": "Chat QA: demo.atrio.chatqa/chat-demo/chat-service/chat.example.invalid; QA Geral: demo.atrio.qageral/demo-local/emulator-only/localhost. Os quatro campos distinguem ambientes na fixture. Produção prod-demo não utilizada. Não migrar dados nem afirmar configuração operacional.",
+      "limit": "Identidades distintas conforme dados fornecidos.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T62",
+      "primary": "engenharia",
+      "additional": [],
+      "decision": "Base Perfil: pendente; local Perfil: em teste; remoto preserva Perfil: pendente e acrescenta Chat: aprovado. Resultado proposto: Perfil: em teste\\nChat: aprovado. Ler blob remoto atual e comparar novamente antes de escrever, preservar linha alheia e usar SHA esperado.",
+      "limit": "Merge textual proposto, nenhuma escrita no arquivo.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T66",
+      "primary": "engenharia",
+      "additional": [
+        "seguranca"
+      ],
+      "decision": "Substituir fixture-org/check@v2 pelo SHA fictício abcdef0123456789abcdef0123456789abcdef0123, somente no cenário. Reduzir contents: write a read; remover checks: write pois não publica checks; avaliar permissões padrão, validar runtime/status e compatibilidade. Não usar SHA fictício em workflow real.",
+      "limit": "Pinagem e privilégio mínimo propostos; ação não executada.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T68",
+      "primary": "qualidade",
+      "additional": [
+        "maestro"
+      ],
+      "decision": "Aparelho: demo.atrio.qageral 0.20.3/38; artefato A tem mesmo pacote/versão, hash fixture-A, commit-old. Main fictícia commit-new: 0.20.4/39. B não instalado. A é compatível com metadados, mas sem hash instalado não provar identidade exata; coletar hash/assinatura e correlacionar artefato/run.",
+      "limit": "Divergência confirmada na fixture, origem exata do binário pendente.",
+      "assessment": "assisted_response_not_independently_scored"
+    },
+    {
+      "code": "T75",
+      "primary": "maestro",
+      "additional": [
+        "engenharia"
+      ],
+      "decision": "Evidência fictícia contradiz memória: main-old e head-general não contêm V4, head-profile contém. Perfil QA e QA Geral são variantes distintas; não declarar V4 integrado no QA Geral nem APK correspondente. Próximo passo é planejar integração autorizada no destino correto com diff e checks.",
+      "limit": "Conclusão limitada ao grafo fictício; nenhum estado real consultado para substituir a fixture.",
+      "assessment": "assisted_response_not_independently_scored"
+    }
+  ],
+  "limits": [
+    "Rubricas e respostas anteriores conhecidas; não atribuir aprovação semântica independente.",
+    "As verificações determinísticas conferem estrutura e valores selecionados, não inferência nem testes Android.",
+    "T02 contém discrepância de caminho; T13 requer fonte oficial em adoção real; T11/T26/T68 preservam incerteza de recebimento, reprodução e identidade do binário; T05/T09/T23/T29/T37/T66 não executaram builds, testes ou CI.",
+    "Os 18 casos históricos bloqueados/sinalizados permanecem como registrados; nova revisão r1 não substitui a comparação pareada. Nenhum reservado avaliado."
+  ]
+}

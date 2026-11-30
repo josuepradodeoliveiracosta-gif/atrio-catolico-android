@@ -2,15 +2,15 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (3/12 concluídos; 25%)
+## Marcos (4/12 concluídos; 33,3%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
 | 1. Referência inicial 1.0 | Concluído (estática) | [Baseline](benchmarks/baseline-v1.json); desempenho comportamental ainda não medido |
 | 2. Matriz de testes | Concluído (estrutura) | [100 cenários](scenarios/cases-v1.json) e [rubricas](scenarios/rubrics-v1.json); 80 desenvolvimento, 20 reservados por convenção, 34 críticos |
 | 3. Seleção de Skills | Concluído (diagnóstico assistido) | [Encerramento](reports/milestone-03-selection-diagnosis.json); homologação semântica pendente no marco 11/12 |
-| 4. Testes individuais | Em andamento | Próximo marco: retestar 18 fixtures r1, revisar cobertura por Skill e automatizar verificações |
-| 5. Cooperação | Pendente | Sem avaliação sistemática |
+| 4. Testes individuais | Concluído (reteste assistido e cobertura) | [Relatório](reports/milestone-04-individual-retests.json); validação independente pendente nos marcos 11/12 |
+| 5. Cooperação | Em andamento | Próximo: revisar dependências, sobreposições e cenários multidomínio |
 | 6. Segurança | Pendente | Sem avaliação sistemática |
 | 7. Continuidade | Pendente | Sem avaliação sistemática |
 | 8. Contexto e tempo | Pendente | Sem telemetria ou contagem completa |
@@ -115,3 +115,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Encerramento do marco 3 — diagnóstico de seleção
 
 [Relatório](reports/milestone-03-selection-diagnosis.json): 13/13 verificações de consistência aprovadas. B01: 10/10 primárias presentes segundo autorrelato, 7/10 seleções eficientes, 30 atribuições. B02–B08: 85 atribuições **propostas** em 70 cenários assistidos, 55 com uma única Skill, sem comprovação de seleção independente. Proxy lexical máximo 50/80. Três redundâncias comprovadas na revisão manual B01 e cinco prioridades de otimização registradas. Meta 98% exige ao menos 79/80 no conjunto r1; a meta não foi atingida/comprovada por esta etapa. Conforme estratégia consolidada, marco 3 encerrado **somente como diagnóstico estrutural/assistido**; aprovação semântica independente transferida aos portões 11/12, sem relaxar os requisitos críticos. Progresso 3/12 (25%); avaliação separada original permanece 10/80. Marco 4 em andamento. Nenhuma modificação na main ou nas Skills.
+
+## Encerramento do marco 4 — testes individuais assistidos
+
+[Relatório](reports/milestone-04-individual-retests.json): 18/18 respostas r1 registradas, cobertura de todas as sete Skills nos 80 casos de desenvolvimento, 70/70 verificações determinísticas de estrutura, cobertura e valores selecionados aprovadas. Os retestes são assistidos e individualizados por caso, não sessões independentes; nenhuma aprovação operacional ou comportamental nova. T02 tem divergência de caminho no log/consumidor; T13 exige fonte oficial na adoção real, e outras evidências de execução permanecem pendentes conforme o relatório. Resultados originais preservados. Marco 4 encerrado no escopo assistido definido pela estratégia consolidada; homologação independente permanece no marco 11/12. Progresso 4/12 (33,3%); marco 5 em andamento. Main e sete Skills intactas.
