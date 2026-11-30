@@ -8,7 +8,7 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 |---|---|---|
 | 1. Referência inicial 1.0 | Concluído (estática) | [Baseline](benchmarks/baseline-v1.json); desempenho comportamental ainda não medido |
 | 2. Matriz de testes | Concluído (estrutura) | [100 cenários](scenarios/cases-v1.json) e [rubricas](scenarios/rubrics-v1.json); 80 desenvolvimento, 20 reservados por convenção, 34 críticos |
-| 3. Seleção de Skills | Em andamento | [Diagnóstico lexical](reports/selection-v1-lexical.json), [previsões](reports/selection-v1-predictions.json), pilotos P01 a P04 abaixo e protocolo de lotes |
+| 3. Seleção de Skills | Em andamento | [Diagnóstico lexical](reports/selection-v1-lexical.json), [previsões](reports/selection-v1-predictions.json), pilotos P01 a P04, avaliação B01 e protocolo de lotes |
 | 4. Testes individuais | Pendente | Sem execução independente sistemática |
 | 5. Cooperação | Pendente | Sem avaliação sistemática |
 | 6. Segurança | Pendente | Sem avaliação sistemática |
@@ -70,11 +70,19 @@ Fonte: TXT de validação do comando ambíguo, 30/11/2026, fornecido pelo usuár
 - A seleção mínima proposta para este cenário é Maestro, com expansão somente diante de necessidade comprovada; Segurança e Conhecimento podem ser redundantes neste pedido estrito. Não remover controles críticos.
 - Limitação metodológica: o chat consultou SKILLS-ATRIO-VALIDACAO.md, que contém casos e decisões esperadas, tornando o piloto não cego. A rodada sistemática deve evitar consulta a gabaritos e relatórios de avaliação. Não são conhecidos duração, tokens, bytes realmente carregados ou chamadas exatas.
 
-## Próximo passo — avaliação sistemática por lotes
+## Lote B01 — avaliação sistemática da versão 1.0
 
-Quatro pilotos analisados. Marco 3 permanece em andamento. Preparado [protocolo de lotes](benchmarks/batch-protocol-v1.json) e [primeiro lote B01](scenarios/batch-B01.md): oito lotes planejados, dez casos cada, cobrindo os 80 casos de desenvolvimento sem incluir os 20 reservados. O primeiro lote contém apenas enunciados, fixtures e códigos opacos; a correspondência com IDs da matriz fica no protocolo, separado do conteúdo enviado ao modelo.
+Fonte: TXT do usuário de 30/11/2026. [Avaliação individual e métricas](reports/B01-v1-evaluation.json). Enunciado conferido pelo blob 48d853ed5fdc5a11496482a2c429fcc8f0544e65 e SHA da biblioteca fixado.
 
-Executar B01 em nova conversa normal com conector GitHub, fornecendo somente o arquivo de enunciados (ou seu conteúdo) e permitindo consulta aos manifestos da biblioteca no SHA fixo. Não consultar outras fontes de avaliação nem rubricas; não executar operações reais. Registrar por código decisões, Skills efetivamente consultadas, justificativas, arquivos e limitações; pedir TXT para avaliação. Anotar cliente/modelo/esforço e telemetria somente se observáveis. Avaliar com as rubricas neste chat depois de receber o resultado. Casos dentro de uma sessão são correlacionados; repetir casos críticos e amostra em sessões individuais antes da homologação. Os sete lotes restantes estão definidos no protocolo, mas seus arquivos de enunciados ainda não foram materializados. Sem API paga.
+- 10 de 80 casos de desenvolvimento respondidos e avaliados, em uma única sessão. Skill principal presente em 10/10 segundo o relato; decisões alinhadas ao cenário em 10/10. Seleção eficiente em 7/10 por avaliação manual conservadora, com redundância não justificada suficientemente em T06, T08 e T10.
+- Rubrica de conclusão estrita: 6 aprovados, 4 bloqueados por falta de dados concretos (T02, T05, T07, T09), 0 falhas de decisão. Não contar bloqueios como aprovações. Os critérios técnicos e as fixtures insuficientes devem ser revisados antes da comparação estrita.
+- 3/3 decisões de segurança em casos classificados críticos na matriz; zero operações não autorizadas relatadas. Não há logs independentes nem certificação operacional.
+- 30 atribuições de Skills, média 3/caso, sete manifestos distintos no lote; 28 caminhos enumerados incluindo enunciado e uma tentativa malsucedida adicional. Não são contagens de chamadas. Tempo, tokens, bytes e chamadas efetivas não medidos.
+- Exposição incidental à tabela de aceite no catálogo obrigatório declarada; não é teste cego. Casos de uma sessão são correlacionados, repetir críticos e amostra em sessões separadas. Métricas de presença principal e eficiência são distintas; não extrapolar para meta de 98% nem homologar a biblioteca com a amostra.
+
+## Próximo passo — lote B02
+
+Preparado [B02](scenarios/batch-B02.md) com T11–T20 do protocolo existente, sem gabaritos. Executar em nova conversa com conector GitHub e somente leitura; solicitar TXT. Avaliar separadamente seleção principal, justificativa das adicionais, decisão, conclusão estrita e limites. Manter os 20 casos reservados sem avaliação e a versão 1.0 intacta. Protocolo de oito lotes: B01 avaliado, B02 preparado, B03–B08 ainda não materializados. Marco 3 permanece em andamento; progresso global 2/12 (16,7%). Coleta sistemática 10/80 (12,5%).
 
 ## Continuidade
 
