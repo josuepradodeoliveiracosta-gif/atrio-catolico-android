@@ -80,7 +80,16 @@ jobs:
           test "$(git rev-parse HEAD:app/src/main/java/br/com/atriocatolico/ContributionUi.kt)" = "0c32c897c2cfcc936a1ede40ce7477545dd97d31"
           # Referência do teste de consentimento autorizada após reauditoria do Marco 07 (#495).
           # Candidato 60a1b808d837ecac8159bf8666f4675df799faac: Actions 46282621629 e 46282621678.
-          test "$(git rev-parse HEAD:app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt)" = "fea4254fa510b700156bcb62a5e836d54d1a2f9f"
+          # PR497: sincronização TalkBack confirmada nos runs 46331737162 e 46331737281.
+          path=app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt
+          if [[ "$GITHUB_REPOSITORY" == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && "$QA_INTEGRATION_PR" == 497 && "$QA_INTEGRATION_HEAD" == qa/geral-perfil-v4-integracao && "$QA_INTEGRATION_REPO" == "$GITHUB_REPOSITORY" ]]; then
+            test "$(git rev-parse '99fb31a7b25a887cb60531138cad4408661be6e1^{tree}')" = 243630a25895cc1bbf5fdd56969e038901bd7d48
+            git merge-base --is-ancestor '99fb31a7b25a887cb60531138cad4408661be6e1' HEAD
+            test "$(git rev-parse "99fb31a7b25a887cb60531138cad4408661be6e1:$path")" = 86d3c67452d4c3569b773e2c90bd88c0bbea3979
+            test "$(git rev-parse "HEAD:$path")" = 86d3c67452d4c3569b773e2c90bd88c0bbea3979
+          else
+            test "$(git rev-parse "HEAD:$path")" = fea4254fa510b700156bcb62a5e836d54d1a2f9f
+          fi
           test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
           test -z "${ATRIO_PUSH_WORKER_URL:-}"
           test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"

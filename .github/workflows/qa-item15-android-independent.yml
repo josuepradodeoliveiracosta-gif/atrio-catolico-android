@@ -120,8 +120,8 @@ jobs:
           QA_INTEGRATION_PR: ${{ github.event.pull_request.number }}
           QA_INTEGRATION_HEAD: ${{ github.head_ref }}
           QA_INTEGRATION_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          QA_INTEGRATION_SHA: 91779a13f24ddbb3c733badf311d36d801902866
-          QA_INTEGRATION_TREE: 559547f495fe83c17e6adffc555c5aa0816fed72
+          QA_INTEGRATION_SHA: 99fb31a7b25a887cb60531138cad4408661be6e1
+          QA_INTEGRATION_TREE: 243630a25895cc1bbf5fdd56969e038901bd7d48
         run: |
           set -euo pipefail
           test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
@@ -136,7 +136,7 @@ jobs:
             firebase/qa-geral-celular/pilot/conversation-push-admin-http.mjs; do
             test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$QA_ADMISSION_SHA:$path")"
           done
-          # Exclusivamente PR497: reauditoria 46328637479, fixture e age18/lucia 4/4 Android,
+          # Exclusivamente PR497: reauditoria 46331737198, fixture e age18/lucia 4/4 Android,
           # manifesto HTTPS e testes JVM aprovados. Demais PRs mantêm referências históricas.
           if [[ "$GITHUB_REPOSITORY" == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && "$QA_INTEGRATION_PR" == 497 && "$QA_INTEGRATION_HEAD" == qa/geral-perfil-v4-integracao && "$QA_INTEGRATION_REPO" == "$GITHUB_REPOSITORY" ]]; then
             test "$(git rev-parse "$QA_INTEGRATION_SHA^{tree}")" = "$QA_INTEGRATION_TREE"
