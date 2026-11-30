@@ -28,6 +28,14 @@ internal enum class AtrioNavigationDestination(val label: String) {
 internal fun atrioNavigationPreviewAllowed(optIn: Boolean, buildType: String, remote: Boolean, emulator: Boolean) =
     optIn && buildType == "qaGeral" && !remote && emulator
 
+/** A identidade da rodada é validada pelo chamador (pacote, Firebase e TLS). */
+internal fun atrioCelularNavigationAllowed(
+    optIn: Boolean, buildType: String, debug: Boolean, remote: Boolean, roundIdentity: Boolean
+): Boolean = optIn && buildType == "qaGeral" && debug && remote && roundIdentity
+
+internal fun atrioNavigationShopAvailable(localPreview: Boolean, cellularPreview: Boolean, qaShopEnabled: Boolean) =
+    localPreview || (cellularPreview && qaShopEnabled)
+
 internal fun atrioNavigationDestinations(chat: Boolean, shop: Boolean, channels: Boolean) =
     AtrioNavigationDestination.entries.filter { destination ->
         when (destination) {

@@ -1033,10 +1033,17 @@ private fun OnlineCommunity(
         if (roundIdentity && !conversationsQa) closeConversations()
     }
     val showConversations = conversationsQa && conversationsOpen
-    val navigationPreview = atrioNavigationPreviewAllowed(BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW,
+    val localNavigationPreview = atrioNavigationPreviewAllowed(BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW,
         BuildConfig.BUILD_TYPE, BuildConfig.ATRIO_QA_GERAL_REMOTE, localConversationEmulator)
+    val cellularNavigationPreview = atrioCelularNavigationAllowed(
+        BuildConfig.ATRIO_QA_CELULAR_NAVIGATION, BuildConfig.BUILD_TYPE, BuildConfig.DEBUG,
+        BuildConfig.ATRIO_QA_GERAL_REMOTE, roundIdentity
+    )
+    val navigationPreview = localNavigationPreview || cellularNavigationPreview
     val availableNavigation = atrioNavigationDestinations(
-        chat = conversationsQa, shop = navigationPreview, channels = communityFeedEnabled || forumRetired
+        chat = conversationsQa,
+        shop = atrioNavigationShopAvailable(localNavigationPreview, cellularNavigationPreview, qaShopEnabled),
+        channels = communityFeedEnabled || forumRetired
     )
     var extraDestination by rememberSaveable(uid) { mutableStateOf<AtrioNavigationDestination?>(null) }
     LaunchedEffect(navigationPreview, availableNavigation) {

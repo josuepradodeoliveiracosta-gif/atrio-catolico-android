@@ -12,6 +12,27 @@ class AtrioNavigationPreviewTest {
             }
     }
 
+    @Test fun cellularNavigationRequiresExplicitRemoteQaAndVerifiedRoundIdentity() {
+        for (optIn in listOf(false, true)) for (debug in listOf(false, true))
+            for (remote in listOf(false, true)) for (identity in listOf(false, true))
+                for (type in listOf("release", "debug", "chatQa", "perfilQa", "qaGeral")) {
+                    assertEquals(optIn && debug && remote && identity && type == "qaGeral",
+                        atrioCelularNavigationAllowed(optIn, type, debug, remote, identity))
+                }
+    }
+
+    @Test fun cellularShopDoesNotBypassExistingAccess() {
+        for (local in listOf(false, true)) for (cellular in listOf(false, true))
+            for (shopEnabled in listOf(false, true)) {
+                assertEquals(local || (cellular && shopEnabled),
+                    atrioNavigationShopAvailable(local, cellular, shopEnabled))
+            }
+        assertEquals(listOf("Início", "Chat", "Canais", "Perfil"),
+            atrioNavigationDestinations(true, atrioNavigationShopAvailable(false, true, false), true).map { it.label })
+        assertEquals(listOf("Início", "Chat", "Loja", "Canais", "Perfil"),
+            atrioNavigationDestinations(true, atrioNavigationShopAvailable(false, true, true), true).map { it.label })
+    }
+
     @Test fun allDestinationsRespectPdfOrder() {
         assertEquals(listOf("Início", "Chat", "Loja", "Canais", "Perfil"),
             atrioNavigationDestinations(true, true, true).map { it.label })
