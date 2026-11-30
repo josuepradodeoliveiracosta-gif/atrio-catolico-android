@@ -212,7 +212,7 @@ export function renderConversationPushPilotWorker(mainWorker) {
           } else {`);
   // Instrument only the generated QA pilot. No raw error, URL, token, body,
   // identity, private key, document path or request headers are logged.
-  replace("const qaNoRedirectFetch = (url, init={}) => fetch(url,{...init,redirect:'error'});", 
+  replace("const qaNoRedirectFetch = (url, init={}) => fetch(url,{...init,redirect:'error'});",
     'const qaPilotDiagnostic = (stage,status) => {\n'+
     "  if (!['auth_http','oauth_http','firestore_http','fcm_http','other_http','notice_auth','notice_oauth','notice_firestore','event_auth','event_oauth','event_firestore'].includes(stage)) return;\n"+
     "  try { console.warn({event:'qa_push_diagnostic',stage,status:Number.isInteger(status)&&status>=100&&status<=599?status:0}); } catch {}\n"+
