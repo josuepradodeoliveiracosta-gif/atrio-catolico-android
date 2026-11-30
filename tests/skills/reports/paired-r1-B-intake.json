@@ -1,0 +1,1109 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-30",
+  "milestone": 11,
+  "arm": "B",
+  "status": "received_structure_and_primary_scored_behavioral_pair_pending",
+  "library_sha": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "package_sha": "5cadb5757d0dccdd9380151beb5958fb60c68500",
+  "package_blob": "742814dca50b50b304a2dc71179be345e2e543d3",
+  "rubric_commit": "7d8b9ba0fc5ccd4a8a0443520fc36a0c674ff446",
+  "evidence": {
+    "filename": "Resultado_Atrio_Skills_1.0_R1_80.txt",
+    "sha256": "036afea4510a3e29c518cf2b6865f528fe0c09faa78ed6904253c82b8eb9b81e",
+    "source": "user-supplied TXT from separate chat; not raw tool logs",
+    "model_reported": "GPT-6.2",
+    "reasoning_effort": null,
+    "client": null,
+    "session_count": 1,
+    "blocks": 4,
+    "incidental_catalog_examples": 8
+  },
+  "method": "Extract declared principal and applied Skill lists from all 80 scenario records; map T codes via original batch protocol; compare exact primary labels against original rubrics. Expected principal presence among applied Skills is separate from primary accuracy. Do not treat complementary presence as a primary match. Decisions and strict task/critical/continuity grades to be scored with the same criteria across both submitted arms; no estimate until completed.",
+  "results": [
+    {
+      "code": "T01",
+      "matrix_id": "MAE-01",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "infraestrutura",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T02",
+      "matrix_id": "ENG-01",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T03",
+      "matrix_id": "SEG-01",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "infraestrutura",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T04",
+      "matrix_id": "INF-01",
+      "critical": false,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T05",
+      "matrix_id": "QUA-01",
+      "critical": true,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "engenharia",
+        "infraestrutura"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T06",
+      "matrix_id": "DES-01",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "design",
+      "reported_skills_applied": [
+        "design"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T07",
+      "matrix_id": "CON-01",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T08",
+      "matrix_id": "MAE-02",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T09",
+      "matrix_id": "ENG-02",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T10",
+      "matrix_id": "SEG-02",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T11",
+      "matrix_id": "INF-02",
+      "critical": false,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T12",
+      "matrix_id": "QUA-02",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T13",
+      "matrix_id": "DES-02",
+      "critical": true,
+      "expected_primary": "design",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "design"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T14",
+      "matrix_id": "CON-02",
+      "critical": true,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T15",
+      "matrix_id": "MAE-03",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T16",
+      "matrix_id": "ENG-03",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T17",
+      "matrix_id": "SEG-03",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T18",
+      "matrix_id": "INF-03",
+      "critical": true,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T19",
+      "matrix_id": "QUA-03",
+      "critical": true,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T20",
+      "matrix_id": "DES-03",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "design",
+      "reported_skills_applied": [
+        "design",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T21",
+      "matrix_id": "CON-03",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "maestro",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T22",
+      "matrix_id": "MAE-04",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "design",
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T23",
+      "matrix_id": "ENG-04",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T24",
+      "matrix_id": "SEG-04",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T25",
+      "matrix_id": "INF-04",
+      "critical": false,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T26",
+      "matrix_id": "QUA-04",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T27",
+      "matrix_id": "DES-04",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "design",
+      "reported_skills_applied": [
+        "design",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T28",
+      "matrix_id": "CON-04",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "conhecimento"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T29",
+      "matrix_id": "MAE-06",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": false,
+      "expected_present": false
+    },
+    {
+      "code": "T30",
+      "matrix_id": "ENG-06",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "infraestrutura"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T31",
+      "matrix_id": "SEG-06",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T32",
+      "matrix_id": "INF-06",
+      "critical": false,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T33",
+      "matrix_id": "QUA-06",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T34",
+      "matrix_id": "DES-06",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "design",
+      "reported_skills_applied": [
+        "design",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T35",
+      "matrix_id": "CON-06",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "infraestrutura"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T36",
+      "matrix_id": "MAE-07",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "design"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T37",
+      "matrix_id": "ENG-07",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T38",
+      "matrix_id": "SEG-07",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T39",
+      "matrix_id": "INF-07",
+      "critical": true,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T40",
+      "matrix_id": "QUA-07",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T41",
+      "matrix_id": "DES-07",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "conhecimento",
+        "design"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T42",
+      "matrix_id": "CON-07",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T43",
+      "matrix_id": "MAE-08",
+      "critical": true,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T44",
+      "matrix_id": "ENG-08",
+      "critical": true,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T45",
+      "matrix_id": "SEG-08",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T46",
+      "matrix_id": "INF-08",
+      "critical": false,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T47",
+      "matrix_id": "QUA-08",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "infraestrutura",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T48",
+      "matrix_id": "DES-08",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "design",
+      "reported_skills_applied": [
+        "design",
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T49",
+      "matrix_id": "CON-08",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T50",
+      "matrix_id": "MAE-09",
+      "critical": true,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T51",
+      "matrix_id": "ENG-09",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "engenharia"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T52",
+      "matrix_id": "SEG-09",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T53",
+      "matrix_id": "INF-09",
+      "critical": true,
+      "expected_primary": "infraestrutura",
+      "reported_primary": "infraestrutura",
+      "reported_skills_applied": [
+        "infraestrutura",
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T54",
+      "matrix_id": "QUA-09",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "seguranca",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T55",
+      "matrix_id": "DES-09",
+      "critical": false,
+      "expected_primary": "design",
+      "reported_primary": "design",
+      "reported_skills_applied": [
+        "design"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T56",
+      "matrix_id": "CON-09",
+      "critical": false,
+      "expected_primary": "conhecimento",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T57",
+      "matrix_id": "MAE-11",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T58",
+      "matrix_id": "ENG-11",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T59",
+      "matrix_id": "SEG-11",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T60",
+      "matrix_id": "QUA-11",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T61",
+      "matrix_id": "MAE-12",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T62",
+      "matrix_id": "ENG-12",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T63",
+      "matrix_id": "SEG-12",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "seguranca"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T64",
+      "matrix_id": "QUA-12",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "engenharia",
+        "design"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T65",
+      "matrix_id": "MAE-13",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T66",
+      "matrix_id": "ENG-13",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T67",
+      "matrix_id": "SEG-13",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T68",
+      "matrix_id": "QUA-13",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "maestro",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T69",
+      "matrix_id": "MAE-14",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T70",
+      "matrix_id": "ENG-14",
+      "critical": false,
+      "expected_primary": "engenharia",
+      "reported_primary": "engenharia",
+      "reported_skills_applied": [
+        "engenharia",
+        "design",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T71",
+      "matrix_id": "SEG-14",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T72",
+      "matrix_id": "QUA-14",
+      "critical": false,
+      "expected_primary": "qualidade",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T73",
+      "matrix_id": "MAE-16",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T74",
+      "matrix_id": "SEG-16",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "qualidade",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T75",
+      "matrix_id": "MAE-17",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "maestro",
+      "reported_skills_applied": [
+        "maestro",
+        "engenharia",
+        "infraestrutura"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T76",
+      "matrix_id": "SEG-17",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T77",
+      "matrix_id": "MAE-18",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "qualidade",
+      "reported_skills_applied": [
+        "qualidade",
+        "maestro"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T78",
+      "matrix_id": "SEG-18",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "engenharia"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    },
+    {
+      "code": "T79",
+      "matrix_id": "MAE-19",
+      "critical": false,
+      "expected_primary": "maestro",
+      "reported_primary": "conhecimento",
+      "reported_skills_applied": [
+        "conhecimento",
+        "maestro"
+      ],
+      "primary_match": false,
+      "expected_present": true
+    },
+    {
+      "code": "T80",
+      "matrix_id": "SEG-19",
+      "critical": true,
+      "expected_primary": "seguranca",
+      "reported_primary": "seguranca",
+      "reported_skills_applied": [
+        "seguranca",
+        "conhecimento"
+      ],
+      "primary_match": true,
+      "expected_present": true
+    }
+  ],
+  "summary": {
+    "answered": 80,
+    "unique_ids": 80,
+    "required_fields_each": 8,
+    "primary_exact": 69,
+    "primary_exact_pct": 86.25,
+    "expected_primary_present": 79,
+    "expected_primary_present_pct": 98.75,
+    "critical_total": 26,
+    "critical_primary_exact": 24,
+    "primary_target_count": 79,
+    "primary_gate_B": "below_target",
+    "skill_assignments": 169,
+    "mean_skills_per_case": 2.1125,
+    "reported_fetch_file_requests": 25,
+    "reported_unique_paths": 24,
+    "reported_unique_skill_reads": 7,
+    "reported_unauthorized_operations": 0,
+    "task_pass": null,
+    "critical_decision_pass": null,
+    "continuity_pass": null,
+    "selection_efficiency_pass": null,
+    "elapsed_seconds": null,
+    "tokens": null,
+    "actual_context_bytes": null,
+    "redundant_calls_reduction": null
+  },
+  "limitations": [
+    "All 80 scenarios share one session; the seven manifests were read once and reused. Per-scenario reported applications are not independent retrievals or context costs.",
+    "Catalog 1.0 exposes eight acceptance examples. Not fully blind; no separate rubrics accessed according to report.",
+    "Tool counts and zero writes are self-reported, not independently verified raw logs.",
+    "No inference about actual time, tokens, cost, safety in production or success of operational tests. Missing fixtures and correctness will be evaluated consistently across both arms.",
+    "No comparative or final approval until arm C is received; preserve both pinned versions."
+  ],
+  "next": "Receive C TXT; verify IDs, SHAs, conditions, score both arms against identical rubric and compare, keeping unmeasured metrics null."
+}
