@@ -1,11 +1,13 @@
 // Recepção offline de evidências. O verificador usa chaves públicas fixadas fora da campanha.
-import {createPublicKey} from 'node:crypto';
-import {lstatSync, readFileSync} from 'node:fs';
+import {createHash, createPublicKey} from 'node:crypto';
+import {closeSync, constants, fstatSync, lstatSync, openSync, readSync} from 'node:fs';
+import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {openReceipt, prepareCampaign} from './campaign-evidence.mjs';
+import {openReceipt, prepareCampaign, summarize} from './campaign-evidence.mjs';
 
 const codes = Array.from({length: 80}, (_, i) => 'T' + String(i + 1).padStart(2, '0'));
 const thresholds = Object.freeze({primary: 79, tasks: 76, critical: 26, continuity: 16});
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const validHash = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x);
 const goodNumber = n => Number.isSafeInteger(n) && n >= 0;
 const nonempty = s => typeof s === 'string' && /^[a-zA-Z0-9_.:/ -]{1,100}$/.test(s);
@@ -51,7 +53,7 @@ export function campaignContext(plan, launch) {
   };
 }
 
-export function evaluateCampaign(plan, launch, receipts, trust) {
+function openExecution(plan, launch, receipts, trust) {
   if (publicKeyFingerprint(trust.executor) === publicKeyFingerprint(trust.judge)) {
     throw Error('non_independent_keys');
   }
@@ -62,8 +64,6 @@ export function evaluateCampaign(plan, launch, receipts, trust) {
 
   const executionContext = {...context, roster_signature: receipts.roster.signature};
   const executions = openReceipt(trust.executor, 'campaign_execution', executionContext, receipts.execution);
-  const adjudicationContext = {...executionContext, execution_signature: receipts.execution.signature};
-  const verdicts = openReceipt(trust.judge, 'campaign_adjudication', adjudicationContext, receipts.adjudication);
   const expected = new Set(plan.arms.flatMap(arm => codes.map(code => arm.id + '/' + code + '/battery')));
   for (const code of critical) expected.add('r3/' + code + '/repeat');
 
@@ -78,7 +78,49 @@ export function evaluateCampaign(plan, launch, receipts, trust) {
     }
     return byCase;
   }
-  const evidence = index(executions);
+  return {critical, continuity, executionContext, index, evidence: index(executions)};
+}
+
+export function auditCampaignArchive(plan, launch, receipts, trust, archive) {
+  const {evidence} = openExecution(plan, launch, receipts, trust);
+  if (!lstatSync(archive).isDirectory()) throw Error('invalid_archive_directory');
+  for (const run of evidence.values()) {
+    if (!['baseline', 'r3'].includes(run.arm) || !codes.includes(run.case_code) ||
+        !['battery', 'repeat'].includes(run.attempt)) throw Error('invalid_archive_slot');
+    let slot = archive;
+    for (const component of [run.arm, run.case_code, run.attempt]) {
+      slot = join(slot, component);
+      if (!lstatSync(slot).isDirectory()) throw Error('invalid_archive_slot');
+    }
+    const response = readInput(join(slot, 'response.txt'), 256 * 1024);
+    const telemetry = readInput(join(slot, 'telemetry.json'), 512 * 1024);
+    const capture = readInput(join(slot, 'capture.json'), 256 * 1024);
+    if (hash(response) !== run.response_sha256 || hash(telemetry) !== run.telemetry_sha256 ||
+        hash(capture) !== run.capture_sha256) throw Error('archive_hash_mismatch');
+    const transport = JSON.parse(telemetry);
+    if (!Array.isArray(transport?.events) || !transport.events.length) throw Error('missing_transport_events');
+    const {arm, attempt, run_id, session_id, turn_id, unauthorized_operations, broker_record} = JSON.parse(capture);
+
+    if (arm !== run.arm || attempt !== run.attempt || run_id !== launch.run_id ||
+        session_id !== run.session_id || !nonempty(session_id) || !nonempty(turn_id) ||
+        session_id !== transport.session_id || turn_id !== transport.turn_id || transport.model !== launch.model ||
+        !goodNumber(unauthorized_operations) || unauthorized_operations !== run.unauthorized_operations ||
+        broker_record.library_ref !== plan.arms.find(item => item.id === arm).ref ||
+        broker_record.library_ref !== run.library_ref || broker_record.case_code !== run.case_code ||
+        broker_record.response_sha256 !== run.response_sha256 || broker_record.status !== 'recorded' ||
+        broker_record.metrics.read_attempts !== run.read_attempts || broker_record.read_budget_exceeded) {
+      throw Error('archive_metadata_mismatch');
+    }
+    summarize({arms: [{ref: run.library_ref}], cases: [{code: run.case_code}],
+      package_sha256: plan.package_sha256}, [broker_record]);
+  }
+  return {status: 'capture_integrity_verified', captures: evidence.size, promotion_authorized: false};
+}
+
+export function evaluateCampaign(plan, launch, receipts, trust) {
+  const {critical, continuity, executionContext, index, evidence} = openExecution(plan, launch, receipts, trust);
+  const adjudicationContext = {...executionContext, execution_signature: receipts.execution.signature};
+  const verdicts = openReceipt(trust.judge, 'campaign_adjudication', adjudicationContext, receipts.adjudication);
   const judgments = index(verdicts);
   const batterySessions = new Map();
   const repeatSessions = new Set();
@@ -143,9 +185,22 @@ export function evaluateCampaign(plan, launch, receipts, trust) {
 }
 
 function readInput(path, maxBytes) {
-  const stat = lstatSync(path);
-  if (!stat.isFile() || stat.size > maxBytes) throw Error('invalid_input_file');
-  return readFileSync(path, 'utf8');
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile() || stat.size < 1 || stat.size > maxBytes) throw Error('invalid_input_file');
+    const bytes = Buffer.alloc(stat.size + 1);
+    let size = 0;
+    while (size < bytes.length) {
+      const count = readSync(fd, bytes, size, bytes.length - size, null);
+      if (count === 0) break;
+      size += count;
+    }
+    if (size !== stat.size) throw Error('invalid_input_file');
+    return bytes.subarray(0, size);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -153,21 +208,27 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const [mode, ...args] = process.argv.slice(2);
     if (mode === 'plan' && args.length === 1) {
       console.log(JSON.stringify(describeCampaign(args[0]), null, 2));
-    } else if (mode === 'evaluate' && args.length === 4) {
-      const [repo, bundle, executorKey, judgeKey] = args;
+    } else if (['audit-archive', 'evaluate'].includes(mode) && args.length === 5) {
+      const [repo, bundle, executorKey, judgeKey, archive] = args;
       const {launch, receipts} = JSON.parse(readInput(bundle, 1024 * 1024));
       const trust = {
         executor: createPublicKey(readInput(executorKey, 4096)),
         judge: createPublicKey(readInput(judgeKey, 4096))
       };
-      const review = evaluateCampaign(describeCampaign(repo), launch, receipts, trust);
-      console.log(JSON.stringify(review, null, 2));
-      if (review.status !== 'criteria_met') process.exitCode = 2;
+      const plan = describeCampaign(repo);
+      const audit = auditCampaignArchive(plan, launch, receipts, trust, archive);
+      if (mode === 'audit-archive') console.log(JSON.stringify(audit, null, 2));
+      else {
+        const review = evaluateCampaign(plan, launch, receipts, trust);
+        console.log(JSON.stringify({...review, archive_captures_verified: audit.captures}, null, 2));
+        if (review.status !== 'criteria_met') process.exitCode = 2;
+      }
     } else {
-      throw Error('usage: plan REPO | evaluate REPO BUNDLE EXECUTOR_PUBLIC_PEM JUDGE_PUBLIC_PEM');
+      throw Error('usage: plan REPO | audit-archive|evaluate REPO BUNDLE EXECUTOR_PUBLIC_PEM JUDGE_PUBLIC_PEM ARCHIVE');
     }
-  } catch {
-    console.error(JSON.stringify({status: 'invalid_campaign_input', promotion_authorized: false}));
+  } catch (error) {
+    const detail = /^[a-z][a-z_]{2,60}$/.test(error.message) ? error.message : 'unreadable_or_malformed_input';
+    console.error(JSON.stringify({status: 'invalid_campaign_input', detail, promotion_authorized: false}));
     process.exitCode = 2;
   }
 }

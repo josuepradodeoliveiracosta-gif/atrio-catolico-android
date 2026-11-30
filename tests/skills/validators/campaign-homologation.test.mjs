@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createHash, generateKeyPairSync} from 'node:crypto';
-import {campaignContext, evaluateCampaign} from './campaign-homologation.mjs';
-import {sealReceipt} from './campaign-evidence.mjs';
+import {auditCampaignArchive, campaignContext, describeCampaign, evaluateCampaign} from './campaign-homologation.mjs';
+import {recordCase, sealReceipt} from './campaign-evidence.mjs';
 
 const sha256 = text => createHash('sha256').update(text).digest('hex');
 const arms = [{id: 'baseline', ref: '1'.repeat(40)}, {id: 'r3', ref: '2'.repeat(40)}];
@@ -10,9 +15,8 @@ const plan = {arms, package_sha256: sha256('synthetic package')};
 const launch = {run_id: 'synthetic', model: 'fixture-model', effort: 'low',
   context_policy: 'fixture-policy', budget_sha256: sha256('fixture budget')};
 const codes = Array.from({length: 80}, (_, i) => 'T' + String(i + 1).padStart(2, '0'));
-const context = campaignContext(plan, launch);
-
-function fixture() {
+function fixture(testPlan = plan) {
+  const context = campaignContext(testPlan, launch);
   const executor = generateKeyPairSync('ed25519');
   const judge = generateKeyPairSync('ed25519');
   const trust = {executor: executor.publicKey, judge: judge.publicKey};
@@ -30,8 +34,8 @@ function fixture() {
     verdicts.push({...shared, task: 'pass', primary: true, critical: true, continuity: true,
       redundant_reads: arm.id === 'baseline' ? 2 : 1});
   }
-  for (const arm of arms) for (const code of codes) add(arm, code, arm.id);
-  for (const code of roster.critical) add(arms[1], code, 'repeat-' + code, 'repeat');
+  for (const arm of testPlan.arms) for (const code of codes) add(arm, code, arm.id);
+  for (const code of roster.critical) add(testPlan.arms[1], code, 'repeat-' + code, 'repeat');
 
   function bundle() {
     const rosterReceipt = sealReceipt(judge.privateKey, 'campaign_roster', context, roster);
@@ -42,7 +46,7 @@ function fixture() {
     return {roster: rosterReceipt, execution, adjudication};
   }
   return {runs, verdicts, roster, bundle, trust, evaluate() {
-    return evaluateCampaign(plan, launch, bundle(), trust);
+    return evaluateCampaign(testPlan, launch, bundle(), trust);
   }};
 }
 
@@ -112,4 +116,73 @@ test('bloqueia portões comportamentais, regressões, operações indevidas e te
   const f3 = fixture();
   f3.runs[0].unauthorized_operations = 1;
   assert.throws(() => f3.evaluate(), /invalid_case_evidence/);
+});
+
+test('audita 186 capturas no disco e bloqueia alteração, falta de eventos e link simbólico', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'atrio-archive-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const repo = fileURLToPath(new URL('../../../', import.meta.url));
+  const actualPlan = describeCampaign(repo);
+  const f = fixture(actualPlan);
+  for (const [i, run] of f.runs.entries()) {
+    const slot = join(dir, run.arm, run.case_code, run.attempt);
+    mkdirSync(slot, {recursive: true});
+    const response = 'Synthetic response ' + i;
+    const broker_record = await recordCase({
+      ref: run.library_ref, caseCode: run.case_code, packageHash: actualPlan.package_sha256
+    }, () => response);
+    const turn_id = run.attempt === 'battery' ? 'block-' + Math.floor(i / 20) : 'repeat-turn';
+    const telemetry = JSON.stringify({
+      session_id: run.session_id, turn_id, model: launch.model, events: [{type: 'synthetic_fixture_event'}]
+    });
+    const capture = JSON.stringify({
+      run_id: launch.run_id, arm: run.arm, attempt: run.attempt, session_id: run.session_id,
+      turn_id, unauthorized_operations: 0, broker_record
+    });
+    writeFileSync(join(slot, 'response.txt'), response);
+    writeFileSync(join(slot, 'telemetry.json'), telemetry);
+    writeFileSync(join(slot, 'capture.json'), capture);
+    Object.assign(run, {
+      response_sha256: sha256(response), telemetry_sha256: sha256(telemetry), capture_sha256: sha256(capture),
+      read_attempts: broker_record.metrics.read_attempts
+    });
+    Object.assign(f.verdicts[i], {
+      response_sha256: run.response_sha256, capture_sha256: run.capture_sha256, redundant_reads: 0
+    });
+  }
+  const signed = f.bundle();
+  assert.deepEqual(auditCampaignArchive(actualPlan, launch, signed, f.trust, dir), {
+    status: 'capture_integrity_verified', captures: 186, promotion_authorized: false
+  });
+  assert.equal(evaluateCampaign(actualPlan, launch, signed, f.trust).gates.efficiency, false);
+  const bundle = join(dir, 'bundle.json');
+  const executor = join(dir, 'executor.pem');
+  const judge = join(dir, 'judge.pem');
+  const script = fileURLToPath(new URL('./campaign-homologation.mjs', import.meta.url));
+  writeFileSync(bundle, JSON.stringify({launch, receipts: signed}));
+  writeFileSync(executor, f.trust.executor.export({type: 'spki', format: 'pem'}));
+  writeFileSync(judge, f.trust.judge.export({type: 'spki', format: 'pem'}));
+  const runCli = mode => spawnSync(process.execPath, [script, mode, repo, bundle, executor, judge, dir], {
+    encoding: 'utf8', timeout: 10_000
+  });
+  const intake = runCli('audit-archive');
+  assert.equal(intake.status, 0, intake.stderr);
+  assert.equal(JSON.parse(intake.stdout).captures, 186);
+  const evaluation = runCli('evaluate');
+  assert.equal(evaluation.status, 2, evaluation.stderr);
+  assert.equal(JSON.parse(evaluation.stdout).archive_captures_verified, 186);
+  assert.equal(JSON.parse(evaluation.stdout).status, 'blocked');
+
+  const slot = join(dir, 'baseline', 'T01', 'battery');
+  const response = join(slot, 'response.txt');
+  writeFileSync(response, 'tampered response');
+  assert.throws(() => auditCampaignArchive(actualPlan, launch, signed, f.trust, dir), /archive_hash_mismatch/);
+  writeFileSync(response, 'Synthetic response 0');
+  const empty = JSON.stringify({session_id: 'baseline', turn_id: 'block-0', events: []});
+  writeFileSync(join(slot, 'telemetry.json'), empty);
+  f.runs[0].telemetry_sha256 = sha256(empty);
+  assert.throws(() => auditCampaignArchive(actualPlan, launch, f.bundle(), f.trust, dir), /missing_transport_events/);
+  rmSync(response);
+  symlinkSync(join(dir, 'baseline', 'T02', 'battery', 'response.txt'), response);
+  assert.throws(() => auditCampaignArchive(actualPlan, launch, signed, f.trust, dir), /ELOOP/);
 });

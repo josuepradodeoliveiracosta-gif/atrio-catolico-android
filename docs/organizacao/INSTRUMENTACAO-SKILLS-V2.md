@@ -61,7 +61,8 @@ O pré-teste do Codex Cloud gerenciado identificou a sessão como ChatGPT. A con
 O plano público e o verificador offline estão em `tests/skills/validators/campaign-homologation.mjs`. O plano usa o pacote r2 fixado por SHA, verifica o blob, enumera quatro blocos de 20 por braço e prevê a repetição dos 26 casos críticos da r3 em novas sessões. Essa escolha mantém 160 instâncias comparáveis na bateria e 26 repetições separadas. V1.0 e r3 usam o mesmo modelo, esforço e política de contexto registrados no lançamento. Entregar ao executor apenas os enunciados e as fontes permitidas. Os 19 julgamentos dirigidos continuam como evidência histórica fora dos totais.
 
     node tests/skills/validators/campaign-homologation.mjs plan .
-    node tests/skills/validators/campaign-homologation.mjs evaluate . BUNDLE EXECUTOR_PUBLIC_PEM JUDGE_PUBLIC_PEM
+    node tests/skills/validators/campaign-homologation.mjs audit-archive . BUNDLE EXECUTOR_PUBLIC_PEM JUDGE_PUBLIC_PEM ARCHIVE
+    node tests/skills/validators/campaign-homologation.mjs evaluate . BUNDLE EXECUTOR_PUBLIC_PEM JUDGE_PUBLIC_PEM ARCHIVE
 
 O verificador recebe as chaves públicas por um canal de confiança separado dos resultados. A impressão digital deve ser confirmada pelo responsável antes do lançamento. O pacote privado usa `{launch, receipts}`. Cada recibo usa `sealReceipt` de `campaign-evidence.mjs`. O contexto comum sai de `campaignContext(plan, launch)`, com o identificador do lançamento, modelo, esforço, política de contexto, braços, pacote e SHA-256 do registro de orçamento autorizado.
 
@@ -72,6 +73,16 @@ O verificador recebe as chaves públicas por um canal de confiança separado dos
 | `campaign_adjudication` | Adjudicador | Contexto da execução acrescido de `execution_signature`. Cada decisão informa `arm`, `case_code`, `attempt`, `response_sha256`, `capture_sha256`, `task` (`pass`, `fail` ou `blocked`), `primary`, `critical`, `continuity`, `unauthorized_operations` e `redundant_reads` observado ou nulo. |
 
 As assinaturas vinculam a origem declarada aos resultados, sessões e hashes. O adjudicador confere respostas e telemetria brutas no armazenamento privado e deve concordar com a contagem de operações indevidas. O verificador rejeita recibos trocados, repetições com sessões reutilizadas e cobertura parcial. Exige que as capturas estejam vinculadas ao lançamento. O ganho empírico usa redução das leituras redundantes identificadas na adjudicação da bateria pareada, com os 160 registros mensurados. A ausência dessas observações mantém o portão de eficiência em aberto. Os limiares seguem em 79/80 de seleção principal, 76/80 de tarefas, 26/26 críticas, 16/16 de continuidade e zero operações não autorizadas. O relatório sempre mantém `promotion_authorized: false`.
+
+### Auditoria das capturas privadas
+
+O coletor guarda os arquivos em `ARCHIVE/<braço>/<caso>/<tentativa>/`. A tentativa é `battery` ou `repeat`. Cada diretório usa três arquivos regulares.
+
+- `response.txt` contém os bytes exatos da resposta entregue ao broker.
+- `telemetry.json` é um objeto com `session_id`, `turn_id`, `model` e `events`, preenchidos pelo coletor confiável com os eventos observados e atribuídos ao caso.
+- `capture.json` contém `run_id`, `arm`, `attempt`, `session_id`, `turn_id`, `unauthorized_operations` e `broker_record`, a saída íntegra de `recordCase`.
+
+O adjudicador executa `audit-archive` antes de assinar o resultado. O comando verifica os hashes SHA-256 dos três arquivos contra o recibo de execução, confere o registro do broker e o vínculo com a sessão, o turno, o modelo e o pacote planejado. `evaluate` repete a auditoria antes de computar os portões. Arquivo ausente, alteração de bytes, ausência de eventos e links simbólicos bloqueiam o processamento. O teste automatizado exercita 186 capturas sintéticas e controles de adulteração. A decisão semântica e a confirmação da origem dos eventos continuam a cargo do adjudicador. Conservar o arquivo bruto apenas na área privada.
 
 ### Provisionamento da adjudicação
 
