@@ -1,0 +1,142 @@
+name: QA Celular — segurança da navegação 505
+on:
+  pull_request:
+    branches: [feat/qa-celular-navegacao-cinco-destinos]
+    paths:
+      - '.github/workflows/qa-celular-navegacao-seguranca-505.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/qa-celular-navegacao-seguranca-505' && github.event.pull_request.base.sha == 'd67f1b36282839628e3cd90a90636a10a63b78ab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: d67f1b36282839628e3cd90a90636a10a63b78ab
+          persist-credentials: false
+      - name: Conferir fonte imutável
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d67f1b36282839628e3cd90a90636a10a63b78ab"
+          test "$(git rev-parse 'HEAD^{tree}')" = "919fbf1a0ec105e12e4bdaa661926396b616ff68"
+          test -z "$(git status --porcelain)"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Preparar cópia temporária sem configuração Firebase oficial
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$(mktemp -d "$RUNNER_TEMP/qa505-security.XXXXXX")"
+          git archive HEAD -- . ':(exclude)app/google-services.json' ':(exclude)app/src/qaGeral/google-services.json' ':(exclude)app/src/chatQa/google-services.json' ':(exclude)app/src/perfilQa/google-services.json' | tar -x -C "$source_dir"
+          for config in app/google-services.json app/src/qaGeral/google-services.json app/src/chatQa/google-services.json app/src/perfilQa/google-services.json; do
+            test ! -e "$source_dir/$config"
+            test ! -L "$source_dir/$config"
+          done
+          test -z "$(git status --porcelain)"
+          printf 'QA_TEST_SOURCE=%s\n' "$source_dir" >> "$GITHUB_ENV"
+      - name: Gates do opt-in novo com configuração exclusivamente sintética
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE"
+          config=app/src/qaGeral/google-services.json
+          test ! -e "$config"
+          trap 'rm -f -- "$config"' EXIT
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.qa_geral_remote_build_gate import QA_PROJECT, REGISTERED_APP_ID, fixture
+          cfg = fixture(QA_PROJECT, REGISTERED_APP_ID)
+          cfg["client"][0]["api_key"][0]["current_key"] = "qa505-regressao-sem-token-remoto"
+          p = Path("app/src/qaGeral/google-services.json")
+          p.parent.mkdir(parents=True, exist_ok=True)
+          p.write_text(json.dumps(cfg))
+          PY
+          python3 scripts/qa_geral_remote_build_gate.py --registered "$config"
+          app_id="$(python3 -c 'from scripts.qa_geral_remote_build_gate import REGISTERED_APP_ID; print(REGISTERED_APP_ID)')"
+          common=(ATRIO_QA_GERAL_BUILD=1 ATRIO_QA_GERAL_REMOTE_BUILD=1 ATRIO_QA_GERAL_CELULAR_FUNCIONAL=1 "ATRIO_QA_GERAL_CELULAR_APP_ID=$app_id" ATRIO_QA_CONVERSATION_NOTICE_ORIGIN=https://atrio-push-qa-general.atrio-catolico.workers.dev ATRIO_QA_GERAL_CELULAR_RODADA56=1)
+          positive() {
+            env "${common[@]}" "$@" gradle :app:assembleQaGeral --dry-run --no-daemon --max-workers=2
+          }
+          reject() {
+            local label="$1" log
+            shift
+            log="$(mktemp)"
+            if env "${common[@]}" ATRIO_QA_CELULAR_NAVIGATION=1 "$@" gradle :app:assembleQaGeral --dry-run --no-daemon --max-workers=2 >"$log" 2>&1; then
+              echo "FALHA: $label aceito"; rm -f "$log"; return 1
+            fi
+            if ! grep -Fq 'Navegação Celular: somente rodada funcional remota do QA Geral.' "$log"; then
+              cat "$log"; rm -f "$log"; return 1
+            fi
+            rm -f "$log"
+            echo "PASS: $label recusado pelo gate novo"
+          }
+          positive ATRIO_QA_CELULAR_NAVIGATION=0
+          positive ATRIO_QA_CELULAR_NAVIGATION=1
+          reject sem-qa ATRIO_QA_GERAL_BUILD=0
+          reject sem-remote ATRIO_QA_GERAL_REMOTE_BUILD=0
+          reject sem-funcional ATRIO_QA_GERAL_CELULAR_FUNCIONAL=0
+          reject sem-rodada ATRIO_QA_GERAL_CELULAR_RODADA56=0
+          reject fixture ATRIO_QA_GERAL_CELULAR_RODADA_FIXTURE=1
+          reject push ATRIO_QA_GERAL_PUSH_BUILD=1
+          reject piloto ATRIO_QA_GERAL_CELULAR_PILOT=1
+          echo 'PASS: 2 controles positivos e 7 negativos; dry-run, sem APK.'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Regras versionadas — regressão no Firebase Emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE/tests/security"
+          npm ci
+          node prepare.mjs
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 'node feed-publications.test.mjs && node --test --test-concurrency=1 qa-geral-celular.test.mjs'
+      - name: Provar diferença de permissões com as regras dedicadas versionadas
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$QA_TEST_SOURCE/tests/security"
+          cat > qa505-boundary.mjs <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {initializeTestEnvironment, assertFails, assertSucceeds} from '@firebase/rules-unit-testing';
+          import {doc, getDocFromServer, setDoc, collection, getDocsFromServer, serverTimestamp} from 'firebase/firestore';
+          const env = await initializeTestEnvironment({projectId:'demo-atrio-v11',firestore:{host:'127.0.0.1',port:8089,rules:readFileSync('../../firebase/qa-geral-celular/firestore.rules','utf8')}});
+          try {
+            await env.clearFirestore();
+            const uid='qa-nav-alice';
+            const alice=env.authenticatedContext(uid,{email:'alice.navegacao@qa.invalid',email_verified:true}).firestore();
+            const config='app_config/community_feed', channel='feed_channels/'+uid, follow='feed_following/'+uid+'/channels/fixture', post='feed_posts/qa505-probe';
+            await env.withSecurityRulesDisabled(async ctx=>{
+              const db=ctx.firestore();
+              await setDoc(doc(db,config),{enabled:true,shopEnabled:true,forumRetired:true});
+              await setDoc(doc(db,channel),{name:'Canal sintético'});
+              await setDoc(doc(db,follow),{createdAt:serverTimestamp()});
+              await setDoc(doc(db,'app_config/conversations'),{enabled:false});
+            });
+            await assertSucceeds(getDocFromServer(doc(alice,'app_config/conversations')));
+            for(const p of [config,channel,follow]) await assertFails(getDocFromServer(doc(alice,p)));
+            await assertFails(getDocsFromServer(collection(alice,'feed_following/'+uid+'/channels')));
+            await assertFails(setDoc(doc(alice,post),{authorUid:uid,destination:'timeline',format:'post',body:'QA fictício',published:true,hasImage:false,createdAt:serverTimestamp()}));
+            await assertFails(setDoc(doc(alice,config),{enabled:true,shopEnabled:true}));
+            await env.withSecurityRulesDisabled(async ctx=>{
+              const db=ctx.firestore();
+              assert.equal((await getDocFromServer(doc(db,post))).exists(),false);
+              assert.deepEqual((await getDocFromServer(doc(db,config))).data(),{enabled:true,shopEnabled:true,forumRetired:true});
+            });
+            console.log('PASS: controle positivo, seis negações e estado persistido intacto nas regras dedicadas versionadas; não são prova do servidor remoto.');
+          } finally {await env.cleanup();}
+          JS
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 'node qa505-boundary.mjs'
