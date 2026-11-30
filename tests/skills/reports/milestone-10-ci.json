@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-30",
+  "milestone": 10,
+  "status": "completed_deterministic_ci",
+  "validated_commit": "17e0f58641bbf6f38bb73f57fa90338c70743ad1",
+  "candidate_commit": "644e33272137dda69d0d84364e478346fc548f7f",
+  "main_sha": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "workflow": ".github/workflows/atrio-skills-evals.yml",
+  "run": {
+    "id": 46406192590,
+    "url": "https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "attempt": 1
+  },
+  "job": {
+    "id": 141805030388,
+    "name": "Validar Skills e referência 1.0",
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Checkout com histórico, sem credenciais persistidas",
+        "conclusion": "success"
+      },
+      {
+        "name": "Executar validadores isolados",
+        "conclusion": "success"
+      },
+      {
+        "name": "Limites da validação",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Checkout com histórico, sem credenciais persistidas",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "node_version": "24.22.3",
+  "metrics": {
+    "structural_checks": 194,
+    "unit_tests": 105,
+    "lexical_predictions": 320
+  },
+  "suites": {
+    "fixtures": 11,
+    "security": 37,
+    "continuity": 40,
+    "efficiency": 17
+  },
+  "scope": "Deterministic CI of source files, synthetic decision validators and reproduction of baseline lexical predictions. Counts include reruns; not distinct new behavioral tests.",
+  "limits": [
+    "No model inference, no empirical timing/tokens/context measurements, no Android build, deployment or production access.",
+    "Success applies to the validated commit, not automatically to subsequent content changes. This evidence-only commit does not change workflow, candidate, scenarios or validators.",
+    "No paid services or merge authorized; public repository standard runner. No ruleset changed. Independent comparison and final approval remain pending."
+  ]
+}

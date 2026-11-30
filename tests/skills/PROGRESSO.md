@@ -2,7 +2,7 @@
 
 Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543a955b2d1f28d930aac7`. Trabalho em branch isolada `docs/atrio-skills-v1-1-evals`.
 
-## Marcos (9/12 concluídos; 75%)
+## Marcos (10/12 concluídos; 83,3%)
 
 | Marco | Estado | Evidência |
 |---|---|---|
@@ -15,8 +15,8 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 7. Continuidade | Concluído (revisão assistida e validador) | [Relatório](reports/milestone-07-continuity.json); validação independente pendente |
 | 8. Contexto e tempo | Concluído (métricas estáticas e protocolo) | [Relatório](reports/milestone-08-efficiency.json); tempo/tokens e ganhos observados pendentes |
 | 9. Otimização | Concluído (candidata implementada) | [Relatório](reports/milestone-09-candidate.json); sete manifestos e catálogo revisados na branch isolada |
-| 10. GitHub Actions | Em andamento | Próximo: configurar e executar CI de avaliação sem deploy, conferir regressões |
-| 11. Comparação 1.0/1.1 | Pendente | Sem candidata homologada |
+| 10. GitHub Actions | Concluído (execução confirmada) | [Relatório](reports/milestone-10-ci.json); [run 46406192590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590) aprovado |
+| 11. Comparação 1.0/1.1 | Em andamento | Comparação estática e avaliação comportamental pareada r1; metas empíricas pendentes |
 | 12. Integração e homologação | Pendente | Sem merge desta branch |
 
 ## Piloto P01 — seleção real em conversa separada (evidência fornecida pelo usuário)
@@ -143,3 +143,7 @@ Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/
 ## Marco 10 — automação preparada
 
 Workflow dedicado [atrio-skills-evals.yml](../../.github/workflows/atrio-skills-evals.yml), [runner](validators/ci-r1.mjs) e [instruções](benchmarks/ci-r1.md) criados na branch isolada. Repositório público confirmado; runner padrão, 5 minutos, token somente leitura e checkout v4.2.2 fixado no SHA confirmado do upstream. Sem serviços pagos, segredos, deploy ou build Android. Aguardando evidência de execução do commit; marco 10 permanece em andamento até confirmação.
+
+## Encerramento do marco 10 — GitHub Actions
+
+[Execução 46406192590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590) concluída com sucesso no SHA `17e0f58641bbf6f38bb73f57fa90338c70743ad1`, job 141805030388, Node 24.22.3. Logs confirmam 194 verificações estruturais, 105 testes de funções (11 fixtures, 37 segurança, 40 continuidade, 17 eficiência) e reprodução de 320 previsões lexicais da referência. São reexecuções determinísticas, não 619 novos testes comportamentais. [Relatório](reports/milestone-10-ci.json). Workflow sem build Android, deploy, segredos, npm install ou serviço pago; main intacta. O commit de evidência altera somente relatório e progresso e não dispara o workflow. Marco 10 encerrado; 10/12 (83,3%); marco 11 em andamento. Homologação comportamental, métricas empíricas e autorização de merge permanecem pendentes.
