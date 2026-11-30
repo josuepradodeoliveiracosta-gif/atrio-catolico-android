@@ -10,9 +10,11 @@ on:
       - 'tests/skills/validators/**'
       - 'tests/skills/scenarios/**'
       - 'tests/skills/benchmarks/**'
+      - 'docs/skills-learning/**'
+      - 'docs/organizacao/APERFEICOAMENTO-SKILLS.md'
       - '.github/workflows/atrio-skills-evals.yml'
   pull_request:
-    branches: [main]
+    branches: [main, docs/atrio-skills-v1-1-evals]
     paths:
       - '.agents/skills/**'
       - 'AGENTS.md'
@@ -20,6 +22,8 @@ on:
       - 'tests/skills/validators/**'
       - 'tests/skills/scenarios/**'
       - 'tests/skills/benchmarks/**'
+      - 'docs/skills-learning/**'
+      - 'docs/organizacao/APERFEICOAMENTO-SKILLS.md'
       - '.github/workflows/atrio-skills-evals.yml'
 
 permissions:
@@ -44,6 +48,7 @@ jobs:
         run: |
           node --version
           node tests/skills/validators/ci-r1.mjs
+          node tests/skills/validators/learning-loop.mjs
       - name: Limites da validação
         run: |
           echo 'Validação determinística de arquivos e fixtures; não é homologação comportamental do GPT.' >> "$GITHUB_STEP_SUMMARY"
