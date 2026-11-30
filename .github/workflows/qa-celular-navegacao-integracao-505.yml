@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: |
           cd "$QA_TEST_SOURCE"
-          gradle :app:testQaGeralUnitTest --tests br.com.atriocatolico.AtrioNavigationPreviewTest --no-daemon --max-workers=2
+          gradle :app:testQaGeralUnitTest --no-daemon --max-workers=2
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && env.QA_TEST_SOURCE != ''
         with:
