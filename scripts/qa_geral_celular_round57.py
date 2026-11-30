@@ -4,7 +4,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
-from zipfile import BadZipFile, ZipFile
 
 from scripts.ota_apk_preflight import PreflightError, command
 from scripts.qa_geral_celular_round42 import verify_source, verify_package_version
@@ -19,7 +18,7 @@ VERSION_NAME = "0.19.10-qa-geral-celular-rodada-57"
 
 
 # Preserve the independent approved inventory of the issued round 56.
-from scripts.qa_geral_celular_round56 import EXPECTED_ASSETS, verify_assets
+from scripts.qa_geral_celular_round56 import verify_assets
 
 
 def verify_metadata(apk, tools):
