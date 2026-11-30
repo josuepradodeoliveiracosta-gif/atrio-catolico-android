@@ -1,6 +1,6 @@
 # Átrio Skills V2 — autonomia parcial supervisionada
 
-Decisão do responsável em 30/11/2026: encerrar a iniciativa de autonomia plena e adotar a autonomia parcial supervisionada como objetivo definitivo deste trabalho. Primeiro ciclo concluído por autorização expressa e incorporação manual verificada no piloto. Esta documentação está na branch da PR #500, ainda sem merge; não constitui homologação geral nem autorização para futuras incorporações ou alterações de permissões. O protocolo canônico e pilot.json continuam vigentes.
+Decisão do responsável em 30/11/2026: encerrar a iniciativa de autonomia plena e adotar a autonomia parcial supervisionada como objetivo definitivo deste trabalho. Primeiro ciclo concluído por autorização expressa e incorporação manual verificada no piloto. Esta documentação foi preparada na PR #500; não constitui homologação geral nem autorização para futuras incorporações ou alterações de permissões. A consolidação exclusiva na branch canônica recebeu autorização separada em 30/11/2026. O protocolo canônico e pilot.json continuam vigentes.
 
 ## Objetivo e alcance
 
@@ -34,7 +34,7 @@ A saída scope_pass é somente elegibilidade estrutural, com promotion_authorize
 
     node --test tests/skills/validators/candidate-scope.test.mjs
 
-O workflow existente continua somente leitura. A PR inicial propõe acrescentar os testes do preflight ao CI; isso não constitui gate obrigatório em ruleset nem execução de avaliações independentes.
+O workflow da PR #500 permanece somente leitura e acrescenta testes do preflight e do broker e uma conferência do plano da campanha sem inferência. Isso não constitui gate obrigatório em ruleset nem execução de avaliações independentes.
 
 ## Histórico técnico — simulação da autonomia plena (encerrada)
 
@@ -81,7 +81,11 @@ Revisão de 30/11/2026, posterior à autoria da proposta pelo Codex e ao redirec
 
 Em 30/11/2026, o responsável autorizou expressamente a candidata `15998e26683eb614a4ec9bf49ffe6b9dc0bbed81` ao piloto, preservando rollback e controles. O [commit canônico da decisão](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/da621d23fa0dc429ca63099b6fbb7a179244efdc) alterou apenas o ponteiro em pilot.json e a documentação do protocolo. A biblioteca ativa é agora `15998e26683eb614a4ec9bf49ffe6b9dc0bbed81`, com pai e rollback `2b97b38620e9c60e9d3de82a17d9456e407e56d1`. A referência V1.0 permanece inalterada para suspensão por regressão crítica. Após a atualização, 10/10 verificações de leitura remota confirmaram o ponteiro, os controles, a disponibilidade do rollback, o manifesto, o escopo documental, a branch principal preservada e a PR não integrada. O [CI do push canônico](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46462318872) terminou com sucesso. CI determinístico não comprova homologação comportamental.
 
-Resultado: primeiro ciclo da autonomia parcial supervisionada concluído. Nenhum merge, deploy, promoção automática ou alteração de permissões. A autorização desta candidata não vale para futuras incorporações. A campanha geral continua pausada; não reativar a autonomia plena.
+Resultado: primeiro ciclo da autonomia parcial supervisionada concluído. Na incorporação do ponteiro não houve merge, deploy, promoção automática ou alteração de permissões. A autorização desta candidata não vale para futuras incorporações. A campanha geral continua pausada; não reativar a autonomia plena.
+
+## Consolidação documental autorizada
+
+Em 30/11/2026, após sincronização da PR #500 (52ce7c5a27435e43796cd6cf3dd69b6a24ff4f7d) com a base canônica, o [CI 46463070072](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46463070072) passou: 194 verificações estruturais, 105 testes unitários, 20 testes de registros, 7 testes de escopo e 7 testes de evidências (1 ignorado), além de 320 previsões lexicais e conferência do plano sem inferência. As suítes de simulação e homologação não foram executadas nesse CI; não há homologação geral. O responsável autorizou expressamente consolidar e integrar a PR #500 somente na branch docs/atrio-skills-v1-1-evals, preservando ponteiro ativo, rollback e controles. A autorização não inclui main ou reativação da autonomia plena. As ressalvas da campanha ficam registradas em [instrumentação](INSTRUMENTACAO-SKILLS-V2.md#limites-da-consolidação). O resultado efetivo do merge deve ser conferido na PR e na referência remota.
 
 ## Marcos e aceite da autonomia parcial
 
