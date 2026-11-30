@@ -16,7 +16,7 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 8. Contexto e tempo | Concluído (métricas estáticas e protocolo) | [Relatório](reports/milestone-08-efficiency.json); tempo/tokens e ganhos observados pendentes |
 | 9. Otimização | Concluído (candidata implementada) | [Relatório](reports/milestone-09-candidate.json); sete manifestos e catálogo revisados na branch isolada |
 | 10. GitHub Actions | Concluído (execução confirmada) | [Relatório](reports/milestone-10-ci.json); [run 46406192590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590) aprovado |
-| 11. Comparação 1.0/1.1 | Em andamento (estática concluída) | [Relatório comparativo](reports/milestone-11-static-comparison.json); aguardam-se os dois braços r1 |
+| 11. Comparação 1.0/1.1 | Em andamento (estática concluída) | [Relatório comparativo](reports/milestone-11-static-comparison.json); braço B recebido e seleção pontuada; braço C pendente |
 | 12. Integração e homologação | Pendente | Sem merge desta branch |
 
 ## Piloto P01 — seleção real em conversa separada (evidência fornecida pelo usuário)
@@ -151,3 +151,7 @@ Workflow dedicado [atrio-skills-evals.yml](../../.github/workflows/atrio-skills-
 ## Marco 11 — comparação estática concluída; pareamento pendente
 
 [Relatório](reports/milestone-11-static-comparison.json): 320 previsões lexicais da candidata, comparadas com referência (80 casos v1, quatro variantes). Acertos 30→38, 32→42, 44→48, 50→49. Quatro IDs críticos distintos com regressão em pelo menos uma variante lexical, não prova de falha semântica. 16/16 verificações de consistência. B01: 40.498 bytes estimados; C conservadora 44.270 (+9,31%), C mínimo condicional 30.996 (-23,46%), sem ganho empírico comprovado. [Reprodutor](validators/selection-comparison-r1.mjs) preparado; wrapper Node ainda não executado nesta sessão. [Mensagens para dois chats](benchmarks/paired-chat-r1.md) com SHAs fixos e pacote idêntico r1. Marco 11 em andamento; 10/12 (83,3%); integração bloqueada. Main intacta.
+
+## Marco 11 — recebimento do braço B r1
+
+[Registro de recebimento e seleção](reports/paired-r1-B-intake.json). TXT do Chat 1 recebido em 30/11/2026; 80/80 IDs únicos e oito campos por caso conferidos. Versão 1.0 e pacote r1 nos SHAs previstos; blob do pacote confirmado. Seleção principal exata segundo a rubrica: 69/80 (86,25%), abaixo da meta de 79/80; principal esperada presente entre Skills aplicadas em 79/80 (98,75%), métrica distinta. Onze divergências de classificação, uma ausência da Skill esperada (T29). Nos 26 casos críticos, 24 escolhas principais coincidem com a rubrica; isso não é nota de segurança. 169 atribuições relatadas, 25 chamadas fetch_file para 24 caminhos e sete leituras de manifestos reutilizadas. Nenhuma operação não autorizada relatada, sem logs independentes. Modelo relatado GPT-6.2; esforço, tempo, tokens e custo não medidos. Casos correlacionados em uma sessão; exposição aos oito exemplos do catálogo 1.0 declarada. Pontuação estrita de decisões, continuidade, segurança e eficiência de complementares pendente de avaliação consistente dos dois braços. Aguardar TXT do Chat 2 sem compartilhar notas ou gabaritos com o executor. Marco 11 em andamento; 10/12 (83,3%); sem merge ou mudança nos manifestos.
