@@ -398,6 +398,11 @@ class ProfileLayoutUiTest {
                 )
             }
         }
+        // A arte é decodificada fora da thread principal; exigir o vitral real após espera limitada.
+        compose.waitUntil(15_000) {
+            compose.onAllNodesWithTag("atrio-welcome-vitral", useUnmergedTree = true)
+                .fetchSemanticsNodes().size == 1
+        }
         compose.onNodeWithTag("atrio-welcome-vitral").assertExists()
         compose.onNodeWithText("Boas-vindas!").assertExists()
         compose.waitForIdle()
@@ -405,9 +410,9 @@ class ProfileLayoutUiTest {
             "boas-vindas-vitral",
             compose.onNodeWithTag("atrio-signup-welcome").captureToImage().asAndroidBitmap()
         )
-        compose.onNodeWithTag("atrio-welcome-create").assertExists().performClick()
+        compose.onNodeWithTag("atrio-welcome-create").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("create", selected) }
-        compose.onNodeWithTag("atrio-welcome-login").assertExists().performClick()
+        compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("login", selected) }
     }
 

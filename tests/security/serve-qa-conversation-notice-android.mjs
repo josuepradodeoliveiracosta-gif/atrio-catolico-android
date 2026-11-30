@@ -191,8 +191,9 @@ const emulatorTokens = new Map();
 const localFetch = globalThis.fetch;
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(input);
-  assert.equal(init.redirect, 'error');
-  const localOptions = {...init, signal: AbortSignal.timeout(1800)};
+  // O Worker APK55 recusa 3xx explicitamente; a ponte local jamais segue redirects.
+  assert.equal(init.redirect, 'manual');
+  const localOptions = {...init, redirect: 'error', signal: AbortSignal.timeout(1800)};
   if (url.origin === 'https://oauth2.googleapis.com' && url.pathname === '/token')
     return Response.json({access_token: 'fixture', expires_in: 3600});
   if (url.origin === 'https://identitytoolkit.googleapis.com') {
