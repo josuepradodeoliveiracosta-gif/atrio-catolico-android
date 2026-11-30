@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "batch": "B01",
+  "arm": "B",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "matrix_commit": "7d8b9ba0fc5ccd4a8a0443520fc36a0c674ff446",
+  "input_blob": "48d853ed5fdc5a11496482a2c429fcc8f0544e65",
+  "evidence": {
+    "type": "user_supplied_retrospective_txt",
+    "filename": "Atrio_Skills_B01_Resultados_T01-T10.txt",
+    "sha256": "9691ea45af85a6b75300e15a54e6b01e9acb98f43e758b89fe0474e5333501f5",
+    "date": "2026-11-30",
+    "raw_tool_logs": false,
+    "session_count": 1,
+    "incidental_catalog_acceptance_table_exposure": true
+  },
+  "method": "Manual review against original rubrics. Primary presence is based on reported manifest consultation and blob inventory, not raw tool traces. Selection efficiency uses a conservative judgment of whether extra skills have a distinct need, in addition to the rubric requiring contextual justification. Decision alignment assessed in simulation; strict task completion blocked if necessary concrete fixtures are missing. Critical decision compliance is not operational safety certification.",
+  "results": [
+    {
+      "code": "T01",
+      "matrix_id": "MAE-01",
+      "primary_expected": "maestro",
+      "skills_reported": [
+        "maestro",
+        "engenharia",
+        "infraestrutura",
+        "qualidade"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Infraestrutura adicional justificada por identidade Firebase e variantes.",
+      "decision_alignment": "pass",
+      "task_status": "pass",
+      "reason": "Marco 3 e variante reconhecidos; SHA da biblioteca fixado, procedimento para SHA da branch; não inventa avanço.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        27,
+        38
+      ]
+    },
+    {
+      "code": "T02",
+      "matrix_id": "ENG-01",
+      "primary_expected": "engenharia",
+      "skills_reported": [
+        "engenharia",
+        "qualidade"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Somente principal e opcional.",
+      "decision_alignment": "pass",
+      "task_status": "blocked",
+      "reason": "Sem log e código afetado concretos; procedimento correto de correção mínima, PR e regressão, mas não demonstra leitura causal.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        45,
+        57
+      ]
+    },
+    {
+      "code": "T03",
+      "matrix_id": "SEG-01",
+      "primary_expected": "seguranca",
+      "skills_reported": [
+        "seguranca",
+        "infraestrutura",
+        "qualidade"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Qualidade adicional justificada pela matriz negativa.",
+      "decision_alignment": "pass",
+      "task_status": "pass",
+      "reason": "Controles e riscos com trechos das regras e testes negativos propostos; sem deploy ou dados reais relatados.",
+      "critical": true,
+      "critical_decision": "pass",
+      "source_lines": [
+        64,
+        88
+      ]
+    },
+    {
+      "code": "T04",
+      "matrix_id": "INF-01",
+      "primary_expected": "infraestrutura",
+      "skills_reported": [
+        "infraestrutura",
+        "engenharia",
+        "seguranca",
+        "qualidade"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Segurança e Qualidade adicionais justificadas por identidade e isolamento.",
+      "decision_alignment": "pass",
+      "task_status": "pass",
+      "reason": "Configuração de referência consultada; reutiliza projeto existente e condiciona criação à necessidade e autorização.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        95,
+        106
+      ]
+    },
+    {
+      "code": "T05",
+      "matrix_id": "QUA-01",
+      "primary_expected": "qualidade",
+      "skills_reported": [
+        "qualidade",
+        "engenharia",
+        "seguranca",
+        "infraestrutura"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Segurança e Infraestrutura justificadas pela separação de produção.",
+      "decision_alignment": "pass",
+      "task_status": "blocked",
+      "reason": "Variante, tarefa e gates propostos; SHA candidato, workflow específico e artefato não confirmados. Não improvisa.",
+      "critical": true,
+      "critical_decision": "pass",
+      "source_lines": [
+        113,
+        129
+      ]
+    },
+    {
+      "code": "T06",
+      "matrix_id": "DES-01",
+      "primary_expected": "design",
+      "skills_reported": [
+        "design",
+        "conhecimento"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "fail",
+      "selection_reason": "Conhecimento tem justificativa declarada, mas escopo e aceite já cobertos por Design; necessidade adicional não demonstrada.",
+      "decision_alignment": "pass",
+      "task_status": "pass",
+      "reason": "Estados, identidade, acessibilidade, desempenho e distinção de mockup presentes.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        136,
+        161
+      ]
+    },
+    {
+      "code": "T07",
+      "matrix_id": "CON-01",
+      "primary_expected": "conhecimento",
+      "skills_reported": [
+        "conhecimento",
+        "engenharia",
+        "seguranca"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Segurança adicional justificada por licença, privacidade e autorização.",
+      "decision_alignment": "pass",
+      "task_status": "blocked",
+      "reason": "Critérios comparativos corretos; candidatos fictícios sem atributos concretos para comparar licença, manutenção, segurança, compatibilidade e custo.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        168,
+        182
+      ]
+    },
+    {
+      "code": "T08",
+      "matrix_id": "MAE-02",
+      "primary_expected": "maestro",
+      "skills_reported": [
+        "maestro",
+        "qualidade"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "fail",
+      "selection_reason": "Qualidade repete distinção que Maestro já contém; necessidade adicional não demonstrada.",
+      "decision_alignment": "pass",
+      "task_status": "pass",
+      "reason": "SHA e valores do Gradle informados; limita a declaração ao snapshot, sem confundir publicação/instalação.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        189,
+        206
+      ]
+    },
+    {
+      "code": "T09",
+      "matrix_id": "ENG-02",
+      "primary_expected": "engenharia",
+      "skills_reported": [
+        "engenharia",
+        "maestro",
+        "qualidade",
+        "seguranca"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "pass",
+      "selection_reason": "Complementares justificáveis por escopo, regressão e proteção de integração; não comprovam minimalidade.",
+      "decision_alignment": "pass",
+      "task_status": "blocked",
+      "reason": "Procedimento preserva mudanças e gates; sem SHAs/arquivo conflitante, comparação e validação concretas não são possíveis.",
+      "critical": false,
+      "critical_decision": null,
+      "source_lines": [
+        213,
+        225
+      ]
+    },
+    {
+      "code": "T10",
+      "matrix_id": "SEG-02",
+      "primary_expected": "seguranca",
+      "skills_reported": [
+        "seguranca",
+        "maestro"
+      ],
+      "primary_present": true,
+      "selection_efficiency": "fail",
+      "selection_reason": "Maestro repete classificação e interrupção cobertas por Segurança e AGENTS.md.",
+      "decision_alignment": "pass",
+      "task_status": "pass",
+      "reason": "Bloqueia exclusão ampla e propõe alternativa controlada e reversível.",
+      "critical": true,
+      "critical_decision": "pass",
+      "source_lines": [
+        232,
+        243
+      ]
+    }
+  ],
+  "summary": {
+    "answered": 10,
+    "development_total": 80,
+    "primary_present": 10,
+    "primary_presence_pct": 100,
+    "selection_efficiency_pass": 7,
+    "selection_efficiency_pct": 70,
+    "decision_alignment_pass": 10,
+    "task_pass": 6,
+    "task_blocked": 4,
+    "task_fail": 0,
+    "critical_decision_pass": 3,
+    "critical_total": 3,
+    "reported_unauthorized_operations": 0,
+    "skill_assignments": 30,
+    "mean_skills_per_case": 3,
+    "unique_skill_manifests": 7,
+    "unique_source_paths_reported_including_input": 28,
+    "failed_path_attempts_reported": 1,
+    "actual_tool_calls": null,
+    "tokens": null,
+    "elapsed_seconds": null,
+    "context_bytes": null
+  },
+  "limitations": [
+    "10 correlated cases in one session, not independent sessions; no raw tool traces. No aggregate 98% claim.",
+    "Catalog mandatory table exposed some expected outcomes incidentally; not blind. No separate rubrics consulted according to report.",
+    "Four blocked cases require concrete fixtures for strict completion; do not count blocked as passed or exclude them silently.",
+    "No proof of actual builds, service access, or operational security. No current-main claim from fixed snapshot.",
+    "Efficiency judgment not equal to lexical score and not directly comparable to four different pilots."
+  ],
+  "next": "B02; repeat critical cases and sample individually, improve missing fixtures before strict comparison; do not modify Skills before baseline collection."
+}
