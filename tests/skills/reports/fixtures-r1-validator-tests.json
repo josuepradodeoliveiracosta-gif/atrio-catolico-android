@@ -1,0 +1,103 @@
+{
+  "date": "2026-11-30",
+  "method": "Execução das mesmas funções JS serializadas no validador em Code Mode; wrapper Node não executado aqui. Dez mutações negativas e uma entrada válida, sem modificar arquivos originais.",
+  "input_blob": "0ed2e52990822e633638f8389526c6c0157c2b91",
+  "summary": {
+    "tests": 11,
+    "passed": 11,
+    "failed": 0
+  },
+  "tests": [
+    {
+      "name": "valid_fixture",
+      "actual": [],
+      "expected": null,
+      "pass": true
+    },
+    {
+      "name": "duplicate",
+      "actual": [
+        "duplicate",
+        "missing:T05"
+      ],
+      "expected": "duplicate",
+      "pass": true
+    },
+    {
+      "name": "missing",
+      "actual": [
+        "count",
+        "missing:T75"
+      ],
+      "expected": "count",
+      "pass": true
+    },
+    {
+      "name": "invalid_code",
+      "actual": [
+        "unexpected:T99",
+        "batch:T99",
+        "original_changed:T99",
+        "missing:T02"
+      ],
+      "expected": "unexpected:T99",
+      "pass": true
+    },
+    {
+      "name": "wrong_batch",
+      "actual": [
+        "batch:T02"
+      ],
+      "expected": "batch:T02",
+      "pass": true
+    },
+    {
+      "name": "changed_prompt",
+      "actual": [
+        "original_changed:T02"
+      ],
+      "expected": "original_changed:T02",
+      "pass": true
+    },
+    {
+      "name": "changed_fixture",
+      "actual": [
+        "original_changed:T02"
+      ],
+      "expected": "original_changed:T02",
+      "pass": true
+    },
+    {
+      "name": "empty_supplement",
+      "actual": [
+        "supplement:T02"
+      ],
+      "expected": "supplement:T02",
+      "pass": true
+    },
+    {
+      "name": "leaked_mapping",
+      "actual": [
+        "matrix_id_leak:T02"
+      ],
+      "expected": "matrix_id_leak:T02",
+      "pass": true
+    },
+    {
+      "name": "wrong_source",
+      "actual": [
+        "source_mismatch"
+      ],
+      "expected": "source_mismatch",
+      "pass": true
+    },
+    {
+      "name": "wrong_revision",
+      "actual": [
+        "revision"
+      ],
+      "expected": "revision",
+      "pass": true
+    }
+  ]
+}

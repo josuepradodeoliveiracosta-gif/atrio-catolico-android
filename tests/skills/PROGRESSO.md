@@ -103,3 +103,7 @@ Manter a biblioteca 1.0 e a main intactas durante a coleta inicial. Registrar ca
 ## Fixtures r1 — 18 lacunas tratadas
 
 [Suplementos sintéticos](scenarios/fixtures-r1.json) e [lote de reteste](scenarios/retest-fixtures-r1.md) para os quatro bloqueios B01 e 14 sinalizações B02–B08. 56/56 verificações estruturais aprovadas ([relatório](reports/fixtures-r1-structural-check.json)). Os casos originais e seus resultados permanecem intactos. A revisão r1 exige nova execução; não converte bloqueios em aprovações e não entra diretamente na comparação histórica. O marco 3 continua em andamento: 10/80 avaliados no protocolo original, 70 em triagem assistida. Main confirmada em `111bf14878655ffd79543a955b2d1f28d930aac7` antes desta alteração; nenhuma edição da biblioteca 1.0.
+
+### Validador reutilizável r1
+
+Adicionado [validador](validators/fixtures-r1.mjs), executável com `node tests/skills/validators/fixtures-r1.mjs` a partir da raiz. 11/11 testes das funções JS aprovados (uma entrada válida e dez mutações negativas); [evidências](reports/fixtures-r1-validator-tests.json). Wrapper Node/Actions não executado nesta sessão. Valida cobertura, duplicatas, vínculo a desenvolvimento, integridade do enunciado, revisão, SHA e ausência de IDs explícitos de matriz no suplemento. Não avalia comportamento do GPT nem substitui sessão independente.
