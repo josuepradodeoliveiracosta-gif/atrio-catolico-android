@@ -162,6 +162,44 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 posts.documents.count { it.getString("body") == body })
             openEditor()
             compose.onNodeWithText(body).assertDoesNotExist()
+            // Rascunhos locais não sobrevivem à troca da sessão autenticada.
+            val firstDraft = "Rascunho privado A $nonce"
+            compose.onNodeWithTag("atrio-feed-composer-body").performScrollTo().performTextInput(firstDraft)
+            compose.onNodeWithTag("atrio-feed-composer-body").assertTextContains(firstDraft, substring = true)
+            auth.signOut()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-navigation-home").fetchSemanticsNodes().isEmpty()
+            }
+            val secondUser = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
+                "navigation.second.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
+            check(secondUser.uid != user.uid)
+            Tasks.await(db.collection("profiles").document(secondUser.uid).set(mapOf(
+                "displayName" to "Segunda conta QA", "createdAt" to FieldValue.serverTimestamp())), 25, TimeUnit.SECONDS)
+            waitFor("atrio-navigation-home")
+            select("home")
+            waitFor("atrio-community-feed")
+            openEditor()
+            compose.onNodeWithTag("atrio-feed-composer-body").assert(
+                SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText,
+                    androidx.compose.ui.text.AnnotatedString("")))
+            val secondDraft = "Rascunho privado B $nonce"
+            compose.onNodeWithTag("atrio-feed-composer-body").performScrollTo().performTextInput(secondDraft)
+            compose.onNodeWithTag("atrio-feed-composer-body").assertTextContains(secondDraft, substring = true)
+            auth.signOut()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-navigation-home").fetchSemanticsNodes().isEmpty()
+            }
+            val restoredUser = requireNotNull(Tasks.await(auth.signInWithEmailAndPassword(
+                "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
+            assertEquals(user.uid, restoredUser.uid)
+            waitFor("atrio-navigation-home")
+            select("home")
+            waitFor("atrio-community-feed")
+            openEditor()
+            compose.onNodeWithTag("atrio-feed-composer-body").assert(
+                SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText,
+                    androidx.compose.ui.text.AnnotatedString("")))
+            android.util.Log.i("AtrioQaDraft", "UID_SWITCH_DRAFT_ISOLATION_PASS")
         } finally { auth.signOut() }
     }
 }
