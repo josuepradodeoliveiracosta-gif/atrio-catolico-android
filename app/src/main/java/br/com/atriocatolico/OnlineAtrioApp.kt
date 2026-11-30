@@ -987,7 +987,7 @@ private fun OnlineCommunity(
     var searchOpen by rememberSaveable(uid) { mutableStateOf(false) }
     // Preservar rascunho ao alternar abas, sem guardar estado de outra conta.
     // A chave muda após publicação bem-sucedida, começando um formulário limpo.
-    val draftStateHolder = rememberSaveableStateHolder()
+    val draftStateHolder = key(uid) { rememberSaveableStateHolder() }
     var publishDraftEpoch by rememberSaveable(uid) { mutableIntStateOf(0) }
     // O estado de rolagem vive fora da tela Início para sobreviver à troca de abas.
     val homeListState = rememberLazyListState()
@@ -1046,8 +1046,9 @@ private fun OnlineCommunity(
         channels = communityFeedEnabled || forumRetired
     )
     var extraDestination by rememberSaveable(uid) { mutableStateOf<AtrioNavigationDestination?>(null) }
-    LaunchedEffect(navigationPreview, availableNavigation) {
-        if (!navigationPreview || extraDestination?.let { it !in availableNavigation } == true) extraDestination = null
+    val activeExtraDestination = atrioActiveExtraDestination(navigationPreview, extraDestination, availableNavigation)
+    LaunchedEffect(navigationPreview, availableNavigation, extraDestination) {
+        if (extraDestination != activeExtraDestination) extraDestination = activeExtraDestination
     }
     var profilePostOpen by remember(uid) { mutableStateOf(false) }
     var previousDetailId by remember(uid) { mutableStateOf<String?>(null) }
@@ -1351,7 +1352,7 @@ private fun OnlineCommunity(
                 }
             }
             AtrioNavigationDestination.SHOP, AtrioNavigationDestination.CHANNELS -> {
-                if (extraDestination != destination) {
+                if (activeExtraDestination != destination) {
                     navigate(Tab.HOME)
                     extraDestination = destination
                 }
@@ -1706,7 +1707,7 @@ private fun OnlineCommunity(
         if (navigationPreview) {
             AtrioNavigationPreviewBar(
                 destinations = availableNavigation,
-                selected = atrioSelectedDestination(showConversations, extraDestination, tab == Tab.PROFILE),
+                selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
                 enabled = !previewNavigationLocked(),
                 onSelect = ::selectNavigation
             )
@@ -1857,11 +1858,9 @@ private fun OnlineCommunity(
                         }
                     }
                 )
-            } else if (navigationPreview && extraDestination == AtrioNavigationDestination.SHOP &&
-                AtrioNavigationDestination.SHOP in availableNavigation) {
+            } else if (activeExtraDestination == AtrioNavigationDestination.SHOP) {
                 QaShopScreen(onClose = { navigate(Tab.HOME) })
-            } else if (navigationPreview && extraDestination == AtrioNavigationDestination.CHANNELS &&
-                AtrioNavigationDestination.CHANNELS in availableNavigation) {
+            } else if (activeExtraDestination == AtrioNavigationDestination.CHANNELS) {
                 AtrioChannelsDestination(db, uid, name, blockedMembers)
             } else when (tab) {
                 Tab.HOME -> if (communityFeedEnabled || forumRetired) {

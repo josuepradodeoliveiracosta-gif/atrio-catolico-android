@@ -55,7 +55,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { bitmap.recycle() }
     }
 
-    private fun enableFeed() {
+    private fun setFeedEnabled(enabled: Boolean = true) {
         val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/app_config/community_feed"
         val conn = URL(endpoint).openConnection() as HttpURLConnection
         try {
@@ -67,7 +67,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
             conn.outputStream.use {
-                it.write("""{"fields":{"enabled":{"booleanValue":true},"forumRetired":{"booleanValue":false}}}""".toByteArray())
+                it.write("""{"fields":{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false}}}""".toByteArray())
             }
             check(conn.responseCode in 200..299) { "Configuração fictícia de feed recusada: HTTP " + conn.responseCode }
         } finally { conn.disconnect() }
@@ -92,7 +92,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
         check(!db.firestoreSettings.isSslEnabled)
         auth.signOut()
-        enableFeed()
+        setFeedEnabled()
         val nonce = System.currentTimeMillis()
         val user = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
             "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
@@ -115,6 +115,20 @@ class AtrioNavigationPreviewEmulatorUiTest {
             select("channels")
             waitFor("atrio-channels")
             capture("04-canais")
+            // A retirada do acesso deve fechar o destino e a barra voltar ao Início.
+            try {
+                setFeedEnabled(false)
+                compose.waitUntil(30_000) {
+                    compose.onAllNodesWithTag("atrio-navigation-channels").fetchSemanticsNodes().isEmpty() &&
+                        compose.onAllNodesWithTag("atrio-channels").fetchSemanticsNodes().isEmpty()
+                }
+                compose.onNodeWithTag("atrio-navigation-home").assertIsSelected()
+            } finally {
+                setFeedEnabled()
+            }
+            waitFor("atrio-navigation-channels")
+            compose.onNodeWithTag("atrio-navigation-home").assertIsSelected()
+            compose.onNodeWithTag("atrio-channels").assertDoesNotExist()
             select("profile")
             capture("05-perfil")
             select("home")

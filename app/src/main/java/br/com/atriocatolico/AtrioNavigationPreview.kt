@@ -46,6 +46,13 @@ internal fun atrioNavigationDestinations(chat: Boolean, shop: Boolean, channels:
         }
     }
 
+/** A seleção efetiva nunca aponta para um destino retirado, mesmo antes de limpar o estado salvo. */
+internal fun atrioActiveExtraDestination(
+    preview: Boolean, requested: AtrioNavigationDestination?, available: List<AtrioNavigationDestination>
+): AtrioNavigationDestination? = requested?.takeIf {
+    preview && it in available && (it == AtrioNavigationDestination.SHOP || it == AtrioNavigationDestination.CHANNELS)
+}
+
 internal fun atrioSelectedDestination(
     showChat: Boolean, extra: AtrioNavigationDestination?, profile: Boolean
 ): AtrioNavigationDestination = when {

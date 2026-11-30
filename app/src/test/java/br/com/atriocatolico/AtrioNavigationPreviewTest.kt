@@ -33,6 +33,31 @@ class AtrioNavigationPreviewTest {
             atrioNavigationDestinations(true, atrioNavigationShopAvailable(false, true, true), true).map { it.label })
     }
 
+    @Test fun extraDestinationCannotRemainActiveAfterRevocation() {
+        for (preview in listOf(false, true)) for (shop in listOf(false, true))
+            for (channels in listOf(false, true)) {
+                val available = atrioNavigationDestinations(true, shop, channels)
+                for (requested in listOf(null) + AtrioNavigationDestination.entries) {
+                    val expected = when (requested) {
+                        AtrioNavigationDestination.SHOP -> if (preview && shop) requested else null
+                        AtrioNavigationDestination.CHANNELS -> if (preview && channels) requested else null
+                        else -> null
+                    }
+                    val actual = atrioActiveExtraDestination(preview, requested, available)
+                    assertEquals(expected, actual)
+                    assertEquals(expected ?: AtrioNavigationDestination.HOME,
+                        atrioSelectedDestination(false, actual, false))
+                }
+            }
+    }
+
+    @Test fun revokedChannelSelectionDoesNotReturnWhenAccessIsRestored() {
+        val requested = AtrioNavigationDestination.CHANNELS
+        val cleared = atrioActiveExtraDestination(true, requested, atrioNavigationDestinations(true, true, false))
+        assertEquals(null, cleared)
+        assertEquals(null, atrioActiveExtraDestination(true, cleared, atrioNavigationDestinations(true, true, true)))
+    }
+
     @Test fun allDestinationsRespectPdfOrder() {
         assertEquals(listOf("Início", "Chat", "Loja", "Canais", "Perfil"),
             atrioNavigationDestinations(true, true, true).map { it.label })
