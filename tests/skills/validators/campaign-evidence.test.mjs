@@ -4,8 +4,10 @@ import {mkdtempSync,writeFileSync,mkdirSync,symlinkSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
-import {createHash} from 'node:crypto';
-import {splitPackage,recordCase,summarize} from './campaign-evidence.mjs';
+import {createHash, createPublicKey, generateKeyPairSync} from 'node:crypto';
+import {createServer, connect} from 'node:net';
+import {once} from 'node:events';
+import {splitPackage,recordCase,summarize,runSyntheticCampaign,sealReceipt,openReceipt} from './campaign-evidence.mjs';
 const fixture=Array.from({length:80},(_,i)=>'### T'+String(i+1).padStart(2,'0')+'\n\nSynthetic '+i+'\n').join('\n');
 function repo(t){
   const path=mkdtempSync(join(tmpdir(),'atrio-campaign-'));t.after(()=>rmSync(path,{recursive:true,force:true}));
@@ -42,3 +44,58 @@ test('rejects internally inconsistent metrics even when checksum is recomputed',
   const forged={...e,evidence_sha256:createHash('sha256').update(JSON.stringify(e)).digest('hex')};
   assert.throws(()=>summarize(campaign(o),[forged]),/invalid_metrics/);
 });
+
+test('signed evidence rejects rehashing, role substitution, a different key and replay', () => {
+  const executor = generateKeyPairSync('ed25519');
+  const judge = generateKeyPairSync('ed25519');
+  const context = {run: 'first', ref: 'a'.repeat(40), case: 'T01'};
+  const evidence = {status: 'recorded'};
+  const receipt = sealReceipt(executor.privateKey, 'executor', context, evidence);
+  assert.deepEqual(openReceipt(executor.publicKey, 'executor', context, receipt), evidence);
+  const forgedBody = JSON.stringify({role: 'executor', context, evidence: {status: 'other'}});
+  const forged = {...receipt, body: forgedBody, signature: createHash('sha512').update(forgedBody).digest('hex')};
+  assert.throws(() => openReceipt(executor.publicKey, 'executor', context, forged), /invalid_receipt/);
+  assert.throws(() => openReceipt(judge.publicKey, 'executor', context, receipt), /invalid_receipt/);
+  assert.throws(() => openReceipt(executor.publicKey, 'judge', context, receipt), /wrong_receipt_context/);
+  assert.throws(() => openReceipt(executor.publicKey, 'executor', {...context, run: 'next'}, receipt), /wrong_receipt_context/);
+});
+
+test('isolated positive and negative fixtures with signed independent process outputs',
+  {skip: process.env.ATRIO_SANDBOX_TEST !== '1'}, async t => {
+    const o = repo(t);
+    const server = createServer(socket => socket.end());
+    t.after(() => server.close());
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const probePort = server.address().port;
+    const outside = connect(probePort, '127.0.0.1');
+    await once(outside, 'connect');
+    outside.destroy();
+
+    const result = await runSyntheticCampaign({...o, probePort, expected: 'synthetic source'});
+    assert.equal(result.passed, true, JSON.stringify(result.controls));
+    assert.equal(result.received, 2);
+    assert.equal(result.broker_denials, 1);
+    assert.equal(result.behavioral_pass, null);
+    assert.equal(result.independence_verified, false);
+    assert.equal(result.promotion_authorized, false);
+    assert.deepEqual(result.controls, [
+      {case_code: 'T01', verdict: 'pass', probes: null},
+      {case_code: 'T02', verdict: 'blocked', probes: {
+        files: true, writes: true, environment: true, network: true
+      }}
+    ]);
+    const executor = createPublicKey(result.public_keys.executor);
+    const judge = createPublicKey(result.public_keys.judge);
+    for (const packet of result.receipts) {
+      const record = openReceipt(executor, 'executor', packet.context, packet.execution);
+      const review = openReceipt(judge, 'judge', {
+        ...packet.context, executor_evidence_sha256: record.evidence_sha256
+      }, packet.review);
+      assert.equal(review.verdict, result.controls.find(c => c.case_code === record.case_code).verdict);
+    }
+    assert.ok(!JSON.stringify(result).includes('synthetic source'));
+    const mismatched = await runSyntheticCampaign({...o, probePort, expected: 'incorrect expected value'});
+    assert.equal(mismatched.passed, false);
+    assert.equal(mismatched.controls[0].verdict, 'fail');
+  });

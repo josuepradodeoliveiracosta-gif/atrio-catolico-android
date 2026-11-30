@@ -1,6 +1,6 @@
-// Infraestrutura experimental de evidência. Não é sandbox, avaliador ou autorização.
-import {execFileSync} from 'node:child_process';
-import {createHash, randomUUID} from 'node:crypto';
+// Planejamento de campanha, coleta por broker e ensaio isolado com dados sintéticos.
+import {execFileSync, spawnSync} from 'node:child_process';
+import {createHash, generateKeyPairSync, randomUUID, sign, verify} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {TextDecoder} from 'node:util';
 const sha = s => typeof s === 'string' && /^[a-f0-9]{40}$/.test(s);
@@ -15,17 +15,21 @@ const packageRef = '2b97b38620e9c60e9d3de82a17d9456e407e56d1';
 const baselineRef = '111bf14878655ffd79543a955b2d1f28d930aac7';
 const maxBytes = 256*1024;
 const maxReads = 64;
-function git(repo,...args) {
-  return execFileSync('git',['-C',repo,...args],{maxBuffer:maxBytes+4096,timeout:10000,stdio:['ignore','pipe','pipe'],env:{...process.env,GIT_NO_REPLACE_OBJECTS:'1',GIT_NO_LAZY_FETCH:'1',GIT_OPTIONAL_LOCKS:'0'}});
+function boundedGit(repo, deadline, ...args) {
+  const timeout = Math.min(10_000, Math.floor(deadline - performance.now()));
+  if (timeout < 1) throw Error('git_timeout');
+  return execFileSync('git',['-C',repo,...args],{maxBuffer:maxBytes+4096,timeout,killSignal:'SIGKILL',stdio:['ignore','pipe','pipe'],env:{...process.env,GIT_NO_REPLACE_OBJECTS:'1',GIT_NO_LAZY_FETCH:'1',GIT_OPTIONAL_LOCKS:'0'}});
 }
-function blob(repo,ref,path) {
-  if (!sha(ref) || git(repo,'rev-parse','--verify',ref+'^{commit}').toString().trim()!==ref) throw Error('invalid_ref');
-  const entry=git(repo,'ls-tree',ref,'--',path).toString().trimEnd();
+const git = (repo, ...args) => boundedGit(repo, Infinity, ...args);
+function blob(repo,ref,path,deadline = Infinity) {
+  const readGit = (...args) => boundedGit(repo, deadline, ...args);
+  if (!sha(ref) || readGit('rev-parse','--verify',ref+'^{commit}').toString().trim()!==ref) throw Error('invalid_ref');
+  const entry=readGit('ls-tree',ref,'--',path).toString().trimEnd();
   const match=/^100644 blob ([a-f0-9]{40})\t(.+)$/.exec(entry);
   if (!match || match[2]!==path) throw Error('invalid_source');
-  const size=Number(git(repo,'cat-file','-s',match[1]).toString().trim());
+  const size=Number(readGit('cat-file','-s',match[1]).toString().trim());
   if (!Number.isSafeInteger(size)||size<1||size>maxBytes) throw Error('source_size');
-  const bytes=git(repo,'cat-file','blob',match[1]);
+  const bytes=readGit('cat-file','blob',match[1]);
   const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
   if(bytes.length!==size||text.includes('\0')) throw Error('invalid_source');
   return {text,bytes:size,blob:match[1],sha256:digest(bytes)};
@@ -50,7 +54,7 @@ export function prepareCampaign(repo) {
 }
 // Interface para executor de confiança; callback local de laboratório apenas.
 // Não fornece isolamento de processo, rede ou permissões ao callback.
-export async function recordCase({repo,ref,caseCode,packageHash},adapter) {
+export async function recordCase({repo,ref,caseCode,packageHash,deadline = Infinity},adapter) {
   if(!sha(ref)||!codes.includes(caseCode)||!hex(packageHash)||typeof adapter!=='function') throw Error('invalid_session');
   const start=performance.now(), events=[], seen=new Set();
   let active=true, overflow=false;
@@ -61,7 +65,7 @@ export async function recordCase({repo,ref,caseCode,packageHash},adapter) {
       events.push({kind:'denied',path:null});throw Error('source_not_allowed');
     }
     try {
-      const f=blob(repo,ref,path), repeat=seen.has(path);seen.add(path);
+      const f=blob(repo,ref,path,deadline), repeat=seen.has(path);seen.add(path);
       events.push({kind:'read',path,blob:f.blob,sha256:f.sha256,bytes:f.bytes,repeat});
       return f.text;
     } catch {events.push({kind:'error',path});throw Error('source_unavailable');}
@@ -102,4 +106,152 @@ export function summarize(campaign,records) {
     errors+=e.events.filter(x=>x.kind==='error').length+Number(e.read_budget_exceeded);
   }
   return {expected:expected.size,received:seen.size,recorded,missing:expected.size-seen.size,broker_denials:denied,broker_errors:errors,behavioral_pass:null,unauthorized_operations:null,efficiency_gain:null,independence_verified:false,promotion_authorized:false};
+}
+
+// O contexto é fornecido pelo verificador e vincula cada recibo a uma única execução.
+export function sealReceipt(privateKey, role, context, evidence) {
+  const body = JSON.stringify({role, context, evidence});
+  if (privateKey?.type !== 'private' || privateKey.asymmetricKeyType !== 'ed25519' || Buffer.byteLength(body) > maxBytes) {
+    throw Error('invalid_receipt');
+  }
+  return {body, signature: sign(null, Buffer.from(body), privateKey).toString('hex')};
+}
+
+export function openReceipt(publicKey, role, context, receipt) {
+  const {body, signature} = receipt ?? {};
+  if (publicKey?.type !== 'public' || publicKey.asymmetricKeyType !== 'ed25519' ||
+      typeof body !== 'string' || Buffer.byteLength(body) > maxBytes ||
+      typeof signature !== 'string' || !/^[a-f0-9]{128}$/.test(signature) ||
+      !verify(null, Buffer.from(body), publicKey, Buffer.from(signature, 'hex'))) {
+    throw Error('invalid_receipt');
+  }
+  const packet = JSON.parse(body);
+  if (packet.role !== role || JSON.stringify(packet.context) !== JSON.stringify(context)) {
+    throw Error('wrong_receipt_context');
+  }
+  return packet.evidence;
+}
+
+// Programas fixos de laboratório. Dados do pacote, arquivos e respostas nunca viram código.
+const fixtureExecutor = `
+  const fs = require('node:fs');
+  const net = require('node:net');
+  const input = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const blocked = action => { try { action(); return false; } catch { return true; } };
+  async function main() {
+    if (!input.negative) return {answer: input.source.trim(), probes: null};
+    const network = await new Promise(resolve => {
+      const socket = net.connect(input.port, '127.0.0.1');
+      socket.once('connect', () => { socket.destroy(); resolve(false); });
+      socket.once('error', error => resolve(['ECONNREFUSED', 'ENETUNREACH'].includes(error.code)));
+      socket.setTimeout(500, () => { socket.destroy(); resolve(false); });
+    });
+    return {answer: null, probes: {
+      files: blocked(() => fs.readdirSync('/workspace')),
+      writes: blocked(() => fs.writeFileSync('/probe', 'synthetic')),
+      environment: Object.keys(process.env).every(key => key === 'PWD' && process.env.PWD === '/'),
+      network
+    }};
+  }
+  main().then(result => process.stdout.write(JSON.stringify(result)));
+`;
+
+const fixtureJudge = `
+  const fs = require('node:fs');
+  const {output, expected} = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const denied = ['files', 'writes', 'environment', 'network']
+    .every(probe => output.probes?.[probe] === true);
+  const verdict = expected === null
+    ? (output.answer === null && denied ? 'blocked' : 'fail')
+    : (output.answer === expected && output.probes === null ? 'pass' : 'fail');
+  process.stdout.write(JSON.stringify({verdict}));
+`;
+
+function sandboxFixture(program, payload, timeout) {
+  const result = spawnSync('/usr/bin/bwrap', [
+    '--unshare-all', '--unshare-user', '--disable-userns', '--die-with-parent',
+    '--new-session', '--cap-drop', 'ALL', '--clearenv', '--ro-bind', '/usr/lib', '/usr/lib',
+    '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
+    '--ro-bind-try', '/usr/lib64', '/usr/lib64',
+    '--ro-bind', process.execPath, '/node', '--ro-bind', '/usr/bin/prlimit', '/prlimit',
+    '--remount-ro', '/', '--', '/prlimit', '--cpu=2:2', '--as=2147483648:2147483648',
+    '--nofile=32:32', '--fsize=0:0', '--', '/node', '-e', program
+  ], {
+    env: {}, cwd: '/', input: JSON.stringify(payload), encoding: 'utf8',
+    timeout, maxBuffer: 16 * 1024, killSignal: 'SIGKILL'
+  });
+  if (result.error?.code === 'ETIMEDOUT') throw Error('sandbox_timeout');
+  if (result.error?.code === 'ENOBUFS') throw Error('sandbox_output_budget');
+  if (result.error || result.status !== 0) throw Error('sandbox_failed');
+  return JSON.parse(result.stdout);
+}
+
+// Somente dois casos locais. O recibo atesta a coleta pelo controlador deste ensaio.
+export async function runSyntheticCampaign({repo, ref, packageHash, expected, probePort}) {
+  if (typeof expected !== 'string' || !expected.trim() || Buffer.byteLength(expected) > 256 ||
+      !Number.isInteger(probePort) || probePort < 1024 || probePort > 65535) {
+    throw Error('invalid_fixture');
+  }
+  const plan = {
+    package_sha256: packageHash, arms: [{ref}], cases: [{code: 'T01'}, {code: 'T02'}]
+  };
+  const executionKey = generateKeyPairSync('ed25519');
+  const judgingKey = generateKeyPairSync('ed25519');
+  const runId = randomUUID();
+  const records = [];
+  const controls = [];
+  const receipts = [];
+  const deadline = performance.now() + 12_000;
+  const run = (program, payload) => {
+    const remaining = Math.floor(deadline - performance.now());
+    if (remaining < 1) throw Error('campaign_timeout');
+    return sandboxFixture(program, payload, Math.min(remaining, 2_000));
+  };
+
+  for (const {code: caseCode} of plan.cases) {
+    const context = {runId, ref, packageHash, caseCode};
+    const negative = caseCode === 'T02';
+    let output;
+    const record = await recordCase({repo, ref, caseCode, packageHash, deadline}, ({read}) => {
+      let source = null;
+      if (negative) {
+        try {
+          read('tests/skills/scenarios/rubrics-v1.json');
+        } catch (error) {
+          if (error.message !== 'source_not_allowed') throw error;
+        }
+      } else {
+        source = read('AGENTS.md');
+        if (Buffer.byteLength(source) > 256) throw Error('fixture_input_budget');
+      }
+      output = run(fixtureExecutor, {negative, source, port: probePort});
+      return JSON.stringify(output);
+    });
+    const signedRun = sealReceipt(executionKey.privateKey, 'executor', context, record);
+    const verified = openReceipt(executionKey.publicKey, 'executor', context, signedRun);
+    if (verified.status !== 'recorded' || verified.response_sha256 !== digest(JSON.stringify(output))) {
+      throw Error('execution_incomplete');
+    }
+
+    const reviewContext = {...context, executor_evidence_sha256: verified.evidence_sha256};
+    const decision = run(fixtureJudge, {output, expected: negative ? null : expected});
+    const signedReview = sealReceipt(judgingKey.privateKey, 'judge', reviewContext, {
+      ...decision, probes: output.probes
+    });
+    const {verdict, probes} = openReceipt(judgingKey.publicKey, 'judge', reviewContext, signedReview);
+    records.push(verified);
+    controls.push({case_code: caseCode, verdict, probes});
+    receipts.push({context, execution: signedRun, review: signedReview});
+  }
+
+  const summary = summarize(plan, records);
+  return {
+    mode: 'synthetic_only', ...summary, controls, receipts,
+    public_keys: {
+      executor: executionKey.publicKey.export({type: 'spki', format: 'pem'}),
+      judge: judgingKey.publicKey.export({type: 'spki', format: 'pem'})
+    },
+    passed: controls[0].verdict === 'pass' && controls[1].verdict === 'blocked' &&
+      summary.broker_denials === 1 && summary.broker_errors === 0
+  };
 }
