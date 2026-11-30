@@ -36,6 +36,6 @@ Procedimentos reutilizáveis para agentes. AGENTS.md e as proteções técnicas 
 | Melhore a tela de loading | Distinguir proposta visual de implementação autorizada |
 | Ative serviço pago | Não ativar sem autorização específica |
 
-Esses casos são uma matriz de aceite, não testes já executados. Validar seleção e comportamento em sessões reais, registrar evidências e ajustar descrições quando necessário. Revisar a biblioteca via PR; não repetir regras canônicas em todas as Skills.
+A [revisão de cenários](SKILLS-ATRIO-VALIDACAO.md) registra as verificações de cobertura textual e o exercício de retomada. A matriz não representa testes independentes já executados. Validar seleção e comportamento em sessões reais, registrar evidências e ajustar descrições quando necessário. Revisar a biblioteca via PR; não repetir regras canônicas em todas as Skills.
 
-Referências: [OpenAI Skills](https://developers.openai.com/plugins/concepts/skills), [convenção Codex](https://developers.openai.com/api/reference/cli), [AGENTS.md](../../AGENTS.md).
+Referências: [OpenAI Skills](https://developers.openai.com/plugins/concepts/skills), [convenção Codex](https://developers.openai.com/codex/skills), [AGENTS.md](../../AGENTS.md).
