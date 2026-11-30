@@ -16,7 +16,7 @@ Atualização: 30/11/2026. Referência da biblioteca 1.0: `111bf14878655ffd79543
 | 8. Contexto e tempo | Concluído (métricas estáticas e protocolo) | [Relatório](reports/milestone-08-efficiency.json); tempo/tokens e ganhos observados pendentes |
 | 9. Otimização | Concluído (candidata implementada) | [Relatório](reports/milestone-09-candidate.json); sete manifestos e catálogo revisados na branch isolada |
 | 10. GitHub Actions | Concluído (execução confirmada) | [Relatório](reports/milestone-10-ci.json); [run 46406192590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590) aprovado |
-| 11. Comparação 1.0/1.1 | Em andamento | Comparação estática e avaliação comportamental pareada r1; metas empíricas pendentes |
+| 11. Comparação 1.0/1.1 | Em andamento (estática concluída) | [Relatório comparativo](reports/milestone-11-static-comparison.json); aguardam-se os dois braços r1 |
 | 12. Integração e homologação | Pendente | Sem merge desta branch |
 
 ## Piloto P01 — seleção real em conversa separada (evidência fornecida pelo usuário)
@@ -147,3 +147,7 @@ Workflow dedicado [atrio-skills-evals.yml](../../.github/workflows/atrio-skills-
 ## Encerramento do marco 10 — GitHub Actions
 
 [Execução 46406192590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46406192590) concluída com sucesso no SHA `17e0f58641bbf6f38bb73f57fa90338c70743ad1`, job 141805030388, Node 24.22.3. Logs confirmam 194 verificações estruturais, 105 testes de funções (11 fixtures, 37 segurança, 40 continuidade, 17 eficiência) e reprodução de 320 previsões lexicais da referência. São reexecuções determinísticas, não 619 novos testes comportamentais. [Relatório](reports/milestone-10-ci.json). Workflow sem build Android, deploy, segredos, npm install ou serviço pago; main intacta. O commit de evidência altera somente relatório e progresso e não dispara o workflow. Marco 10 encerrado; 10/12 (83,3%); marco 11 em andamento. Homologação comportamental, métricas empíricas e autorização de merge permanecem pendentes.
+
+## Marco 11 — comparação estática concluída; pareamento pendente
+
+[Relatório](reports/milestone-11-static-comparison.json): 320 previsões lexicais da candidata, comparadas com referência (80 casos v1, quatro variantes). Acertos 30→38, 32→42, 44→48, 50→49. Quatro IDs críticos distintos com regressão em pelo menos uma variante lexical, não prova de falha semântica. 16/16 verificações de consistência. B01: 40.498 bytes estimados; C conservadora 44.270 (+9,31%), C mínimo condicional 30.996 (-23,46%), sem ganho empírico comprovado. [Reprodutor](validators/selection-comparison-r1.mjs) preparado; wrapper Node ainda não executado nesta sessão. [Mensagens para dois chats](benchmarks/paired-chat-r1.md) com SHAs fixos e pacote idêntico r1. Marco 11 em andamento; 10/12 (83,3%); integração bloqueada. Main intacta.

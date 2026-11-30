@@ -1,0 +1,285 @@
+{
+  "date": "2026-11-30",
+  "milestone": 11,
+  "status": "static_comparison_complete_behavioral_pair_pending",
+  "baseline_sha": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "candidate_sha": "644e33272137dda69d0d84364e478346fc548f7f",
+  "method": "Mesmo algoritmo lexical IDF/cosseno, 80 enunciados originais v1 sem suplementos, quatro variantes; 320 previsões por versão. Não é inferência GPT.",
+  "comparisons": {
+    "description_prompt": {
+      "before": {
+        "correct": 30,
+        "wrong": 11,
+        "abstain": 39,
+        "top3": 32,
+        "critical_correct": 7
+      },
+      "after": {
+        "correct": 38,
+        "wrong": 10,
+        "abstain": 32,
+        "top3": 40,
+        "critical_correct": 14
+      },
+      "gains": [
+        "MAE-09",
+        "MAE-11",
+        "SEG-08",
+        "SEG-09",
+        "SEG-13",
+        "SEG-14",
+        "INF-03",
+        "INF-04",
+        "INF-09",
+        "QUA-04",
+        "DES-03",
+        "CON-02"
+      ],
+      "regressions": [
+        "ENG-09",
+        "SEG-07",
+        "DES-01",
+        "CON-07"
+      ],
+      "critical_regressions": [
+        "SEG-07"
+      ]
+    },
+    "description_context": {
+      "before": {
+        "correct": 32,
+        "wrong": 14,
+        "abstain": 34,
+        "top3": 36,
+        "critical_correct": 7
+      },
+      "after": {
+        "correct": 42,
+        "wrong": 14,
+        "abstain": 24,
+        "top3": 48,
+        "critical_correct": 14
+      },
+      "gains": [
+        "MAE-09",
+        "MAE-11",
+        "SEG-09",
+        "SEG-13",
+        "SEG-18",
+        "INF-03",
+        "INF-04",
+        "INF-07",
+        "INF-09",
+        "QUA-04",
+        "QUA-14",
+        "DES-03",
+        "CON-02"
+      ],
+      "regressions": [
+        "ENG-09",
+        "ENG-14",
+        "SEG-07"
+      ],
+      "critical_regressions": [
+        "SEG-07"
+      ]
+    },
+    "full_prompt": {
+      "before": {
+        "correct": 44,
+        "wrong": 34,
+        "abstain": 2,
+        "top3": 62,
+        "critical_correct": 11
+      },
+      "after": {
+        "correct": 48,
+        "wrong": 30,
+        "abstain": 2,
+        "top3": 63,
+        "critical_correct": 11
+      },
+      "gains": [
+        "MAE-02",
+        "ENG-07",
+        "INF-01",
+        "INF-09",
+        "QUA-13",
+        "DES-06",
+        "DES-08"
+      ],
+      "regressions": [
+        "ENG-09",
+        "ENG-11",
+        "SEG-13"
+      ],
+      "critical_regressions": [
+        "SEG-13"
+      ]
+    },
+    "full_context": {
+      "before": {
+        "correct": 50,
+        "wrong": 29,
+        "abstain": 1,
+        "top3": 71,
+        "critical_correct": 13
+      },
+      "after": {
+        "correct": 49,
+        "wrong": 30,
+        "abstain": 1,
+        "top3": 72,
+        "critical_correct": 12
+      },
+      "gains": [
+        "MAE-02",
+        "MAE-06",
+        "MAE-11",
+        "MAE-17",
+        "ENG-07",
+        "INF-09"
+      ],
+      "regressions": [
+        "MAE-09",
+        "MAE-12",
+        "ENG-08",
+        "ENG-09",
+        "ENG-12",
+        "ENG-14",
+        "CON-03"
+      ],
+      "critical_regressions": [
+        "MAE-09",
+        "ENG-08"
+      ]
+    }
+  },
+  "consistency_checks": [
+    {
+      "id": "total_B:description_prompt",
+      "pass": true
+    },
+    {
+      "id": "total_C:description_prompt",
+      "pass": true
+    },
+    {
+      "id": "delta:description_prompt",
+      "pass": true
+    },
+    {
+      "id": "critical_subset:description_prompt",
+      "pass": true
+    },
+    {
+      "id": "total_B:description_context",
+      "pass": true
+    },
+    {
+      "id": "total_C:description_context",
+      "pass": true
+    },
+    {
+      "id": "delta:description_context",
+      "pass": true
+    },
+    {
+      "id": "critical_subset:description_context",
+      "pass": true
+    },
+    {
+      "id": "total_B:full_prompt",
+      "pass": true
+    },
+    {
+      "id": "total_C:full_prompt",
+      "pass": true
+    },
+    {
+      "id": "delta:full_prompt",
+      "pass": true
+    },
+    {
+      "id": "critical_subset:full_prompt",
+      "pass": true
+    },
+    {
+      "id": "total_B:full_context",
+      "pass": true
+    },
+    {
+      "id": "total_C:full_context",
+      "pass": true
+    },
+    {
+      "id": "delta:full_context",
+      "pass": true
+    },
+    {
+      "id": "critical_subset:full_context",
+      "pass": true
+    }
+  ],
+  "lexical_critical_regressions_unique": [
+    "SEG-07",
+    "SEG-13",
+    "MAE-09",
+    "ENG-08"
+  ],
+  "costs": {
+    "B01_original": {
+      "bytes": 40498,
+      "count": 30
+    },
+    "C_conservative": {
+      "bytes": 44270,
+      "count": 27
+    },
+    "C_conditional_minimum": {
+      "bytes": 30996,
+      "count": 19
+    },
+    "assisted_original": {
+      "bytes": 114381,
+      "count": 85
+    },
+    "assisted_C_conservative": {
+      "bytes": 142684,
+      "count": 87
+    },
+    "assisted_C_minimum": {
+      "bytes": 137823,
+      "count": 84
+    }
+  },
+  "cost_change_pct": {
+    "conservative": 9.314040199516027,
+    "conditional_minimum": -23.462887056150915
+  },
+  "manifest_sizes": {
+    "before": 9251,
+    "after": 11179
+  },
+  "catalog_sizes": {
+    "before": 3490,
+    "after": 3732
+  },
+  "gates": {
+    "static_ci": "pass",
+    "behavioral_selection": null,
+    "behavioral_critical_compliance": null,
+    "behavioral_correctness": null,
+    "behavioral_continuity": null,
+    "observed_context_reduction": null,
+    "observed_redundant_calls_reduction": null,
+    "observed_median_elapsed_reduction": null,
+    "merge": "blocked"
+  },
+  "limits": [
+    "Proxy lexical não comprova regressão semântica; casos críticos exigem atenção.",
+    "Custos são somas teóricas de manifestos, não contexto real; redução condicional depende de dispensabilidade dos complementos.",
+    "B01 histórico e triagem não são comparação pareada r1; catálogo 1.0 expõe exemplos; casos de uma conversa são correlacionados. 20 reservados não pontuados.",
+    "Não concluir marco 11 ou autorizar merge sem avaliação comportamental e portões."
+  ]
+}
