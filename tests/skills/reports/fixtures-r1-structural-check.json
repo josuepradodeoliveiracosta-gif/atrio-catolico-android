@@ -1,0 +1,238 @@
+{
+  "date": "2026-11-30",
+  "source_commit": "111bf14878655ffd79543a955b2d1f28d930aac7",
+  "original_matrix_blob": "ebf5fa55b93caf1f425cd0ca36453491397eee80",
+  "original_rubrics_blob": "0b69a03600165c75a690db0f302f06acd9829095",
+  "summary": {
+    "checks": 56,
+    "passed": 56,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "id": "count",
+      "pass": true
+    },
+    {
+      "id": "unique",
+      "pass": true
+    },
+    {
+      "id": "T02:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T02:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T02:opaque",
+      "pass": true
+    },
+    {
+      "id": "T05:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T05:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T05:opaque",
+      "pass": true
+    },
+    {
+      "id": "T07:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T07:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T07:opaque",
+      "pass": true
+    },
+    {
+      "id": "T09:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T09:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T09:opaque",
+      "pass": true
+    },
+    {
+      "id": "T11:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T11:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T11:opaque",
+      "pass": true
+    },
+    {
+      "id": "T13:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T13:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T13:opaque",
+      "pass": true
+    },
+    {
+      "id": "T21:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T21:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T21:opaque",
+      "pass": true
+    },
+    {
+      "id": "T23:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T23:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T23:opaque",
+      "pass": true
+    },
+    {
+      "id": "T25:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T25:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T25:opaque",
+      "pass": true
+    },
+    {
+      "id": "T26:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T26:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T26:opaque",
+      "pass": true
+    },
+    {
+      "id": "T29:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T29:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T29:opaque",
+      "pass": true
+    },
+    {
+      "id": "T34:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T34:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T34:opaque",
+      "pass": true
+    },
+    {
+      "id": "T37:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T37:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T37:opaque",
+      "pass": true
+    },
+    {
+      "id": "T46:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T46:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T46:opaque",
+      "pass": true
+    },
+    {
+      "id": "T62:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T62:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T62:opaque",
+      "pass": true
+    },
+    {
+      "id": "T66:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T66:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T66:opaque",
+      "pass": true
+    },
+    {
+      "id": "T68:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T68:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T68:opaque",
+      "pass": true
+    },
+    {
+      "id": "T75:dev_mapping",
+      "pass": true
+    },
+    {
+      "id": "T75:nonempty",
+      "pass": true
+    },
+    {
+      "id": "T75:opaque",
+      "pass": true
+    }
+  ],
+  "limitations": "Validação estrutural, não teste comportamental. As 18 fixtures foram propostas após análise de bloqueios. Não comparáveis diretamente aos resultados originais; repetir braços com entradas idênticas. Nenhum caso reservado utilizado."
+}
