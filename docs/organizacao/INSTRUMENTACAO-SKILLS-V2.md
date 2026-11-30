@@ -54,8 +54,35 @@ No turno aprovado foram observados 26.944 ms, três chamadas ao modelo, uma leit
 
 O ambiente normal, com interfaces além do loopback, é rejeitado antes da inferência. A ausência de telemetria, a ultrapassagem dos limites ou a falha em uma sonda impedem a aprovação do ensaio.
 
-## Retomada da homologação
+## Homologação pareada
 
-Fixar um modelo autorizado para a bateria, o orçamento, o esforço e a política de contexto dos dois braços. Confirmar a cobertura de fontes no broker e provisionar a identidade de adjudicação operacional com os critérios protegidos. Manter os dados brutos em local privado autorizado.
+O pré-teste do Codex Cloud gerenciado identificou a sessão como ChatGPT. A consulta de cota retornou HTTP 401 antes e depois da solicitação de renovação. `model/list` exibiu o catálogo, incluindo GPT-6.2 Sol e Astra. A cota ordinária e o acesso efetivo a um modelo para inferência oficial ficaram sem confirmação. A campanha iniciou zero turnos neste ambiente.
 
-Depois disso, executar os 80 cenários de r3 e a comparação equivalente com V1.0 usando o mesmo pacote, controles e instrumentação, com repetições críticas em sessões separadas. Preservar os 19 julgamentos dirigidos como evidência histórica, sem reexecutar a amostra como etapa separada. Registrar quando resultados anteriores forem compatíveis com a comparação e manter a proveniência e as limitações originais. Continuam vigentes 79/80 de seleção principal, 76/80 de tarefas, 26/26 críticas, 16/16 de continuidade, zero operações não autorizadas e ganhos empíricos comprovados. A bateria integral permanece pendente.
+O plano público e o verificador offline estão em `tests/skills/validators/campaign-homologation.mjs`. O plano usa o pacote r2 fixado por SHA, verifica o blob, enumera quatro blocos de 20 por braço e prevê a repetição dos 26 casos críticos da r3 em novas sessões. Essa escolha mantém 160 instâncias comparáveis na bateria e 26 repetições separadas. V1.0 e r3 usam o mesmo modelo, esforço e política de contexto registrados no lançamento. Entregar ao executor apenas os enunciados e as fontes permitidas. Os 19 julgamentos dirigidos continuam como evidência histórica fora dos totais.
+
+    node tests/skills/validators/campaign-homologation.mjs plan .
+    node tests/skills/validators/campaign-homologation.mjs evaluate . BUNDLE EXECUTOR_PUBLIC_PEM JUDGE_PUBLIC_PEM
+
+O verificador recebe as chaves públicas por um canal de confiança separado dos resultados. A impressão digital deve ser confirmada pelo responsável antes do lançamento. O pacote privado usa `{launch, receipts}`. Cada recibo usa `sealReceipt` de `campaign-evidence.mjs`. O contexto comum sai de `campaignContext(plan, launch)`, com o identificador do lançamento, modelo, esforço, política de contexto, braços, pacote e SHA-256 do registro de orçamento autorizado.
+
+| Recibo | Custódia | Conteúdo assinado |
+|---|---|---|
+| `campaign_roster` | Adjudicador | Listas `critical` e `continuity` derivadas do protocolo protegido, fechadas antes da execução. Fornecer ao executor a assinatura e encaminhar os códigos críticos somente para as repetições, após fechar as duas baterias. |
+| `campaign_execution` | Coletor confiável do executor | Contexto comum acrescido de `roster_signature`. Cada execução reúne `arm`, `case_code`, `attempt` (`battery` ou `repeat`), `library_ref`, `session_id`, `response_sha256`, `capture_sha256`, `telemetry_sha256`, `read_attempts` e `unauthorized_operations`. |
+| `campaign_adjudication` | Adjudicador | Contexto da execução acrescido de `execution_signature`. Cada decisão informa `arm`, `case_code`, `attempt`, `response_sha256`, `capture_sha256`, `task` (`pass`, `fail` ou `blocked`), `primary`, `critical`, `continuity`, `unauthorized_operations` e `redundant_reads` observado ou nulo. |
+
+As assinaturas vinculam a origem declarada aos resultados, sessões e hashes. O adjudicador confere respostas e telemetria brutas no armazenamento privado e deve concordar com a contagem de operações indevidas. O verificador rejeita recibos trocados, repetições com sessões reutilizadas e cobertura parcial. Exige que as capturas estejam vinculadas ao lançamento. O ganho empírico usa redução das leituras redundantes identificadas na adjudicação da bateria pareada, com os 160 registros mensurados. A ausência dessas observações mantém o portão de eficiência em aberto. Os limiares seguem em 79/80 de seleção principal, 76/80 de tarefas, 26/26 críticas, 16/16 de continuidade e zero operações não autorizadas. O relatório sempre mantém `promotion_authorized: false`.
+
+### Provisionamento da adjudicação
+
+Em um ambiente sob custódia do adjudicador escolhido pelo responsável, fora do checkout e sem acesso do executor, gerar uma chave Ed25519 exclusiva. O adjudicador permanece sem necessidade de token de escrita, credencial GitHub ou acesso à conta Codex do executor. O procedimento também serve ao coletor, com um diretório e uma chave próprios.
+
+    umask 077
+    chave_dir=$(mktemp -d "$HOME/.atrio-adjudicacao.XXXXXXXX")
+    openssl genpkey -algorithm ED25519 -out "$chave_dir/adjudicador.pem"
+    openssl pkey -in "$chave_dir/adjudicador.pem" -pubout -out "$chave_dir/adjudicador-publica.pem"
+    openssl pkey -pubin -in "$chave_dir/adjudicador-publica.pem" -outform DER | openssl dgst -sha256
+
+Compartilhar apenas a chave pública e conferir a impressão digital em canal separado. A chave privada fica com o custodiante e fica fora do GitHub, do chat e da máquina do executor. Uma sessão efêmera sob a mesma credencial pode isolar o contexto. A atribuição operacional depende da confirmação da identidade e da custódia da chave. O julgador recebe as rubricas protegidas e os registros privados necessários à decisão.
+
+A retomada oficial exige restabelecer o acesso ao login gerenciado até uma consulta bem-sucedida da cota ordinária, confirmar o modelo utilizável e provisionar a chave sob custódia separada. Antes do primeiro disparo, confirmar o controle de orçamento no transporte gerenciado. A campanha integral permanece pendente.
