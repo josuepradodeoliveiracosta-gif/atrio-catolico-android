@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "2026-11-30-cloud-tool-preflight",
+  "date": "2026-11-30",
+  "kind": "work_review",
+  "work_sha": "81fea02d9ef5b9a38dd3eff3ef6bcd8f0735b1de",
+  "library_sha": "2b97b38620e9c60e9d3de82a17d9456e407e56d1",
+  "primary": "engenharia",
+  "applied": ["engenharia", "qualidade"],
+  "evidence": [
+    {
+      "sha": "81fea02d9ef5b9a38dd3eff3ef6bcd8f0735b1de",
+      "path": "docs/organizacao/INSTRUMENTACAO-SKILLS-V2.md"
+    }
+  ],
+  "finding": "Uma tarefa Cloud iniciada pelo celular encontrou MODULE_NOT_FOUND antes de rodar a ferramenta. O preparo explícito dos dois módulos no SHA correto permitiu concluir a operação na mesma tarefa.",
+  "outcome": "propose",
+  "reason": "A falha ocorreu no preparo de uma execução real. Verificar o arquivo de entrada e suas dependências antes de rodar torna esse requisito reutilizável.",
+  "proposal": {
+    "target": ".agents/skills/atrio-engenharia/SKILL.md",
+    "change": "Conferir SHA, arquivo de entrada e dependências locais antes de rodar uma ferramenta do repositório no Cloud. Preparar só o necessário em pasta temporária quando já houver acesso autorizado e registrar falha quando o acesso estiver bloqueado.",
+    "test_plan": "Reproduzir ausência do arquivo e de sua dependência, interromper no SHA divergente e executar o teste após preparar os dois módulos do SHA correto. Conferir uma leitura autorizada e uma negada, sem erro do broker.",
+    "risk": "low",
+    "rollback_sha": "2b97b38620e9c60e9d3de82a17d9456e407e56d1"
+  }
+}

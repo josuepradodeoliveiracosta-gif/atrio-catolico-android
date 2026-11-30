@@ -40,6 +40,18 @@ O controlador aceita apenas propostas de baixo risco, com permissão declarada d
 
 O simulador recebe o SHA observado por um chamador de confiança. Trava, orçamento, tempo de monitoramento e parada são locais ao processo. A avaliação de permissões semânticas depende do julgador. O ensaio usa recibos sintéticos e não comprova identidade operacional, bloqueio entre processos ou persistência após reinício. Veja a [instrumentação](INSTRUMENTACAO-SKILLS-V2.md) para reprodução e resultados.
 
+## Primeira proposta de autonomia parcial
+
+A Skill Engenharia recebeu uma proposta de uma linha, motivada pelo `MODULE_NOT_FOUND` observado em uma tarefa do Codex Cloud iniciada pelo celular. A falha foi de preparo do ambiente. Consulte o [registro sanitizado](../skills-learning/records/2026-11-30-cloud-tool-preflight.json).
+
+Adição ao item 4 de `.agents/skills/atrio-engenharia/SKILL.md`.
+
+> Antes de rodar uma ferramenta do repositório no Cloud, confirme o SHA de trabalho e a presença do arquivo de entrada e das dependências locais. Se faltarem, prepare apenas o necessário em diretório temporário a partir do SHA fixado, desde que o acesso já esteja autorizado. Quando o acesso estiver bloqueado, registre a falha de preparo.
+
+A candidata local `249774c3563ac425a8758696f75ece36bf62284c` tem como pai o SHA ativo da r3, `2b97b38620e9c60e9d3de82a17d9456e407e56d1`. O preflight aceitou um manifesto, uma linha adicionada e 2.354 bytes no arquivo final. O texto acima é suficiente para revisar a proposta no PR #500. O SHA da r3 continua sendo a referência do piloto e de rollback.
+
+A regressão reproduziu a falha em pasta vazia e depois com apenas o arquivo de entrada. Após conferir o SHA e preparar a dependência, o ensaio retornou uma leitura permitida, uma bloqueada e zero erros do broker. O controle de SHA divergente parou no preparo. Passaram os 28 testes locais. A validação cobre o procedimento técnico. A revisão independente e a decisão de incorporação seguem pendentes.
+
 ## Minuta de autorização permanente
 
 Após homologação e autorização específica do responsável, a política pode cobrir a preparação, testes de baixo risco e envio à revisão de uma candidata por achado, dentro de tarefas com escrita autorizada. A elegibilidade exige um único catálogo ou manifesto canônico existente, até 40 linhas de diff e 16 KiB finais, origem sanitizada, baseline fixado, teste de regressão e SHA de rollback. A autorização permanente dispensaria a aprovação individual para essas atividades elegíveis. Propostas de risco material, alterações de escopo e qualquer ampliação de acesso continuam sujeitas à decisão específica do responsável.
