@@ -447,6 +447,15 @@ run_suite ReactionEmojiUiTest
 run_suite DiscussionDetailV2UiTest
 # Fonte ampliada sem dados de produção: compositor 200%, navegação 160%.
 run_suite AtrioTypographyAccessibilityUiTest
+# Evidências focais do feed; não altera a seleção nem o resultado das suítes.
+if [[ "$qa_group" == "interaction" && "$qa_apk" == "qaGeral" && "${CI:-}" == true ]]; then
+  mkdir -p qa-android-suite-results/feed-m1-preview
+  adb logcat -d -s AtrioFeedM1:I '*:S' > qa-android-suite-results/feed-m1-preview/talkback.log
+  if ! adb pull /data/local/tmp/atrio-feed-m1-preview/. qa-android-suite-results/feed-m1-preview/; then
+    qa_failed=1
+    echo "QA Android: capturas do feed M1 indisponíveis"
+  fi
+fi
 if [[ "$qa_group" == "interaction" && "$qa_apk" == "qaGeral" && "${CI:-}" == true ]]; then
   run_suite LoginLiturgicalBackdropUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
 else

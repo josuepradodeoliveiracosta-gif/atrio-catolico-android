@@ -21,3 +21,7 @@ A branch M1 deriva do QA M0 para reexecutar o benchmark e testes de segurança n
 4. Confirmar CI, ausência de regressões e escopo por diff. Não declarar aceite antes de evidências. QA físico e integração final seguem M5. Rollback: reverter somente commits M1, preservar base QA M0 e histórico; sem exclusões/force push.
 
 Próximo: CI do candidato; M0 permanece 10%, M1 não aceito enquanto houver validação pendente.
+
+## Retomada — correção e evidência visual
+
+O primeiro CI (#46653567697 e #46653567572) falhou na compilação de androidTest: AtrioTypographyAccessibilityUiTest.kt:165, acesso a height de DpRect não disponível como usado. Regras Firestore e job integrado passaram; testes de interface não chegaram a rodar. Correção usa assertHeightIsAtLeast(48.dp) e assertWidthIsAtLeast(48.dp), APIs do Compose Test já usadas pelo projeto; não reduz critério. Acrescenta captura em AVD QA Geral de componentes reais com dados sintéticos, claro/escuro, fonte 200%, loading/vazio/erro; teste TalkBack real com foco em seis controles, restauração das configurações do AVD e coleta de evidência. Teste de foco não comprova toda experiência de fala. Script compartilhado recebe apenas coleta focal de evidências no grupo interaction, sem mudança de workflows, seleção de suítes ou gates. Nenhuma mudança de produção nesta correção. CI e inspeção de capturas ainda pendentes.
