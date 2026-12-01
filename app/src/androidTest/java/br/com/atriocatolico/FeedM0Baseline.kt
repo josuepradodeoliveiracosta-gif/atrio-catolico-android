@@ -54,6 +54,7 @@ internal class FeedM0Baseline(
     private val trial = mutableStateOf<Trial?>(null)
     private data class Trial(val uid: String, val sequence: Int)
     private var seq = 0
+    private class FixtureHttpException(val code: Int) : IllegalStateException("Feed M0: fixture local HTTP $code")
 
     private fun request(method: String, suffix: String, body: JSONObject? = null, allowMissing: Boolean = false): JSONObject? {
         require(suffix.startsWith("/documents"))
@@ -72,7 +73,7 @@ internal class FeedM0Baseline(
             }
             val code = conn.responseCode
             if (allowMissing && code == 404) return null
-            check(code in 200..299) { "Feed M0: fixture local HTTP $code" }
+            if (code !in 200..299) throw FixtureHttpException(code)
             val text = conn.inputStream.bufferedReader().use { it.readText() }
             return if (text.isBlank()) JSONObject() else JSONObject(text)
         } finally { conn.disconnect() }
@@ -92,6 +93,38 @@ internal class FeedM0Baseline(
             request("POST", "/documents:commit", JSONObject().put("writes", JSONArray(batch)))
         }
     }
+    // Limpeza idempotente exclusivamente dos caminhos registrados por seed.
+    // Não altera o tamanho dos lotes de preparação nem repete escritas de teste.
+    private fun cleanupFixtures() {
+        check(project == "demo-atrio-v11" && api.startsWith("http://127.0.0.1:8089/") &&
+            BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == "br.com.atriocatolico.qageral")
+        val paths = created.toList().asReversed()
+        check(paths.all { it in created && it.split('/').any { part -> part.startsWith(prefix) } })
+        var removed = 0
+        for ((index, batch) in paths.chunked(50).withIndex()) {
+            val payload = JSONObject().put("writes", JSONArray(batch.map(::deletion)))
+            for (attempt in 1..3) {
+                try {
+                    val result = requireNotNull(request("POST", "/documents:commit", payload))
+                    check(result.optJSONArray("writeResults")?.length() == batch.size) {
+                        "Feed QA: confirmação incompleta da limpeza no lote $index"
+                    }
+                    removed += batch.size
+                    break
+                } catch (failure: FixtureHttpException) {
+                    // Repetição limitada de deletes idempotentes, apenas em 500/503.
+                    // Qualquer outro erro ou esgotamento mantém o gate vermelho.
+                    android.util.Log.w("AtrioFeedM0", "cleanup batch=$index size=${batch.size} attempt=$attempt http=${failure.code}")
+                    if (failure.code !in setOf(500, 503) || attempt == 3) throw failure
+                    Thread.sleep(500L * attempt)
+                }
+            }
+        }
+        check(removed == paths.size)
+        report(JSONObject().put("scenario", "m3-fixture-cleanup")
+            .put("passed", true).put("acknowledgedDeletes", removed))
+    }
+
     private fun seed(path: String, fields: JSONObject): JSONObject {
         require(path.contains(prefix))
         check(created.add(path)) { "Fixture repetida" }
@@ -493,7 +526,7 @@ internal class FeedM0Baseline(
             thread.quitSafely()
             try {
                 // Remoção pontual de documentos exclusivamente sintéticos; restaura a configuração local.
-                commit(created.toList().asReversed().map(::deletion))
+                cleanupFixtures()
             } finally {
                 try {
                     commit(listOf(if (previous == null) deletion("app_config/community_feed")
