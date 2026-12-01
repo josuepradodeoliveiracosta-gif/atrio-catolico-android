@@ -98,7 +98,7 @@ jobs:
             --ci-report ci-report.json \
             --json ci-diagnostic-center.json \
             --markdown ci-diagnostic-center.md
-          cat ci-diagnostic-center.md >> "$GITHUB_STEP_SUMMARY"
+          # O GitHub conserva a visao CI nativa; inventario operacional fica no artefato.
           cat ci-report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Preservar relatorio por execucao
         uses: actions/upload-artifact@v4

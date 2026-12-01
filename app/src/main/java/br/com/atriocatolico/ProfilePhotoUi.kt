@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,8 +56,26 @@ internal fun MemberAvatar(name: String, uid: String, modifier: Modifier = Modifi
 @Composable
 internal fun ProfilePhotoManager(
     uid: String,
-    onChanged: () -> Unit
+    onChanged: () -> Unit,
+    editorSession: ProfileEditorSession,
+    isCurrentEditor: () -> Boolean
 ) {
+    // O registro do ActivityResult e o escopo não podem migrar para outra edição.
+    key(uid, editorSession) {
+        ProfilePhotoManagerContent(uid, onChanged, isCurrentEditor)
+    }
+}
+
+@Composable
+private fun ProfilePhotoManagerContent(
+    uid: String,
+    onChanged: () -> Unit,
+    isCurrentEditor: () -> Boolean
+) {
+    val lifetime = remember { ProfileEditorSession() }
+    val currentEditor by rememberUpdatedState(isCurrentEditor)
+    fun active() = lifetime.active && currentEditor()
+    DisposableEffect(lifetime) { onDispose { lifetime.active = false } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val publicEnabled = CloudinaryAvatarClient.enabled
@@ -67,16 +88,23 @@ internal fun ProfilePhotoManager(
     var error by remember(uid) { mutableStateOf("") }
     var notice by remember(uid) { mutableStateOf("") }
     var removeConfirm by remember(uid) { mutableStateOf(false) }
+    // Não restaurar seleções pendentes após desmontagem/recriação da janela.
+    var pickerPending by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            busy = true
+        if (!active() || !pickerPending) return@rememberLauncherForActivityResult
+        pickerPending = false
+        if (uri == null) {
+            busy = false
+        } else {
+            source = null
             error = ""
             notice = ""
             scope.launch {
                 val result = withContext(Dispatchers.IO) {
                     runCatching { ProfilePhotoStore.decodeSelection(context, uri) }
                 }
+                if (!active()) return@launch
                 busy = false
                 result.onSuccess {
                     source = it
@@ -91,8 +119,8 @@ internal fun ProfilePhotoManager(
             }
         }
     }
-    OutlinedButton(onClick = { error = ""; notice = ""; open = true },
-        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-photo-manage")) {
+    OutlinedButton(onClick = { if (active()) { error = ""; notice = ""; open = true } },
+        enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-photo-manage")) {
         Text("Gerenciar foto de perfil")
     }
     if (open) {
@@ -108,18 +136,20 @@ internal fun ProfilePhotoManager(
                     if (busy) {
                         LinearProgressIndicator(Modifier.fillMaxWidth()
                             .testTag("atrio-profile-photo-upload-progress"))
-                        Text("Enviando foto, aguarde...",
+                        Text("Processando foto, aguarde...",
                             style = MaterialTheme.typography.bodySmall)
                     }
                     if (error.isNotBlank()) {
                         Text(error, color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.testTag("atrio-profile-photo-upload-error"))
+                            modifier = Modifier.testTag("atrio-profile-photo-upload-error")
+                                .semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     if (notice.isNotBlank()) {
                         Text(notice, color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.testTag("atrio-profile-photo-upload-notice"))
+                            modifier = Modifier.testTag("atrio-profile-photo-upload-notice")
+                                .semantics { liveRegion = LiveRegionMode.Polite })
                     }
                     Column(
                         modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -147,27 +177,42 @@ internal fun ProfilePhotoManager(
                         Slider(value = y, onValueChange = { y = it }, valueRange = -1f..1f,
                             enabled = !busy)
                     }
-                    OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !busy,
+                    OutlinedButton(onClick = {
+                        if (!active() || busy) return@OutlinedButton
+                        busy = true
+                        pickerPending = true
+                        try {
+                            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        } catch (_: Exception) {
+                            pickerPending = false
+                            busy = false
+                            error = "Não foi possível abrir a galeria."
+                        }
+                    }, enabled = !busy,
                         modifier = Modifier.fillMaxWidth().testTag("atrio-profile-photo-picker")) {
                         Text(if (source == null) "Escolher foto da galeria" else "Escolher outra foto")
                     }
                     if (publicEnabled) OutlinedButton(onClick = {
-                        busy = true; error = ""
+                        if (!active() || busy) return@OutlinedButton
+                        busy = true; error = ""; notice = ""
                         scope.launch {
                             val result = runCatching { CloudinaryAvatarClient.status(uid) }
-                            busy = false
+                            if (!active()) return@launch
                             result.onSuccess { state ->
-                                error = when (state) {
+                                notice = when (state) {
                                     "published" -> "Sua foto foi aprovada e publicada."
                                     "pending_moderation" -> "Sua foto ainda aguarda aprovação."
                                     "rejected" -> "A foto foi rejeitada pela moderação."
                                     else -> "Nenhuma nova foto aguardando aprovação."
                                 }
                                 if (state == "published") {
-                                    withContext(Dispatchers.IO) { ProfilePhotoStore.remove(context, uid) }
+                                    val removed = withContext(Dispatchers.IO) { ProfilePhotoStore.remove(context, uid) }
+                                    if (!active()) return@launch
+                                    if (!removed) error = "Foto publicada, mas não foi possível apagar a cópia local."
                                     onChanged()
                                 }
                             }.onFailure { error = it.message ?: "Não foi possível verificar." }
+                            busy = false
                         }
                     }, enabled = !busy, modifier = Modifier.fillMaxWidth()
                         .testTag("atrio-profile-photo-status")) { Text("Verificar aprovação da foto") }
@@ -182,7 +227,7 @@ internal fun ProfilePhotoManager(
                 val selected = source
                 if (selected != null) {
                     TextButton(onClick = {
-                        if (busy) return@TextButton
+                        if (!active() || busy) return@TextButton
                         busy = true
                         error = ""
                         notice = ""
@@ -194,22 +239,30 @@ internal fun ProfilePhotoManager(
                                     else { ProfilePhotoStore.save(context, uid, cropped); "saved_local" }
                                 }
                             }
-                            busy = false
+                            if (!active()) return@launch
                             result.onSuccess { state ->
                                 source = null
                                 if (state == "pending_moderation") {
                                     notice = "Foto recebida! Aguarde a aprovação da moderação."
                                     Toast.makeText(context, "Foto enviada para aprovação.", Toast.LENGTH_LONG).show()
                                 } else {
-                                    open = false
-                                    if (state == "published") ProfilePhotoStore.remove(context, uid)
-                                    Toast.makeText(context, "Foto salva com sucesso.", Toast.LENGTH_SHORT).show()
+                                    val removed = if (state == "published") withContext(Dispatchers.IO) {
+                                        ProfilePhotoStore.remove(context, uid)
+                                    } else true
+                                    if (!active()) return@launch
+                                    if (removed) {
+                                        open = false
+                                        Toast.makeText(context, "Foto salva com sucesso.", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        error = "Foto publicada, mas não foi possível apagar a cópia local."
+                                    }
                                 }
                                 onChanged()
                             }.onFailure {
                                 error = it.message ?: "Não foi possível enviar a foto."
                                 Toast.makeText(context, "Falha ao enviar: " + error, Toast.LENGTH_LONG).show()
                             }
+                            busy = false
                         }
                     }, enabled = !busy, modifier = Modifier.testTag("atrio-profile-photo-save")) {
                         Text(if (busy) "Enviando..." else if (publicEnabled) "Enviar foto para aprovação" else "Salvar no aparelho")
@@ -231,12 +284,16 @@ internal fun ProfilePhotoManager(
                 else "A foto salva neste aparelho será apagada. Seu avatar voltará à inicial do nome.") },
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
+                    if (!active() || busy) return@TextButton
                     busy = true
+                    error = ""
+                    notice = ""
                     scope.launch {
                         val result = runCatching {
                             if (publicEnabled) CloudinaryAvatarClient.remove(uid)
                             withContext(Dispatchers.IO) { check(ProfilePhotoStore.remove(context, uid)) }
                         }
+                        if (!active()) return@launch
                         busy = false
                         removeConfirm = false
                         if (result.isSuccess) {
@@ -249,7 +306,7 @@ internal fun ProfilePhotoManager(
                     Text("Remover")
                 }
             },
-            dismissButton = { TextButton(onClick = { removeConfirm = false }) { Text("Cancelar") } }
+            dismissButton = { TextButton(enabled = !busy, onClick = { removeConfirm = false }) { Text("Cancelar") } }
         )
     }
 }

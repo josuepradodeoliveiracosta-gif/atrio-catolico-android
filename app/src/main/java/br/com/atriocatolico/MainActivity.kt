@@ -584,7 +584,9 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
     onOpenProfile: (String, String) -> Unit = { _, _ -> },
     loading: Boolean = false, loadError: Boolean = false, onRetry: () -> Unit = {},
     welcomeUid: String = "",
-    listState: LazyListState = rememberLazyListState()
+    listState: LazyListState = rememberLazyListState(),
+    navigationPreview: Boolean = false,
+    onLegacySaved: (() -> Unit)? = null,
 ) {
     var shopOpen by rememberSaveable { mutableStateOf(false) }
     if (BuildConfig.BUILD_TYPE == "qaGeral" && !BuildConfig.ATRIO_QA_GERAL_REMOTE && shopOpen) {
@@ -596,14 +598,18 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
     val showWelcome by welcomePreference(welcomeUid)
     LazyColumn(Modifier.fillMaxSize().testTag("atrio-home-feed"), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (showWelcome) item(key = "liturgical-welcome") { LiturgicalWelcome(name) }
-        if (BuildConfig.BUILD_TYPE == "qaGeral" && !BuildConfig.ATRIO_QA_GERAL_REMOTE && !searchOpen) {
+        if (!navigationPreview && BuildConfig.BUILD_TYPE == "qaGeral" && !BuildConfig.ATRIO_QA_GERAL_REMOTE && !searchOpen) {
             item(key = "qa-shop") {
                 OutlinedButton(onClick = { shopOpen = true }, modifier = Modifier.testTag("atrio-qa-shop-open")) {
                     Text("Loja")
                 }
             }
         }
-        item {
+        if (navigationPreview) item(key = "navigation-preview-publish") {
+            AtrioPreviewPublishHeader(onCreate)
+            if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
+        }
+        if (!navigationPreview) item {
             Surface(onClick = onCreate, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Line)) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(name); Spacer(Modifier.width(12.dp))

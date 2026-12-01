@@ -1,5 +1,6 @@
 package br.com.atriocatolico
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,6 +10,25 @@ class PerfilQaIdentityTest {
     private val pkg = "br.com.atriocatolico.perfilqa"
     private val project = "atrio-catolico-qa-perfil"
     private val app = "1:492511505084:android:17949b85935e25aedb7eb9"
+
+    @Test fun concurrentSaveDecisionPreservesNoOpAndRejectsStaleWrites() {
+        val original = ProfileIdentity("Maria", "Bio")
+        val changed = ProfileIdentity("Maria Clara", "Bio")
+        val edited = ProfileIdentity("Maria", "Nova bio")
+        val cases = listOf(
+            Triple(original, original, original) to PerfilQaSaveDecision.UNCHANGED,
+            Triple(original, original, edited) to PerfilQaSaveDecision.SAVE,
+            Triple(original, changed, edited) to PerfilQaSaveDecision.STALE,
+            Triple(original, changed, changed) to PerfilQaSaveDecision.UNCHANGED,
+            Triple(original, ProfileIdentity(" Maria ", " Bio "), edited) to PerfilQaSaveDecision.SAVE,
+            Triple(original, changed, ProfileIdentity(" Maria Clara ", "Bio ")) to PerfilQaSaveDecision.UNCHANGED,
+            Triple(original, ProfileIdentity("Maria", "Bio externa"), changed) to PerfilQaSaveDecision.STALE,
+            Triple(original, changed, original) to PerfilQaSaveDecision.STALE
+        )
+        cases.forEach { (args, expected) ->
+            assertEquals(expected, perfilQaSaveDecision(args.first, args.second, args.third))
+        }
+    }
 
     @Test fun acceptsOnlyExactQaIdentity() {
         assertTrue(perfilQaIdentityAllowed(pkg, pkg, project, app))

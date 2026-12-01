@@ -318,11 +318,33 @@ internal fun OnlineAuthScreen(
     } else emailValid && password.length >= 6 // Não bloquear senhas antigas no login.
 
     val dark = isSystemInDarkTheme()
-    val formBackground = if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
-    val formHeading = if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
-    val formText = if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
-    val formOutline = if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
-    val fieldColors = if (registering) OutlinedTextFieldDefaults.colors(
+    val stainedRegistration = registering && registrationVitraisEnabled(BuildConfig.BUILD_TYPE)
+    val formBackground = if (stainedRegistration) Color(0xFF211922) else if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
+    val formHeading = if (stainedRegistration) Color(0xFFFFE4AA) else if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
+    val formText = if (stainedRegistration) Color(0xFFFFF5E6) else if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
+    val formOutline = if (stainedRegistration) Color(0xFFD9B97B) else if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
+    val formError = if (stainedRegistration) Color(0xFFFFB4AB) else MaterialTheme.colorScheme.error
+    val fieldColors = if (stainedRegistration) OutlinedTextFieldDefaults.colors(
+        focusedTextColor = formText,
+        unfocusedTextColor = formText,
+        focusedLabelColor = formHeading,
+        unfocusedLabelColor = formHeading,
+        focusedBorderColor = formHeading,
+        unfocusedBorderColor = formOutline,
+        cursorColor = formHeading,
+        focusedTrailingIconColor = formHeading,
+        unfocusedTrailingIconColor = formHeading,
+        focusedSupportingTextColor = formText,
+        unfocusedSupportingTextColor = formText,
+        errorTextColor = formText,
+        errorLabelColor = formError,
+        errorBorderColor = formError,
+        errorCursorColor = formError,
+        errorSupportingTextColor = formError,
+        errorTrailingIconColor = formError,
+        disabledTextColor = formText.copy(alpha = .72f),
+        disabledLabelColor = formText.copy(alpha = .72f)
+    ) else if (registering) OutlinedTextFieldDefaults.colors(
         focusedTextColor = formText,
         unfocusedTextColor = formText,
         focusedLabelColor = formHeading,
@@ -336,38 +358,48 @@ internal fun OnlineAuthScreen(
         unfocusedSupportingTextColor = formText
     ) else OutlinedTextFieldDefaults.colors()
 
+    val stainedLogin = !registering && loginVitraisEnabled(BuildConfig.BUILD_TYPE)
+    val loginHeadingColor = if (stainedLogin) Color.White else MaterialTheme.colorScheme.onPrimary
+    Box(Modifier.fillMaxSize()) {
+        if (stainedLogin) LoginLiturgicalBackdrop()
+        if (stainedRegistration) RegistrationLiturgicalBackdrop()
     Column(
-        Modifier.fillMaxSize().background(if (registering) formBackground else Wine)
+        Modifier.fillMaxSize().background(if (stainedRegistration || stainedLogin) Color.Transparent else if (registering) formBackground else Wine)
             .statusBarsPadding().navigationBarsPadding().imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
-        horizontalAlignment = if (registering) Alignment.CenterHorizontally else Alignment.Start
+        horizontalAlignment = if (registering || stainedLogin) Alignment.CenterHorizontally else Alignment.Start
     ) {
         if (registering) {
             RegistrationCompactHeader(
                 titleColor = formHeading,
                 outlineColor = formOutline,
                 onBack = { goBack() },
-                enabled = !busy
+                enabled = !busy,
+                showIllustration = !stainedRegistration
             )
+            if (stainedRegistration) Spacer(Modifier.height(112.dp))
         } else {
-            Text("✝", fontFamily = FontFamily.Serif, fontSize = 52.sp, color = Gold)
+            Text("✝", fontFamily = FontFamily.Serif, fontSize = 52.sp, color = if (stainedLogin) Color(0xFFFFD98B) else Gold)
             Text("Átrio Católico", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-                fontSize = 33.sp, color = MaterialTheme.colorScheme.onPrimary)
+                fontSize = 33.sp, color = loginHeadingColor)
             Spacer(Modifier.height(10.dp))
             Text("Um lugar para aprender e compartilhar a fé.",
-                color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp)
+                color = loginHeadingColor, fontSize = 15.sp)
             Spacer(Modifier.height(26.dp))
         }
         Card(
-            modifier = if (registering) Modifier.widthIn(max = 440.dp).fillMaxWidth() else Modifier,
+            modifier = if (registering || stainedLogin) Modifier.widthIn(max = 440.dp).fillMaxWidth() else Modifier,
             colors = if (registering) {
-                CardDefaults.cardColors(containerColor = formBackground, contentColor = formText)
+                CardDefaults.cardColors(
+                    containerColor = if (stainedRegistration) formBackground.copy(alpha = .86f) else formBackground,
+                    contentColor = formText
+                )
             } else CardDefaults.cardColors(containerColor = Paper),
             shape = RoundedCornerShape(20.dp)
         ) {
             Column(
-                Modifier.padding(if (registering) 0.dp else 20.dp),
+                Modifier.padding(if (stainedRegistration) 16.dp else if (registering) 0.dp else 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
@@ -487,12 +519,15 @@ internal fun OnlineAuthScreen(
                 }
                 if (error.isNotBlank()) {
                     Text(error, modifier = Modifier.testTag("atrio-auth-error"),
-                        color = MaterialTheme.colorScheme.error, fontSize = AtrioType.secondary)
+                        color = if (stainedRegistration) formError else MaterialTheme.colorScheme.error, fontSize = AtrioType.secondary)
                 }
                 if (resetInfo.isNotBlank()) Text(resetInfo, color = Wine, fontSize = AtrioType.secondary)
                 Button(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-auth-submit"),
-                    colors = if (registering) ButtonDefaults.buttonColors(
+                    colors = if (stainedRegistration) ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFFEAC5), contentColor = Color(0xFF211922),
+                        disabledContainerColor = Color(0xFF50434B), disabledContentColor = Color(0xFFE5D9D2)
+                    ) else if (registering) ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF701333), contentColor = Color.White
                     ) else ButtonDefaults.buttonColors(),
                     enabled = !busy && ready,
@@ -577,7 +612,9 @@ internal fun OnlineAuthScreen(
                             startAtLogin -> AuthPage.REGISTER
                             else -> AuthPage.PARTICIPATION
                         }
-                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-auth-toggle")) {
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-auth-toggle"),
+                        colors = if (stainedRegistration) ButtonDefaults.textButtonColors(contentColor = formHeading)
+                            else ButtonDefaults.textButtonColors()) {
                         Text(if (registering) "Já tenho conta" else "Ainda não tenho conta")
                     }
                 }
@@ -602,6 +639,7 @@ internal fun OnlineAuthScreen(
                     modifier = Modifier.fillMaxWidth())
             }
         }
+    }
     }
     if (legalDocument.isNotEmpty()) {
         AlertDialog(
@@ -879,6 +917,7 @@ private fun OnlineCommunity(
         onDispose { listener.remove() }
     }
     var communityFeedEnabled by remember(db, uid) { mutableStateOf(false) }
+    var qaShopEnabled by remember(db, uid) { mutableStateOf(false) }
     var forumRetired by rememberSaveable(uid) {
         mutableStateOf(ThreadPushSubscriptions.isRetired(context, uid))
     }
@@ -889,6 +928,15 @@ private fun OnlineCommunity(
     DisposableEffect(db, uid) {
         val listener = db.document("app_config/community_feed")
             .addSnapshotListener(MetadataChanges.INCLUDE) { config, error ->
+                qaShopEnabled = QaShopAccess.allowed(
+                    buildType = BuildConfig.BUILD_TYPE,
+                    remote = BuildConfig.ATRIO_QA_GERAL_REMOTE,
+                    functional = BuildConfig.ATRIO_QA_GERAL_CELULAR_FUNCIONAL,
+                    projectId = db.app.options.projectId,
+                    confirmed = error == null && config != null &&
+                        !config.metadata.hasPendingWrites() && !config.metadata.isFromCache,
+                    enabled = config?.get("shopEnabled") == true,
+                )
                 if (error == null && config != null && !config.metadata.hasPendingWrites()) {
                     if (config.getBoolean("forumRetired") == true) forumRetired = true
                     else if (!config.metadata.isFromCache) forumRetired = false
@@ -946,17 +994,6 @@ private fun OnlineCommunity(
     var conversationsOpen by remember(uid) { mutableStateOf(false) }
     var conversationPeer by remember(uid) { mutableStateOf<PublicMemberTarget?>(null) }
     var noticeChatId by remember(uid) { mutableStateOf<String?>(null) }
-    if (QaConversationNotices.configured) {
-        val notice by QaConversationNotices.destination.collectAsState()
-        LaunchedEffect(notice, conversationsQa, visible) {
-            if (conversationsQa && visible) {
-                val chatId = QaConversationNotices.consumeDestination(uid) ?: return@LaunchedEffect
-                conversationPeer = null
-                noticeChatId = chatId
-                conversationsOpen = true
-            }
-        }
-    }
     fun closeConversations() {
         conversationsOpen = false
         conversationPeer = null
@@ -966,6 +1003,15 @@ private fun OnlineCommunity(
         if (roundIdentity && !conversationsQa) closeConversations()
     }
     val showConversations = conversationsQa && conversationsOpen
+    val navigationPreview = atrioNavigationPreviewAllowed(BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW,
+        BuildConfig.BUILD_TYPE, BuildConfig.ATRIO_QA_GERAL_REMOTE, localConversationEmulator)
+    val availableNavigation = atrioNavigationDestinations(
+        chat = conversationsQa, shop = navigationPreview, channels = communityFeedEnabled || forumRetired
+    )
+    var extraDestination by rememberSaveable(uid) { mutableStateOf<AtrioNavigationDestination?>(null) }
+    LaunchedEffect(navigationPreview, availableNavigation) {
+        if (!navigationPreview || extraDestination?.let { it !in availableNavigation } == true) extraDestination = null
+    }
     var profilePostOpen by remember(uid) { mutableStateOf(false) }
     var previousDetailId by remember(uid) { mutableStateOf<String?>(null) }
     var detailReplies by remember(uid, detailId) { mutableStateOf<List<Reply>>(emptyList()) }
@@ -996,6 +1042,24 @@ private fun OnlineCommunity(
         }
     }
     var working by remember { mutableStateOf(false) }
+    val previewImageState = rememberAtrioPreviewAttachment(uid)
+    val previewBusyState = remember(uid) { mutableStateOf(false) }
+    fun previewNavigationLocked() = navigationPreview && tab == Tab.PUBLISH &&
+        (working || previewBusyState.value)
+    if (QaConversationNotices.configured) {
+        val notice by QaConversationNotices.destination.collectAsState()
+        val navigationLocked = previewNavigationLocked()
+        LaunchedEffect(notice, conversationsQa, visible, navigationLocked) {
+            // Não consumir a abertura pendente enquanto o editor está ocupado.
+            // A própria sessão de avisos continua validando o UID ao consumir.
+            if (atrioCanOpenConversationNotice(conversationsQa, visible, navigationLocked)) {
+                val chatId = QaConversationNotices.consumeDestination(uid) ?: return@LaunchedEffect
+                conversationPeer = null
+                noticeChatId = chatId
+                conversationsOpen = true
+            }
+        }
+    }
     var feedLimit by remember(uid) { mutableStateOf(30) }
     var feedLoading by remember(uid) { mutableStateOf(true) }
     var feedMore by remember(uid) { mutableStateOf(false) }
@@ -1184,11 +1248,13 @@ private fun OnlineCommunity(
                 savePending = id in pendingSaveIds)
     }
     fun navigate(destination: Tab) {
+        if (previewNavigationLocked()) return
         if (BuildConfig.DEBUG &&
             com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-atrio-v11") {
             android.util.Log.d("AtrioQaNavigation", "request_${destination.name}_from_${tab.name}")
         }
         tab = destination; detailId = null; noticesOpen = false; feedNoticePost = null
+        extraDestination = null
         profileSettingsMenuOpen = false
         closeConversations()
         publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
@@ -1196,6 +1262,25 @@ private fun OnlineCommunity(
         noticeBadgesOpen = false; returnToNotices = false
         // Não apagar a busca ou o filtro ao alternar abas. O usuário volta
         // ao contexto em que estava lendo.
+    }
+    fun selectNavigation(destination: AtrioNavigationDestination) {
+        if (!navigationPreview || destination !in availableNavigation || previewNavigationLocked()) return
+        when (destination) {
+            AtrioNavigationDestination.HOME -> navigate(Tab.HOME)
+            AtrioNavigationDestination.PROFILE -> navigate(Tab.PROFILE)
+            AtrioNavigationDestination.CHAT -> {
+                if (!showConversations) {
+                    navigate(Tab.HOME)
+                    conversationsOpen = true
+                }
+            }
+            AtrioNavigationDestination.SHOP, AtrioNavigationDestination.CHANNELS -> {
+                if (extraDestination != destination) {
+                    navigate(Tab.HOME)
+                    extraDestination = destination
+                }
+            }
+        }
     }
     LaunchedEffect(ota.status) {
         val result = ota.status
@@ -1480,6 +1565,7 @@ private fun OnlineCommunity(
             }
     }
     fun closeNoticeDestination() {
+        if (previewNavigationLocked()) return
         if (feedNoticePost != null) {
             feedNoticePost = null
         } else if (showConversations) {
@@ -1497,6 +1583,10 @@ private fun OnlineCommunity(
             noticeBadgesOpen = false
             noticesOpen = returnToNotices
             returnToNotices = false
+        } else if (noticesOpen) {
+            noticesOpen = false
+        } else if (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH)) {
+            navigate(Tab.HOME)
         } else noticesOpen = false
     }
     // Preserve the central state while the separate admin panel is displayed.
@@ -1510,21 +1600,24 @@ private fun OnlineCommunity(
     }
     BackHandler(enabled = profileSettingsMenuOpen) { profileSettingsMenuOpen = false }
     BackHandler(enabled = showConversations || publicProfileTarget != null || detailId != null ||
-        noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen) { closeNoticeDestination() }
+        noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen ||
+        (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH))) { closeNoticeDestination() }
 
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(otaSnackbar) }, topBar = {
         AtrioTopBar(
             details = showConversations || publicProfileTarget != null || detailId != null ||
-                noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen,
-            detailsTitle = if (showConversations) "Conversas"
+                noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen || (navigationPreview && tab == Tab.PUBLISH),
+            detailsTitle = if (showConversations) (if (navigationPreview) "Chat" else "Conversas")
+                else if (navigationPreview && tab == Tab.PUBLISH) "Publicar"
                 else if (publicProfileTarget != null && !profilePostOpen) "Perfil público"
                 else if (guardiaoAppealsOpen) "Minhas revisões" else if (noticeBadgesOpen) "Meus selos"
                 else if (noticesOpen) "Notificações" else "Discussão",
             unreadCount = inbox.groups(notificationAdmin).count { it.unread },
             profileMode = tab == Tab.PROFILE,
             onBack = ::closeNoticeDestination,
-            onSearch = { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open },
-            onNotification = {
+            onSearch = { if (!previewNavigationLocked()) { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open } },
+            onNotification = notification@{
+                if (previewNavigationLocked()) return@notification
                 closeConversations()
                 publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
                 feedNoticePost = null
@@ -1534,7 +1627,14 @@ private fun OnlineCommunity(
             onProfileSettings = { profileSettingsMenuOpen = true }
         )
     }, bottomBar = {
-        if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
+        if (navigationPreview) {
+            AtrioNavigationPreviewBar(
+                destinations = availableNavigation,
+                selected = atrioSelectedDestination(showConversations, extraDestination, tab == Tab.PROFILE),
+                enabled = !previewNavigationLocked(),
+                onSelect = ::selectNavigation
+            )
+        } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
     }) { inset ->
         Box(Modifier.padding(inset)) {
             val detail = openedPost?.takeUnless { it.ownerUid in blockedMembers }
@@ -1681,6 +1781,12 @@ private fun OnlineCommunity(
                         }
                     }
                 )
+            } else if (navigationPreview && extraDestination == AtrioNavigationDestination.SHOP &&
+                AtrioNavigationDestination.SHOP in availableNavigation) {
+                QaShopScreen(onClose = { navigate(Tab.HOME) })
+            } else if (navigationPreview && extraDestination == AtrioNavigationDestination.CHANNELS &&
+                AtrioNavigationDestination.CHANNELS in availableNavigation) {
+                AtrioChannelsDestination(db, uid, name, blockedMembers)
             } else when (tab) {
                 Tab.HOME -> if (communityFeedEnabled || forumRetired) {
                     draftStateHolder.SaveableStateProvider("$uid:community-feed") {
@@ -1688,6 +1794,10 @@ private fun OnlineCommunity(
                             db = db, uid = uid, memberName = name, blockedMembers = blockedMembers,
                             searchOpen = searchOpen, search = search, onTextSearch = { search = it },
                             onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
+                            qaShopEnabled = qaShopEnabled && !navigationPreview,
+                            navigationPreview = navigationPreview,
+                            onLegacyForums = if (navigationPreview && !forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
+                            onLegacySaved = if (navigationPreview && !forumRetired) ({ navigate(Tab.SAVED) }) else null,
                         )
                     }
                 } else HomeScreen(name, posts, filter, search, searchOpen, welcomeUid = uid,
@@ -1695,6 +1805,8 @@ private fun OnlineCommunity(
                     onFilter = { filter = it; otaScope.launch { homeListState.scrollToItem(0) } },
                     loading = feedLoading, loadError = feedError,
                     onRetry = { feedRetry++ }, listState = homeListState,
+                    navigationPreview = navigationPreview,
+                    onLegacySaved = if (navigationPreview && !forumRetired) ({ navigate(Tab.SAVED) }) else null,
                     onCreate = { navigate(Tab.PUBLISH) }, onForums = { navigate(Tab.COMMUNITIES) },
                     onOpen = { detailId = it },
                     onLike = { id -> posts.firstOrNull { it.id == id }?.let { toggle("likedPosts", id, it.liked) } },
@@ -1716,7 +1828,10 @@ private fun OnlineCommunity(
                                 .verticalScroll(rememberScrollState()).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            ProfilePublicationComposer(db, uid, initiallyOpen = true)
+                            ProfilePublicationComposer(db, uid, initiallyOpen = true,
+                                onExit = if (navigationPreview) ({ if (tab == Tab.PUBLISH) navigate(Tab.HOME) }) else null,
+                                retainedImage = if (navigationPreview) previewImageState else null,
+                                retainedBusy = if (navigationPreview) previewBusyState else null)
                         }
                     }
                 } else draftStateHolder.SaveableStateProvider("$uid:publish:$publishDraftEpoch") {

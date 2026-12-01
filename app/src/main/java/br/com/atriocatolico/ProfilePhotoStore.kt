@@ -12,6 +12,16 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 
+internal fun validStoredAvatar(mime: String?, width: Int, height: Int): Boolean =
+    mime == "image/jpeg" && width == 400 && height == 400
+
+internal fun removeStoredAvatarFiles(file: File): Boolean {
+    val temporary = File(file.parentFile, file.name + ".tmp")
+    val removedPhoto = !file.exists() || file.delete()
+    val removedTemporary = !temporary.exists() || temporary.delete()
+    return removedPhoto && removedTemporary
+}
+
 /**
  * Foto privada no próprio aparelho, separada por UID. Não é um upload público.
  *
@@ -23,6 +33,12 @@ internal object ProfilePhotoStore {
     private const val MAX_ORIGINAL_SIDE = 10000
     private const val OUTPUT_SIZE = 400
     private const val MAX_OUTPUT_BYTES = 180 * 1024
+    private val supportedImageTypes = setOf("image/jpeg", "image/png", "image/webp")
+
+    private fun requireSupportedInput(mime: String, length: Long) {
+        require(mime in supportedImageTypes) { "Escolha uma imagem JPG, PNG ou WebP." }
+        require(length in -1L..MAX_INPUT_BYTES) { "A imagem deve ter até 5 MB." }
+    }
 
     private fun file(context: Context, uid: String): File {
         require(uid.isNotBlank())
@@ -31,10 +47,18 @@ internal object ProfilePhotoStore {
         return File(File(context.filesDir, "private-profile-photos"), hash + ".jpg")
     }
 
+    @Synchronized
     fun load(context: Context, uid: String): Bitmap? = runCatching {
         val f = file(context, uid)
-        if (!f.isFile || f.length() > MAX_OUTPUT_BYTES) null
-        else BitmapFactory.decodeFile(f.absolutePath)
+        if (!f.isFile || f.length() !in 1L..MAX_OUTPUT_BYTES.toLong()) return@runCatching null
+        val bytes = f.readBytes()
+        if (bytes.size !in 1..MAX_OUTPUT_BYTES) return@runCatching null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (!validStoredAvatar(bounds.outMimeType, bounds.outWidth, bounds.outHeight)) {
+            return@runCatching null
+        }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }.getOrNull()
 
     fun decodeSelection(context: Context, uri: Uri): Bitmap {
@@ -45,6 +69,7 @@ internal object ProfilePhotoStore {
         val length = runCatching {
             resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
         }.getOrDefault(-1L)
+        requireSupportedInput(mime, length)
         // Mesmo provedores que não informam length precisam respeitar os 5 MB.
         val encoded = (resolver.openInputStream(uri) ?: error("Não foi possível abrir a imagem.")).use { input ->
             val output = ByteArrayOutputStream()
@@ -67,12 +92,7 @@ internal object ProfilePhotoStore {
     internal fun decodeImage(
         mime: String, length: Long, openStream: () -> java.io.InputStream?
     ): Bitmap {
-        require(mime in setOf("image/jpeg", "image/png", "image/webp")) {
-            "Escolha uma imagem JPG, PNG ou WebP."
-        }
-        require(length in -1L..MAX_INPUT_BYTES) {
-            "A imagem deve ter até 5 MB."
-        }
+        requireSupportedInput(mime, length)
 
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         // BitmapFactory.decodeStream retorna null DE PROPÓSITO com
@@ -84,6 +104,8 @@ internal object ProfilePhotoStore {
             bounds.outHeight in 1..MAX_ORIGINAL_SIDE) {
             "Imagem inválida ou resolução não suportada."
         }
+        // O tipo informado pelo provedor não comprova o formato real do arquivo.
+        require(bounds.outMimeType in supportedImageTypes) { "Escolha uma imagem JPG, PNG ou WebP." }
         var sample = 1
         while (bounds.outWidth / sample > 1200 || bounds.outHeight / sample > 1200) sample *= 2
         val options = BitmapFactory.Options().apply {
@@ -131,19 +153,20 @@ internal object ProfilePhotoStore {
 
     fun save(context: Context, uid: String, bitmap: Bitmap) {
         val image = encodeUpload(bitmap)
-        val dest = file(context, uid)
-        check(dest.parentFile?.mkdirs() == true || dest.parentFile?.isDirectory == true)
-        val tmp = File(dest.parentFile, dest.name + ".tmp")
-        try {
-            tmp.outputStream().use { it.write(image) }
-            check(tmp.renameTo(dest)) { "Não foi possível salvar a foto." }
-        } finally {
-            tmp.delete()
+        synchronized(this) {
+            val dest = file(context, uid)
+            check(dest.parentFile?.mkdirs() == true || dest.parentFile?.isDirectory == true)
+            val tmp = File(dest.parentFile, dest.name + ".tmp")
+            try {
+                tmp.outputStream().use { it.write(image) }
+                check(tmp.renameTo(dest)) { "Não foi possível salvar a foto." }
+            } finally {
+                tmp.delete()
+            }
         }
     }
 
-    fun remove(context: Context, uid: String): Boolean {
-        val f = file(context, uid)
-        return !f.exists() || f.delete()
-    }
+    @Synchronized
+    fun remove(context: Context, uid: String): Boolean =
+        removeStoredAvatarFiles(file(context, uid))
 }

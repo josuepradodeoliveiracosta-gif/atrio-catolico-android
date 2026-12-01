@@ -8,9 +8,24 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.TimeUnit
+
+/** Leitura limitada antes de alocar ou analisar a resposta JSON. */
+internal fun readAvatarReply(stream: InputStream, maxBytes: Int): String {
+    require(maxBytes > 0)
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(4096)
+    while (true) {
+        val count = stream.read(buffer)
+        if (count < 0) break
+        check(count <= maxBytes - output.size()) { "Resposta do serviço de fotos excedeu o limite." }
+        output.write(buffer, 0, count)
+    }
+    return output.toString(Charsets.UTF_8.name())
+}
 
 /**
  * O APK nunca recebe Cloudinary API Secret. Toda operação passa pelo Worker,
@@ -23,15 +38,23 @@ internal object CloudinaryAvatarClient {
 
     suspend fun upload(uid: String, photo: Bitmap): String = withContext(Dispatchers.IO) {
         val image = ProfilePhotoStore.encodeUpload(photo)
-        request(uid, "/avatar/upload", "POST", image)
+        request(uid, "/avatar/upload", "POST", image).also {
+            check(it in setOf("pending_moderation", "published")) { "Resposta inválida do serviço de fotos." }
+        }
     }
 
     suspend fun status(uid: String): String = withContext(Dispatchers.IO) {
-        request(uid, "/avatar/status", "POST", null)
+        request(uid, "/avatar/status", "POST", null).also {
+            check(it in setOf("published", "pending_moderation", "rejected", "no_pending")) {
+                "Resposta inválida do serviço de fotos."
+            }
+        }
     }
 
     suspend fun remove(uid: String): String = withContext(Dispatchers.IO) {
-        request(uid, "/avatar", "DELETE", null)
+        request(uid, "/avatar", "DELETE", null).also {
+            check(it == "removed") { "O serviço não confirmou a remoção da foto." }
+        }
     }
 
     suspend fun moderateRemove(actorUid: String, targetUid: String, reason: String): String =
@@ -57,7 +80,7 @@ internal object CloudinaryAvatarClient {
                 if (code == 403) "Sua conta não tem permissão para analisar fotos."
                 else "Não foi possível carregar as fotos pendentes."
             }
-            val json = conn.inputStream.use { it.bufferedReader().readText().take(20000) }
+            val json = conn.inputStream.use { readAvatarReply(it, 64 * 1024) }
             val arr = JSONObject(json).getJSONArray("photos")
             buildList {
                 for (i in 0 until minOf(arr.length(), 40)) {
@@ -126,6 +149,7 @@ internal object CloudinaryAvatarClient {
         check(actor != null && actor.uid == uid) { "Sessão inválida. Entre novamente." }
         val token = Tasks.await(actor.getIdToken(false), 15, TimeUnit.SECONDS).token
         check(!token.isNullOrBlank()) { "Autenticação expirada." }
+        check(FirebaseAuth.getInstance().currentUser === actor) { "Sessão inválida. Entre novamente." }
         return (URL(BuildConfig.AVATAR_WORKER_URL + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
             connectTimeout = 15000
@@ -144,6 +168,7 @@ internal object CloudinaryAvatarClient {
         check(user != null && user.uid == uid) { "Entre novamente na sua conta." }
         val token = Tasks.await(user.getIdToken(false), 15, TimeUnit.SECONDS).token
         check(!token.isNullOrBlank()) { "Sua autenticação expirou." }
+        check(FirebaseAuth.getInstance().currentUser === user) { "Sessão inválida. Entre novamente." }
 
         // Host do Worker é validado em tempo de compilação no Gradle.
         val connection = URL(BuildConfig.AVATAR_WORKER_URL + path).openConnection() as HttpURLConnection
@@ -151,6 +176,7 @@ internal object CloudinaryAvatarClient {
             connection.requestMethod = method
             connection.connectTimeout = 15000
             connection.readTimeout = 25000
+            connection.instanceFollowRedirects = false
             connection.setRequestProperty("Authorization", "Bearer " + token)
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Cache-Control", "no-store")
@@ -168,7 +194,7 @@ internal object CloudinaryAvatarClient {
             }
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val reply = stream?.use { it.bufferedReader().readText().take(1000) }.orEmpty()
+            val reply = stream?.use { readAvatarReply(it, 4096) }.orEmpty()
             val state = runCatching { JSONObject(reply).optString("status") }.getOrDefault("")
             check(code in 200..299) {
                 when(code) {

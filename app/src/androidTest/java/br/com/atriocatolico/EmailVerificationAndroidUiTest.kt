@@ -3,9 +3,11 @@ package br.com.atriocatolico
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -123,16 +125,29 @@ class EmailVerificationAndroidUiTest {
     @Test fun tresOpcoesDeParticipacaoAbremOCadastroEVoltamParaAEscolha() {
         val app = FirebaseApp.getInstance()
         check(BuildConfig.DEBUG && app.options.projectId == project)
+        val day = LiturgicalCalendarBR.day(java.time.LocalDate.of(2026, 11, 28))
+        val vitral = WelcomeVitralPolicy.resolve(BuildConfig.BUILD_TYPE, day.season)
+        fun awaitWelcomeLayout() {
+            // O fallback provisório é substituído pela arte decodificada em outra thread.
+            // Aguarde a mesma árvore de semântica em que a ação será executada.
+            if (vitral != null) {
+                waitForTag("atrio-welcome-season-" + vitral.assetName.substringAfterLast('/'))
+            }
+            compose.waitForIdle()
+        }
         compose.setContent {
             AtrioTheme {
-                OnlineAuthScreen(
-                    auth = FirebaseAuth.getInstance(app),
-                    db = com.google.firebase.firestore.FirebaseFirestore.getInstance(app),
-                    showWelcomeInIsolatedQa = true
-                )
+                androidx.compose.runtime.CompositionLocalProvider(LocalLiturgicalDay provides day) {
+                    OnlineAuthScreen(
+                        auth = FirebaseAuth.getInstance(app),
+                        db = com.google.firebase.firestore.FirebaseFirestore.getInstance(app),
+                        showWelcomeInIsolatedQa = true
+                    )
+                }
             }
         }
-        compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
+        awaitWelcomeLayout()
+        compose.onNodeWithTag("atrio-welcome-create").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
         for (option in listOf(
             "Sou católico(a)",
             "Quero conhecer melhor a fé católica",
@@ -144,7 +159,12 @@ class EmailVerificationAndroidUiTest {
             compose.onNodeWithTag("atrio-auth-back").performScrollTo().performClick()
         }
         compose.onNodeWithTag("atrio-auth-back").performScrollTo().performClick()
-        compose.onNodeWithTag("atrio-welcome-login").performScrollTo().performClick()
+        awaitWelcomeLayout()
+        compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed().assertIsEnabled().performClick()
+        waitForTag("atrio-auth-email")
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithText("Entrar na comunidade").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("Entrar na comunidade").assertExists()
         compose.onNodeWithTag("atrio-auth-name").assertDoesNotExist()
     }
@@ -167,7 +187,14 @@ class EmailVerificationAndroidUiTest {
         waitForTag("atrio-auth-toggle")
         compose.onNodeWithTag("atrio-auth-toggle").performClick()
         waitForTag("atrio-auth-name")
-        compose.onNodeWithTag("atrio-auth-vitral").assertExists()
+        if (registrationVitraisEnabled(BuildConfig.BUILD_TYPE)) {
+            compose.onNodeWithTag("atrio-registration-backdrop").assertExists()
+            compose.onNodeWithTag("atrio-auth-vitral").assertDoesNotExist()
+            val season = LiturgicalCalendarBR.day(java.time.LocalDate.now()).season
+            waitForTag("atrio-registration-vitral-${season.name}")
+        } else {
+            compose.onNodeWithTag("atrio-auth-vitral").assertExists()
+        }
         compose.onNodeWithTag("atrio-auth-privacy").assertExists()
         compose.onNodeWithTag("atrio-auth-name").performTextInput("Maria QA")
         compose.onNodeWithTag("atrio-auth-email").performTextInput(email)

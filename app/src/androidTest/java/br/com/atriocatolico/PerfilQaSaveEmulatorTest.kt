@@ -1,6 +1,10 @@
 package br.com.atriocatolico
 
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -145,6 +149,61 @@ class PerfilQaSaveEmulatorTest {
 
         assertEquals("Nome privado", field(document(privatePath), "displayName", "stringValue"))
         assertPublicMissing()
+    }
+
+    @Test fun cancelDraftDoesNotWriteOrReopenUnsavedIdentity() {
+        seed(privatePath, "createdAt")
+        seedPublic()
+        val privateBefore = document(privatePath).getString("updateTime")
+        val publicBefore = document(publicPath).getString("updateTime")
+        openEditor()
+        val list = compose.onNodeWithTag("perfilqa-profile")
+        compose.onNodeWithTag("perfilqa-name").performTextReplacement("Rascunho de nome")
+        compose.onNodeWithTag("perfilqa-bio").performTextReplacement("Rascunho privado")
+        list.performScrollToNode(hasTestTag("perfilqa-history-open"))
+        compose.onNodeWithTag("perfilqa-history-open").assertIsNotEnabled()
+        list.performScrollToNode(hasText("Cancelar edição"))
+        compose.onNodeWithText("Cancelar edição").performClick()
+        compose.onNodeWithText("Continuar editando").performClick()
+        compose.onNodeWithTag("perfilqa-name").assertTextContains("Rascunho de nome")
+        list.performScrollToNode(hasText("Cancelar edição"))
+        compose.onNodeWithText("Cancelar edição").performClick()
+        compose.onNodeWithText("Descartar").performClick()
+        enterEditMode()
+        compose.onNodeWithTag("perfilqa-name").assertTextContains(name)
+        compose.onNodeWithTag("perfilqa-bio").assertTextContains(bio)
+        assertEquals(privateBefore, document(privatePath).getString("updateTime"))
+        assertEquals(publicBefore, document(publicPath).getString("updateTime"))
+    }
+
+    @Test fun concurrentIdentityEditKeepsDraftAndDoesNotOverwriteNewerDocuments() {
+        seed(privatePath, "createdAt")
+        seedPublic()
+        openEditor()
+        val externalName = "Nome da outra sessão"
+        for (path in listOf(privatePath, publicPath)) {
+            emulatorRequest(8089, "PATCH", documentEndpoint(path) + "?updateMask.fieldPaths=displayName",
+                JSONObject().put("fields", JSONObject()
+                    .put("displayName", JSONObject().put("stringValue", externalName))))
+        }
+        val privateBefore = document(privatePath).getString("updateTime")
+        val publicBefore = document(publicPath).getString("updateTime")
+        compose.onNodeWithTag("perfilqa-bio").performTextReplacement("Meu rascunho preservado")
+        val list = compose.onNodeWithTag("perfilqa-profile")
+        list.performScrollToNode(hasTestTag("perfilqa-save"))
+        compose.onNodeWithTag("perfilqa-save").performClick()
+        compose.waitUntil(30_000) {
+            runCatching { list.performScrollToNode(hasTestTag("perfilqa-message")) }.isSuccess
+        }
+        compose.onNodeWithTag("perfilqa-message").assertTextContains("O perfil mudou em outra sessão.", substring = true)
+        list.performScrollToNode(hasTestTag("perfilqa-bio"))
+        compose.onNodeWithTag("perfilqa-bio").assertTextContains("Meu rascunho preservado")
+        for (path in listOf(privatePath, publicPath)) {
+            assertEquals(externalName, field(document(path), "displayName", "stringValue"))
+            assertEquals(bio, field(document(path), "bio", "stringValue"))
+        }
+        assertEquals(privateBefore, document(privatePath).getString("updateTime"))
+        assertEquals(publicBefore, document(publicPath).getString("updateTime"))
     }
 
     private fun openEditor() {

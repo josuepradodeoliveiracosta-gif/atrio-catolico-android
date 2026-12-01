@@ -33,6 +33,11 @@ import com.google.firebase.firestore.Source
  */
 @Composable
 internal fun RegistrationWelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit) {
+    WelcomeVitralEntry(onCreate, onLogin)
+}
+
+@Composable
+internal fun RegistrationWelcomeDefault(onCreate: () -> Unit, onLogin: () -> Unit) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
     val titleColor = if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
@@ -87,7 +92,8 @@ internal fun RegistrationCompactHeader(
     titleColor: Color,
     outlineColor: Color,
     onBack: () -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    showIllustration: Boolean = true
 ) {
     Box(Modifier.widthIn(max = 440.dp).fillMaxWidth()) {
         IconButton(
@@ -101,7 +107,7 @@ internal fun RegistrationCompactHeader(
             Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
+            if (showIllustration) Image(
                 painterResource(R.drawable.atrio_boas_vindas_vitral),
                 contentDescription = null,
                 modifier = Modifier.size(72.dp).testTag("atrio-auth-vitral")
@@ -113,7 +119,7 @@ internal fun RegistrationCompactHeader(
             )
         }
     }
-    HorizontalDivider(
+    if (showIllustration) HorizontalDivider(
         Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(top = 12.dp),
         color = outlineColor
     )
