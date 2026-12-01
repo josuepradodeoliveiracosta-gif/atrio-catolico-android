@@ -1,6 +1,6 @@
 # Feed 2.0 — M1: modernização visual
 
-Issue #517. 01/12/2026. Estado: implementação candidata, validação pendente.
+Issue #517. 01/12/2026. Estado atualizado: M1 concluído no escopo visual/funcional; risco de desempenho vinculado aos gates M4/M5. Consulte encerramento ao final.
 Base de produto: b9d922b2dd7e238c5e975620e9af9ad83c9aeddf (Gradle 0.20.4 / 39).
 Base técnica QA M0: c530853f6051de3fc16af35636ed2337d95bb9c0 (PR #519, não integrada).
 A branch M1 deriva do QA M0 para reexecutar o benchmark e testes de segurança no feed novo; PR para main para acionar os workflows existentes, portanto inclui os commits de QA M0. Revisar M0 e M1 separadamente por SHA; não integrar sem autorização.
@@ -75,3 +75,41 @@ HEAD testado 0621f7862f244c53279dec5bcde4a3cc03c79be2; checkout 4340a03d6e522d71
 Controles retornaram os mesmos documentos em todos os cenários. Terceira série M0, recuperada do artefato #15441787048, tinha segunda paginação p50 com 20 relações de 3720,9/3479,0 ms; primeira e segunda séries M0 2499,5/2449,9 e 2116,5/2216,8. Duas séries M1 2999,8/2917,0 e 3999,7/3983,0. Há indício de aumento de custo visual (número de frames cresce, cartões altos e scroll do benchmark), mas medições não pareadas de AVD não provam causalidade. Montagem fria da segunda série M1 ~7,18/4,92 s contra M0 ~7,23/4,07; primeira série M1 ~3,42/2,35. Não alegar ganho. Compactação preserva escopo de M1; medir novamente sem mudar o benchmark. M4 continua responsável por paginação/leituras e metas finais.
 
 **Estado:** não aceitar M1 enquanto o recorte visual não estiver comprovadamente resolvido e os riscos de regressão reavaliados. 1/6 marcos aceitos (10%). Não alterar perfil para obter CI verde; sem merge/publicação/deploy.
+
+
+## Encerramento técnico do M1 — 01/12/2026
+
+**M1 concluído no escopo visual e funcional; 2/6 marcos aceitos (30% ponderado).** Aceite de marco em candidato QA, não homologação geral, integração, publicação ou aprovação de merge. Base main b9d922b2dd7e238c5e975620e9af9ad83c9aeddf (Gradle 0.20.4/39); HEAD de código e teste efetivamente validado 87807945b3fdf4bfef420e012d6e0be1824acd1f; checkout de teste 72a10c10d05445dd6c0a15bae946f3ceffdd2515. Protocolo fc14abed9ffe05d4574ae4fb650c739747a67b93; biblioteca piloto 15998e26683eb614a4ec9bf49ffe6b9dc0bbed81.
+
+### Evidências finais
+
+- [QA #46667388001](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46667388001), tentativa 2 após retry apenas do job interaction: 4/4 jobs success. Job interaction #142747246012. [Build/regras #46667388072](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46667388072), tentativa 2: 2/2 success. No HEAD validado: 13 workflows success, 3 skipped por condição, zero failure. Falhas históricas de 429, perfil, boas-vindas e timeout TalkBack permanecem registradas; não reproduzidas na última execução, causas de UI não isoladas.
+- [Artefato interaction #15505111790](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46667388001/artifacts/15505111790), ZIP SHA-256 ef045da6f181f5e90ffd2c430bf5354b9e2124ecd233364b53492266617b46e4. XML das seis suítes: 39/39 testes aprovados (11 tipografia/acessibilidade, 3 detalhe, 5 engagement, 9 backdrop, 3 reações, 8 boas-vindas), zero falhas/erros/ignorados. Os cinco testes M1 passaram, incluindo fonte 200%/320 dp, alvos 48x48 dp, filtros, ações, estados, contraste e captura. TalkBack ativo com seis marcadores de foco (Recentes, Seguindo, Perguntas, autor, canal, abrir), foco verde visível no último PNG. Oito PNGs inspecionados, todos 1080x2280; fundo claro #FAF8F5, escuro #191819; nome e origem integrais a 200%, hierarquia, filtros adaptados, pergunta e texto legíveis, estado vazio coerente, erro e carregamento legíveis. Evidência de componentes reais com dados sintéticos, não captura da navegação global nem auditoria integral de áudio.
+- [Artefato bots #15501367932](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46667388001/artifacts/15501367932), SHA-256 27e765893c6af85f31b3cb4fee273e6697b057399186e5904dd2007a1ad6c768: 3/3 testes, 40 remontagens e 40 processos distintos, retorno do detalhe, reconexão, troca de conta, negações de acesso e post/mídia inalterados aprovados. Controles de consultas iguais a M0. Ver tabela completa no comentário [#7315639935](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/issues/517#issuecomment-7315639935). Conferência final do diff sobre base QA: cinco arquivos (dois de produto exclusivamente do feed, teste de tipografia, script QA e este documento); bloco de consultas/visibilidade e helpers/detalhe idênticos à main. Nenhuma biblioteca, asset externo, regra, navegação ou outra aba alterada.
+
+### Risco residual de desempenho — acompanhamento obrigatório
+
+Comparação das medianas por execução (ms, 20 relações; artefatos das três séries M0 e três séries M1 reabertos e conferidos):
+
+| Indicador | M0 série 1 | M0 série 2 | M0 série 3 | M1 série 1 | M1 série 2 | M1 compacto |
+|---|---:|---:|---:|---:|---:|---:|
+| Remontagem Recentes | 919 | 813 | 2279 | 994 | 1615 | 1370 |
+| Remontagem Seguindo | 1139 | 1061 | 1585 | 1112 | 939 | 1579 |
+| Segunda paginação Recentes | 2500 | 2117 | 3721 | 3000 | 4000 | 3917 |
+| Segunda paginação Seguindo | 2450 | 2217 | 3479 | 2917 | 3983 | 4050 |
+| Montagem processo novo Recentes | n/a | n/a | 7233 | 3421 | 7184 | 7637 |
+| Montagem processo novo Seguindo | n/a | n/a | 4068 | 2349 | 4924 | 4370 |
+
+Risco real: a segunda paginação do candidato excede até a maior mediana M0 (~5% Recentes e ~16% Seguindo); não é comprovada ausência de regressão de desempenho. O benchmark inclui scroll até o conteúdo e sincronização, não isola consulta, layout ou desenho. Cartões de alturas distintas, custo de percurso e variação de AVD impedem atribuição causal. Remontagens finais estão dentro da faixa M0, a montagem em processo novo ficou ligeiramente acima da única série fria M0, e a memória final do processo não indica crescimento consistente. Contagem de documentos de controle preservada; não mede cobrança real. Compactação reduziu o número de frames ante M1 série 2, mas não garantiu redução de latência. Sem comparação pareada, sem alegação de ganho ou de FPS físico. O recorte visual foi corrigido e a funcionalidade, a acessibilidade e as permissões passaram no mesmo SHA. A diferença de latência, sem falha funcional ou crítica comprovada, permanece risco material aberto; não alterar novamente o design aprovado sem diagnóstico.
+
+Decisão de escopo: aceitar os critérios visuais/funcionais originais do M1 da Issue #517; não aceitar metas de desempenho antecipadamente nem reduzir o gate final. **Pendência vinculante do M4/M5:** iniciar M4 com comparação controlada de custo de layout/scroll dos cartões M0/M1 em mesmo AVD/fixture, alternando ordem, medindo montagem, tempo até dados confirmados separadamente de scroll, frames e memória; investigar e corrigir regressão confirmada antes da homologação, com nova comparação de paginação e preservação de acessibilidade. Usar as séries M0 originais como referência, sem substituí-las pela candidata. Metas de redução de latência/leituras e teste físico permanecem vigentes; bloquear integração/publicação se regressão material não resolvida. Não há autorização para merge.
+
+### Matriz de aceite M1
+- [x] Cartões, hierarquia, identificação, perguntas e filtros responsivos.
+- [x] Estados vazio, erro e carregamento com ações existentes.
+- [x] Contraste dos tokens, fonte ampliada, alvos 48 dp e foco TalkBack.
+- [x] Revisão de capturas, correção de recorte e build/QA do candidato.
+- [x] Regressões funcionais e de segurança testadas; navegação e identidade preservadas.
+- [x] Comparação com baseline realizada, risco de desempenho documentado e vinculado aos gates M4/M5 (não significa desempenho aprovado).
+
+Próximo: M2 — estados/arquitetura exclusivamente do feed, com separação incremental da lógica testável e ciclo de vida dos listeners; sem mudança arquitetural relevante sem autorização específica. Revalidar base, PRs concorrentes e preservar QA M0/M1. PR #520 permanece aberta em rascunho. Nenhuma alteração de código ou testes neste encerramento; somente documentação, que pode acionar checks próprios. Revisão independente final e autorização de integração ainda pendentes. Nenhuma alteração de Skills; verificação de artefatos e retry seletivo já contemplados pelos procedimentos.
