@@ -197,15 +197,102 @@ internal class FeedM0Baseline(
         return xs.sorted()[(ceil(xs.size * p).toInt() - 1).coerceAtLeast(0)]
     }
 
-    private fun countQueryResults(db: FirebaseFirestore, n: Int, following: Boolean, limit: Long): Int {
+    private fun feedQueries(db: FirebaseFirestore, n: Int, following: Boolean): List<Query> {
         val queries = mutableListOf<Query>()
         val kind = if (following) "channel" else "timeline"
         fun q(destination: String): Query = db.collection("feed_posts")
             .whereEqualTo("destination", destination).whereEqualTo("published", true)
-            .orderBy("createdAt", Query.Direction.DESCENDING).limit(limit)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
         if (!following) queries += q("channel")
         for (author in sources.take(n)) queries += q(kind).whereEqualTo("authorUid", author)
-        return queries.sumOf { Tasks.await(it.get(Source.SERVER), 15, TimeUnit.SECONDS).size() }
+        return queries
+    }
+
+    private fun countQueryResults(db: FirebaseFirestore, n: Int, following: Boolean, limit: Long): Int =
+        feedQueries(db, n, following).sumOf { Tasks.await(it.limit(limit).get(Source.SERVER), 15, TimeUnit.SECONDS).size() }
+
+    // M4: comparação pareada de consultas, sem Compose, em uma fixture estável.
+    // Mantém o snapshot como cursor (inclui desempate do SDK), nunca só a data.
+    private data class QuerySequence(
+        val prefixes: List<List<String>>,
+        val documentsReturned: Int,
+        val requests: Int,
+        val elapsedMs: Double,
+    )
+
+    private fun querySequence(query: Query, size: Long, pages: Int, cursor: Boolean): QuerySequence {
+        val accumulated = mutableListOf<String>()
+        val prefixes = mutableListOf<List<String>>()
+        var last: com.google.firebase.firestore.DocumentSnapshot? = null
+        var exhausted = false
+        var returned = 0
+        var requests = 0
+        val started = SystemClock.elapsedRealtimeNanos()
+        for (page in 1..pages) {
+            if (!cursor || !exhausted) {
+                val previous = last
+                val request = if (cursor) {
+                    (if (previous == null) query else query.startAfter(previous)).limit(size)
+                } else query.limit(size * page)
+                val snapshot = Tasks.await(request.get(Source.SERVER), 15, TimeUnit.SECONDS)
+                check(!snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites())
+                val documents = snapshot.documents
+                returned += documents.size
+                requests++
+                if (!cursor) accumulated.clear()
+                accumulated.addAll(documents.map { it.id })
+                check(accumulated.size == accumulated.toSet().size) { "M4: documento repetido em uma fonte" }
+                last = documents.lastOrNull()
+                exhausted = documents.size.toLong() < size
+            }
+            prefixes += accumulated.toList()
+        }
+        return QuerySequence(prefixes, returned, requests, millis(started))
+    }
+
+    private fun compareM4Queries(db: FirebaseFirestore) {
+        for (following in listOf(false, true)) {
+            var cumulativeDocuments = 0
+            var cursorDocuments = 0
+            var cumulativeRequests = 0
+            var cursorRequests = 0
+            var cumulativeMs = 0.0
+            var cursorMs = 0.0
+            val queries = feedQueries(db, 20, following)
+            for ((index, query) in queries.withIndex()) {
+                // Alterna a ordem por fonte para atenuar aquecimento sistemático.
+                val (old, next) = if (index % 2 == 0) {
+                    querySequence(query, 20, 3, false) to querySequence(query, 20, 3, true)
+                } else {
+                    val newFirst = querySequence(query, 20, 3, true)
+                    querySequence(query, 20, 3, false) to newFirst
+                }
+                check(old.prefixes == next.prefixes) { "M4: cursores divergiram do prefixo autorizado da fonte" }
+                cumulativeDocuments += old.documentsReturned
+                cursorDocuments += next.documentsReturned
+                cumulativeRequests += old.requests
+                cursorRequests += next.requests
+                cumulativeMs += old.elapsedMs
+                cursorMs += next.elapsedMs
+            }
+            check(cursorDocuments < cumulativeDocuments)
+            report(JSONObject().put("scenario", "m4-query-pair").put("passed", true)
+                .put("mode", if (following) "following" else "recent").put("sources", queries.size)
+                .put("cumulativeDocuments", cumulativeDocuments).put("cursorDocuments", cursorDocuments)
+                .put("cumulativeRequests", cumulativeRequests).put("cursorRequests", cursorRequests)
+                .put("cumulativeMs", cumulativeMs).put("cursorMs", cursorMs))
+        }
+
+        val timeline = feedQueries(db, 1, false).last()
+        // A fixture empata itens 10/11; limite 11 divide esse empate.
+        val tiedOld = querySequence(timeline, 11, 2, false)
+        val tiedCursor = querySequence(timeline, 11, 2, true)
+        check(tiedOld.prefixes == tiedCursor.prefixes && tiedCursor.prefixes.last().size == 22)
+        val sparse = timeline.whereEqualTo("format", "question")
+        val sparseOld = querySequence(sparse, 20, 3, false)
+        val sparseCursor = querySequence(sparse, 20, 3, true)
+        check(sparseOld.prefixes == sparseCursor.prefixes && sparseCursor.documentsReturned == 1 && sparseCursor.requests == 1)
+        report(JSONObject().put("scenario", "m4-cursor-tie-sparse").put("passed", true))
     }
 
     private fun report(json: JSONObject) {
@@ -326,6 +413,11 @@ internal class FeedM0Baseline(
                             .put("mountSamplesMs", JSONArray(firstTimes)).put("serverQueryResultCounts", JSONArray(counts)))
                     }
                 }
+                // Ensaio de dados após as medições de UI; não interfere nas amostras originais.
+                compareM4Queries(db)
+                val m4PrivateQuery = feedQueries(db, 1, false).last()
+                val m4PrivateCursor = Tasks.await(m4PrivateQuery.limit(20).get(Source.SERVER),
+                    15, TimeUnit.SECONDS).documents.last()
                 // Casos complementares separados das 40 amostras de desempenho.
                 compose.runOnIdle { trial.value = Trial(uid, seq++) }
                 val privateTitle = title("timeline", 0, 0)
@@ -498,6 +590,11 @@ internal class FeedM0Baseline(
                         }
                     }
                     assertDenied { Tasks.await(db.document(privatePath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    // Cursor de uma conta autorizada não concede acesso à conta seguinte.
+                    assertDenied { Tasks.await(m4PrivateQuery.limit(20).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    assertDenied { Tasks.await(m4PrivateQuery.startAfter(m4PrivateCursor).limit(20).get(Source.SERVER),
+                        15, TimeUnit.SECONDS); Unit }
+                    report(JSONObject().put("scenario", "m4-cursor-account-denial").put("passed", true))
                     assertDenied { Tasks.await(db.document(mediaPath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
                     assertDenied { Tasks.await(db.document(imagePath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
                     report(JSONObject().put("scenario", "m3-image-account-denial").put("passed", true))
