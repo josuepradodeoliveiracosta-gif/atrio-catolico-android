@@ -157,8 +157,30 @@ class WelcomeVitralUiTest {
             compose.waitForIdle()
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             compose.waitForIdle()
-            waitForTheme(season)
-            compose.onNodeWithTag("atrio-auth-email").assertDoesNotExist()
+            try {
+                waitForTheme(season)
+                compose.onNodeWithTag("atrio-auth-email").assertDoesNotExist()
+            } catch (failure: Throwable) {
+                runCatching {
+                    var resumed = false
+                    var focused = false
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                        val activities = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+                            .getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                            .filter { it.packageName == BuildConfig.APPLICATION_ID }
+                        resumed = activities.isNotEmpty()
+                        focused = activities.any { it.hasWindowFocus() }
+                    }
+                    Log.i("AtrioWelcomeQa",
+                        "back_failure season=${season.name} qa_resumed=$resumed qa_window_focus=$focused")
+                    val login = compose.onAllNodesWithTag("atrio-auth-email", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                    val welcome = compose.onAllNodesWithTag("atrio-welcome-create", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                    Log.i("AtrioWelcomeQa", "back_failure login_present=$login welcome_present=$welcome")
+                }.onFailure { Log.w("AtrioWelcomeQa", "back_diagnostic_unavailable") }
+                throw failure
+            }
             compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
             compose.onNodeWithText("Como você quer participar?").assertExists()
             compose.onNodeWithText("Sou católico(a)").performScrollTo().performClick()

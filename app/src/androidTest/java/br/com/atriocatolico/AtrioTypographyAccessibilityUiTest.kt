@@ -383,12 +383,30 @@ class AtrioTypographyAccessibilityUiTest {
                 fun node() = automation.rootInActiveWindow
                     ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }
                     ?.findFeedNode(tag)
-                compose.waitUntil(15_000) { node()?.isEnabled == true }
-                val item = requireNotNull(node())
-                assertTrue("Controle focalizável: $tag", item.isAccessibilityFocused ||
-                    item.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
-                compose.waitUntil(15_000) { node()?.isAccessibilityFocused == true }
-                assertTrue(active())
+                try {
+                    compose.waitUntil(15_000) { node()?.isEnabled == true }
+                    val item = requireNotNull(node())
+                    assertTrue("Controle focalizável: $tag", item.isAccessibilityFocused ||
+                        item.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+                    compose.waitUntil(15_000) { node()?.isAccessibilityFocused == true }
+                    assertTrue(active())
+                } catch (failure: Throwable) {
+                    runCatching {
+                        val root = automation.rootInActiveWindow
+                        val qaRoot = root?.packageName?.toString() == BuildConfig.APPLICATION_ID
+                        val item = if (qaRoot) root?.findFeedNode(tag) else null
+                        val qaFocus = automation.feedShell("dumpsys window displays")
+                            .lineSequence().any { line ->
+                                line.trimStart().startsWith("mCurrentFocus=") &&
+                                    " ${BuildConfig.APPLICATION_ID}/" in line
+                            }
+                        android.util.Log.i("AtrioFeedM1",
+                            "focus_failure tag=$tag active=${active()} root_present=${root != null} " +
+                                "qa_root=$qaRoot qa_window_focus=$qaFocus node_present=${item != null} " +
+                                "node_enabled=${item?.isEnabled == true} node_focused=${item?.isAccessibilityFocused == true}")
+                    }.onFailure { android.util.Log.w("AtrioFeedM1", "focus_diagnostic_unavailable") }
+                    throw failure
+                }
                 android.util.Log.i("AtrioFeedM1", "talkback_focus=$tag active=true")
             }
             feedScreenshot("07-talkback-foco")
