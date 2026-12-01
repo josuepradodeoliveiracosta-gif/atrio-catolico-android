@@ -22,6 +22,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -33,6 +34,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
@@ -252,12 +257,12 @@ class AtrioTypographyAccessibilityUiTest {
             BuildConfig.PUSH_RELAY_URL.isBlank())
     }
 
-    private fun feedScreenshot(name: String) {
+    private fun feedScreenshot(name: String, composableBitmap: Bitmap? = null) {
         require(name.matches(Regex("[a-z0-9-]+")))
         val automation = InstrumentationRegistry.getInstrumentation().getUiAutomation(
             UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         automation.feedShell("mkdir -p /data/local/tmp/atrio-feed-m1-preview")
-        val bitmap = requireNotNull(automation.takeScreenshot()) { "Captura QA indisponível" }
+        val bitmap = composableBitmap ?: requireNotNull(automation.takeScreenshot()) { "Captura QA indisponível" }
         try {
             val pipes = automation.executeShellCommandRw("dd of=/data/local/tmp/atrio-feed-m1-preview/$name.png")
             ParcelFileDescriptor.AutoCloseInputStream(pipes[0]).use { output ->
@@ -274,42 +279,62 @@ class AtrioTypographyAccessibilityUiTest {
         var dark by mutableStateOf(false)
         var scale by mutableStateOf(1f)
         var status by mutableStateOf<FeedVisualStatus?>(null)
+        val day = LiturgicalCalendarBR.day(LocalDate.of(2026, 12, 1))
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
-                MaterialTheme(colorScheme = liturgicalColors(LiturgicalCalendarBR.day(LocalDate.of(2026, 12, 1)), dark),
+                MaterialTheme(colorScheme = liturgicalColors(day, dark),
                     typography = AtrioMaterialTypography) {
                     Surface(color = MaterialTheme.colorScheme.background,
-                        modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.width(320.dp).padding(12.dp).verticalScroll(rememberScrollState())) {
-                            FeedVisualFilters(false, false, {}, {}, {})
-                            val current = status
-                            if (current == null) FeedVisualCard("Participante de teste", true, "Canal de formação",
-                                "01/12/2026 10:00", "Como cultivar a esperança?",
-                                "Uma pergunta de exemplo para revisar a leitura no feed.", true, {}, {}, {})
-                            else FeedVisualState(current) {}
+                        modifier = Modifier.fillMaxSize().testTag("atrio-feed-preview-root")) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            Column(Modifier.width(320.dp).padding(12.dp).verticalScroll(rememberScrollState())) {
+                                val current = status
+                                FeedVisualFilters(current == FeedVisualStatus.EMPTY_FOLLOWING, false, {}, {}, {})
+                                if (current == null) FeedVisualCard("Participante de teste", true, "Canal de formação",
+                                    "01/12/2026 10:00", "Como cultivar a esperança?",
+                                    "Uma pergunta de exemplo para revisar a leitura no feed.", true, {}, {}, {})
+                                else FeedVisualState(current) {}
+                            }
                         }
                     }
                 }
             }
         }
+        // Capturar o componente real e aguardar a cor do novo frame, não apenas
+        // o estado Compose: a captura anterior de 02-escuro foi feita cedo demais.
+        fun capture(name: String, expectedDark: Boolean) {
+            val expectedColor = liturgicalColors(day, expectedDark).background.toArgb()
+            var captured: Bitmap? = null
+            compose.waitUntil(10_000) {
+                val shot = compose.onNodeWithTag("atrio-feed-preview-root", useUnmergedTree = true)
+                    .captureToImage().asAndroidBitmap()
+                // Margem externa reservada ao fundo da Surface de QA.
+                val matches = shot.width > 4 && shot.height > 4 &&
+                    shot.getPixel(2, shot.height - 3) == expectedColor
+                if (matches) captured = shot else shot.recycle()
+                matches
+            }
+            feedScreenshot(name, requireNotNull(captured))
+        }
         compose.onNodeWithTag("atrio-feed-card").assertIsDisplayed()
-        feedScreenshot("01-claro")
+        capture("01-claro", false)
         compose.runOnIdle { dark = true }
-        compose.waitForIdle()
-        feedScreenshot("02-escuro")
+        capture("02-escuro", true)
         compose.runOnIdle { scale = 2f }
+        compose.onNodeWithTag("atrio-feed-recentes").performScrollTo().assertIsDisplayed()
+        capture("03-escuro-fonte-200-inicio", true)
         compose.onNodeWithTag("atrio-feed-open").performScrollTo().assertIsDisplayed()
-        feedScreenshot("03-escuro-fonte-200")
+        capture("03-escuro-fonte-200-acao", true)
         compose.runOnIdle { scale = 1f; status = FeedVisualStatus.LOADING }
         compose.onNodeWithText("Carregando publicações…").performScrollTo().assertIsDisplayed()
-        feedScreenshot("04-carregando")
+        capture("04-carregando", true)
         compose.runOnIdle { status = FeedVisualStatus.EMPTY_FOLLOWING }
         compose.onNodeWithText("Explorar publicações").performScrollTo().assertIsDisplayed()
-        feedScreenshot("05-vazio")
+        capture("05-vazio", true)
         compose.runOnIdle { status = FeedVisualStatus.ERROR }
         compose.onNodeWithText("Tentar novamente").performScrollTo().assertIsDisplayed()
-        feedScreenshot("06-erro")
+        capture("06-erro", true)
     }
 
     @OptIn(ExperimentalComposeUiApi::class)
