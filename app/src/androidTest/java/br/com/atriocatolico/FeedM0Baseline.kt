@@ -296,6 +296,93 @@ internal class FeedM0Baseline(
         report(JSONObject().put("scenario", "m4-cursor-tie-sparse").put("passed", true))
     }
 
+    // Experimento SERVER, somente Seguindo (canais públicos) e sem busca.
+    // Não é substituição dos listeners ao vivo nem prova de faturamento.
+    private fun compareM4ChannelGroups(db: FirebaseFirestore) {
+        val authors = sources.take(20)
+        fun query() = db.collection("feed_posts")
+            .whereEqualTo("destination", "channel").whereEqualTo("published", true)
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+        fun fetch(queries: List<Query>): List<com.google.firebase.firestore.QuerySnapshot> {
+            val tasks = queries.map { it.get(Source.SERVER) }
+            val snapshots = Tasks.await(Tasks.whenAllSuccess<com.google.firebase.firestore.QuerySnapshot>(tasks),
+                30, TimeUnit.SECONDS)
+            check(snapshots.size == queries.size)
+            check(snapshots.all { !it.metadata.isFromCache && !it.metadata.hasPendingWrites() })
+            return snapshots
+        }
+        fun state(pages: List<FeedPage<com.google.firebase.firestore.DocumentSnapshot>>, limit: Int) =
+            reduceFeedState(
+                friends = emptySet(), publications = pages, relationPages = emptyList(),
+                blockedMembers = emptySet(), following = true, searchOpen = false,
+                search = "", visibleCount = limit,
+                idOf = { it.id }, authorOf = { it.getString("authorUid") },
+                titleOf = { it.getString("title") }, bodyOf = { it.getString("body") },
+                timestampOf = { it.getTimestamp("createdAt") },
+            )
+        for (limit in listOf(11, 20, 40, 60)) {
+            val groups = authors.chunked(10)
+            for (rep in 0 until 2) {
+                var originalDocs = 0
+                var groupedDocs = 0
+                var groupedRequests = groups.size
+                var fallbacks = 0
+                fun original(): FeedUiState<com.google.firebase.firestore.DocumentSnapshot> {
+                    val snapshots = fetch(authors.map { query().whereEqualTo("authorUid", it).limit(limit.toLong()) })
+                    originalDocs = snapshots.sumOf { it.size() }
+                    return state(snapshots.map { FeedPage(it.documents, loading = false) }, limit)
+                }
+                fun grouped(): FeedUiState<com.google.firebase.firestore.DocumentSnapshot> {
+                    val snapshots = fetch(groups.map { query().whereIn("authorUid", it).limit(limit.toLong() + 1) })
+                    groupedDocs = snapshots.sumOf { it.size() }
+                    val pages = mutableListOf<FeedPage<com.google.firebase.firestore.DocumentSnapshot>>()
+                    for ((index, snapshot) in snapshots.withIndex()) {
+                        val group = groups[index]
+                        val documents = snapshot.documents
+                        check(documents.all { it.getString("destination") == "channel" &&
+                            it.getBoolean("published") == true && it.getString("authorUid") in group })
+                        val tiedBoundary = documents.size > limit &&
+                            documents[limit - 1].getTimestamp("createdAt") == documents[limit].getTimestamp("createdAt")
+                        if (tiedBoundary) {
+                            // O desempate local (ID ASC) difere do cursor implícito DESC.
+                            // Reproduzir os limites originais quando o empate cruza a fronteira.
+                            fallbacks++
+                            val full = fetch(group.map { query().whereEqualTo("authorUid", it).limit(limit.toLong()) })
+                            groupedRequests += full.size
+                            groupedDocs += full.sumOf { it.size() }
+                            pages += full.map { FeedPage(it.documents, loading = false) }
+                        } else {
+                            pages += group.map { author ->
+                                FeedPage(documents.filter { it.getString("authorUid") == author }.take(limit),
+                                    loading = false)
+                            }
+                        }
+                    }
+                    return state(pages, limit)
+                }
+                val startFirst = SystemClock.elapsedRealtimeNanos()
+                val first = if (rep == 0) original() else grouped()
+                val firstMs = millis(startFirst)
+                val startSecond = SystemClock.elapsedRealtimeNanos()
+                val second = if (rep == 0) grouped() else original()
+                val secondMs = millis(startSecond)
+                check(first.posts.map { it.id } == second.posts.map { it.id } &&
+                    first.status == second.status && first.canLoadMore == second.canLoadMore) {
+                    "M4: agrupamento alterou a janela global"
+                }
+                if (limit == 11) check(fallbacks == groups.size) { "M4: empate esperado não exercitado" }
+                if (limit in listOf(20, 40, 60)) check(groupedDocs < originalDocs && groupedRequests < authors.size)
+                report(JSONObject().put("scenario", "m4-channel-group-pair").put("passed", true)
+                    .put("limit", limit).put("rep", rep).put("sources", authors.size)
+                    .put("originalDocuments", originalDocs).put("groupedDocuments", groupedDocs)
+                    .put("originalRequests", authors.size).put("groupedRequests", groupedRequests)
+                    .put("tieFallbacks", fallbacks)
+                    .put("originalMs", if (rep == 0) firstMs else secondMs)
+                    .put("groupedMs", if (rep == 0) secondMs else firstMs))
+            }
+        }
+    }
+
     private fun report(json: JSONObject) {
         val text = "FEED_M0_METRIC " + json.toString()
         android.util.Log.i("AtrioFeedM0", text)
@@ -471,6 +558,7 @@ internal class FeedM0Baseline(
                 compose.waitForIdle()
                 // Ensaio de dados após as medições de UI; não interfere nas amostras originais.
                 compareM4Queries(db)
+                compareM4ChannelGroups(db)
                 val m4PrivateQuery = feedQueries(db, 1, false).last()
                 val m4PrivateCursor = Tasks.await(m4PrivateQuery.limit(20).get(Source.SERVER),
                     15, TimeUnit.SECONDS).documents.last()
