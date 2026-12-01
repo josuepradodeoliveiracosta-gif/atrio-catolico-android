@@ -73,9 +73,40 @@ internal fun observeCommunityFeed(
     if (following) {
         val follows = observeFeedPage(db.collection("feed_following").document(uid).collection("channels"), uid, retry)
         relationPages += follows
-        for (edge in follows.documents.filterNot { it.id in blockedMembers }) {
-            key(edge.id) {
-                publications += observeFeedPage(posts("channel").whereEqualTo("authorUid", edge.id), uid, retry)
+        val authors = follows.documents.map { it.id }.filterNot { it in blockedMembers }.distinct().sorted()
+        // Busca local exige a janela por autor original. Sem busca, cada grupo
+        // mantém N+1 itens ao vivo e volta à consulta original em empate/erro.
+        if (searchOpen || visibleCount <= 0) {
+            for (author in authors) key(author) {
+                publications += observeFeedPage(posts("channel").whereEqualTo("authorUid", author), uid, retry)
+            }
+        } else {
+            for (group in authors.chunked(10)) key(group) {
+                val grouped = observeFeedPage(
+                    posts("channel").whereIn("authorUid", group).limit(visibleCount.toLong() + 1),
+                    uid, retry,
+                )
+                val docs = grouped.documents
+                val invalid = docs.any {
+                    it.getString("authorUid") !in group ||
+                        it.getString("destination") != "channel" || it.getBoolean("published") != true
+                }
+                val tied = docs.size > visibleCount &&
+                    docs[visibleCount - 1].getTimestamp("createdAt") == docs[visibleCount].getTimestamp("createdAt")
+                if (grouped.failed || invalid || tied) {
+                    for (author in group) key(author) {
+                        publications += observeFeedPage(posts("channel").whereEqualTo("authorUid", author), uid, retry)
+                    }
+                } else if (grouped.loading) {
+                    publications += FeedPage()
+                } else {
+                    for (author in group) {
+                        publications += FeedPage(
+                            docs.filter { it.getString("authorUid") == author }.take(visibleCount),
+                            loading = false,
+                        )
+                    }
+                }
             }
         }
     } else {
