@@ -133,8 +133,6 @@ internal fun FeedVisualCard(
     }
 }
 
-internal enum class FeedVisualStatus { LOADING, EMPTY, EMPTY_FOLLOWING, ERROR }
-
 @Composable
 internal fun FeedVisualState(status: FeedVisualStatus, onAction: () -> Unit = {}) {
     val scheme = MaterialTheme.colorScheme

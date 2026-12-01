@@ -222,12 +222,15 @@ internal class FeedM0Baseline(
             val welcomeKey = "account.$uid.welcome"
             check(prefs.edit().putBoolean(welcomeKey, false).commit())
             try {
+                val searchOpen = mutableStateOf(false)
+                val search = mutableStateOf("")
+                val extraBlocked = mutableStateOf(emptySet<String>())
                 compose.setContent {
                     val current = trial.value
                     if (current != null) key(current.sequence) {
                         LiturgicalTheme {
-                            CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked),
-                                false, {}, "", {}, { _, _ -> })
+                            CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
+                                searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
                         }
                     }
                 }
@@ -311,6 +314,26 @@ internal class FeedM0Baseline(
                 }
                 scrollTo(privateTitle)
                 report(JSONObject().put("scenario", "offline-reconnect").put("passed", true))
+
+                // M2: troca de filtros e fontes sem remontar a composição.
+                compose.runOnIdle { searchOpen.value = true; search.value = "timeline 0 58" }
+                compose.onNodeWithTag("atrio-feed-perguntas").performClick()
+                val question = title("timeline", 0, 58)
+                scrollTo(question)
+                compose.onNodeWithTag("atrio-feed-seguindo").performScrollTo().performClick()
+                scrollTo("Ainda não há publicações de canais que você segue.")
+                compose.onNodeWithText(question).assertDoesNotExist()
+                compose.onNodeWithTag("atrio-feed-recentes").performScrollTo().performClick()
+                scrollTo(question)
+                compose.runOnIdle { extraBlocked.value = setOf(sources[0]) }
+                scrollTo("Nenhuma publicação encontrada.")
+                compose.onNodeWithText(question).assertDoesNotExist()
+                compose.runOnIdle { extraBlocked.value = emptySet() }
+                scrollTo(question)
+                compose.onNodeWithTag("atrio-feed-perguntas").performScrollTo().performClick()
+                compose.runOnIdle { searchOpen.value = false; search.value = "" }
+                scrollTo(privateTitle)
+                report(JSONObject().put("scenario", "m2-filter-source-switch").put("passed", true))
 
                 // Negação no servidor com conta comum; nenhuma elevação da conta.
                 for (author in listOf(blocked, stranger)) {

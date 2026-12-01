@@ -20,7 +20,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,26 +30,6 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.Query
-
-private data class FeedPage(val documents: List<DocumentSnapshot>, val loading: Boolean, val failed: Boolean)
-
-@Composable
-private fun feedPage(query: Query, retry: Int): FeedPage {
-    var page by remember(query, retry) { mutableStateOf(FeedPage(emptyList(), true, false)) }
-    DisposableEffect(query, retry) {
-        val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-            val confirmedSnapshot = snapshot?.takeUnless { it.metadata.isFromCache }
-            page = FeedPage(
-                documents = confirmedSnapshot?.documents.orEmpty(),
-                loading = confirmedSnapshot == null && error == null,
-                failed = error != null,
-            )
-        }
-        onDispose { registration.remove() }
-    }
-    return page
-}
 
 @Composable
 internal fun CommunityNewsFeed(
@@ -79,59 +58,17 @@ internal fun CommunityNewsFeed(
         QaShopScreen(onClose = { shopOpen = false })
         return
     }
-    val friends = mutableSetOf<String>()
-    val pages = mutableListOf<FeedPage>()
-    if (!following || detail != null) {
-        val edges = remember(db) { db.collectionGroup("feed_friendship_edges") }
-        val outgoing = feedPage(edges.whereEqualTo("senderUid", uid), retry)
-        val incoming = feedPage(edges.whereEqualTo("recipientUid", uid), retry)
-        pages += outgoing
-        pages += incoming
-        friends += outgoing.documents.filter { it.getString("status") == "accepted" }
-            .mapNotNull { it.getString("recipientUid") }
-        friends += incoming.documents.filter { it.getString("status") == "accepted" }
-            .mapNotNull { it.getString("senderUid") }
-        friends.removeAll(blockedMembers)
-    }
-
-    fun posts(destination: String): Query {
-        var query = db.collection("feed_posts")
-            .whereEqualTo("destination", destination)
-            .whereEqualTo("published", true)
-        if (!following && questions) query = query.whereEqualTo("format", "question")
-        return query.orderBy("createdAt", Query.Direction.DESCENDING).limit(visibleCount.toLong())
-    }
-
-    val publications = mutableListOf<FeedPage>()
-    if (following) {
-        val follows = feedPage(db.collection("feed_following").document(uid).collection("channels"), retry)
-        pages += follows
-        for (edge in follows.documents.filterNot { it.id in blockedMembers }) {
-            key(edge.id) {
-                publications += feedPage(posts("channel").whereEqualTo("authorUid", edge.id), retry)
-            }
-        }
-    } else {
-        publications += feedPage(posts("channel"), retry)
-        for (friend in friends.sorted()) {
-            key(friend) {
-                publications += feedPage(posts("timeline").whereEqualTo("authorUid", friend), retry)
-            }
-        }
-    }
-    pages += publications
-    val displayed = publications.flatMap { it.documents }
-        .filterNot { it.getString("authorUid") in blockedMembers }
-        .filter { search.isBlank() || !searchOpen || listOf(it.getString("title"), it.getString("body"))
-            .any { value -> value?.contains(search.trim(), ignoreCase = true) == true } }
-        .distinctBy { it.id }
-        .sortedWith(compareByDescending<DocumentSnapshot> { it.getTimestamp("createdAt") }.thenBy { it.id })
+    val state = observeCommunityFeed(
+        db = db, uid = uid, blockedMembers = blockedMembers,
+        following = following, questions = questions, visibleCount = visibleCount,
+        retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
+    )
 
     BackHandler(enabled = detail != null || channel != null) {
         if (detail != null) detail = null else channel = null
     }
     if (detail != null) {
-        FeedPublicationDetail(db, uid, detail!!, friends, blockedMembers, onBack = { detail = null })
+        FeedPublicationDetail(db, uid, detail!!, state.friends, blockedMembers, onBack = { detail = null })
         return
     }
     if (channel != null) {
@@ -177,7 +114,7 @@ internal fun CommunityNewsFeed(
             if (!navigationPreview) OutlinedButton(onClick = onPublish,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Publicar") }
         }
-        items(displayed.take(visibleCount), key = { it.id }) { entry ->
+        items(state.posts, key = { it.id }) { entry ->
             val authorUid = entry.getString("authorUid").orEmpty()
             val author = feedAuthorName(db, authorUid)
             val isChannel = entry.getString("destination") == "channel"
@@ -204,17 +141,18 @@ internal fun CommunityNewsFeed(
                 media = { if (entry.getBoolean("hasImage") == true) FeedPublicationImage(entry, uid) },
             )
         }
-        if (pages.any { it.failed }) item {
-            FeedVisualState(FeedVisualStatus.ERROR, onAction = { retry++ })
-        } else if (displayed.isEmpty()) item {
-            when {
-                pages.any { it.loading } -> FeedVisualState(FeedVisualStatus.LOADING)
-                following -> FeedVisualState(FeedVisualStatus.EMPTY_FOLLOWING,
-                    onAction = { following = false; visibleCount = 20 })
-                else -> FeedVisualState(FeedVisualStatus.EMPTY)
+        state.status?.let { status ->
+            item {
+                FeedVisualState(status, onAction = {
+                    when (status) {
+                        FeedVisualStatus.ERROR -> retry++
+                        FeedVisualStatus.EMPTY_FOLLOWING -> { following = false; visibleCount = 20 }
+                        FeedVisualStatus.LOADING, FeedVisualStatus.EMPTY -> Unit
+                    }
+                })
             }
         }
-        if (displayed.size > visibleCount || publications.any { it.documents.size >= visibleCount }) item {
+        if (state.canLoadMore) item {
             OutlinedButton(onClick = { visibleCount += 20 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Carregar mais") }
         }
