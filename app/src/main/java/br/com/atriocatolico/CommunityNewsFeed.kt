@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -20,6 +21,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,6 +49,9 @@ internal fun CommunityNewsFeed(
     onLegacyForums: (() -> Unit)? = null,
     onLegacySaved: (() -> Unit)? = null,
 ) {
+    // Mantida acima das saídas para detalhe/canal: a posição sobrevive
+    // ao retorno no mesmo feed montado; nunca é persistida entre contas.
+    val reading = remember(db, uid) { LazyListState() }
     var following by rememberSaveable(uid) { mutableStateOf(false) }
     var questions by rememberSaveable(uid) { mutableStateOf(false) }
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
@@ -68,7 +73,9 @@ internal fun CommunityNewsFeed(
         if (detail != null) detail = null else channel = null
     }
     if (detail != null) {
-        FeedPublicationDetail(db, uid, detail!!, state.friends, blockedMembers, onBack = { detail = null })
+        key(db, uid, detail) {
+            FeedPublicationDetail(db, uid, detail!!, state.friends, blockedMembers, onBack = { detail = null })
+        }
         return
     }
     if (channel != null) {
@@ -85,6 +92,7 @@ internal fun CommunityNewsFeed(
     val showWelcome by welcomePreference(uid)
     LazyColumn(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("atrio-community-feed"),
+        state = reading,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -106,13 +114,18 @@ internal fun CommunityNewsFeed(
                 }
             }
             FeedVisualFilters(following = following, questions = questions,
-                onRecent = { following = false; visibleCount = 20 },
-                onFollowing = { following = true; visibleCount = 20 },
-                onQuestions = { questions = !questions; visibleCount = 20 })
+                onRecent = { following = false; visibleCount = 20; reading.requestScrollToItem(0) },
+                onFollowing = { following = true; visibleCount = 20; reading.requestScrollToItem(0) },
+                onQuestions = { questions = !questions; visibleCount = 20; reading.requestScrollToItem(0) })
             if (searchOpen) OutlinedTextField(search, onTextSearch, label = { Text("Buscar no feed") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             if (!navigationPreview) OutlinedButton(onClick = onPublish,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Publicar") }
+            TextButton(
+                enabled = state.status != FeedVisualStatus.LOADING,
+                onClick = { reading.requestScrollToItem(0); retry++ },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-feed-refresh"),
+            ) { Text("Atualizar feed") }
         }
         items(state.posts, key = { it.id }) { entry ->
             val authorUid = entry.getString("authorUid").orEmpty()
@@ -138,7 +151,7 @@ internal fun CommunityNewsFeed(
                 onAuthor = { onAuthor(authorUid, author) },
                 onChannel = { channel = authorUid },
                 onOpen = { detail = entry.id },
-                media = { if (entry.getBoolean("hasImage") == true) FeedPublicationImage(entry, uid) },
+                media = { if (entry.getBoolean("hasImage") == true) FeedCardImage(entry, uid) },
             )
         }
         state.status?.let { status ->
@@ -146,7 +159,7 @@ internal fun CommunityNewsFeed(
                 FeedVisualState(status, onAction = {
                     when (status) {
                         FeedVisualStatus.ERROR -> retry++
-                        FeedVisualStatus.EMPTY_FOLLOWING -> { following = false; visibleCount = 20 }
+                        FeedVisualStatus.EMPTY_FOLLOWING -> { following = false; visibleCount = 20; reading.requestScrollToItem(0) }
                         FeedVisualStatus.LOADING, FeedVisualStatus.EMPTY -> Unit
                     }
                 })
@@ -201,7 +214,7 @@ private fun FeedPublicationDetail(
         item { TextButton(onClick = onBack) { Text("Voltar ao feed") } }
         item {
             if (post != null && visible) {
-                FeedPublicationBody(post, uid)
+                FeedPublicationBody(post, uid, imageContent = { FeedCardImage(post, uid) })
                 FeedConversation(db, post, uid)
             } else Text("Publicação indisponível.")
         }
@@ -209,12 +222,16 @@ private fun FeedPublicationDetail(
 }
 
 @Composable
-internal fun FeedPublicationBody(post: DocumentSnapshot, uid: String) {
+internal fun FeedPublicationBody(
+    post: DocumentSnapshot,
+    uid: String,
+    imageContent: @Composable () -> Unit = { FeedPublicationImage(post, uid) },
+) {
     if (post.getString("format") == "question") Text("Pergunta",
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     post.getString("title")?.takeIf { it.isNotBlank() }?.let {
         Text(it, style = MaterialTheme.typography.titleMedium)
     }
     post.getString("body")?.takeIf { it.isNotBlank() }?.let { Text(it) }
-    if (post.getBoolean("hasImage") == true) FeedPublicationImage(post, uid)
+    if (post.getBoolean("hasImage") == true) imageContent()
 }

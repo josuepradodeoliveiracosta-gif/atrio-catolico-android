@@ -335,6 +335,77 @@ internal class FeedM0Baseline(
                 scrollTo(privateTitle)
                 report(JSONObject().put("scenario", "m2-filter-source-switch").put("passed", true))
 
+                // M3: somente após o benchmark, fixture de imagem protegida e leitura.
+                val readingTitle = title("timeline", 0, 10)
+                scrollTo(readingTitle)
+                compose.onNodeWithText(readingTitle).performClick()
+                compose.onNodeWithText("Voltar ao feed").assertIsDisplayed().performClick()
+                // Sem rolar nem buscar novamente: a publicação deve continuar visível.
+                compose.onNodeWithText(readingTitle).assertIsDisplayed()
+                report(JSONObject().put("scenario", "m3-reading-return").put("passed", true))
+
+                val imagePost = "$prefix-m3-image"
+                val imageTitle = "QA M3 imagem protegida"
+                val imagePath = "feed_posts/$imagePost/media/image"
+                val bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+                val encoded = java.io.ByteArrayOutputStream().use { out ->
+                    try {
+                        bitmap.eraseColor(android.graphics.Color.BLUE)
+                        check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out))
+                        android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                    } finally { bitmap.recycle() }
+                }
+                fun imageFields(bytes: String) = fields("contentType" to str("image/png"),
+                    "bytes" to JSONObject().put("bytesValue", bytes))
+                commit(listOf(
+                    seed("feed_posts/$imagePost", fields(
+                        "authorUid" to str(sources[0]), "destination" to str("timeline"),
+                        "published" to bool(true), "format" to str("post"),
+                        "title" to str(imageTitle), "body" to str("Imagem sintética."),
+                        "hasImage" to bool(true), "createdAt" to time(epoch.plusSeconds(150_000)),
+                    )),
+                    seed(imagePath, imageFields(encoded)),
+                ))
+                fun imageNode(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+                fun waitImage(tag: String) {
+                    compose.waitUntil(30_000) {
+                        try {
+                            compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
+                                .performScrollToNode(hasTestTag(tag))
+                            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                        } catch (_: AssertionError) { false }
+                    }
+                    imageNode(tag).assertIsDisplayed()
+                }
+                scrollTo(imageTitle)
+                waitImage("atrio-feed-image-ready")
+                // Corromper somente o fixture local (não é escrita de usuário).
+                commit(listOf(update(imagePath, imageFields("AQIDBA=="))))
+                waitImage("atrio-feed-image-error")
+                imageNode("atrio-feed-image-ready").assertDoesNotExist()
+                commit(listOf(update(imagePath, imageFields(encoded))))
+                waitImage("atrio-feed-image-ready")
+                // Nova confirmação após atualização explícita; mantém limite e filtros.
+                compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
+                    .performScrollToNode(hasTestTag("atrio-feed-refresh"))
+                compose.onNodeWithTag("atrio-feed-refresh").performClick()
+                scrollTo(imageTitle)
+                waitImage("atrio-feed-image-ready")
+                Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+                try {
+                    scrollTo("Carregando publicações…")
+                    imageNode("atrio-feed-image-ready").assertDoesNotExist()
+                } finally { Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS) }
+                scrollTo(imageTitle)
+                waitImage("atrio-feed-image-ready")
+                compose.runOnIdle { extraBlocked.value = setOf(sources[0]) }
+                scrollTo(title("timeline", 1, 0))
+                imageNode("atrio-feed-image-ready").assertDoesNotExist()
+                compose.runOnIdle { extraBlocked.value = emptySet() }
+                scrollTo(imageTitle)
+                waitImage("atrio-feed-image-ready")
+                report(JSONObject().put("scenario", "m3-image-refresh-offline-block").put("passed", true))
+
                 // Negação no servidor com conta comum; nenhuma elevação da conta.
                 for (author in listOf(blocked, stranger)) {
                     val denied = runCatching { Tasks.await(db.document("feed_posts/$author-timeline").get(Source.SERVER), 15, TimeUnit.SECONDS) }.exceptionOrNull()
@@ -361,6 +432,8 @@ internal class FeedM0Baseline(
                     compose.runOnIdle { trial.value = Trial(second.uid, seq++) }
                     scrollTo(title("channel", 0, 0))
                     compose.onNodeWithText(privateTitle).assertDoesNotExist()
+                    compose.onNodeWithText(imageTitle).assertDoesNotExist()
+                    compose.onNodeWithTag("atrio-feed-image-$imagePost", useUnmergedTree = true).assertDoesNotExist()
                     fun assertDenied(operation: () -> Unit) {
                         val error = runCatching(operation).exceptionOrNull()
                         val failure = generateSequence(error) { it.cause }
@@ -371,6 +444,8 @@ internal class FeedM0Baseline(
                     }
                     assertDenied { Tasks.await(db.document(privatePath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
                     assertDenied { Tasks.await(db.document(mediaPath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    assertDenied { Tasks.await(db.document(imagePath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    report(JSONObject().put("scenario", "m3-image-account-denial").put("passed", true))
                     assertDenied { Tasks.await(db.document(privatePath).update("published", false), 15, TimeUnit.SECONDS); Unit }
                     val afterPost = requireNotNull(request("GET", "/documents/$privatePath")?.optJSONObject("fields"))
                     val afterMedia = requireNotNull(request("GET", "/documents/$mediaPath")?.optJSONObject("fields"))
