@@ -2,21 +2,19 @@ package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -160,7 +158,9 @@ internal fun CommunityNewsFeed(
             }
         }
         item {
-            if (!navigationPreview) Text("Feed de notícias", style = MaterialTheme.typography.headlineSmall)
+            if (!navigationPreview) Text("Feed de notícias",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() })
             if (navigationPreview) {
                 AtrioPreviewPublishHeader(onPublish)
                 if (onLegacyForums != null || onLegacySaved != null) Row {
@@ -168,54 +168,55 @@ internal fun CommunityNewsFeed(
                     if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !following, onClick = { following = false; visibleCount = 20 },
-                    modifier = Modifier.testTag("atrio-feed-recentes"), label = { Text("Recentes") })
-                FilterChip(selected = following, onClick = { following = true; visibleCount = 20 },
-                    modifier = Modifier.testTag("atrio-feed-seguindo"), label = { Text("Seguindo") })
-            }
-            if (!following) FilterChip(selected = questions,
-                onClick = { questions = !questions; visibleCount = 20 },
-                modifier = Modifier.testTag("atrio-feed-perguntas"), label = { Text("Perguntas") })
+            FeedVisualFilters(following = following, questions = questions,
+                onRecent = { following = false; visibleCount = 20 },
+                onFollowing = { following = true; visibleCount = 20 },
+                onQuestions = { questions = !questions; visibleCount = 20 })
             if (searchOpen) OutlinedTextField(search, onTextSearch, label = { Text("Buscar no feed") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (!navigationPreview) OutlinedButton(onClick = onPublish) { Text("Publicar") }
+            if (!navigationPreview) OutlinedButton(onClick = onPublish,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Publicar") }
         }
         items(displayed.take(visibleCount), key = { it.id }) { entry ->
             val authorUid = entry.getString("authorUid").orEmpty()
             val author = feedAuthorName(db, authorUid)
             val isChannel = entry.getString("destination") == "channel"
             val channelName = if (isChannel) feedChannelName(db, authorUid) else null
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onAuthor(authorUid, author) }, enabled = authorUid.isNotEmpty()) {
-                        Text(author)
-                    }
-                    if (isChannel) TextButton(onClick = { channel = authorUid }) {
-                        Text(channelName ?: "Canal")
-                    } else Text("Linha do tempo", style = MaterialTheme.typography.labelMedium)
-                    Column(Modifier.fillMaxWidth().clickable { detail = entry.id }) {
-                        FeedPublicationBody(entry, uid)
-                    }
-                    TextButton(onClick = { detail = entry.id }) { Text("Abrir publicação") }
+            val createdAt = entry.getTimestamp("createdAt")?.toDate()
+            val dateLabel = remember(createdAt) {
+                createdAt?.let {
+                    java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT, java.text.DateFormat.SHORT,
+                        java.util.Locale.forLanguageTag("pt-BR")
+                    ).format(it)
                 }
             }
+            FeedVisualCard(
+                author = author, authorEnabled = authorUid.isNotEmpty(),
+                channelName = if (isChannel) channelName ?: "Canal" else null,
+                dateLabel = dateLabel,
+                title = entry.getString("title").orEmpty(),
+                body = entry.getString("body").orEmpty(),
+                question = entry.getString("format") == "question",
+                onAuthor = { onAuthor(authorUid, author) },
+                onChannel = { channel = authorUid },
+                onOpen = { detail = entry.id },
+                media = { if (entry.getBoolean("hasImage") == true) FeedPublicationImage(entry, uid) },
+            )
         }
         if (pages.any { it.failed }) item {
-            Text("Não foi possível carregar todas as publicações.", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { retry++ }) { Text("Tentar novamente") }
+            FeedVisualState(FeedVisualStatus.ERROR, onAction = { retry++ })
         } else if (displayed.isEmpty()) item {
             when {
-                pages.any { it.loading } -> Text("Carregando publicações…")
-                following -> {
-                    Text("Ainda não há publicações de canais que você segue.")
-                    TextButton(onClick = { following = false; visibleCount = 20 }) { Text("Explorar publicações") }
-                }
-                else -> Text("Nenhuma publicação encontrada.")
+                pages.any { it.loading } -> FeedVisualState(FeedVisualStatus.LOADING)
+                following -> FeedVisualState(FeedVisualStatus.EMPTY_FOLLOWING,
+                    onAction = { following = false; visibleCount = 20 })
+                else -> FeedVisualState(FeedVisualStatus.EMPTY)
             }
         }
         if (displayed.size > visibleCount || publications.any { it.documents.size >= visibleCount }) item {
-            TextButton(onClick = { visibleCount += 20 }) { Text("Carregar mais") }
+            OutlinedButton(onClick = { visibleCount += 20 },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Carregar mais") }
         }
     }
 }
