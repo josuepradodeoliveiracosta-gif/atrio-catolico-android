@@ -97,6 +97,63 @@ class FeedStateTest {
         assertFalse(reduce(listOf(page(a)), limit = 2).canLoadMore)
     }
 
+    @Test fun boundedProjectionMatchesOriginalReducerAcrossRandomSources() {
+        val random = kotlin.random.Random(517)
+        repeat(2000) {
+            val publications = List(random.nextInt(0, 12)) {
+                when (random.nextInt(8)) {
+                    0 -> FeedPage<Post>()
+                    1 -> FeedPage<Post>(loading = false, failed = true)
+                    else -> FeedPage(List(random.nextInt(0, 80)) {
+                        Post("id-${random.nextInt(100)}",
+                            listOf(null, "friend", "blocked", "other")[random.nextInt(4)],
+                            if (random.nextInt(5) == 0) null else random.nextLong(0, 30),
+                            listOf(null, "Esperança", "outro")[random.nextInt(3)],
+                            listOf(null, "ESPERANÇA", "texto")[random.nextInt(3)])
+                    }, loading = false)
+                }
+            }
+            val relations = listOf(FeedPage<Post>(loading = random.nextBoolean(), failed = random.nextBoolean()))
+            val blocked = if (random.nextBoolean()) setOf("blocked") else emptySet()
+            val following = random.nextBoolean()
+            val searchOpen = random.nextBoolean()
+            val search = listOf("", "   ", " esperança ", "missing")[random.nextInt(4)]
+            val limit = random.nextInt(0, 90)
+            val original = publications.flatMap { it.documents }
+                .filterNot { it.author in blocked }
+                .filter { search.isBlank() || !searchOpen ||
+                    listOf(it.title, it.body).any { value -> value?.contains(search.trim(), ignoreCase = true) == true } }
+                .distinctBy(Post::id)
+                .sortedWith(compareByDescending<Post>(Post::time).thenBy(Post::id))
+            val pages = relations + publications
+            val status = when {
+                pages.any { it.failed } -> FeedVisualStatus.ERROR
+                original.isNotEmpty() -> null
+                pages.any { it.loading } -> FeedVisualStatus.LOADING
+                following -> FeedVisualStatus.EMPTY_FOLLOWING
+                else -> FeedVisualStatus.EMPTY
+            }
+            val expected = FeedUiState(setOf("friend"), original.take(limit), status,
+                original.size > limit || publications.any { it.documents.size >= limit })
+            assertEquals(expected, reduce(publications, relations, blocked, following, searchOpen, search, limit))
+        }
+    }
+
+    @Test fun projectionExtractsTimestampOncePerEligibleUniquePost() {
+        val docs = (0 until 1260).map { Post("id-$it", "friend", it.toLong()) }
+        var timestampCalls = 0
+        val state = reduceFeedState(
+            friends = emptySet(), publications = docs.chunked(60).map { FeedPage(it, loading = false) },
+            relationPages = emptyList(), blockedMembers = emptySet(), following = false,
+            searchOpen = false, search = "", visibleCount = 60,
+            idOf = Post::id, authorOf = Post::author, titleOf = Post::title, bodyOf = Post::body,
+            timestampOf = { timestampCalls++; it.time },
+        )
+        assertEquals(1260, timestampCalls)
+        assertEquals(docs.takeLast(60).reversed(), state.posts)
+        assertTrue(state.canLoadMore)
+    }
+
     @Test fun disposedSubscriptionIgnoresLateCallbacksAndUnregistersOnce() {
         lateinit var callback: (String) -> Unit
         val delivered = mutableListOf<String>()
