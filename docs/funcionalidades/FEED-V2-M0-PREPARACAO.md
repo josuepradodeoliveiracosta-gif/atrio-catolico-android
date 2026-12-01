@@ -1,7 +1,7 @@
 # Átrio Feed 2.0 — M0: preparação e auditoria
 
 Data: 30/11/2026. Issue [#517](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/issues/517).
-**Estado atualizado: preparação documental e linha de base empírica inicial realizadas; aceite M0 pendente (ver complemento ao final). 0/6 marcos aceitos (0%).** Não iniciar mudanças funcionais antes de cumprir os critérios pendentes. Não é homologação nem autorização de produção.
+**Estado atualizado: linha de base empírica repetida e testes complementares aprovados; medição fria focal em validação. 0/6 marcos aceitos (0%).** Não iniciar mudanças funcionais antes de cumprir os critérios pendentes. Não é homologação nem autorização de produção.
 
 ## Referências
 
@@ -104,3 +104,31 @@ Job bots e interaction e job Firestore integrado concluíram success; workflow g
 O benchmark aprovado também executou negações de leitura direta para bloqueado e não amigo. Complemento de retorno do detalhe, reconexão e troca de conta com negação de leitura de post/mídia e escrita, comparação dos documentos antes/depois, preparado na PR #519, commit `d22873f87aeb0594a39dc41a4591a4727e5aebf2`; ainda não validado no momento deste registro. Diff da PR: apenas dois arquivos androidTest (392 linhas adicionadas), nenhuma alteração do aplicativo, navegação, perfil, conversas, regras, dependências, Gradle ou workflows. Sem novo componente externo para M1, portanto nenhuma nova dependência selecionada a auditar nesta entrega; gate de licenças/vulnerabilidades permanece para futuras adições.
 
 **Estado atualizado:** linha de base empírica inicial obtida; aceite M0 ainda pendente (0/6, 0%). Falta confirmar a execução dos casos complementares e a medição fria real conforme protocolo; avaliar falha de CI com responsável pelo módulo fora do escopo. Sem merge, deploy ou publicação. Não reduzir os critérios. Os estados anteriores deste documento são históricos.
+
+
+## Complemento — repetição da baseline e validações de sessão
+
+[Execução #46546452509](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46546452509) concluiu success nos quatro jobs (bots, interaction, profiles, Firestore integrado). HEAD da PR #519: `d22873f87aeb0594a39dc41a4591a4727e5aebf2`; merge ref efetivamente executada `70bd3f936d320c808d5415a4b99e00b9f7d43a19`; job bots #142298345672. Artefato [#15440166424](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46546452509/artifacts/15440166424), SHA-256 `6a79071bdfcd5dbda64b5e95fd4535589e6f98f6d83c789eb48c03a26612548d`. XML ThreeBotsOnlineEmulatorTest: 3 testes, 0 falhas, 0 erros, 0 ignorados; feedM0BaselineIsolado 252,302 s. Logcat contém 102 registros, deduplicados em 40 amostras, 8 resumos e 3 resultados complementares. Conferidas cinco amostras por cenário e concordância dos valores de resumo. O job profiles passou sem mudança no cadastro; causa da falha anterior não isolada.
+
+| Modo | Relações | Remontagem p50/p95 ms | Mediana paginação 1/2 ms | Documentos de controle L=20/40/60 | PSS final mediana KiB | Frames acima do orçamento / total |
+|---|---:|---:|---:|---:|---:|---:|
+| Recentes | 0 | 219,5 / 811,9 | 866,7 / 1333,2 | 20/40/60 | 241067 | 826/859 |
+| Seguindo | 0 | 291,4 / 327,5 | não aplicável | 0/0/0 | 242775 | 34/38 |
+| Recentes | 1 | 236,4 / 723,5 | 750,1 / 1150,6 | 40/80/120 | 247720 | 732/756 |
+| Seguindo | 1 | 446,0 / 547,0 | 766,4 / 1301,3 | 20/40/60 | 244879 | 825/859 |
+| Recentes | 5 | 338,0 / 769,8 | 900,1 / 1333,4 | 120/240/360 | 247159 | 765/791 |
+| Seguindo | 5 | 425,3 / 497,7 | 899,9 / 1400,0 | 100/200/300 | 253960 | 844/877 |
+| Recentes | 20 | 813,0 / 1583,5 | 1500,1 / 2116,5 | 420/840/1260 | 263340 | 903/930 |
+| Seguindo | 20 | 1061,3 / 1801,9 | 1637,3 / 2216,8 | 400/800/1200 | 255836 | 954/990 |
+
+Zero relatos de métricas descartados. Duas séries com 40 amostras cada, mesmo código de produção; não são comparação A/B de melhoria. Mantêm-se os limites de interpretação da seção anterior.
+
+Resultados explícitos FEED_M0_METRIC: detail-return=true; offline-reconnect=true; account-switch-denial=true, postAndMediaUnchanged=true. Validado retorno ao feed, ocultação do título privado durante desconexão, recuperação após reconexão, nova conta sem amizade sem título privado visível, negações de leitura de publicação/mídia e escrita, comparação dos campos persistidos da publicação/mídia antes/depois. Não equivale à troca de conta em toda a navegação, à verificação de todos os eventos do servidor ou à produção.
+
+### Processo a frio — última medição focal preparada
+
+PR #519, branch qa/feed-v2-m0-baseline-517. Commit `1b08e550925b102d6c3d44751949de2ee5878f58` acrescentou FeedM0ColdProcessTest.kt, scripts/measure-feed-m0-cold-qa.py e oito linhas no runner compartilhado scripts/run-qa-android-emulator.sh. Commit `c530853f6051de3fc16af35636ed2337d95bb9c0` corrigiu a perda acidental do modo executável 100755 do runner; diff final conferido, cinco arquivos de QA, nenhuma remoção de linhas nem alteração de código do produto. Sem mudança de workflows, dependências, regras ou navegação.
+
+Execução prevista somente no grupo bots do CI QA Geral após suítes aprovadas e antes da mudança de regras do laboratório. Verifica pacote do APK e test APK, dispositivo emulado, endpoints loopback, ausência de configuração e credenciais de produção. Fixture sintética com 20 autores, 60 posts por fonte/destino e leitores para 0/1/5/20 relações. Para cada combinação Recentes/Seguindo e cinco repetições, force-stop apenas dos pacotes QA no AVD efêmero, invocação individual de instrumentação, confirmação de PID e tempo de início do processo distintos, autenticação local e feed real. Métricas: processo até conteúdo visível (inclui runner e login de teste), montagem até conteúdo visível. Não é cold start da MainActivity oficial nem cache de disco frio; não modificar a navegação para medir. Guardar JSON de amostras e resumo, sem dados de contas. Limpeza limitada às fixtures locais e restauração da configuração emulada. Falha de coleta deve falhar o job. Nova execução [#46548999816](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46548999816) ainda pendente na consulta. A alteração do script compartilhado aciona também checks de outras suítes, que não serão alteradas; observar tempo e eventuais regressões. Não houve execução local ou validação empírica desse último teste ainda.
+
+**Estado M0:** baseline quente repetida e cenários complementares comprovados; falta resultado verificável da medição fria focal, sem redução do critério. Sem nova biblioteca para M1; auditoria de versões/transitivas/advisories permanece obrigatória antes de introduzir dependências. Sem merge, deploy ou publicação. 0/6 marcos aceitos, 0% ponderado até fechamento M0.
