@@ -290,12 +290,76 @@ internal class FeedM0Baseline(
                             .put("mountSamplesMs", JSONArray(firstTimes)).put("serverQueryResultCounts", JSONArray(counts)))
                     }
                 }
+                // Casos complementares separados das 40 amostras de desempenho.
+                compose.runOnIdle { trial.value = Trial(uid, seq++) }
+                val privateTitle = title("timeline", 0, 0)
+                scrollTo(privateTitle)
+                compose.onNodeWithText(privateTitle).performClick()
+                compose.waitUntil(30_000) {
+                    compose.onAllNodesWithText("Voltar ao feed").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText("Voltar ao feed").performClick()
+                scrollTo(privateTitle)
+                report(JSONObject().put("scenario", "detail-return").put("passed", true))
+
+                Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+                try {
+                    scrollTo("Carregando publicações…")
+                    compose.onNodeWithText(privateTitle).assertDoesNotExist()
+                } finally {
+                    Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+                }
+                scrollTo(privateTitle)
+                report(JSONObject().put("scenario", "offline-reconnect").put("passed", true))
+
                 // Negação no servidor com conta comum; nenhuma elevação da conta.
                 for (author in listOf(blocked, stranger)) {
                     val denied = runCatching { Tasks.await(db.document("feed_posts/$author-timeline").get(Source.SERVER), 15, TimeUnit.SECONDS) }.exceptionOrNull()
                     check(denied?.cause is com.google.firebase.firestore.FirebaseFirestoreException &&
                         (denied.cause as com.google.firebase.firestore.FirebaseFirestoreException).code ==
                         com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) { "Leitura privada não foi negada pelo servidor" }
+                }
+
+                // Troca de conta no mesmo FirebaseFirestore, após desmontar a UI
+                // como no limite de sessão. Não testa a navegação global do app.
+                val privatePath = "feed_posts/$prefix-timeline-0-00"
+                val mediaPath = "feed_posts/$prefix-timeline-0-59/media/image"
+                val beforePost = requireNotNull(request("GET", "/documents/$privatePath")?.optJSONObject("fields"))
+                val beforeMedia = requireNotNull(request("GET", "/documents/$mediaPath")?.optJSONObject("fields"))
+                compose.runOnIdle { trial.value = null }
+                compose.waitForIdle()
+                auth.signOut()
+                val second = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
+                    "$prefix-second@qa.invalid", "FeedQaLocalOnly2026!"), 20, TimeUnit.SECONDS).user)
+                check(second.uid != uid)
+                val secondWelcomeKey = "account.${second.uid}.welcome"
+                check(prefs.edit().putBoolean(secondWelcomeKey, false).commit())
+                try {
+                    compose.runOnIdle { trial.value = Trial(second.uid, seq++) }
+                    scrollTo(title("channel", 0, 0))
+                    compose.onNodeWithText(privateTitle).assertDoesNotExist()
+                    fun assertDenied(operation: () -> Unit) {
+                        val error = runCatching(operation).exceptionOrNull()
+                        val failure = generateSequence(error) { it.cause }
+                            .filterIsInstance<com.google.firebase.firestore.FirebaseFirestoreException>().firstOrNull()
+                        check(failure?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            "Conta sem amizade obteve acesso ou a operação não retornou negação de autorização"
+                        }
+                    }
+                    assertDenied { Tasks.await(db.document(privatePath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    assertDenied { Tasks.await(db.document(mediaPath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    assertDenied { Tasks.await(db.document(privatePath).update("published", false), 15, TimeUnit.SECONDS); Unit }
+                    val afterPost = requireNotNull(request("GET", "/documents/$privatePath")?.optJSONObject("fields"))
+                    val afterMedia = requireNotNull(request("GET", "/documents/$mediaPath")?.optJSONObject("fields"))
+                    fun sameFields(a: JSONObject, b: JSONObject): Boolean =
+                        a.length() == b.length() && a.keys().asSequence().all { k -> a.opt(k)?.toString() == b.opt(k)?.toString() }
+                    check(sameFields(beforePost, afterPost) && sameFields(beforeMedia, afterMedia)) { "Negação alterou o estado persistido" }
+                    report(JSONObject().put("scenario", "account-switch-denial").put("passed", true)
+                        .put("postAndMediaUnchanged", true))
+                } finally {
+                    compose.runOnIdle { trial.value = null }
+                    compose.waitForIdle()
+                    prefs.edit().remove(secondWelcomeKey).commit()
                 }
             } finally {
                 compose.runOnIdle {
