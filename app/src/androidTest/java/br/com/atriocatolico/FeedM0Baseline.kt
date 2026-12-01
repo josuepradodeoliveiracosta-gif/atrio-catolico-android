@@ -347,7 +347,7 @@ internal class FeedM0Baseline(
                 val imagePost = "$prefix-m3-image"
                 val imageTitle = "QA M3 imagem protegida"
                 val imagePath = "feed_posts/$imagePost/media/image"
-                val bitmap = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+                val bitmap = android.graphics.Bitmap.createBitmap(2048, 512, android.graphics.Bitmap.Config.ARGB_8888)
                 val encoded = java.io.ByteArrayOutputStream().use { out ->
                     try {
                         bitmap.eraseColor(android.graphics.Color.BLUE)
@@ -355,6 +355,13 @@ internal class FeedM0Baseline(
                         android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
                     } finally { bitmap.recycle() }
                 }
+                val imageBytes = android.util.Base64.decode(encoded, android.util.Base64.NO_WRAP)
+                val downsampled = requireNotNull(decodeFeedBitmap(imageBytes))
+                try {
+                    check(downsampled.width == 1024 && downsampled.height == 256)
+                } finally { downsampled.recycle() }
+                check(decodeFeedBitmap(byteArrayOf(1, 2, 3, 4)) == null)
+                check(decodeFeedBitmap(ByteArray(FEED_IMAGE_MAX_BYTES + 1)) == null)
                 fun imageFields(bytes: String) = fields("contentType" to str("image/png"),
                     "bytes" to JSONObject().put("bytesValue", bytes))
                 commit(listOf(
@@ -383,7 +390,22 @@ internal class FeedM0Baseline(
                 commit(listOf(update(imagePath, imageFields("AQIDBA=="))))
                 waitImage("atrio-feed-image-error")
                 imageNode("atrio-feed-image-ready").assertDoesNotExist()
+                waitImage("atrio-feed-image-retry")
+                imageNode("atrio-feed-image-retry").assertHasClickAction().performClick()
+                waitImage("atrio-feed-image-error")
                 commit(listOf(update(imagePath, imageFields(encoded))))
+                waitImage("atrio-feed-image-ready")
+                imageNode("atrio-feed-image-ready").assertContentDescriptionEquals("Imagem da publicação")
+                // O detalhe usa o mesmo leitor protegido, sem alterar o perfil.
+                scrollTo(imageTitle)
+                compose.onNodeWithText(imageTitle).performClick()
+                compose.waitUntil(30_000) {
+                    compose.onAllNodesWithTag("atrio-feed-image-ready", useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                imageNode("atrio-feed-image-ready").assertContentDescriptionEquals("Imagem da publicação")
+                compose.onNodeWithText("Voltar ao feed").performClick()
+                scrollTo(imageTitle)
                 waitImage("atrio-feed-image-ready")
                 // Nova confirmação após atualização explícita; mantém limite e filtros.
                 compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
