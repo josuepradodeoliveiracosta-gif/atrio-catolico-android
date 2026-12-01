@@ -161,15 +161,28 @@ class ThreeBotsAndroidUiTest {
         compose.onNodeWithTag(medal).performClick()
         compose.onNodeWithTag("atrio-qa-shop-product").performScrollToNode(hasText("Abrir página de teste"))
         compose.onNodeWithText("Abrir página de teste").performClick()
+        // topResumedActivity pode apontar para o navegador antes de sua janela
+        // receber foco (incluindo a tela de primeira execução do Chrome).
+        fun hasWindowFocus(packageName: String): Boolean =
+            shell("dumpsys window windows").lineSequence().any { line ->
+                line.trimStart().startsWith("mCurrentFocus=") && " $packageName/" in line
+            }
+        compose.waitUntil(15_000) {
+            isForeground(browser) && hasWindowFocus(browser)
+        }
+        android.util.Log.i("AtrioQaShop", "browser_focused=true")
+        // Um único Voltar real, após o navegador receber o foco; sem retentativas
+        // de navegação, relançamento do app ou simulação do retorno.
+        shell("input keyevent KEYCODE_BACK")
         try {
             compose.waitUntil(15_000) {
-                isForeground(browser)
+                isForeground(BuildConfig.APPLICATION_ID) && hasWindowFocus(BuildConfig.APPLICATION_ID)
             }
         } finally {
-            shell("input keyevent KEYCODE_BACK")
-        }
-        compose.waitUntil(15_000) {
-            isForeground(BuildConfig.APPLICATION_ID)
+            android.util.Log.i("AtrioQaShop",
+                "return_app_resumed=${isForeground(BuildConfig.APPLICATION_ID)} " +
+                    "return_app_focused=${hasWindowFocus(BuildConfig.APPLICATION_ID)} " +
+                    "browser_still_focused=${hasWindowFocus(browser)}")
         }
         compose.onNodeWithText("Medalha de São Bento").assertIsDisplayed()
     }
