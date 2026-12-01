@@ -52,7 +52,7 @@ internal class FeedM0Baseline(
     private val frames = ConcurrentLinkedQueue<Long>()
     private val droppedReports = java.util.concurrent.atomic.AtomicInteger()
     private val trial = mutableStateOf<Trial?>(null)
-    private enum class FeedVariant { CURRENT, M0, M1 }
+    private enum class FeedVariant { CURRENT, M0, M1, LIVE_STATE }
     private data class Trial(val uid: String, val sequence: Int, val variant: FeedVariant = FeedVariant.CURRENT)
     private var seq = 0
     private class FixtureHttpException(val code: Int) : IllegalStateException("Feed M0: fixture local HTTP $code")
@@ -433,6 +433,31 @@ internal class FeedM0Baseline(
                 val searchOpen = mutableStateOf(false)
                 val search = mutableStateOf("")
                 val extraBlocked = mutableStateOf(emptySet<String>())
+                val liveLimit = mutableStateOf(20)
+                val liveState = java.util.concurrent.atomic.AtomicReference<FeedUiState<com.google.firebase.firestore.DocumentSnapshot>?>(null)
+                fun assertLiveExpected(authors: List<String>, limit: Int, queryText: String = "") {
+                    val tasks = authors.map { author ->
+                        db.collection("feed_posts").whereEqualTo("destination", "channel")
+                            .whereEqualTo("published", true).whereEqualTo("authorUid", author)
+                            .orderBy("createdAt", Query.Direction.DESCENDING).limit(limit.toLong()).get(Source.SERVER)
+                    }
+                    val snapshots = if (tasks.isEmpty()) emptyList()
+                        else Tasks.await(Tasks.whenAllSuccess<com.google.firebase.firestore.QuerySnapshot>(tasks), 30, TimeUnit.SECONDS)
+                    check(snapshots.all { !it.metadata.isFromCache && !it.metadata.hasPendingWrites() })
+                    val expected = reduceFeedState(
+                        friends = emptySet(), publications = snapshots.map { FeedPage(it.documents, loading = false) },
+                        relationPages = emptyList(), blockedMembers = emptySet(), following = true,
+                        searchOpen = queryText.isNotEmpty(), search = queryText, visibleCount = limit,
+                        idOf = { it.id }, authorOf = { it.getString("authorUid") },
+                        titleOf = { it.getString("title") }, bodyOf = { it.getString("body") },
+                        timestampOf = { it.getTimestamp("createdAt") },
+                    )
+                    compose.waitUntil(30_000) {
+                        val actual = liveState.get()
+                        actual != null && actual.posts.map { it.id } == expected.posts.map { it.id } &&
+                            actual.status == expected.status && actual.canLoadMore == expected.canLoadMore
+                    }
+                }
                 compose.setContent {
                     val current = trial.value
                     if (current != null) key(current.sequence) {
@@ -440,6 +465,12 @@ internal class FeedM0Baseline(
                             when (current.variant) {
                                 FeedVariant.CURRENT -> CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
                                     searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
+                                FeedVariant.LIVE_STATE -> {
+                                    val value = observeCommunityFeed(db, current.uid,
+                                        setOf(blocked) + extraBlocked.value, true, false, liveLimit.value, 0,
+                                        false, searchOpen.value, search.value)
+                                    androidx.compose.runtime.SideEffect { liveState.set(value) }
+                                }
                                 FeedVariant.M0 -> M4M0CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
                                     searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
                                 FeedVariant.M1 -> M4M1CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
@@ -559,6 +590,60 @@ internal class FeedM0Baseline(
                 // Ensaio de dados após as medições de UI; não interfere nas amostras originais.
                 compareM4Queries(db)
                 compareM4ChannelGroups(db)
+                // Usa o adaptador real e compara toda a janela, não apenas os cards montados.
+                compose.runOnIdle { liveState.set(null); trial.value = Trial(uid, seq++, FeedVariant.LIVE_STATE) }
+                assertLiveExpected(sources, 20)
+                val liveId = "$prefix-m4-live-channel"
+                val livePath = "feed_posts/$liveId"
+                fun liveFields(published: Boolean) = fields(
+                    "authorUid" to str(sources[0]), "destination" to str("channel"),
+                    "published" to bool(published), "format" to str("post"),
+                    "title" to str("QA M4 novo canal"), "body" to str("Fixture ao vivo"),
+                    "hasImage" to bool(false), "createdAt" to time(epoch.plusSeconds(30_000)),
+                )
+                commit(listOf(seed(livePath, liveFields(true))))
+                assertLiveExpected(sources, 20)
+                check(liveState.get()?.posts?.firstOrNull()?.id == liveId)
+                commit(listOf(update(livePath, liveFields(false))))
+                assertLiveExpected(sources, 20)
+                check(liveState.get()?.posts?.none { it.id == liveId } == true)
+                compose.runOnIdle { liveLimit.value = 11 }
+                assertLiveExpected(sources, 11)
+                compose.runOnIdle { liveLimit.value = 40 }
+                assertLiveExpected(sources, 40)
+                compose.runOnIdle { liveLimit.value = 20 }
+                assertLiveExpected(sources, 20)
+                report(JSONObject().put("scenario", "m4-live-boundary-tie").put("passed", true))
+
+                compose.runOnIdle { extraBlocked.value = setOf(sources[0]) }
+                assertLiveExpected(sources.drop(1), 20)
+                compose.runOnIdle { extraBlocked.value = emptySet() }
+                assertLiveExpected(sources, 20)
+                val edgePath = "feed_following/$uid/channels/${sources[0]}"
+                check(edgePath in created)
+                commit(listOf(deletion(edgePath)))
+                assertLiveExpected(sources.drop(1), 20)
+                commit(listOf(update(edgePath, fields("createdAt" to time(epoch)))))
+                assertLiveExpected(sources, 20)
+                compose.runOnIdle { searchOpen.value = true; search.value = "channel 19 0" }
+                assertLiveExpected(sources, 20, "channel 19 0")
+                check(liveState.get()?.posts?.isNotEmpty() == true)
+                compose.runOnIdle { searchOpen.value = false; search.value = "" }
+                assertLiveExpected(sources, 20)
+                report(JSONObject().put("scenario", "m4-live-source-search").put("passed", true))
+
+                Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+                try {
+                    compose.waitUntil(30_000) {
+                        val current = liveState.get()
+                        current?.status == FeedVisualStatus.LOADING && current.posts.isEmpty()
+                    }
+                } finally { Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS) }
+                assertLiveExpected(sources, 20)
+                report(JSONObject().put("scenario", "m4-live-offline").put("passed", true))
+                compose.runOnIdle { trial.value = null; liveState.set(null) }
+                compose.waitForIdle()
+
                 val m4PrivateQuery = feedQueries(db, 1, false).last()
                 val m4PrivateCursor = Tasks.await(m4PrivateQuery.limit(20).get(Source.SERVER),
                     15, TimeUnit.SECONDS).documents.last()
@@ -720,6 +805,12 @@ internal class FeedM0Baseline(
                 val secondWelcomeKey = "account.${second.uid}.welcome"
                 check(prefs.edit().putBoolean(secondWelcomeKey, false).commit())
                 try {
+                    compose.runOnIdle { trial.value = Trial(second.uid, seq++) }
+                    scrollTo(title("channel", 0, 0))
+                    compose.runOnIdle { liveState.set(null); trial.value = Trial(second.uid, seq++, FeedVariant.LIVE_STATE) }
+                    assertLiveExpected(emptyList(), 20)
+                    check(liveState.get()?.posts?.isEmpty() == true)
+                    report(JSONObject().put("scenario", "m4-live-account-isolation").put("passed", true))
                     compose.runOnIdle { trial.value = Trial(second.uid, seq++) }
                     scrollTo(title("channel", 0, 0))
                     compose.onNodeWithText(privateTitle).assertDoesNotExist()
