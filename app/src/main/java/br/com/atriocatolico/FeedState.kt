@@ -37,6 +37,8 @@ internal fun acceptedFeedFriends(
         incoming.filter { it.status == "accepted" }.mapNotNull { it.senderUid }
     ).toSet() - blockedMembers
 
+private data class RankedFeedPost<T, K : Comparable<K>>(val post: T, val id: String, val timestamp: K?)
+
 internal fun <T, K : Comparable<K>> reduceFeedState(
     friends: Set<String>,
     publications: List<FeedPage<T>>,
@@ -52,28 +54,41 @@ internal fun <T, K : Comparable<K>> reduceFeedState(
     bodyOf: (T) -> String?,
     timestampOf: (T) -> K?,
 ): FeedUiState<T> {
-    val displayed = publications.flatMap { it.documents }
-        .filterNot { authorOf(it) in blockedMembers }
-        .filter { search.isBlank() || !searchOpen ||
-            listOf(titleOf(it), bodyOf(it)).any { value ->
-                value?.contains(search.trim(), ignoreCase = true) == true
-            }
+    require(visibleCount >= 0)
+    // Limita a ordenação às publicações que cabem na janela global. Extrai
+    // chaves uma vez, preservando filtro antes da primeira ocorrência do ID.
+    val needle = if (searchOpen) search.trim() else ""
+    val seen = HashSet<String>()
+    val order = compareByDescending<RankedFeedPost<T, K>> { it.timestamp }.thenBy { it.id }
+    val top = java.util.PriorityQueue<RankedFeedPost<T, K>>(order.reversed())
+    for (page in publications) for (post in page.documents) {
+        if (authorOf(post) in blockedMembers) continue
+        if (needle.isNotEmpty() &&
+            titleOf(post)?.contains(needle, ignoreCase = true) != true &&
+            bodyOf(post)?.contains(needle, ignoreCase = true) != true) continue
+        val id = idOf(post)
+        if (!seen.add(id) || visibleCount == 0) continue
+        val ranked = RankedFeedPost(post, id, timestampOf(post))
+        if (top.size < visibleCount) top.add(ranked)
+        else if (order.compare(ranked, top.peek()) < 0) {
+            top.poll()
+            top.add(ranked)
         }
-        .distinctBy(idOf)
-        .sortedWith(compareByDescending<T>(timestampOf).thenBy(idOf))
+    }
+    val displayed = top.sortedWith(order).map { it.post }
     val pages = relationPages + publications
     val status = when {
         pages.any { it.failed } -> FeedVisualStatus.ERROR
-        displayed.isNotEmpty() -> null
+        seen.isNotEmpty() -> null
         pages.any { it.loading } -> FeedVisualStatus.LOADING
         following -> FeedVisualStatus.EMPTY_FOLLOWING
         else -> FeedVisualStatus.EMPTY
     }
     return FeedUiState(
         friends = friends,
-        posts = displayed.take(visibleCount),
+        posts = displayed,
         status = status,
-        canLoadMore = displayed.size > visibleCount ||
+        canLoadMore = seen.size > visibleCount ||
             publications.any { it.documents.size >= visibleCount },
     )
 }
