@@ -1,7 +1,7 @@
 # Átrio Feed 2.0 — M0: preparação e auditoria
 
 Data: 30/11/2026. Issue [#517](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/issues/517).
-**Estado: preparação documental executada; aceite do M0 bloqueado pela linha de base em execução e resolução de dependências. 0/6 marcos aceitos (0%).** Não iniciar mudanças funcionais antes de cumprir os critérios pendentes. Não é homologação nem autorização de produção.
+**Estado atualizado: preparação documental e linha de base empírica inicial realizadas; aceite M0 pendente (ver complemento ao final). 0/6 marcos aceitos (0%).** Não iniciar mudanças funcionais antes de cumprir os critérios pendentes. Não é homologação nem autorização de produção.
 
 ## Referências
 
@@ -80,3 +80,27 @@ Estratégia: preservar feed anterior, usar mudanças isoladas e reversíveis, PR
 - [ ] Resolução/varredura das dependências efetivamente selecionadas antes de incorporação (nenhuma nova selecionada para o M1, não autoriza futuras adições).
 
 Próximo: operador com executor Android autorizado rodar o protocolo no SHA fixado (ou revalidar se main avançar); anexar evidências à #517. M0 permanece não aceito, sem alteração de peso. Nenhuma mudança de código, permissões, produção ou Skills. Aprendizado: não equiparar baseline estrutural a benchmark; regra já coberta pelas Skills, sem proposta de mudança.
+
+
+## Complemento — primeira linha de base empírica (30/11/2026, horário de Fortaleza)
+
+[PR #519](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/519), HEAD original `88d89892ed03ead2db15570499d0477a49e0ec1f`, ref de teste `028705fceb55778fd8e321020b282ff125fda4e5` (main fixada acima). [Execução #46543809651, job bots #142289109968](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46543809651/job/142289109968), concluído success. [Artefato bots #15438562392](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46543809651/artifacts/15438562392), ZIP SHA-256 `595f1f64375747951d71334f2f58b08810aa2732ff98c3e63d31ae7d67b7959a`. Fonte: XML da suíte ThreeBotsOnlineEmulatorTest e logcat de feedM0BaselineIsolado dentro de qa-android-suite-results/ThreeBotsOnlineEmulatorTest. XML: 3 testes, 0 falhas, 0 erros, 0 ignorados; benchmark 282,449 s. Extraídos 96 registros FEED_M0_METRIC, reduzidos a 40 amostras e 8 resumos únicos (duplicatas idênticas por saída dupla). Confirmadas cinco repetições por cenário e correspondência dos resumos com amostras. Android API 35, sdk_gphone64_x86_64, 60 Hz, Firebase Auth/Firestore emuladores locais, variante qaGeral.
+
+| Modo | Relações | Remontagem p50/p95 ms | Mediana paginação 1/2 ms | Documentos retornados por consultas de controle L=20/40/60 | PSS final mediana KiB | Frames acima do orçamento / total |
+|---|---:|---:|---:|---:|---:|---:|
+| Recentes | 0 | 259,2 / 818,1 | 1016,9 / 1499,9 | 20/40/60 | 243150 | 848/858 |
+| Seguindo | 0 | 317,0 / 336,6 | não aplicável | 0/0/0 | 239869 | 32/35 |
+| Recentes | 1 | 676,6 / 755,3 | 880,1 / 1366,6 | 40/80/120 | 243265 | 771/783 |
+| Seguindo | 1 | 404,1 / 514,1 | 833,5 / 1416,6 | 20/40/60 | 246711 | 834/853 |
+| Recentes | 5 | 362,8 / 504,9 | 966,7 / 1550,0 | 120/240/360 | 252412 | 775/784 |
+| Seguindo | 5 | 611,2 / 636,0 | 1016,8 / 1666,9 | 100/200/300 | 246420 | 886/897 |
+| Recentes | 20 | 918,5 / 2300,1 | 1720,4 / 2499,5 | 420/840/1260 | 262746 | 962/974 |
+| Seguindo | 20 | 1138,9 / 2123,9 | 1733,1 / 2449,9 | 400/800/1200 | 254297 | 993/1010 |
+
+Interpretação: tempo até texto visível inclui sincronização Compose e scroll; Seguindo 0 mede estado vazio. Com n=5 amostras p95 nearest-rank é o máximo; não inferir tendência estatística. PSS do processo inteiro, não memória exclusiva do feed. Frames da janela no emulador acima de 16,67 ms não equivalem a FPS físico nem diagnóstico isolado; zero relatos de métricas descartados. Contagem do servidor em consultas separadas confirma o modelo estrutural, não a cobrança real do Firestore nem o volume efetivo de listeners. Não há comparação com candidato nem ganho comprovado. Remontagem em processo existente não é cold start do processo; falta cenário frio real separado.
+
+Job bots e interaction e job Firestore integrado concluíram success; workflow global falhou em [job profiles #142289110527](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/46543809651/job/142289110527), teste ProfileLayoutUiTest.registrationWelcomeKeepsActionsReachableOnCompactScreenWithLargeText (diferença DpRect). Não comprovada causa ou relação com a mudança; preservar o módulo de cadastro/perfil fora do escopo, sem mascarar falha nem declarar CI geral verde. PR #518 documental teve todos os checks concluídos com success.
+
+O benchmark aprovado também executou negações de leitura direta para bloqueado e não amigo. Complemento de retorno do detalhe, reconexão e troca de conta com negação de leitura de post/mídia e escrita, comparação dos documentos antes/depois, preparado na PR #519, commit `d22873f87aeb0594a39dc41a4591a4727e5aebf2`; ainda não validado no momento deste registro. Diff da PR: apenas dois arquivos androidTest (392 linhas adicionadas), nenhuma alteração do aplicativo, navegação, perfil, conversas, regras, dependências, Gradle ou workflows. Sem novo componente externo para M1, portanto nenhuma nova dependência selecionada a auditar nesta entrega; gate de licenças/vulnerabilidades permanece para futuras adições.
+
+**Estado atualizado:** linha de base empírica inicial obtida; aceite M0 ainda pendente (0/6, 0%). Falta confirmar a execução dos casos complementares e a medição fria real conforme protocolo; avaliar falha de CI com responsável pelo módulo fora do escopo. Sem merge, deploy ou publicação. Não reduzir os critérios. Os estados anteriores deste documento são históricos.
