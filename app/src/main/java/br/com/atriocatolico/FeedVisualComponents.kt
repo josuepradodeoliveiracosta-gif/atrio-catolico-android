@@ -69,7 +69,7 @@ internal fun FeedVisualCard(
         colors = CardDefaults.outlinedCardColors(containerColor = scheme.surface, contentColor = scheme.onSurface),
         border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
                 // Monograma decorativo, não uma fotografia nem um selo de identidade.
                 Box(
@@ -81,21 +81,28 @@ internal fun FeedVisualCard(
                         style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
-                    TextButton(
-                        onClick = onAuthor, enabled = authorEnabled,
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-author"),
+                    // Área retangular com texto multilinha: não recortar glifos
+                    // pelo contorno arredondado do TextButton sem padding.
+                    Box(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .clickable(enabled = authorEnabled, role = Role.Button,
+                                onClickLabel = "Abrir perfil", onClick = onAuthor)
+                            .testTag("atrio-feed-author").padding(vertical = 4.dp),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        Text(author, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(author, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            color = if (authorEnabled) scheme.primary else scheme.onSurfaceVariant)
                     }
                     if (dateLabel != null) Text(dateLabel,
                         style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
             }
-            if (channelName != null) TextButton(
-                onClick = onChannel, contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-channel"),
-            ) { Text(channelName, style = MaterialTheme.typography.labelLarge) }
+            if (channelName != null) Box(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = "Abrir canal", onClick = onChannel)
+                    .testTag("atrio-feed-channel").padding(vertical = 4.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) { Text(channelName, style = MaterialTheme.typography.labelLarge, color = scheme.primary) }
             else Text("Linha do tempo", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
 
             HorizontalDivider(color = scheme.outlineVariant)
@@ -118,7 +125,6 @@ internal fun FeedVisualCard(
                 if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyLarge)
                 media()
             }
-            HorizontalDivider(color = scheme.outlineVariant)
             TextButton(
                 onClick = onOpen,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-feed-open"),
