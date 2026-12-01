@@ -52,7 +52,8 @@ internal class FeedM0Baseline(
     private val frames = ConcurrentLinkedQueue<Long>()
     private val droppedReports = java.util.concurrent.atomic.AtomicInteger()
     private val trial = mutableStateOf<Trial?>(null)
-    private data class Trial(val uid: String, val sequence: Int)
+    private enum class FeedVariant { CURRENT, M0, M1 }
+    private data class Trial(val uid: String, val sequence: Int, val variant: FeedVariant = FeedVariant.CURRENT)
     private var seq = 0
     private class FixtureHttpException(val code: Int) : IllegalStateException("Feed M0: fixture local HTTP $code")
 
@@ -349,8 +350,14 @@ internal class FeedM0Baseline(
                     val current = trial.value
                     if (current != null) key(current.sequence) {
                         LiturgicalTheme {
-                            CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
-                                searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
+                            when (current.variant) {
+                                FeedVariant.CURRENT -> CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
+                                    searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
+                                FeedVariant.M0 -> M4M0CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
+                                    searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
+                                FeedVariant.M1 -> M4M1CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked) + extraBlocked.value,
+                                    searchOpen.value, { search.value = it }, search.value, {}, { _, _ -> })
+                            }
                         }
                     }
                 }
@@ -413,6 +420,55 @@ internal class FeedM0Baseline(
                             .put("mountSamplesMs", JSONArray(firstTimes)).put("serverQueryResultCounts", JSONArray(counts)))
                     }
                 }
+                // M4: comparação de telas históricas no mesmo AVD, conta e fixture
+                // com 20 relações. Preserva as amostras originais da tela atual.
+                for (following in listOf(false, true)) {
+                    val kind = if (following) "channel" else "timeline"
+                    for (rep in 0 until 4) {
+                        val variants = if (rep % 2 == 0) listOf(FeedVariant.M0, FeedVariant.M1)
+                            else listOf(FeedVariant.M1, FeedVariant.M0)
+                        for (variant in variants) {
+                            compose.runOnIdle { trial.value = null }
+                            compose.waitForIdle()
+                            frames.clear()
+                            droppedReports.set(0)
+                            val start = SystemClock.elapsedRealtimeNanos()
+                            compose.runOnIdle { trial.value = Trial(uid, seq++, variant) }
+                            if (following) compose.onNodeWithTag("atrio-feed-seguindo").performClick()
+                            scrollTo(title(kind, 0, 0))
+                            val mountMs = millis(start)
+                            val pageTimes = mutableListOf<Double>()
+                            val scrollTimes = mutableListOf<Double>()
+                            for (page in listOf(20, 40)) {
+                                // Item já abrangido pelo limite atual; não amplia consulta de posts.
+                                val scrollStart = SystemClock.elapsedRealtimeNanos()
+                                scrollTo(title(kind, 0, page - 1))
+                                scrollTimes += millis(scrollStart)
+                                scrollTo("Carregar mais")
+                                val pageStart = SystemClock.elapsedRealtimeNanos()
+                                compose.onNodeWithText("Carregar mais").performClick()
+                                scrollTo(title(kind, 0, page))
+                                pageTimes += millis(pageStart)
+                            }
+                            scrollTo(title(kind, 0, 59))
+                            compose.waitForIdle()
+                            val measured = frames.toList().map { it / 1_000_000.0 }
+                            check(measured.isNotEmpty()) { "M4: sem métricas de frame na comparação histórica" }
+                            report(JSONObject().put("scenario", "m4-historical-layout-sample")
+                                .put("passed", true).put("variant", variant.name)
+                                .put("rep", rep).put("n", 20)
+                                .put("mode", if (following) "following" else "recent")
+                                .put("mountMs", mountMs).put("pagesMs", JSONArray(pageTimes))
+                                .put("scrollWithinPageMs", JSONArray(scrollTimes))
+                                .put("frames", measured.size).put("overBudgetFrames", measured.count { it > budget })
+                                .put("frameP95Ms", percentile(measured, .95))
+                                .put("droppedMetricReports", droppedReports.get())
+                                .put("refreshHz", refresh).put("sdk", android.os.Build.VERSION.SDK_INT))
+                        }
+                    }
+                }
+                compose.runOnIdle { trial.value = null }
+                compose.waitForIdle()
                 // Ensaio de dados após as medições de UI; não interfere nas amostras originais.
                 compareM4Queries(db)
                 val m4PrivateQuery = feedQueries(db, 1, false).last()
