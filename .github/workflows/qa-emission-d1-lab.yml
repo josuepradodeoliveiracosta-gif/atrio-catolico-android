@@ -4,10 +4,16 @@ on:
     branches: [qa/emission-d1-lab]
     paths:
       - .github/workflows/qa-emission-d1-lab.yml
+  workflow_dispatch:
+    inputs:
+      lab_endpoint:
+        description: Exact HTTPS endpoint of the isolated lab
+        required: true
+        type: string
 permissions: {}
 jobs:
   identity-probe:
-    if: github.ref == 'refs/heads/qa/emission-d1-lab' && github.run_attempt == 1
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/emission-d1-lab' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -57,6 +63,73 @@ jobs:
             console.log('OIDC_PROBE_PASS; no ledger access or APK operation');
           } catch {
             console.error('OIDC_PROBE_FAILED; no credential values logged');
+            process.exitCode = 1;
+          }
+          JS
+
+  real-ledger-test:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/qa/emission-d1-lab' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Exercise isolated Worker with genuine OIDC and a synthetic reservation
+        shell: bash
+        env:
+          LAB_ENDPOINT: ${{ inputs.lab_endpoint }}
+        run: |
+          set +x
+          node --input-type=module <<'JS'
+          import { createHash } from 'node:crypto';
+          const fail = () => { throw new Error('LAB_TEST_FAILED'); };
+          try {
+            const e = process.env;
+            const endpoint = e.LAB_ENDPOINT;
+            if (typeof endpoint !== 'string' || createHash('sha256').update(endpoint).digest('hex') !== '015145b75e94aae6ff1117f93116f6742527910b5ad82036acd68813b4d0e037') fail();
+            const u = new URL(endpoint);
+            if (u.protocol !== 'https:' || u.username || u.password || u.port || u.search || u.hash || u.pathname !== '/v1/lab/reservation') fail();
+            const audience = 'atrio-qa-emission-ledger-lab-v1';
+            const getToken = async aud => {
+              const url = new URL(e.ACTIONS_ID_TOKEN_REQUEST_URL);
+              if (url.protocol !== 'https:') fail();
+              url.searchParams.set('audience',aud);
+              const r = await fetch(url,{headers:{Authorization:'Bearer '+e.ACTIONS_ID_TOKEN_REQUEST_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)});
+              if (!r.ok) fail();
+              const {value} = await r.json();
+              if (typeof value !== 'string' || value.length > 16384 || value.split('.').length !== 3) fail();
+              return value;
+            };
+            const token = await getToken(audience);
+            const wrong = await getToken(audience+'-wrong');
+            const parts = token.split('.');
+            parts[2]=(parts[2][0]==='A'?'B':'A')+parts[2].slice(1);
+            const call = async (method, credential, body) => fetch(endpoint,{method,headers:credential?{Authorization:'Bearer '+credential}:{},...(body===undefined?{}:{body}),redirect:'error',signal:AbortSignal.timeout(15000)});
+            const expect = async (label, result, status) => {
+              if (result.status !== status) { console.log(label+'=FAIL HTTP '+result.status); fail(); }
+              console.log(label+'=PASS HTTP '+status);
+              return result;
+            };
+            await expect('anonymous',await call('POST',null),403);
+            await expect('wrong_audience',await call('POST',wrong),403);
+            await expect('invalid_signature',await call('POST',parts.join('.')),403);
+            await expect('client_payload',await call('POST',token,'{}'),403);
+            await expect('empty_before',await call('GET',token),404);
+            const expected = {round:'lab-d100000000000003',run_id:e.GITHUB_RUN_ID,workflow_sha:e.GITHUB_SHA,candidate_sha:'64584e368537859b3f583a915a0e948353fff58d',candidate_tree:'af4349872cd9d6c936f01a31e0f758d5edde2652'};
+            const validate = data => {
+              if (data.state !== 'reserved' || !data.reservation || !Object.entries(expected).every(([k,v])=>data.reservation[k]===v) || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(data.reservation.receipt)) fail();
+              return data.reservation.receipt;
+            };
+            // A single creation attempt. If the response is ambiguous, stop; never retry.
+            const creation = await expect('create_once',await call('POST',token),201);
+            const receipt = validate(await creation.json());
+            // Intentional negative replay only after a fully validated 201, in laboratory namespace.
+            await expect('duplicate',await call('POST',token),409);
+            const read = await expect('read_own_reservation',await call('GET',token),200);
+            if (validate(await read.json()) !== receipt) fail();
+            console.log('LAB_TEST_PASS; no real emission, token or receipt logged');
+          } catch {
+            console.error('LAB_TEST_FAILED; do not retry ambiguous mutation');
             process.exitCode = 1;
           }
           JS
