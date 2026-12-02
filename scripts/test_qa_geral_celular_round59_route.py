@@ -127,5 +127,98 @@ class Round59OnceTest(unittest.TestCase):
         self.assertNotIn("environment:", data)
 
 
+
+class Round59HttpTest(unittest.TestCase):
+    """Exercise the real HTTP parser and CLI with mocked transport, never the network."""
+
+    def setUp(self):
+        import os
+        self.env = {"GITHUB_REF": "refs/heads/main", "GITHUB_RUN_ATTEMPT": "1",
+                    "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_RUN_ID": "123",
+                    "GITHUB_SHA": "a" * 40}
+        self.run = {"id": 123, "head_sha": "a" * 40, "head_branch": "main",
+                    "event": "workflow_dispatch", "run_attempt": 1}
+        self.valid = {"total_count": 1, "workflow_runs": [self.run]}
+        self.empty = {"total_count": 0, "workflow_runs": []}
+
+    def response(self, payload=None, raw=None, url=None, status=200):
+        import io
+        import json
+        response = io.BytesIO(raw if raw is not None else json.dumps(payload).encode())
+        response.status = status
+        response.geturl = lambda: once.RUNS_URL if url is None else url
+        return response
+
+    def exercise(self, replies, expected, code=None, preflight=False, changes=None,
+                 calls=1):
+        import contextlib
+        import io
+        import os
+        env = dict(self.env)
+        if preflight:
+            env["GITHUB_EVENT_NAME"] = "push"
+        env.update(changes or {})
+        args = ["guard", "--preflight"] if preflight else ["guard"]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch.dict(os.environ, env, clear=True), patch.object(once.sys, "argv", args), \
+                patch.object(once, "urlopen", side_effect=replies) as fetch, \
+                patch.object(once, "sleep") as pause, \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(once.main(), expected)
+        self.assertEqual(fetch.call_count, calls)
+        self.assertEqual(pause.call_count, max(0, calls - 1))
+        for call in fetch.call_args_list:
+            request = call.args[0]
+            self.assertEqual(request.full_url, once.RUNS_URL)
+            self.assertEqual(request.get_method(), "GET")
+            self.assertIsNone(request.get_header("Authorization"))
+            self.assertEqual(call.kwargs["timeout"], 15)
+        if code:
+            self.assertIn("Emissao 59 recusada: " + code, stderr.getvalue())
+        self.assertNotIn("PRIVATE_TEST_MARKER", stdout.getvalue() + stderr.getvalue())
+
+    def test_http_positive_and_preflight(self):
+        self.exercise([self.response(self.valid)], 0)
+        self.exercise([self.response(self.empty)], 0, preflight=True)
+        self.exercise([self.response(self.valid)], 1, "PREFLIGHT_NOT_EMPTY", preflight=True)
+
+    def test_transient_transport_recovers(self):
+        from urllib.error import HTTPError, URLError
+        for failure in (TimeoutError("PRIVATE_TEST_MARKER"),
+                        URLError("PRIVATE_TEST_MARKER"),
+                        HTTPError(once.RUNS_URL, 503, "PRIVATE_TEST_MARKER", {}, None),
+                        HTTPError(once.RUNS_URL, 429, "PRIVATE_TEST_MARKER", {}, None)):
+            with self.subTest(failure=type(failure).__name__):
+                self.exercise([failure, self.response(self.valid)], 0, calls=2)
+        self.exercise([self.response(self.empty), self.response(self.valid)], 0, calls=2)
+
+    def test_http_invalid_fails_closed_without_retry(self):
+        from urllib.error import HTTPError
+        cases = [
+            (HTTPError(once.RUNS_URL, 403, "PRIVATE_TEST_MARKER", {}, None), "HTTP_403"),
+            (self.response(raw=b"PRIVATE_TEST_MARKER"), "JSON"),
+            (self.response({"total_count": True, "workflow_runs": []}), "SCHEMA"),
+            (self.response(self.valid, url="https://example.invalid/PRIVATE_TEST_MARKER"), "REDIRECT"),
+            (self.response(self.valid, status=503), "HTTP_UNEXPECTED"),
+            (self.response({"total_count": 2, "workflow_runs": [self.run, self.run]}), "NOT_EXCLUSIVE"),
+            (self.response({"total_count": 1, "workflow_runs": [dict(self.run, id=124)]}), "RUN_IDENTITY"),
+        ]
+        for reply, code in cases:
+            with self.subTest(code=code):
+                self.exercise([reply], 1, code)
+
+    def test_persistent_failure_and_local_refusals(self):
+        self.exercise([self.response(self.empty) for _ in range(4)], 1, "NOT_VISIBLE", calls=4)
+        self.exercise([TimeoutError("PRIVATE_TEST_MARKER") for _ in range(4)], 1, "NETWORK", calls=4)
+        for changes, code in [
+            ({"GITHUB_RUN_ATTEMPT": "2"}, "LOCAL_ATTEMPT"),
+            ({"GITHUB_REF": "refs/heads/other"}, "LOCAL_REF"),
+            ({"GITHUB_EVENT_NAME": "push"}, "LOCAL_EVENT"),
+            ({"GITHUB_RUN_ID": "invalid"}, "LOCAL_IDENTITY"),
+        ]:
+            with self.subTest(code=code):
+                self.exercise([], 1, code, changes=changes, calls=0)
+
+
 if __name__ == "__main__":
     unittest.main()
