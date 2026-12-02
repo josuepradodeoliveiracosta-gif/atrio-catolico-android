@@ -1,0 +1,64 @@
+name: Diagnostico somente leitura QA58
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/qa58-diagnostico-exclusividade.yml']
+permissions: {}
+jobs:
+  probe:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'test/qa58-diagnostico-exclusividade'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Comparar consultas publicas sem credenciais
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          base = "https://api.github.com/repos/josuepradodeoliveiracosta-gif/atrio-catolico-android"
+          query = "?event=workflow_dispatch&branch=main&per_page=2"
+          expected_id = 46921791840
+          expected_sha = "2bc7aa528b48a8479e756ab534e5555c7294059d"
+          workflow_id = 437730345
+          endpoints = [
+              ("filename", base + "/actions/workflows/qa-geral-celular-58-https.yml/runs" + query),
+              ("numeric_id", base + "/actions/workflows/437730345/runs" + query),
+              ("repository", base + "/actions/runs?event=workflow_dispatch&branch=main&per_page=100"),
+          ]
+          def probe(label, url):
+              request = Request(url, headers={
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "Cache-Control": "no-cache",
+                  "User-Agent": "atrio-qa58-single-dispatch",
+              })
+              try:
+                  with urlopen(request, timeout=15) as response:
+                      status = response.status
+                      unchanged = response.geturl() == url
+                      payload = json.load(response)
+                  runs = payload.get("workflow_runs") if isinstance(payload, dict) else None
+                  total = payload.get("total_count") if isinstance(payload, dict) else None
+                  if not isinstance(runs, list) or type(total) is not int:
+                      print(label, "invalid_schema")
+                      return
+                  matches = [x for x in runs if isinstance(x, dict) and x.get("workflow_id") == workflow_id]
+                  exact = [x for x in matches if x.get("id") == expected_id and
+                           x.get("head_sha") == expected_sha and x.get("head_branch") == "main" and
+                           x.get("event") == "workflow_dispatch" and x.get("run_attempt") == 1]
+                  original_contract = status == 200 and unchanged and total == 1 and len(runs) == 1 and len(exact) == 1
+                  print(label, "http", status, "same_url", unchanged, "total", total,
+                        "returned", len(runs), "workflow_matches", len(matches),
+                        "identity_matches", len(exact), "original_contract", original_contract)
+              except HTTPError as exc:
+                  print(label, "http_error", exc.code)
+              except URLError:
+                  print(label, "network_error")
+              except (ValueError, OSError, TypeError) as exc:
+                  print(label, "error_class", type(exc).__name__)
+          for label, url in endpoints:
+              probe(label, url)
+          print("Somente diagnostico retrospectivo; nao autoriza emissao nem comprova estado no instante da falha.")
+          PY
