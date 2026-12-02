@@ -12,7 +12,10 @@ const json = s => JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(decode
 const response = (status, body) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 function policy(env) {
   const p = JSON.parse(env.LAB_POLICY);
-  if (p.mode !== 'lab' || !ROUND.test(p.round) || !HEX.test(p.sha) || !HEX.test(p.candidate_sha) || !HEX.test(p.candidate_tree) || !ID.test(p.repository_id) || !ID.test(p.actor_id) || typeof p.repository !== 'string' || typeof p.actor !== 'string' || !/^refs\/heads\/qa\/emission-d1-lab(?:-[a-z0-9-]+)?$/.test(p.ref) || p.workflow_ref !== `${p.repository}/.github/workflows/qa-emission-d1-lab.yml@${p.ref}` || p.sub !== `repo:${p.repository}:ref:${p.ref}`) fail();
+  if (typeof p.repository !== 'string' || !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(p.repository) || typeof p.repository_owner_id !== 'string' || !ID.test(p.repository_owner_id) || typeof p.repository_id !== 'string' || !ID.test(p.repository_id)) fail();
+  const [owner, repo] = p.repository.split('/');
+  const expectedSubject = `repo:${owner}@${p.repository_owner_id}/${repo}@${p.repository_id}:ref:${p.ref}`;
+  if (p.mode !== 'lab' || !ROUND.test(p.round) || !HEX.test(p.sha) || !HEX.test(p.candidate_sha) || !HEX.test(p.candidate_tree) || !ID.test(p.repository_id) || !ID.test(p.actor_id) || typeof p.repository !== 'string' || typeof p.actor !== 'string' || !/^refs\/heads\/qa\/emission-d1-lab(?:-[a-z0-9-]+)?$/.test(p.ref) || p.workflow_ref !== `${p.repository}/.github/workflows/qa-emission-d1-lab.yml@${p.ref}` || p.sub !== expectedSubject) fail();
   return p;
 }
 export async function authenticate(token, p, fetchKeys = fetch, now = Math.floor(Date.now()/1000)) {
@@ -29,7 +32,7 @@ export async function authenticate(token, p, fetchKeys = fetch, now = Math.floor
   if (keys.length !== 1) fail();
   const key = await crypto.subtle.importKey('jwk',keys[0],{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
   if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(s),new TextEncoder().encode(`${h}.${b}`))) fail();
-  const expected = {iss:ISSUER,aud:AUD,repository:p.repository,repository_id:p.repository_id,actor:p.actor,actor_id:p.actor_id,ref:p.ref,ref_type:'branch',sub:p.sub,event_name:'workflow_dispatch',workflow_ref:p.workflow_ref,workflow_sha:p.sha,sha:p.sha,run_attempt:'1'};
+  const expected = {iss:ISSUER,aud:AUD,repository:p.repository,repository_id:p.repository_id,repository_owner_id:p.repository_owner_id,actor:p.actor,actor_id:p.actor_id,ref:p.ref,ref_type:'branch',sub:p.sub,event_name:'workflow_dispatch',workflow_ref:p.workflow_ref,workflow_sha:p.sha,sha:p.sha,run_attempt:'1'};
   for (const [k,v] of Object.entries(expected)) if (claims[k] !== v) fail();
   if (typeof claims.run_id !== 'string' || !ID.test(claims.run_id) || !['iat','nbf','exp'].every(k=>Number.isSafeInteger(claims[k])) || claims.iat > now || claims.nbf > now || claims.exp <= now || claims.exp <= claims.iat || claims.exp-claims.iat > 600 || now-claims.iat > 600) fail();
   return claims.run_id;
