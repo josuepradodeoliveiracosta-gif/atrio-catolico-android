@@ -1,0 +1,62 @@
+name: QA emission ledger - OIDC probe
+on:
+  push:
+    branches: [qa/emission-d1-lab]
+    paths:
+      - .github/workflows/qa-emission-d1-lab.yml
+permissions: {}
+jobs:
+  identity-probe:
+    if: github.ref == 'refs/heads/qa/emission-d1-lab' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Verify genuine GitHub OIDC identity without ledger access
+        shell: bash
+        run: |
+          set +x
+          node --input-type=module <<'JS'
+          import { createPublicKey, verify } from 'node:crypto';
+          const fail = () => { throw new Error('OIDC_PROBE_FAILED'); };
+          try {
+            const issuer = 'https://token.actions.githubusercontent.com';
+            const audience = 'atrio-qa-emission-ledger-lab-v1';
+            const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+            if (url.protocol !== 'https:') fail();
+            url.searchParams.set('audience', audience);
+            const r = await fetch(url, {headers: {Authorization: 'Bearer ' + process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}, redirect:'error', signal:AbortSignal.timeout(15000)});
+            if (!r.ok) fail();
+            const {value} = await r.json();
+            if (typeof value !== 'string' || value.length > 16384) fail();
+            const parts = value.split('.');
+            if (parts.length !== 3) fail();
+            const [h,b,s] = parts;
+            const head = JSON.parse(Buffer.from(h,'base64url').toString());
+            const claims = JSON.parse(Buffer.from(b,'base64url').toString());
+            if (head.alg !== 'RS256' || typeof head.kid !== 'string' || head.crit || head.jku || head.jwk || head.x5u) fail();
+            const jwksResponse = await fetch(issuer+'/.well-known/jwks',{redirect:'error',signal:AbortSignal.timeout(15000)});
+            if (!jwksResponse.ok) fail();
+            const jwks = await jwksResponse.json();
+            const keys = jwks.keys.filter(k => k.kid === head.kid && k.kty === 'RSA' && (!k.alg || k.alg === 'RS256') && (!k.use || k.use === 'sig'));
+            if (keys.length !== 1 || !verify('RSA-SHA256',Buffer.from(h+'.'+b),createPublicKey({key:keys[0],format:'jwk'}),Buffer.from(s,'base64url'))) fail();
+            console.log('signature=PASS');
+            const e = process.env;
+            const expected = {iss:issuer,aud:audience,repository:e.GITHUB_REPOSITORY,repository_id:e.GITHUB_REPOSITORY_ID,actor:e.GITHUB_ACTOR,actor_id:e.GITHUB_ACTOR_ID,ref:e.GITHUB_REF,ref_type:'branch',sub:'repo:'+e.GITHUB_REPOSITORY+':ref:'+e.GITHUB_REF,event_name:'push',workflow_ref:e.GITHUB_WORKFLOW_REF,workflow_sha:e.GITHUB_WORKFLOW_SHA,sha:e.GITHUB_SHA,run_id:e.GITHUB_RUN_ID,run_attempt:'1'};
+            let ok = true;
+            for (const [k,v] of Object.entries(expected)) {
+              const match = typeof v === 'string' && v.length > 0 && claims[k] === v;
+              console.log(k+'='+(match?'PASS':'FAIL'));
+              ok &&= match;
+            }
+            const now = Math.floor(Date.now()/1000);
+            const time = ['iat','nbf','exp'].every(k=>Number.isSafeInteger(claims[k])) && claims.iat<=now && claims.nbf<=now && claims.exp>now && claims.exp>claims.iat && claims.exp-claims.iat<=600 && now-claims.iat<=600;
+            console.log('time='+(time?'PASS':'FAIL'));
+            if (!ok || !time) fail();
+            console.log('OIDC_PROBE_PASS; no ledger access or APK operation');
+          } catch {
+            console.error('OIDC_PROBE_FAILED; no credential values logged');
+            process.exitCode = 1;
+          }
+          JS
