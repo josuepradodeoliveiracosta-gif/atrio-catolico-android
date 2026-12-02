@@ -2,7 +2,7 @@
   "schema_version": 1,
   "mode": "controlled_pilot",
   "baseline_sha": "111bf14878655ffd79543a955b2d1f28d930aac7",
-  "pilot_library_sha": "9b6a049eeb489a6399fbfc2bd29cc7713676838c",
+  "pilot_library_sha": "cf77a4b3072a64c1b7d72b756c7fe345e5bd892b",
   "promotion": "manual_review_and_explicit_authorization",
   "automatic_merge": false,
   "automatic_protection_changes": false,
