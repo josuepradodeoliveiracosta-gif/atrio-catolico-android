@@ -622,6 +622,15 @@ run_suite ReactionEmojiUiTest
 run_suite DiscussionDetailV2UiTest
 # Fonte ampliada sem dados de produção: compositor 200%, navegação 160%.
 run_suite AtrioTypographyAccessibilityUiTest
+# Evidências focais do feed; não altera a seleção nem o resultado das suítes.
+if [[ "$qa_group" == "interaction" && "$qa_apk" == "qaGeral" && "${CI:-}" == true ]]; then
+  mkdir -p qa-android-suite-results/feed-m1-preview
+  adb logcat -d -s AtrioFeedM1:I '*:S' > qa-android-suite-results/feed-m1-preview/talkback.log
+  if ! adb pull /data/local/tmp/atrio-feed-m1-preview/. qa-android-suite-results/feed-m1-preview/; then
+    qa_failed=1
+    echo "QA Android: capturas do feed M1 indisponíveis"
+  fi
+fi
 if [[ "$qa_group" == "interaction" && "$qa_apk" == "qaGeral" && "${CI:-}" == true ]]; then
   run_suite LoginLiturgicalBackdropUiTest -Pandroid.testInstrumentationRunnerArguments.atrioOfflineVitralQa=true
 else
@@ -694,6 +703,14 @@ run_suite DesignV2UiTest
 run_suite ThreeBotsAndroidUiTest
 run_suite ThreeBotsAuthenticatedAndroidUiTest
 run_suite ThreeBotsOnlineEmulatorTest
+# Benchmark focal do feed: após bots aprovados, antes das regras candidatas.
+# Apenas emulador efêmero do grupo bots; não altera suites, gates ou workflows.
+if [[ "$qa_group" == "bots" && "$qa_apk" == "qaGeral" && "${CI:-}" == true && "$qa_failed" == 0 ]]; then
+  if ! python3 scripts/measure-feed-m0-cold-qa.py; then
+    qa_failed=1
+    echo "QA Android: baseline a frio do feed incompleta"
+  fi
+fi
 if [[ "$qa_group" == "all" || "$qa_group" == "bots" ]]; then
   # Carregar as Rules candidatas só depois dos bots, no mesmo emulador local.
   node --test firebase/qa-general/compose-parity-rules.test.mjs
