@@ -2,21 +2,20 @@ package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,26 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.Query
-
-private data class FeedPage(val documents: List<DocumentSnapshot>, val loading: Boolean, val failed: Boolean)
-
-@Composable
-private fun feedPage(query: Query, retry: Int): FeedPage {
-    var page by remember(query, retry) { mutableStateOf(FeedPage(emptyList(), true, false)) }
-    DisposableEffect(query, retry) {
-        val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-            val confirmedSnapshot = snapshot?.takeUnless { it.metadata.isFromCache }
-            page = FeedPage(
-                documents = confirmedSnapshot?.documents.orEmpty(),
-                loading = confirmedSnapshot == null && error == null,
-                failed = error != null,
-            )
-        }
-        onDispose { registration.remove() }
-    }
-    return page
-}
 
 @Composable
 internal fun CommunityNewsFeed(
@@ -70,6 +49,9 @@ internal fun CommunityNewsFeed(
     onLegacyForums: (() -> Unit)? = null,
     onLegacySaved: (() -> Unit)? = null,
 ) {
+    // Mantida acima das saídas para detalhe/canal: a posição sobrevive
+    // ao retorno no mesmo feed montado; nunca é persistida entre contas.
+    val reading = remember(db, uid) { LazyListState() }
     var following by rememberSaveable(uid) { mutableStateOf(false) }
     var questions by rememberSaveable(uid) { mutableStateOf(false) }
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
@@ -81,59 +63,19 @@ internal fun CommunityNewsFeed(
         QaShopScreen(onClose = { shopOpen = false })
         return
     }
-    val friends = mutableSetOf<String>()
-    val pages = mutableListOf<FeedPage>()
-    if (!following || detail != null) {
-        val edges = remember(db) { db.collectionGroup("feed_friendship_edges") }
-        val outgoing = feedPage(edges.whereEqualTo("senderUid", uid), retry)
-        val incoming = feedPage(edges.whereEqualTo("recipientUid", uid), retry)
-        pages += outgoing
-        pages += incoming
-        friends += outgoing.documents.filter { it.getString("status") == "accepted" }
-            .mapNotNull { it.getString("recipientUid") }
-        friends += incoming.documents.filter { it.getString("status") == "accepted" }
-            .mapNotNull { it.getString("senderUid") }
-        friends.removeAll(blockedMembers)
-    }
-
-    fun posts(destination: String): Query {
-        var query = db.collection("feed_posts")
-            .whereEqualTo("destination", destination)
-            .whereEqualTo("published", true)
-        if (!following && questions) query = query.whereEqualTo("format", "question")
-        return query.orderBy("createdAt", Query.Direction.DESCENDING).limit(visibleCount.toLong())
-    }
-
-    val publications = mutableListOf<FeedPage>()
-    if (following) {
-        val follows = feedPage(db.collection("feed_following").document(uid).collection("channels"), retry)
-        pages += follows
-        for (edge in follows.documents.filterNot { it.id in blockedMembers }) {
-            key(edge.id) {
-                publications += feedPage(posts("channel").whereEqualTo("authorUid", edge.id), retry)
-            }
-        }
-    } else {
-        publications += feedPage(posts("channel"), retry)
-        for (friend in friends.sorted()) {
-            key(friend) {
-                publications += feedPage(posts("timeline").whereEqualTo("authorUid", friend), retry)
-            }
-        }
-    }
-    pages += publications
-    val displayed = publications.flatMap { it.documents }
-        .filterNot { it.getString("authorUid") in blockedMembers }
-        .filter { search.isBlank() || !searchOpen || listOf(it.getString("title"), it.getString("body"))
-            .any { value -> value?.contains(search.trim(), ignoreCase = true) == true } }
-        .distinctBy { it.id }
-        .sortedWith(compareByDescending<DocumentSnapshot> { it.getTimestamp("createdAt") }.thenBy { it.id })
+    val state = observeCommunityFeed(
+        db = db, uid = uid, blockedMembers = blockedMembers,
+        following = following, questions = questions, visibleCount = visibleCount,
+        retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
+    )
 
     BackHandler(enabled = detail != null || channel != null) {
         if (detail != null) detail = null else channel = null
     }
     if (detail != null) {
-        FeedPublicationDetail(db, uid, detail!!, friends, blockedMembers, onBack = { detail = null })
+        key(db, uid, detail) {
+            FeedPublicationDetail(db, uid, detail!!, state.friends, blockedMembers, onBack = { detail = null })
+        }
         return
     }
     if (channel != null) {
@@ -150,6 +92,7 @@ internal fun CommunityNewsFeed(
     val showWelcome by welcomePreference(uid)
     LazyColumn(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("atrio-community-feed"),
+        state = reading,
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -160,7 +103,9 @@ internal fun CommunityNewsFeed(
             }
         }
         item {
-            if (!navigationPreview) Text("Feed de notícias", style = MaterialTheme.typography.headlineSmall)
+            if (!navigationPreview) Text("Feed de notícias",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.semantics { heading() })
             if (navigationPreview) {
                 AtrioPreviewPublishHeader(onPublish)
                 if (onLegacyForums != null || onLegacySaved != null) Row {
@@ -168,54 +113,61 @@ internal fun CommunityNewsFeed(
                     if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !following, onClick = { following = false; visibleCount = 20 },
-                    modifier = Modifier.testTag("atrio-feed-recentes"), label = { Text("Recentes") })
-                FilterChip(selected = following, onClick = { following = true; visibleCount = 20 },
-                    modifier = Modifier.testTag("atrio-feed-seguindo"), label = { Text("Seguindo") })
-            }
-            if (!following) FilterChip(selected = questions,
-                onClick = { questions = !questions; visibleCount = 20 },
-                modifier = Modifier.testTag("atrio-feed-perguntas"), label = { Text("Perguntas") })
+            FeedVisualFilters(following = following, questions = questions,
+                onRecent = { following = false; visibleCount = 20; reading.requestScrollToItem(0) },
+                onFollowing = { following = true; visibleCount = 20; reading.requestScrollToItem(0) },
+                onQuestions = { questions = !questions; visibleCount = 20; reading.requestScrollToItem(0) })
             if (searchOpen) OutlinedTextField(search, onTextSearch, label = { Text("Buscar no feed") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
-            if (!navigationPreview) OutlinedButton(onClick = onPublish) { Text("Publicar") }
+            if (!navigationPreview) OutlinedButton(onClick = onPublish,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Publicar") }
+            TextButton(
+                enabled = state.status != FeedVisualStatus.LOADING,
+                onClick = { reading.requestScrollToItem(0); retry++ },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-feed-refresh"),
+            ) { Text("Atualizar feed") }
         }
-        items(displayed.take(visibleCount), key = { it.id }) { entry ->
+        items(state.posts, key = { it.id }) { entry ->
             val authorUid = entry.getString("authorUid").orEmpty()
             val author = feedAuthorName(db, authorUid)
             val isChannel = entry.getString("destination") == "channel"
             val channelName = if (isChannel) feedChannelName(db, authorUid) else null
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onAuthor(authorUid, author) }, enabled = authorUid.isNotEmpty()) {
-                        Text(author)
-                    }
-                    if (isChannel) TextButton(onClick = { channel = authorUid }) {
-                        Text(channelName ?: "Canal")
-                    } else Text("Linha do tempo", style = MaterialTheme.typography.labelMedium)
-                    Column(Modifier.fillMaxWidth().clickable { detail = entry.id }) {
-                        FeedPublicationBody(entry, uid)
-                    }
-                    TextButton(onClick = { detail = entry.id }) { Text("Abrir publicação") }
+            val createdAt = entry.getTimestamp("createdAt")?.toDate()
+            val dateLabel = remember(createdAt) {
+                createdAt?.let {
+                    java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT, java.text.DateFormat.SHORT,
+                        java.util.Locale.forLanguageTag("pt-BR")
+                    ).format(it)
                 }
             }
+            FeedVisualCard(
+                author = author, authorEnabled = authorUid.isNotEmpty(),
+                channelName = if (isChannel) channelName ?: "Canal" else null,
+                dateLabel = dateLabel,
+                title = entry.getString("title").orEmpty(),
+                body = entry.getString("body").orEmpty(),
+                question = entry.getString("format") == "question",
+                onAuthor = { onAuthor(authorUid, author) },
+                onChannel = { channel = authorUid },
+                onOpen = { detail = entry.id },
+                media = { if (entry.getBoolean("hasImage") == true) FeedCardImage(entry, uid) },
+            )
         }
-        if (pages.any { it.failed }) item {
-            Text("Não foi possível carregar todas as publicações.", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { retry++ }) { Text("Tentar novamente") }
-        } else if (displayed.isEmpty()) item {
-            when {
-                pages.any { it.loading } -> Text("Carregando publicações…")
-                following -> {
-                    Text("Ainda não há publicações de canais que você segue.")
-                    TextButton(onClick = { following = false; visibleCount = 20 }) { Text("Explorar publicações") }
-                }
-                else -> Text("Nenhuma publicação encontrada.")
+        state.status?.let { status ->
+            item {
+                FeedVisualState(status, onAction = {
+                    when (status) {
+                        FeedVisualStatus.ERROR -> retry++
+                        FeedVisualStatus.EMPTY_FOLLOWING -> { following = false; visibleCount = 20; reading.requestScrollToItem(0) }
+                        FeedVisualStatus.LOADING, FeedVisualStatus.EMPTY -> Unit
+                    }
+                })
             }
         }
-        if (displayed.size > visibleCount || publications.any { it.documents.size >= visibleCount }) item {
-            TextButton(onClick = { visibleCount += 20 }) { Text("Carregar mais") }
+        if (state.canLoadMore) item {
+            OutlinedButton(onClick = { visibleCount += 20 },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Carregar mais") }
         }
     }
 }
@@ -262,7 +214,7 @@ private fun FeedPublicationDetail(
         item { TextButton(onClick = onBack) { Text("Voltar ao feed") } }
         item {
             if (post != null && visible) {
-                FeedPublicationBody(post, uid)
+                FeedPublicationBody(post, uid, imageContent = { FeedCardImage(post, uid) })
                 FeedConversation(db, post, uid)
             } else Text("Publicação indisponível.")
         }
@@ -270,12 +222,16 @@ private fun FeedPublicationDetail(
 }
 
 @Composable
-internal fun FeedPublicationBody(post: DocumentSnapshot, uid: String) {
+internal fun FeedPublicationBody(
+    post: DocumentSnapshot,
+    uid: String,
+    imageContent: @Composable () -> Unit = { FeedPublicationImage(post, uid) },
+) {
     if (post.getString("format") == "question") Text("Pergunta",
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     post.getString("title")?.takeIf { it.isNotBlank() }?.let {
         Text(it, style = MaterialTheme.typography.titleMedium)
     }
     post.getString("body")?.takeIf { it.isNotBlank() }?.let { Text(it) }
-    if (post.getBoolean("hasImage") == true) FeedPublicationImage(post, uid)
+    if (post.getBoolean("hasImage") == true) imageContent()
 }
