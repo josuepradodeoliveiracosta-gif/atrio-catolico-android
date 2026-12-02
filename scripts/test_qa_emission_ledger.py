@@ -96,6 +96,24 @@ class LedgerTest(unittest.TestCase):
                     consume(api, self.claim, 123)
                 self.assertEqual(api.creates, 0)
 
+    def test_hidden_bypass_actors_refuses_without_mutation(self):
+        # GitHub documents that the field may be omitted with least privilege.
+        del self.api.rule["bypass_actors"]
+        with self.assertRaisesRegex(Refused, "^PROTECTION_UNVERIFIABLE$"):
+            consume(self.api, self.claim, 123)
+        self.assertEqual(self.api.creates, 0)
+        self.assertEqual(self.api.tags, {})
+        self.assertEqual(self.api.refs, {})
+        # Loss of visibility after consumption cannot authorize build or sign.
+        self.api.rule["bypass_actors"] = []
+        sha = consume(self.api, self.claim, 123)
+        snapshot = copy.deepcopy(self.api.refs)
+        del self.api.rule["bypass_actors"]
+        with self.assertRaisesRegex(Refused, "^PROTECTION_UNVERIFIABLE$"):
+            verify(self.api, self.claim, 123, sha)
+        self.assertEqual(self.api.refs, snapshot)
+        self.assertEqual(self.api.creates, 1)
+
     def test_identity_mismatch(self):
         for key, value in (("workflow_id", 43), ("head_sha", "d"*40), ("head_branch", "dev"),
                            ("event", "push"), ("run_attempt", 2)):

@@ -20,6 +20,14 @@ A API pública documenta criação de objetos tag e refs; criação de refs exig
 
 Antes de produção: validar contrato HTTP, normalização de mensagem de tag e proteção real em laboratório autorizado com namespace sintético distinto, não nas tags reais de consumo; ensaiar duas criações concorrentes e negações de update/delete, confirmar restrição do writer e leitura direta, perda de resposta e bloqueio do job dependente. Verificar inexistência de efeitos de tag push. Revisão independente do código e da configuração real obrigatória. Não usar histórico de Actions como fonte exclusiva, nem enfraquecer controles existentes. Rollback: manter rota anterior bloqueada e tags/recibos intocados; revert apenas o código da futura integração por PR autorizado. Não apagar registros para recuperar versão.
 
+## Bloqueio de privilégio mínimo — confirmação documental em 02/12/2026
+
+A documentação oficial de GET /repos/{owner}/{repo}/rulesets/{ruleset_id} informa que bypass_actors somente é retornado a quem tem acesso de escrita ao ruleset. Portanto, um token de leitura ou Contents:write não garante visibilidade desse campo. Ausência do campo resulta em PROTECTION_UNVERIFIABLE antes de qualquer mutação; a mesma recusa aplica-se à verificação posterior. Não interpretar campo ausente como lista vazia e não conceder Administration:write a runner, job de reserva, build ou sign.
+
+O laboratório local demonstra atomicidade, não resolve essa limitação de autorização. Esta PR permanece candidata inativa, sem autorização de integração ou emissão. Antes de ativar qualquer rota, escolher e revisar explicitamente uma fronteira de confiança que permita verificar a política completa fora do runner sem transmitir credenciais administrativas (por exemplo, verificador segregado com atestado autenticado, vinculado à configuração e à execução, sujeito a análise de revogação e concorrência). Se não for possível preservar o nível de verificação e o privilégio mínimo, preferir um registro transacional privado com interface limitada a criar/ler, sem update/delete, após revisão de arquitetura. Não implementar uma exceção que aceite bypass oculto como ausência de bypass. Nenhuma das alternativas está implementada ou autorizada para ativação.
+
+Fonte: https://docs.github.com/en/rest/repos/rules?apiVersion=2022-11-28#get-a-repository-ruleset
+
 ## Evidências e fontes
 
 - Testes locais da candidata: 10 métodos unittest, incluindo concorrência sintética de 50 chamadas, duplicidade, resposta perdida, proteção inválida, identidade, rounds 58/59, recibo divergente, HTTP não-201, timeout, escopo do endpoint e leitura sem token. Mock não comprova semântica do GitHub.

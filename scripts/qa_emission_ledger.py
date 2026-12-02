@@ -50,6 +50,10 @@ class Claim:
 def validate_ruleset(ruleset, expected_id):
     if type(expected_id) is not int or expected_id <= 0 or not isinstance(ruleset, dict):
         raise Refused("PROTECTION")
+    # GitHub omits bypass_actors without write access to the ruleset.
+    # Missing visibility is not evidence of an empty bypass list.
+    if "bypass_actors" not in ruleset:
+        raise Refused("PROTECTION_UNVERIFIABLE")
     if (ruleset.get("id") != expected_id or ruleset.get("target") != "tag"
             or ruleset.get("source_type") != "Repository" or ruleset.get("source") != REPO
             or ruleset.get("enforcement") != "active" or ruleset.get("bypass_actors") != []
