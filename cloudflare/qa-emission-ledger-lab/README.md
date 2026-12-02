@@ -29,3 +29,15 @@ Fontes:
 - https://developers.cloudflare.com/d1/sql-api/sql-statements/
 - https://developers.cloudflare.com/d1/platform/pricing/
 - https://developers.cloudflare.com/d1/platform/limits/
+
+## Atualização de evidências — 02/12/2026
+
+As seções anteriores registram o estado inicial da candidata, não o estado atual. O responsável confirmou plano Free; leitura independente de subscriptions ainda bloqueada por billing:read. Provisionamento exclusivo autorizado e concluído: D1 e Worker atrio-qa-emission-ledger-lab, esquema inicial vazio, tabela e três triggers, binding LEDGER correto e LAB_POLICY vazio. URLs workers.dev e preview desativadas. Nenhum recurso de produção ou faturamento alterado.
+
+D1 remoto (API autenticada, não via Worker): 10 chamadas concorrentes, 1 INSERT e 9 RESERVATION_EXISTS; reuso de run recusado, 58/59/60 recusados por CHECK, UPDATE/DELETE por IMMUTABLE, REPLACE/INSERT OR REPLACE por RESERVATION_EXISTS. Estado antes: 0 linhas; depois: 1 linha fictícia, inalterada após negativos. Nova leitura confirmou uma única linha sintética, binding exclusivo e política inativa. Preservar essa linha; não limpar para repetir o ensaio. A prova real de OIDC no Worker ainda não existe.
+
+Workflow isolado .github/workflows/qa-emission-d1-lab.yml: blob 17513b8237f8e734916fa210b88797759a78c41a, introduzido por cfd37eecbbaffc49faa396aa6591614634eed6cc e ampliado por 16ccb9fea186c8183d4cbdf6e0e481f1fd44d9bf. Sonda push restrita à branch e ao caminho; verifica assinatura/claims sem acessar o ledger e sem expor valores. Consultas de runs e checks do primeiro commit não retornaram execução; não inferir ausência de execução. Disparo manual preparado para teste real (oito verificações de HTTP e recibo), sem checkout, ações externas, segredos ou APK. Endpoint fixado por digest SHA-256; só enviar OIDC ao destino exato, sem redirecionar. Permissão id-token:write somente no job de teste; nenhuma permissão administrativa ou escrita em conteúdo.
+
+PR #544 (0687027002ec12651664d00bf7f1966cc7ffb1f1) contém somente o mesmo arquivo de workflow para registrar o disparo manual na branch padrão, conforme exigência documentada do GitHub. Não integrar #543 para satisfazer esse pré-requisito. A #544 permanece rascunho; revisão independente, checks e autorização específica de merge são necessários. Nada foi integrado. Após aprovação: confirmar HEAD da branch lab e blob do workflow, identidade do responsável via fonte confiável, política restrita a workflow_dispatch e attempt 1, rodada fictícia lab-d100000000000003 ainda ausente, candidate_sha 64584e368537859b3f583a915a0e948353fff58d e candidate_tree af4349872cd9d6c936f01a31e0f758d5edde2652 (referência do laboratório, não APK). Configurar política e habilitar somente endpoint lab; disparar uma vez escolhendo qa/emission-d1-lab. Conferir run direto e D1 antes/depois, desativar endpoint e política ao encerrar. Em falha ambígua não repetir POST. Não usar o teste como autorização para emissão real.
+
+Fonte de requisito de disparo: https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow
