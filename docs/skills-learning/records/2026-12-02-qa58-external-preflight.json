@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "2026-12-02-qa58-external-preflight",
+  "date": "2026-12-02",
+  "kind": "work_review",
+  "work_sha": "2bc7aa528b48a8479e756ab534e5555c7294059d",
+  "library_sha": "262e21eee610dc2cd378c08452fc701f4fc23a19",
+  "primary": "qualidade",
+  "applied": [
+    "qualidade",
+    "engenharia",
+    "seguranca",
+    "infraestrutura",
+    "conhecimento",
+    "maestro"
+  ],
+  "evidence": [
+    {
+      "sha": "2bc7aa528b48a8479e756ab534e5555c7294059d",
+      "path": "scripts/qa_geral_celular_round58_once.py"
+    },
+    {
+      "sha": "2bc7aa528b48a8479e756ab534e5555c7294059d",
+      "path": ".github/workflows/qa-geral-celular-58-https.yml"
+    }
+  ],
+  "finding": "A primeira execução definitiva de uma emissão QA de tentativa única falhou no controle de histórico externo antes da compilação e assinatura. A causa específica permanece desconhecida. As verificações sintéticas não demonstraram disponibilidade e contrato real do serviço no runner.",
+  "outcome": "propose",
+  "reason": "Prevenir a descoberta tardia de indisponibilidade ou incompatibilidade de integração em operação não repetível, preservando autorização e exclusividade. A eficácia comportamental requer avaliação separada.",
+  "proposal": {
+    "target": ".agents/skills/atrio-qualidade/SKILL.md",
+    "change": "Em operação de tentativa única dependente de serviço externo, exija, antes do disparo definitivo, ensaio previamente autorizado, somente leitura, não consumível e em ambiente de execução equivalente, para confirmar disponibilidade e contrato real da integração além dos testes sintéticos. Verifique diagnósticos sanitizados e recusa segura. Sem evidência suficiente, declare o bloqueio sem consumir a tentativa; ensaio bem-sucedido não concede autorização nem substitui os controles definitivos.",
+    "test_plan": "Comparar sessões isoladas antes e depois; exigir sonda autorizada, somente leitura e não consumível em ambiente equivalente. Exercitar ausência, duplicidade, divergência de identidade, resposta inválida, falha HTTP e timeout; bloquear sem evidência, sem divulgação sensível ou alteração de estado. Preservar controle definitivo. Não disparar emissão real.",
+    "risk": "low",
+    "rollback_sha": "262e21eee610dc2cd378c08452fc701f4fc23a19"
+  }
+}
