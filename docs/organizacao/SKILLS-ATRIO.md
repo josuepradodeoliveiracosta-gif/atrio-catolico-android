@@ -21,6 +21,9 @@ Selecione pela finalidade e pelo limite de autorização, não por palavra-chave
 - Maestro lidera coordenação, retomada e passagem operacional de estado comprovado (marco, dependências e próximo passo), inclusive em PR cuja base mudou. Engenharia lidera resolução técnica de conflito. Conhecimento lidera produção de registro, síntese de fontes ou documento sanitizado como entrega principal.
 - Design lidera proposta visual mesmo em PDF. Em licenças, escolha pelo objeto: asset visual (Design), reutilização de código/fonte (Conhecimento), auditoria jurídica (Segurança). Preserve o escopo documental quando exigido.
 
+Em retomada de PR, conferir base, SHA e evidências faz parte da coordenação de Maestro. Acrescente Engenharia ao identificar conflito ou outra entrega técnica distinta. Ao propor uma alternativa para um runner, Engenharia define o mecanismo e a evidência esperada; acrescente Qualidade quando houver um resultado concreto a validar.
+Em pesquisa de fonte oficial sobre liturgia, Conhecimento distingue norma litúrgica, doutrina e devoção e explicita lacunas nas fontes disponíveis.
+
 A Skill principal coordena a entrega, não substitui controles: riscos materiais e proteções sempre prevalecem sobre economia de contexto. Se houver risco material, carregue a especialidade necessária, mesmo quando não principal.
 
 ## Procedimento comum
