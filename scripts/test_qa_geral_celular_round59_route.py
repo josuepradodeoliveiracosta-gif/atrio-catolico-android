@@ -55,7 +55,7 @@ class Round59RouteTest(unittest.TestCase):
         self.assertIn("cancel-in-progress: false", data)
         build, sign = data.split("  sign:\n", 1)
         guard = "run: python3 -m scripts.qa_geral_celular_round59_once"
-        self.assertEqual(data.count(guard), 2)
+        self.assertEqual(data.count(guard + "\n"), 2)
         self.assertLess(build.index(guard), build.index("secrets.ATRIO_QA_CELULAR_GOOGLE_SERVICES_JSON"))
         self.assertLess(sign.index(guard), sign.index("secrets.ATRIO_QA_CELULAR_KEYSTORE_BASE64"))
 
