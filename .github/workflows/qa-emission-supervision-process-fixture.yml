@@ -1,0 +1,31 @@
+name: QA - fixture sintética de consumo em processos
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'qa/emission-supervision-process-fixture/**'
+      - '.github/workflows/qa-emission-supervision-process-fixture.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    name: Executar fixture multiprocesso sem rede
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-emission-supervised-process-p5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Obter arquivos versionados sem persistir credenciais
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Exercitar consumo sintético em dois processos locais
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON="$(command -v python3)"
+          env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+            unshare -Urn "$PYTHON" -m unittest discover \
+            -s qa/emission-supervision-process-fixture -p 'test_*.py' -v
