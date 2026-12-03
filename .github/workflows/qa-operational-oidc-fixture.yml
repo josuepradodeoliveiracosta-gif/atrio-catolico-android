@@ -1,0 +1,70 @@
+name: QA - uma reserva fictícia no D1 isolado
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths: ['.github/workflows/qa-operational-oidc-fixture.yml']
+permissions: {}
+jobs:
+  identity:
+    if: >-
+      github.event.before == 'e057bf6ae6076735669c6e355a533b9d19f219fc' && github.event.pull_request.number == 566 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/qa-presign-fail-closed' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Fixar IDs públicos somente desta execução
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]+$ ]]
+          [[ "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          printf 'FIXTURE_IDENTITY RUN=%s WORKFLOW_SHA=%s EVENT_SHA=%s\n' "$GITHUB_RUN_ID" "$GITHUB_WORKFLOW_SHA" "$GITHUB_SHA"
+  reserve_fixture:
+    needs: identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      id-token: write
+    steps:
+      - name: Criar uma reserva e exigir recusa das demais tentativas
+        run: |
+          node --input-type=module <<'JS'
+          const endpoint="https://atrio-qa-emission-ledger-operacional.atrio-catolico.workers.dev/v2/fixture/reservation";
+          const audience="atrio-qa-ledger-isolated-fixture-v1";
+          const options=()=>({redirect:"error",signal:AbortSignal.timeout(10000)});
+          const call=(token,body)=>fetch(endpoint,{method:"POST",...options(),
+            headers:token?{Authorization:"Bearer "+token}:{},...(body===undefined?{}:{body})});
+          async function jwt(aud) {
+            const url=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+            if (url.protocol!=="https:") throw Error("HTTPS required");
+            url.searchParams.set("audience",aud);
+            const r=await fetch(url,{...options(),headers:{Authorization:"Bearer "+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN}});
+            if (!r.ok) throw Error("OIDC unavailable");
+            const j=await r.json();
+            if (typeof j.value!=="string"||!j.value) throw Error("OIDC incomplete");
+            return j.value;
+          }
+          async function expect(response,status,label) {
+            if (response.status!==status) throw Error(label+" returned "+response.status+"; expected "+status);
+            console.log("FIXTURE_HTTP_OK",label,status);
+          }
+          let ready=false;
+          for(let i=0;i<17;i++){
+            try { if ((await call()).status===401){ready=true;break;} }catch{}
+            await new Promise(r=>setTimeout(r,5000));
+          }
+          if(!ready)throw Error("Fixture worker not available; no writes attempted");
+          await new Promise(r=>setTimeout(r,30000));
+          const valid=await jwt(audience);
+          await expect(await call(),401,"anonymous");
+          await expect(await call(await jwt(audience+"-wrong")),403,"wrong audience");
+          await expect(await call(valid,"{}"),400,"body rejected");
+          const first=await call(valid);
+          await expect(first,201,"one synthetic reservation");
+          const proof=await first.json();
+          if(proof.state!=="fixture_reserved")throw Error("Uncertain write, no retry");
+          await expect(await call(valid),503,"same run cannot reserve again");
+          console.log("FIXTURE_REAL_WRITE_OK");
+          JS
