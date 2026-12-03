@@ -32,7 +32,7 @@ jobs:
       - name: Testar as negativas do pré-portão
         run: python3 -m unittest -v scripts.test_qa_presign_guard scripts.test_qa_single_sign_preflight scripts.test_qa_d1_schema
       - name: Testar o adaptador D1 sem publicar Worker
-        run: node --test cloudflare/qa-emission-ledger-operacional/ledger.test.mjs
+        run: node --test cloudflare/qa-emission-ledger-operacional/*.test.mjs
       - name: Confirmar que a rota única não pode assinar nem ser acionada
         run: |
           ruby -ryaml - <<'RUBY'
