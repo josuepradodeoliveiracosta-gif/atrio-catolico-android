@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {webcrypto} from "node:crypto";
+import {verifyOidc, probe, audience} from "./probe.mjs";
+globalThis.crypto ??= webcrypto;
+const issuer="https://token.actions.githubusercontent.com";
+const repo="josuepradodeoliveiracosta-gif/atrio-catolico-android";
+const now=1790000000;
+const ref="refs/pull/566/merge";
+const base={iss:issuer,aud:audience,repository:repo,repository_id:"1432799501",
+ repository_owner_id:"347622360",actor:"josuepradodeoliveiracosta-gif",actor_id:"347622360",
+ event_name:"pull_request",ref,head_ref:"test/qa-presign-fail-closed",base_ref:"main",
+ run_attempt:"1",run_id:"1234",runner_environment:"github-hosted",sub:"repo:"+repo+":pull_request",
+ workflow_ref:repo+"/.github/workflows/qa-operational-oidc-probe.yml@"+ref,iat:now-1,nbf:now-1,exp:now+30};
+const pair=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",hash:"SHA-256",
+ modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,["sign","verify"]);
+const jwk=await crypto.subtle.exportKey("jwk",pair.publicKey);
+jwk.kid="unit";
+const part=(o)=>Buffer.from(JSON.stringify(o)).toString("base64url");
+const getKeys=async (url, options)=>{
+  assert.equal(url,issuer+"/.well-known/jwks");
+  assert.equal(options.redirect,"error");
+  return Response.json({keys:[jwk]});
+};
+async function token(over={},header={}) {
+  const sign=part({alg:"RS256",kid:"unit",...header})+"."+part({...base,...over});
+  const signature=await crypto.subtle.sign("RSASSA-PKCS1-v1_5",pair.privateKey,new TextEncoder().encode(sign));
+  return sign+"."+Buffer.from(signature).toString("base64url");
+}
+test("accepts one well-scoped, genuinely signed identity",async()=>{
+  await verifyOidc(await token(),getKeys,now);
+});
+
+test("denies wrong audience, fork, workflow, retry and expired token",async()=>{
+  for(const diffs of [{aud:"wrong"},{repository_id:"333"},{ref:"refs/pull/567/merge"},
+    {head_ref:"fork"},{workflow_ref:"other"},{run_attempt:"2"},{exp:now-1},{environment:"production"}]){
+    const bad=await token(diffs);
+    await assert.rejects(()=>verifyOidc(bad,()=>{throw new Error("unexpected JWKS call")},now),/IDENTITY_DENIED/);
+  }
+});
+
+test("rejects tampered signatures and caller-supplied key locations",async()=>{
+  const [h,p]= (await token()).split(".");
+  await assert.rejects(()=>verifyOidc(h+"."+p+"."+Buffer.alloc(256).toString("base64url"),getKeys,now));
+  const withKey=await token({}, {jku:"https://not-used.invalid"});
+  await assert.rejects(()=>verifyOidc(withKey,()=>{throw Error("unexpected fetch")},now),/IDENTITY_DENIED/);
+});
+
+test("unauthorized request and any mutation path never touch D1",async()=>{
+  const env={QA_MODE:"probe-only", LEDGER:{prepare(){throw Error("unexpected D1");}}};
+  const url="https://fixture.invalid/v2/probe";
+  assert.equal((await probe(new Request(url),env)).status,401);
+  assert.equal((await probe(new Request(url,{headers:{Authorization:"Bearer invalid"}}),env,
+                           async()=>{throw Error("invalid")})).status,403);
+  assert.equal((await probe(new Request("https://fixture.invalid/v2/reserve",{method:"POST"}),env)).status,404);
+});
+
+test("authorized probe is read-only and closed on rows or wrong mode",async()=>{
+  const req=new Request("https://fixture.invalid/v2/probe",{headers:{Authorization:"Bearer unit"}});
+  let count=0;
+  const db={prepare(sql){assert.match(sql,/^SELECT /);return{async first(){return {reservations:count,signing_claims:0};}};}};
+  const env={QA_MODE:"probe-only",LEDGER:db};
+  assert.equal((await probe(req,env,async()=>{})).status,200);
+  count=1;
+  assert.equal((await probe(req,env,async()=>{})).status,503);
+  assert.equal((await probe(req,{QA_MODE:"live",LEDGER:db},async()=>{})).status,503);
+});
