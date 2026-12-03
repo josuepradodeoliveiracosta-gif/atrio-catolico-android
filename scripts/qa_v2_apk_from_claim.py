@@ -1,4 +1,4 @@
-"""Dormant APK signing entrypoint. No workflow invokes this module yet."""
+"""APK signing entrypoint behind the disabled QA Geral v2 route."""
 import base64
 import hashlib
 import json
@@ -12,7 +12,8 @@ from scripts.qa_presign_guard import Deny, require, unique_object
 from scripts.qa_v2_signing_gate import authorize_once, verify_staged_claim
 
 PACKAGE = "br.com.atriocatolico.qageral.celular"
-QA_CERT = "63b26756491bb0103e44e561d63c5481c0d9a6e7374b322ff4e97e1cd5629e57"
+# New QA Geral certificate only. Never use for production or legacy signing.
+QA_CERT = "d2f59424080ddf4f3054c84667578c9c0ae534272eda1bd2648ed86406e046d2"
 MAX_BYTES = 157286400
 APPROVED_SIGN_SCRIPT = Path(__file__).resolve().with_name("qa_geral_celular_manual.sh")
 

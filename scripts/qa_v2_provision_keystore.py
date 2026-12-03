@@ -1,4 +1,4 @@
-"""Stage the original QA keystore from the owner's interactive Termux session."""
+"""Stage the new QA Geral keystore from the owner's interactive Termux session."""
 import argparse
 import base64
 import getpass

@@ -12,7 +12,7 @@ A ligação versionada do job protegido de autorização executa, apenas após a
 
 ## Antes de ativar
 
-Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar os claims OIDC da rota operacional, a leitura cruzada das revisões dos rulesets e a independência das chaves. O GitHub Actions tem chamador e jobs conectados em código, com três travas literais; nenhuma etapa está habilitada. Só em uma ativação expressa: disponibilizar prova assinada e pins, provisionar política de um run no Worker, validar a troca do recibo com configuração isolada e definir a entrega verificada do APK. A chave Android vem apenas da cópia original do mantenedor, com o certificado fixado; não copie segredos da rota legada. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.
+Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar os claims OIDC da rota operacional, a leitura cruzada das revisões dos rulesets e a independência das chaves. O GitHub Actions tem chamador e jobs conectados em código, com três travas literais; nenhuma etapa está habilitada. Só em uma ativação expressa: disponibilizar prova assinada e pins, provisionar política de um run no Worker, validar a troca do recibo com configuração isolada e definir a entrega verificada do APK. A chave Android vem apenas do novo cofre de QA Geral custodiado pelo mantenedor, com o certificado fixado; não copie segredos da rota legada. A troca é exclusiva de QA Geral: não altera a chave ou o pacote de produção. A nova assinatura não atualiza uma instalação com a assinatura anterior. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.
 
 ### Comprovação no Debian (somente na futura execução autorizada)
 
@@ -27,6 +27,8 @@ python3 -m scripts.qa_sign_owner_permit --context CONTEXTO.json \
 O comando faz apenas GETs ao GitHub e grava localmente `permit.json` e `permit.sig`. Não cria tag, não muda regras e não assina o APK. Não envie a chave para o GitHub, Worker ou chat. Nunca reutilize a prova em outro run.
 
 ### Preparação da assinatura (sem emitir QA60)
+
+O SHA-256 público do novo certificado de QA Geral é `d2f59424080ddf4f3054c84667578c9c0ae534272eda1bd2648ed86406e046d2`. O provisionamento local e a conferência do APK assinado usam esse mesmo pin. Não aceitar simultaneamente o certificado antigo, nem alterar as três travas. Antes de liberar uso, conferir se a configuração Firebase do QA exige as impressões digitais da nova chave para os provedores de login usados.
 
 O fluxo de assinatura só recebe a chave Android na etapa seguinte à confirmação do uso único. A confirmação é revalidada no assinador sem segundo POST. Só se aceita o arquivo cifrado `unsigned.apk.age` de um artefato identificado por ID e ligado ao run de build, à fonte e ao hash aprovados. A chave de transporte é separada da chave Android. A entrega é cifrada para um destinatário previamente validado.
 
