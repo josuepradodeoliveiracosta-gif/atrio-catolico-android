@@ -141,12 +141,8 @@ jobs:
 
   assinatura:
     name: Assinar o APK 41 aprovado e registrar evidências
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' &&
-      github.ref == 'refs/heads/main' && github.ref_protected &&
-      github.actor == 'josuepradodeoliveiracosta-gif' &&
-      github.run_attempt == 1 && inputs.source_sha == '94e94b85a0fbc43d7a51c5874dc2fa6928b41053'
+    # Histórico: não usar o ambiente de assinatura legado.
+    if: ${{ false && (github.event_name == 'workflow_dispatch' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/main' && github.ref_protected && github.actor == 'josuepradodeoliveiracosta-gif' && github.run_attempt == 1 && inputs.source_sha == '94e94b85a0fbc43d7a51c5874dc2fa6928b41053') }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment: qa-geral-celular-assinatura
