@@ -1,4 +1,7 @@
 import hashlib
+import os
+import subprocess
+import textwrap
 from types import SimpleNamespace
 import unittest
 from pathlib import Path
@@ -77,3 +80,34 @@ class SignBoundary(unittest.TestCase):
                             sign_confirmed(config, payload, target, authorize=authorized)
                         self.assertFalse(target.exists())
                         self.assertFalse(any(c.args[0][0] == "age" for c in calls.call_args_list))
+
+    def test_transport_step_passes_exact_identity_and_removes_it(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows" /
+                    "qa-single-signing-candidate.yml").read_text(encoding="utf-8")
+        step = workflow.split("      - name: Decifrar o candidato", 1)[1].split(
+            "      - name: Exigir recibo", 1)[0]
+        shell = textwrap.dedent(step.split("        run: |\n", 1)[1])
+        with TemporaryDirectory() as d:
+            folder = Path(d)
+            transfer = folder / "atrio-qa-v2-transfer"
+            transfer.mkdir()
+            (transfer / "unsigned.apk.age").write_bytes(b"encrypted-fixture")
+            mock_age = folder / "age"
+            mock_age.write_text(
+                "#!/bin/bash\n"
+                "set -euo pipefail\n"
+                "[[ $# == 6 && $1 == -d && $2 == -i && $4 == -o ]]\n"
+                "[[ ! -v QA_BUILD_IDENTITY ]]\n"
+                "printf '%s\\n' '# fixture comment' 'fixture-identity' | cmp -s - \"$3\"\n"
+                "[[ $(stat -c '%a' \"$3\") == 600 ]]\n"
+                "[[ $(cat \"$6\") == encrypted-fixture ]]\n"
+                "printf '%s' unsigned-fixture > \"$5\"\n", encoding="ascii")
+            mock_age.chmod(0o700)
+            env = dict(os.environ, PATH=f"{folder}:{os.defpath}", RUNNER_TEMP=d,
+                       TMPDIR=d, QA_BUILD_IDENTITY="# fixture comment\nfixture-identity")
+            run = subprocess.run(["/bin/bash", "-c", shell], env=env, check=False,
+                                 capture_output=True, timeout=10)
+            self.assertEqual(run.returncode, 0, run.stderr.decode())
+            self.assertEqual((folder / "atrio-qa-v2-input/unsigned.apk").read_bytes(),
+                             b"unsigned-fixture")
+            self.assertFalse(list(folder.glob("tmp.*")))
