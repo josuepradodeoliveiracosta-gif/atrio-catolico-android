@@ -7,7 +7,7 @@ import json
 import subprocess
 
 from scripts.qa_presign_guard import Deny, REPO
-from scripts.qa_single_sign_preflight import CREATION_RULESET, ENTRY, IMMUTABLE_RULESET, OWNER, OWNER_ID, preflight
+from scripts.qa_single_sign_preflight import CREATION_RULESET, ENTRY, IMMUTABLE_RULESET, OWNER, OWNER_ID, preflight, verified_context
 
 ROUTE = "a" * 40
 SOURCE = "b" * 40
@@ -53,7 +53,7 @@ class CandidateTest(unittest.TestCase):
                        source_tree=TREE)
         data = dict(context, repo=REPO, attempt=1, ruleset_id=IMMUTABLE_RULESET, marker_sha=TAG,
                     scope="qa-sign", environment="qa-emissao-assinatura-v2",
-                    issued=NOW - 5, expires=NOW + 5)
+                    issued=NOW - 5, expires=NOW + 1)
         payload = json.dumps(data, sort_keys=True).encode()
         def pack(value):
             return base64.b64encode(value).decode("ascii")
@@ -113,8 +113,9 @@ class CandidateTest(unittest.TestCase):
             preflight(dict(env, D1_RECEIPT=""), get, lambda: NOW)
         with self.assertRaisesRegex(Deny, "^LEDGER_MISMATCH$"):
             preflight(dict(env, D1_LEDGER_ID="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), get, lambda: NOW)
-        with self.assertRaisesRegex(Deny, "^LEDGER_EXPIRED$"):
-            preflight(env, get, lambda: NOW+3)
+        self.assertEqual(verified_context(env, get, lambda: NOW)["expires"], NOW+1)
+        with self.assertRaisesRegex(Deny, "^EXPIRED$"):
+            preflight(env, get, lambda: NOW+1)
         creator_rule = responses[f"/rulesets/{CREATION_RULESET}"]
         creator_rule["bypass_actors"] = []
         with self.assertRaisesRegex(Deny, "^UNVERIFIED_CREATION_RULESET$"):
