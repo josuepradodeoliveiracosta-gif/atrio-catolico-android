@@ -82,6 +82,15 @@ class ClaimTest(unittest.TestCase):
         self.assertEqual(attempts,["sent"])
         self.assertEqual(self.signs,[])
 
+    def test_human_approval_can_expire_during_post(self):
+        self.ctx["expires"] = NOW + 1
+        ticks = iter([NOW, NOW + 1])
+        with patch("scripts.qa_v2_signing_gate.verified_context", return_value=self.ctx):
+            with self.assertRaisesRegex(Deny, "^CLAIM_EXPIRED$"):
+                authorize_once({"QA_CLAIM_OIDC":TOKEN}, FIXTURE, trusted_sha256=DIGEST,
+                               signer=self.signs.append, post=self.response, clock=lambda: next(ticks))
+        self.assertEqual(self.signs,[])
+
     def test_only_http_201_and_no_redirect(self):
         with patch("scripts.qa_v2_signing_gate.http.client.HTTPSConnection") as client:
             for status in (200,302,404,409,503):
