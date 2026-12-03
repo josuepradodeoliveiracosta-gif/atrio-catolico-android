@@ -79,7 +79,15 @@ class CandidateTest(unittest.TestCase):
             subprocess.run(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", priv, "-in", msg,
                             "-out", sig], check=True)
             key = pub.read_bytes()
-            env = dict(self.env(), PERMIT=pack(payload), PERMIT_SIG=pack(sig.read_bytes()),
+            signed_permit = sig.read_bytes()
+            legacy_data = dict(data)
+            del legacy_data["rules_snapshot_sha256"]
+            legacy_payload = json.dumps(legacy_data, sort_keys=True).encode()
+            msg.write_bytes(legacy_payload)
+            subprocess.run(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", priv, "-in", msg,
+                            "-out", sig], check=True)
+            legacy_sig = sig.read_bytes()
+            env = dict(self.env(), PERMIT=pack(payload), PERMIT_SIG=pack(signed_permit),
                        SUPERVISOR_KEY=pack(key), SUPERVISOR_KEY_PIN=hashlib.sha256(key).hexdigest())
         receipt = dict(round=ROUND, run_id="2", workflow_sha=ROUTE, source_sha=SOURCE,
                        source_tree=TREE, marker_sha=TAG, authorization_sha256=hashlib.sha256(payload).hexdigest(),
@@ -132,6 +140,11 @@ class CandidateTest(unittest.TestCase):
         with self.assertRaisesRegex(Deny, "^TAG_RUN_MISMATCH$"):
             preflight(env, get, lambda: NOW)
         tag_obj["message"] = json.dumps(context, sort_keys=True, separators=(",", ":"))
+        with self.assertRaisesRegex(Deny, "^BAD_FIELDS$"):
+            preflight(dict(env, PERMIT=pack(legacy_payload), PERMIT_SIG=pack(legacy_sig)), get, lambda: NOW)
+        rules["bypass_actors"] = None
+        with self.assertRaisesRegex(Deny, "^UNVERIFIED_RULESET$"):
+            preflight(env, get, lambda: NOW)
         del rules["bypass_actors"]
         del creator_rule["bypass_actors"]
         self.assertEqual(preflight(env, get, lambda: NOW), hashlib.sha256(payload).hexdigest())
