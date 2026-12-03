@@ -7,6 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from scripts.qa_actions_oidc import reservation_identity
 from scripts.qa_presign_guard import Deny
 from scripts.qa_v2_reservation_gate import reserve_once
 from scripts.qa_v2_signing_gate import HOST
@@ -57,7 +58,7 @@ class ReservationBridgeTest(unittest.TestCase):
                     response.read.return_value = json.dumps(body_received).encode()
                 conn.request.side_effect = request
                 try:
-                    return reserve_once(env)
+                    return reserve_once(env, identity=lambda _: TOKEN)
                 finally:
                     api.assert_called_once_with(HOST, timeout=10)
                     self.assertEqual(conn.request.call_count, 1)
@@ -73,5 +74,27 @@ class ReservationBridgeTest(unittest.TestCase):
         with patch("scripts.qa_v2_reservation_gate.verified_authorization", side_effect=Deny("UNTRUSTED_ENTRY")), \
              patch("scripts.qa_v2_reservation_gate.http.client.HTTPSConnection") as api:
             with self.assertRaisesRegex(Deny, "^UNTRUSTED_ENTRY$"):
-                reserve_once(env)
+                reserve_once(env, identity=lambda _: TOKEN)
             api.assert_not_called()
+
+    def test_identity_is_minted_in_memory_for_the_reservation_audience(self):
+        env = {"ACTIONS_ID_TOKEN_REQUEST_URL":"https://pipelines.actions.githubusercontent.com/token?api-version=2.0",
+               "ACTIONS_ID_TOKEN_REQUEST_TOKEN":"synthetic-private-runner-input"}
+        with patch("scripts.qa_actions_oidc.http.client.HTTPSConnection") as api:
+            for untrusted in ("https://example.invalid/token", "https://pipelines.actions.githubusercontent.com.evil.invalid/token"):
+                with self.assertRaisesRegex(Deny, "^OIDC_REQUEST_ORIGIN$"):
+                    reservation_identity(dict(env, ACTIONS_ID_TOKEN_REQUEST_URL=untrusted))
+            api.assert_not_called()
+            http = api.return_value
+            reply = http.getresponse.return_value
+            reply.status = 302
+            with self.assertRaisesRegex(Deny, "^OIDC_REQUEST_DENIED$"):
+                reservation_identity(env)
+            self.assertEqual(http.request.call_count, 1)
+            reply.status = 200
+            reply.read.return_value = json.dumps({"value":TOKEN}).encode()
+            self.assertEqual(reservation_identity(env), TOKEN)
+            http.request.assert_called_with(
+                "GET", "/token?api-version=2.0&audience=atrio-qa-operational-reserve-v2",
+                headers={"Authorization":"Bearer synthetic-private-runner-input",
+                         "Accept":"application/json", "Cache-Control":"no-store"})

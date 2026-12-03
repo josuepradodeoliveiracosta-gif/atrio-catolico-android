@@ -5,6 +5,7 @@ import os
 import time
 from pathlib import Path
 
+from scripts.qa_actions_oidc import reservation_identity
 from scripts.qa_d1_reservation_receipt import check_receipt
 from scripts.qa_presign_guard import Deny, require, unique_object
 from scripts.qa_single_sign_preflight import decode, verified_authorization
@@ -38,11 +39,11 @@ def post_reservation(token, approval_digest):
         client.close()
 
 
-def reserve_once(env, *, getter=None, post=post_reservation, clock=time.time):
+def reserve_once(env, *, getter=None, post=post_reservation, clock=time.time, identity=reservation_identity):
     require(env.get("QA_RESERVATION_MODE") == "qa-v2-approved", "RESERVATION_CLOSED")
     kwargs = {"getter": getter} if getter is not None else {}
     context = verified_authorization(env, clock=clock, **kwargs)
-    token = env.get("QA_RESERVE_OIDC")
+    token = identity(env)
     require(type(token) is str and len(token) <= 12000 and JWT.fullmatch(token),
             "RESERVATION_IDENTITY_MISSING")
     started = int(clock())
