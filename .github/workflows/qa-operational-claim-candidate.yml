@@ -15,7 +15,7 @@ on:
 permissions: {}
 jobs:
   contract:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring') && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring' || github.head_ref == 'test/qa-v2-arm-signer') && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -28,4 +28,5 @@ jobs:
         run: |
           python3 -m unittest -v scripts.test_qa_presign_guard scripts.test_qa_single_sign_preflight scripts.test_qa_d1_schema scripts.test_qa_v2_signing_gate scripts.test_qa_v2_apk_from_claim
           python3 -m unittest -v scripts.test_qa_v2_reservation_gate
+          python3 -m unittest -v scripts.test_qa_v2_artifact_origin
           node --test cloudflare/qa-emission-ledger-operacional/*.test.mjs

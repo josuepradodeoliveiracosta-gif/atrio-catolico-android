@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from scripts.qa_presign_guard import Deny
-from scripts.qa_v2_signing_gate import authorize_once, post_claim
+from scripts.qa_v2_signing_gate import authorize_once, post_claim, request_claim, verify_staged_claim
 
 FIXTURE = b"Atrio QA - not an APK\n"
 NOW = 1_790_000_000
@@ -102,3 +102,18 @@ class ClaimTest(unittest.TestCase):
                         post_claim(TOKEN,{"request_nonce":"x","unsigned_apk_sha256":DIGEST})
                     self.assertEqual(connection.request.call_count,1)
                     self.assertEqual(connection.close.call_count,1)
+
+    def test_split_steps_recheck_claim_without_a_second_post(self):
+        with patch("scripts.qa_v2_signing_gate.verified_context", return_value=self.ctx), \
+             patch("scripts.qa_v2_signing_gate.http.client.HTTPSConnection") as network:
+            proof = request_claim({}, FIXTURE, trusted_sha256=DIGEST, post=self.response,
+                                  identity=lambda _env: TOKEN, clock=lambda: NOW)
+            verify_staged_claim({}, FIXTURE, proof, trusted_sha256=DIGEST, clock=lambda: NOW)
+            with self.assertRaisesRegex(Deny,"^CLAIM_MISMATCH$"):
+                verify_staged_claim({}, FIXTURE, dict(proof,nonce="0"*32),
+                                    trusted_sha256=DIGEST, clock=lambda: NOW)
+            with self.assertRaisesRegex(Deny,"^ARTIFACT_MISMATCH$"):
+                verify_staged_claim({}, b"alterado", proof, trusted_sha256=DIGEST, clock=lambda: NOW)
+            with self.assertRaisesRegex(Deny,"^CLAIM_EXPIRED$"):
+                verify_staged_claim({}, FIXTURE, proof, trusted_sha256=DIGEST, clock=lambda: NOW+20)
+            network.assert_not_called()

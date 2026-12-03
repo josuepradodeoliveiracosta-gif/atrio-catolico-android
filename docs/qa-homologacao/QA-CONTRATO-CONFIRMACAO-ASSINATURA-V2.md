@@ -4,7 +4,7 @@
 - O assinador relê os dois rulesets pelo GitHub, consulta o escopo público e as datas de revisão, e exige correspondência com a autorização assinada pela chave de supervisor previamente fixada. Se a API retornar exceções e elas divergirem, a autorização é negada; o campo oculto nunca é interpretado como lista vazia. Revisão ausente, data alterada, falha de leitura, assinatura ausente ou vencimento também bloqueiam. Isso depende de o GitHub sinalizar alterações em `updated_at`; não protege contra um administrador que controle a plataforma ou a chave de autorização, nem elimina a janela entre a leitura e a última confirmação.
 - A reserva e a confirmação de assinatura usam audiências e ambientes OIDC distintos. Ambos fixam repositório, base protegida, executor GitHub, chamador, workflow reutilizável, tentativa 1, SHA e um único ID de execução. O Worker candidato só solicita um write ao D1 por chamada e emite recibo Ed25519 após a escrita; não tem a chave do APK.
 - O consumidor exige HTTP 201 direto do endereço fixo, sem redirect, e valida assinatura, prazo, nonce fresco, rodada, execução, marca externa, árvore e hash exato do APK. Erro, timeout, duplicata ou resposta incompatível negam o uso, sem repetir ou resgatar a autorização.
-- O assinador candidato confere a identidade QA, alinhamento e ausência de assinatura, usa bytes exatos, exige o certificado QA pinado e só grava saída cifrada para destinatário aprovado. As três travas literais impedem que o chamador protegido e os dois jobs executem; não há comando de assinatura no workflow. Não copiar a chave Android para o Worker, repositório ou ambiente de autorização.
+- O assinador candidato confere a identidade QA, alinhamento e ausência de assinatura, usa bytes exatos, exige o certificado QA pinado e só grava saída cifrada para destinatário aprovado. As três travas literais impedem que o chamador protegido e os dois jobs executem; a assinatura protegida só tem acesso à chave Android na etapa posterior à confirmação válida. Não copiar a chave Android para o Worker, repositório ou ambiente de autorização.
 
 ## Ponte de reserva preparada (não chamada por rota ativa)
 
@@ -12,7 +12,7 @@ A ligação versionada do job protegido de autorização executa, apenas após a
 
 ## Antes de ativar
 
-Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar os claims OIDC da rota operacional, a leitura cruzada das revisões dos rulesets e a independência das chaves. O GitHub Actions tem chamador e jobs conectados em código, com três travas literais e sem referência à chave do APK. Só em uma ativação expressa: disponibilizar prova assinada e pins, provisionar política de um run no Worker, validar a troca do recibo com configuração isolada e definir a entrega verificada do APK. A migração da chave Android é outra decisão. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.
+Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar os claims OIDC da rota operacional, a leitura cruzada das revisões dos rulesets e a independência das chaves. O GitHub Actions tem chamador e jobs conectados em código, com três travas literais; nenhuma etapa está habilitada. Só em uma ativação expressa: disponibilizar prova assinada e pins, provisionar política de um run no Worker, validar a troca do recibo com configuração isolada e definir a entrega verificada do APK. A chave Android vem apenas do novo cofre de QA Geral custodiado pelo mantenedor, com o certificado fixado; não copie segredos da rota legada. A troca é exclusiva de QA Geral: não altera a chave ou o pacote de produção. A nova assinatura não atualiza uma instalação com a assinatura anterior. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.
 
 ### Comprovação no Debian (somente na futura execução autorizada)
 
@@ -25,3 +25,13 @@ python3 -m scripts.qa_sign_owner_permit --context CONTEXTO.json \
 ```
 
 O comando faz apenas GETs ao GitHub e grava localmente `permit.json` e `permit.sig`. Não cria tag, não muda regras e não assina o APK. Não envie a chave para o GitHub, Worker ou chat. Nunca reutilize a prova em outro run.
+
+### Preparação da assinatura (sem emitir QA60)
+
+O SHA-256 público do novo certificado de QA Geral é `d2f59424080ddf4f3054c84667578c9c0ae534272eda1bd2648ed86406e046d2`. O provisionamento local e a conferência do APK assinado usam esse mesmo pin. Não aceitar simultaneamente o certificado antigo, nem alterar as três travas. Antes de liberar uso, conferir se a configuração Firebase do QA exige as impressões digitais da nova chave para os provedores de login usados.
+
+O fluxo de assinatura só recebe a chave Android na etapa seguinte à confirmação do uso único. A confirmação é revalidada no assinador sem segundo POST. Só se aceita o arquivo cifrado `unsigned.apk.age` de um artefato identificado por ID e ligado ao run de build, à fonte e ao hash aprovados. A chave de transporte é separada da chave Android. A entrega é cifrada para um destinatário previamente validado.
+
+Na configuração do serviço, preserve `fetch_redirect_error` para rejeitar redirecionamentos ao consultar as chaves OIDC. Com essa configuração, o [ensaio HTTPS isolado](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47172366210) recebeu 201 e verificou um recibo, sem assinatura Android.
+
+A partir de um checkout revisado no Termux com `gh` já autenticado e `keytool`, confira os ambientes usando `python3 -m scripts.qa_v2_provision_keystore CAMINHO_DO_ARQUIVO`. A opção `--apply` solicita o alias e senhas **somente no terminal**, verifica o certificado e envia diretamente ao ambiente protegido. O processo recusa executar no GitHub Actions, não altera a chave original, não muda as regras de proteção e não religa a rota antiga. Não envie o APK, arquivo de chave nem senhas pelo chat. O fluxo continua desligado.

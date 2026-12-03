@@ -42,28 +42,19 @@ def post_claim(token, request):
         conn.close()
 
 
-def authorize_once(env, artifact, *, trusted_sha256, signer, getter=None,
-                   post=post_claim, clock=time.time):
-    """Use one immutable payload snapshot; call signer only on fresh signed 201.
-
-    A protected caller must derive trusted_sha256 from authorized artifact
-    provenance and supply the job's own OIDC identity for the claim audience.
-    The callback must sign exactly the bytes passed to it, not a separate path.
-    No environment key is read here, and an uncertain claim is never retried.
-    """
+def _verified_artifact(artifact, trusted_sha256):
     require(type(artifact) is bytes and 0 < len(artifact) <= 157286400, "ARTIFACT_SIZE")
     actual = hashlib.sha256(artifact).hexdigest()
     require(type(trusted_sha256) is str and HEX64.fullmatch(trusted_sha256)
             and actual == trusted_sha256, "ARTIFACT_MISMATCH")
-    kwargs = {"getter": getter} if getter is not None else {}
-    context = verified_context(env, clock=clock, **kwargs)
-    token = env.get("QA_CLAIM_OIDC")
-    require(type(token) is str and len(token) <= 12000 and JWT.fullmatch(token),
-            "CLAIM_IDENTITY_MISSING")
-    nonce = secrets.token_hex(16)
-    started = int(clock())
-    request = {"unsigned_apk_sha256": actual, "request_nonce": nonce}
-    reply = post(token, request)
+    return actual
+
+
+def _check_claim(proof, context, actual, clock):
+    require(type(proof) is dict and set(proof) == {"nonce", "started", "envelope"}, "CLAIM_RESPONSE_FORMAT")
+    nonce, started, reply = proof["nonce"], proof["started"], proof["envelope"]
+    require(type(nonce) is str and re.fullmatch(r"[a-f0-9]{32}", nonce)
+            and type(started) is int, "CLAIM_RESPONSE_FORMAT")
     require(type(reply) is dict and set(reply) == {"payload", "signature"}, "CLAIM_RESPONSE_FORMAT")
     payload = decode(reply["payload"])
     signature = decode(reply["signature"])
@@ -82,4 +73,35 @@ def authorize_once(env, artifact, *, trusted_sha256, signer, getter=None,
     require(type(claimed) is int and started-5 <= claimed <= now+5 and
             started <= now < context["expires"] and claimed < context["expires"],
             "CLAIM_EXPIRED")
+    return claim
+
+
+def request_claim(env, artifact, *, trusted_sha256, getter=None, post=post_claim,
+                  identity=None, clock=time.time):
+    """One mutating request, only after local proofs. No app-key access."""
+    actual = _verified_artifact(artifact, trusted_sha256)
+    kwargs = {"getter": getter} if getter is not None else {}
+    context = verified_context(env, clock=clock, **kwargs)
+    token = identity(env) if identity is not None else env.get("QA_CLAIM_OIDC")
+    require(type(token) is str and len(token) <= 12000 and JWT.fullmatch(token),
+            "CLAIM_IDENTITY_MISSING")
+    nonce = secrets.token_hex(16)
+    started = int(clock())
+    reply = post(token, {"unsigned_apk_sha256": actual, "request_nonce": nonce})
+    proof = {"nonce": nonce, "started": started, "envelope": reply}
+    _check_claim(proof, context, actual, clock)
+    return proof
+
+
+def verify_staged_claim(env, artifact, proof, *, trusted_sha256, getter=None, clock=time.time):
+    """The signing step independently verifies the same receipt; no second POST."""
+    actual = _verified_artifact(artifact, trusted_sha256)
+    kwargs = {"getter": getter} if getter is not None else {}
+    context = verified_context(env, clock=clock, **kwargs)
+    return _check_claim(proof, context, actual, clock)
+
+
+def authorize_once(env, artifact, *, trusted_sha256, signer, getter=None,
+                   post=post_claim, clock=time.time):
+    request_claim(env, artifact, trusted_sha256=trusted_sha256, getter=getter, post=post, clock=clock)
     return signer(artifact)

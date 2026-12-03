@@ -1,0 +1,28 @@
+import unittest
+
+from scripts.qa_presign_guard import Deny, REPO
+from scripts.qa_v2_artifact_origin import verify_origin
+
+
+class OriginTest(unittest.TestCase):
+    def test_foreign_source_expired_artifact_and_changed_run_are_denied(self):
+        sha = "b"*40
+        env = dict(QA_BUILD_RUN_ID="3", QA_BUILD_ARTIFACT_ID="6", QA_ROUND="60",
+                   GITHUB_RUN_ID="4", SOURCE_SHA=sha, GH_TOKEN="fixture-only")
+        run = dict(id=3, head_repository={"full_name":REPO}, head_sha=sha, run_attempt=1,
+                   status="completed", conclusion="success")
+        meta = dict(id=6, expired=False, name="qa-v2-unsigned-60-encrypted",size_in_bytes=200,
+                    workflow_run=dict(id=3, head_sha=sha, head_repository_id=1432799501))
+        def get(path, token):
+            self.assertEqual(token,"fixture-only")
+            return {"/actions/runs/3":run,"/actions/artifacts/6":meta}[path]
+        self.assertEqual(verify_origin(env,get),(3,6))
+        for record,key,value,message in ((run,"head_sha","c"*40,"ARTIFACT_RUN_MISMATCH"),
+                                          (run,"run_attempt",2,"ARTIFACT_RUN_MISMATCH"),
+                                          (meta,"expired",True,"ARTIFACT_PROVENANCE"),
+                                          (meta,"workflow_run",{"id":4},"ARTIFACT_PROVENANCE")):
+            saved=record[key]
+            record[key]=value
+            with self.subTest(key=key), self.assertRaisesRegex(Deny,message):
+                verify_origin(env,get)
+            record[key]=saved
