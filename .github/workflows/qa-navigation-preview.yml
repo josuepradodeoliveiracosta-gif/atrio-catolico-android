@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   navigation:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/navegacao-publicacao-preview'
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'qa/navegacao-publicacao-preview' || github.head_ref == 'integracao/navegacao-qa-celular')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -68,7 +68,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
           script: bash scripts/run-qa-navigation-preview.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: qa-navigation-preview-${{ github.event.pull_request.head.sha }}

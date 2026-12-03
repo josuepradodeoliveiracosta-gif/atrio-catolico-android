@@ -67,6 +67,14 @@ require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
 }
 val atrioQaGeralCelularRound =
     atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43
+val atrioQaCelularNavigation = System.getenv("ATRIO_QA_CELULAR_NAVIGATION") == "1"
+require(!atrioQaCelularNavigation || (atrioQaGeralBuild && atrioQaGeralRemote &&
+    atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62) &&
+    !atrioQaGeralCelularFicticio && !atrioQaGeralCelularRoundFixture &&
+    !atrioQaGeralCelularRound43Fixture && !atrioQaGeralCelularRound43NoticeLab &&
+    !atrioQaGeralCelularPilot && !atrioQaGeralPush)) {
+    "Navegação Celular: somente rodada funcional remota do QA Geral."
+}
 val atrioQaNoticeOrigin = System.getenv("ATRIO_QA_CONVERSATION_NOTICE_ORIGIN").orEmpty()
 if (atrioQaNoticeOrigin.isNotEmpty()) {
     require(atrioQaGeralBuild && atrioQaGeralCelularFunctional &&
@@ -355,6 +363,7 @@ android {
         buildConfigField("String", "ATRIO_VISIBLE_VERSION", "\"0.20.4\"")
         buildConfigField("boolean", "ATRIO_QA_GERAL_REMOTE", "false")
         buildConfigField("boolean", "ATRIO_QA_NAVIGATION_PREVIEW", "false")
+        buildConfigField("boolean", "ATRIO_QA_CELULAR_NAVIGATION", "false")
         buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_PILOT", "false")
         buildConfigField("String", "ATRIO_QA_SCOPED_CASE_ORIGIN", "\"\"")
         buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_RODADA", "false")
@@ -447,6 +456,7 @@ android {
             buildConfigField("boolean", "OTA_RELEASE_PILOT_LOOPBACK", "false")
             buildConfigField("boolean", "ATRIO_QA_INBOX_DISCOVERY", atrioQaInboxDiscovery.toString())
             buildConfigField("boolean", "ATRIO_QA_NAVIGATION_PREVIEW", atrioQaNavigationPreview.toString())
+            buildConfigField("boolean", "ATRIO_QA_CELULAR_NAVIGATION", atrioQaCelularNavigation.toString())
             val qaName = if (atrioQaGeralRemote) "QA Geral · Celular" else "QA Geral offline"
             manifestPlaceholders["atrioQaGeralLabel"] = when {
                 atrioQaGeralCelularPairCode.isNotEmpty() -> "Átrio QA Celular · Atualização"
