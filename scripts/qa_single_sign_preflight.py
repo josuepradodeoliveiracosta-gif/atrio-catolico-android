@@ -142,8 +142,10 @@ def verified_context(env, getter=load_public_evidence, clock=time.time):
     receipt = check_receipt(decode(env.get("D1_RECEIPT")), decode(env.get("D1_RECEIPT_SIG")),
                             ledger_key, pin=ledger_pin, supervisor_key=key,
                             ledger_id=ledger_id, reservation=reservation, now=int(clock()))
+    # Both proofs were verified above; the shorter window controls the final callback.
+    expires = min(json.loads(payload)["expires"], receipt["expires_at"])
     return {"reservation": reservation, "ledger_key": ledger_key, "ledger_pin": ledger_pin,
-            "ledger_id": ledger_id, "expires": receipt["expires_at"]}
+            "ledger_id": ledger_id, "expires": expires}
 
 
 def preflight(env, getter=load_public_evidence, clock=time.time):
