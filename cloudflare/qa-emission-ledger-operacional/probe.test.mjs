@@ -7,11 +7,13 @@ const issuer="https://token.actions.githubusercontent.com";
 const repo="josuepradodeoliveiracosta-gif/atrio-catolico-android";
 const now=1790000000;
 const ref="refs/pull/566/merge";
+const boundary={QA_RUN_ID:"1234",QA_WORKFLOW_SHA:"a".repeat(40),QA_EVENT_SHA:"b".repeat(40)};
 const base={iss:issuer,aud:audience,repository:repo,repository_id:"1432799501",
  repository_owner_id:"347622360",actor:"josuepradodeoliveiracosta-gif",actor_id:"347622360",
  event_name:"pull_request",ref,head_ref:"test/qa-presign-fail-closed",base_ref:"main",
  run_attempt:"1",run_id:"1234",runner_environment:"github-hosted",sub:"repo:"+repo+":pull_request",
- workflow_ref:repo+"/.github/workflows/qa-operational-oidc-probe.yml@"+ref,iat:now-1,nbf:now-1,exp:now+30};
+ workflow_ref:repo+"/.github/workflows/qa-operational-oidc-probe.yml@"+ref,
+ workflow_sha:boundary.QA_WORKFLOW_SHA,sha:boundary.QA_EVENT_SHA,iat:now-1,nbf:now-1,exp:now+30};
 const pair=await crypto.subtle.generateKey({name:"RSASSA-PKCS1-v1_5",hash:"SHA-256",
  modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,["sign","verify"]);
 const jwk=await crypto.subtle.exportKey("jwk",pair.publicKey);
@@ -28,22 +30,22 @@ async function token(over={},header={}) {
   return sign+"."+Buffer.from(signature).toString("base64url");
 }
 test("accepts one well-scoped, genuinely signed identity",async()=>{
-  await verifyOidc(await token(),getKeys,now);
+  await verifyOidc(await token(),boundary,getKeys,now);
 });
 
 test("denies wrong audience, fork, workflow, retry and expired token",async()=>{
   for(const diffs of [{aud:"wrong"},{repository_id:"333"},{ref:"refs/pull/567/merge"},
-    {head_ref:"fork"},{workflow_ref:"other"},{run_attempt:"2"},{exp:now-1},{environment:"production"}]){
+    {head_ref:"fork"},{workflow_ref:"other"},{workflow_sha:"d".repeat(40)},{run_id:"44"},{run_attempt:"2"},{exp:now-1},{environment:"production"}]){
     const bad=await token(diffs);
-    await assert.rejects(()=>verifyOidc(bad,()=>{throw new Error("unexpected JWKS call")},now),/IDENTITY_DENIED/);
+    await assert.rejects(()=>verifyOidc(bad,boundary,()=>{throw new Error("unexpected JWKS call")},now),/IDENTITY_DENIED/);
   }
 });
 
 test("rejects tampered signatures and caller-supplied key locations",async()=>{
   const [h,p]= (await token()).split(".");
-  await assert.rejects(()=>verifyOidc(h+"."+p+"."+Buffer.alloc(256).toString("base64url"),getKeys,now));
+  await assert.rejects(()=>verifyOidc(h+"."+p+"."+Buffer.alloc(256).toString("base64url"),boundary,getKeys,now));
   const withKey=await token({}, {jku:"https://not-used.invalid"});
-  await assert.rejects(()=>verifyOidc(withKey,()=>{throw Error("unexpected fetch")},now),/IDENTITY_DENIED/);
+  await assert.rejects(()=>verifyOidc(withKey,boundary,()=>{throw Error("unexpected fetch")},now),/IDENTITY_DENIED/);
 });
 
 test("unauthorized request and any mutation path never touch D1",async()=>{
