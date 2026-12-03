@@ -28,9 +28,23 @@ jobs:
     outputs:
       checkpoint: ${{ steps.proof.outputs.checkpoint }}
     steps:
+      - name: Recusar código sem SHA fixado no ambiente protegido
+        shell: bash
+        env:
+          TRUSTED_COMMIT: ${{ vars.ATRIO_QA_V2_TRUSTED_COMMIT }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+        run: |
+          set -euo pipefail
+          [[ "$TRUSTED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$GITHUB_SHA" == "$TRUSTED_COMMIT" ]]
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch &&
+             "$GITHUB_REF" == refs/heads/main && "$REF_PROTECTED" == true &&
+             "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          test "$GITHUB_WORKFLOW_REF" = 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main'
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.sha }}
+          repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
+          ref: ${{ vars.ATRIO_QA_V2_TRUSTED_COMMIT }}
           persist-credentials: false
       - name: Conferir evidência remota e autorização do responsável
         id: proof
@@ -50,7 +64,10 @@ jobs:
           QA_ROUND: ${{ inputs.qa_round }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           REF_PROTECTED: ${{ github.ref_protected }}
-        run: python3 -m scripts.qa_single_sign_preflight
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m scripts.qa_single_sign_preflight
 
   signing_boundary:
     # Explicitly not linked to the legacy environment. No secret references or
