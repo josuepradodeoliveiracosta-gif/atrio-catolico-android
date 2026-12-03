@@ -31,8 +31,12 @@ function object(value) {
   return data;
 }
 
-export async function verifyOidc(token, getKeys=fetch, now=Math.floor(Date.now()/1000)) {
+export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(Date.now()/1000)) {
   if (typeof token !== "string" || token.length > 12000) blocked();
+  const ham = v => typeof v==="string" && /^[a-f0-9]{40}$/.test(v);
+  const run = v => typeof v==="string" && /^[1-9][0-9]{0,19}$/.test(v);
+  if (!boundary || !run(boundary.QA_RUN_ID) || !ham(boundary.QA_WORKFLOW_SHA) ||
+      !ham(boundary.QA_EVENT_SHA)) blocked();
   const parts=token.split(".");
   if (parts.length !== 3) blocked();
   const [h,p,s]=parts;
@@ -44,7 +48,8 @@ export async function verifyOidc(token, getKeys=fetch, now=Math.floor(Date.now()
   for (const [label,value] of Object.entries(expected))
     if (claims[label] !== value) blocked();
   if (!subject.has(claims.sub) || "environment" in claims ||
-      typeof claims.run_id!=="string" || !/^[1-9][0-9]{0,19}$/.test(claims.run_id) ||
+      claims.run_id!==boundary.QA_RUN_ID || claims.workflow_sha!==boundary.QA_WORKFLOW_SHA ||
+      claims.sha!==boundary.QA_EVENT_SHA ||
       !["iat","nbf","exp"].every(k=>Number.isSafeInteger(claims[k])) ||
       claims.iat>now || claims.nbf>now || claims.exp<=now ||
       claims.exp<=claims.iat || claims.exp-claims.iat>600 || now-claims.iat>600)
@@ -71,7 +76,7 @@ export async function probe(request, env, verify=verifyOidc) {
   const auth=request.headers.get("Authorization");
   if (!auth || !auth.startsWith("Bearer ")) return clean(401,{error:"UNAUTHORIZED"});
   try {
-    await verify(auth.slice(7));
+    await verify(auth.slice(7), env);
   } catch {
     return clean(403,{error:"FORBIDDEN"});
   }
