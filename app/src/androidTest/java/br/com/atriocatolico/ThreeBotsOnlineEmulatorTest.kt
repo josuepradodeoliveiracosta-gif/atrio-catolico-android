@@ -43,6 +43,9 @@ import java.util.concurrent.atomic.AtomicReference
 class ThreeBotsOnlineEmulatorTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    // Executa exclusivamente o feed em QA; não altera os cenários existentes.
+    @Test fun feedM0BaselineIsolado() = FeedM0Baseline(compose).run()
+
     private val project = "demo-atrio-v11"
     @Test fun qaGeralPermiteHttpSomenteAoFirebaseEmulator() {
         assertEquals("Politica testada somente no QA Geral",
