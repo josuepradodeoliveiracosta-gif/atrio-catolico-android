@@ -57,16 +57,20 @@ jobs:
             console.log("PROBE_OK",label,expected);
           }
           let ready = false;
-          for (let i=0;i<48;i++) {
+          let why = "no response";
+          for (let i=0;i<16;i++) {
             try {
-              if ((await call("/v2/probe")).status === 401) {
+              const status = (await call("/v2/probe")).status;
+              why = "HTTP " + status;
+              if (status === 401) {
                 ready = true;
                 break;
               }
-            } catch {}
+            } catch (error) { why = String(error.cause?.code || error.name).slice(0,80); }
+            if (i % 3 === 0) console.log("PROBE_REACHABILITY", why);
             await new Promise(r=>setTimeout(r,5000));
           }
-          if (!ready) throw Error("Read-only endpoint is not ready");
+          if (!ready) throw Error("Read-only endpoint is not ready: " + why);
           const token = await jwt(aud);
           check("anonymous denied", await call("/v2/probe"), 401);
           check("wrong audience denied", await call("/v2/probe", await jwt(aud + "-wrong")), 403);
