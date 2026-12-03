@@ -18,7 +18,7 @@ TARGET = "qa-emissao-assinatura-v2"
 TARGET_ID = 29450417482
 LEGACY = "qa-geral-celular-assinatura"
 CLOSED_WORKFLOW_BLOBS = {
-    "qa-single-signing-candidate.yml": "e41472f61b62cb860330d450a18de931fddb30ce",
+    "qa-single-signing-candidate.yml": "f981ed12e56845ac7b45013d47e70f0d571be16c",
     "qa-emissao-qa-autorizada.yml": "42d884140e627adc132894582d601c63a050142b",
 }
 KEYS = ("ATRIO_QA_V2_KEYSTORE_BASE64", "ATRIO_QA_V2_KEY_ALIAS",

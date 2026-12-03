@@ -126,7 +126,7 @@ jobs:
           mkdir "$RUNNER_TEMP/atrio-qa-v2-input"
           identity=$(mktemp)
           trap 'rm -f -- "$identity"' EXIT
-          printf '$s\n' "$QA_BUILD_IDENTITY" > "$identity"
+          printf '%s\n' "$QA_BUILD_IDENTITY" > "$identity"
           unset QA_BUILD_IDENTITY
           age -d -i "$identity" -o "$RUNNER_TEMP/atrio-qa-v2-input/unsigned.apk" "$input"
       - name: Exigir recibo de uso único sem liberar a chave do APK
