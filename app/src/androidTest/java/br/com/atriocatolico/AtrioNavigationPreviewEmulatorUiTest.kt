@@ -141,6 +141,14 @@ class AtrioNavigationPreviewEmulatorUiTest {
         check(!db.firestoreSettings.isSslEnabled)
         auth.signOut()
         setFeedEnabled()
+        // Só o projeto fictício do Firebase Emulator: a aba existe sem a política,
+        // mas a caixa de entrada só abre com a configuração aprovada completa.
+        patchEmulatorDocument("app_config/conversations", """{
+            "enabled":{"booleanValue":true},
+            "minorPolicyApproved":{"booleanValue":true},
+            "safetyReviewVersion":{"stringValue":"2026-11-safety-v1"},
+            "version":{"stringValue":"${AtrioChatPolicy.VERSION}"}
+        }""")
         val nonce = System.currentTimeMillis()
         val user = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
             "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
