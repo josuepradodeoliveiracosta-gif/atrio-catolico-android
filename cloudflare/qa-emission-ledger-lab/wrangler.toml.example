@@ -1,0 +1,15 @@
+# EXEMPLO INATIVO. Não copiar para wrangler.toml ou implantar sem preflight.
+name = "atrio-qa-emission-ledger-lab"
+main = "index.mjs"
+compatibility_date = "2026-12-02"
+compatibility_flags = ["fetch_redirect_error"]
+workers_dev = false
+
+[vars]
+# Falha fechada até fixar a política revisada para uma identidade de laboratório.
+LAB_POLICY = "{}"
+
+[[d1_databases]]
+binding = "LEDGER"
+database_name = "atrio-qa-emission-ledger-lab"
+database_id = "SUBSTITUIR_PELO_ID_DO_BANCO_EXCLUSIVO"
