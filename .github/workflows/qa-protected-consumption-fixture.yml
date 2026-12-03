@@ -132,3 +132,5 @@ jobs:
                   raise SystemExit("A referência remota mudou entre as leituras")
           print("FIXTURE_RESTORE_OK db_count=0 remote_consumed=true", os.environ["GITHUB_RUN_ID"])
           PY
+
+# Segunda execução: synchronize só consulta a marca do run 47132518470.
