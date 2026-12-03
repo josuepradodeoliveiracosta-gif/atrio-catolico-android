@@ -17,7 +17,7 @@ MAX_BYTES = 157286400
 
 def command(args, *, check=True):
     return subprocess.run(args, check=check, text=True, capture_output=True,
-                          stdin=subprocess.DEVNULL, timeout=120)
+                          stdin=subprocess.DEVNULL, timeout=120, env={"PATH": os.defpath, "LC_ALL": "C"})
 
 
 def get_secret(env, name):
@@ -59,8 +59,7 @@ def sign_confirmed(env, artifact, output, authorize=authorize_once):
             raw_key = base64.b64decode(get_secret(env, "ATRIO_QA_V2_KEYSTORE_BASE64"), validate=True)
             require(0 < len(raw_key) <= 1048576, "KEYSTORE_FORMAT")
             keyfile.write_bytes(raw_key)
-            explicit = dict(env)
-            explicit.pop("ATRIO_QA_V2_KEYSTORE_BASE64", None)
+            explicit = {"PATH": os.defpath, "LC_ALL": "C", "ANDROID_HOME": env["ANDROID_HOME"]}
             explicit.update(ATRIO_QA_CELULAR_KEY_ALIAS=get_secret(env, "ATRIO_QA_V2_KEY_ALIAS"),
                             ATRIO_QA_CELULAR_STORE_PASSWORD=get_secret(env, "ATRIO_QA_V2_STORE_PASSWORD"),
                             ATRIO_QA_CELULAR_KEY_PASSWORD=get_secret(env, "ATRIO_QA_V2_KEY_PASSWORD"))
