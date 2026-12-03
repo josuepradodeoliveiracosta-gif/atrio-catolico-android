@@ -25,7 +25,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          PYTHON="$(command -v python3)"
-          env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
-            unshare -Urn "$PYTHON" -m unittest discover \
+          uid="$(id -u)"
+          gid="$(id -g)"
+          # Only namespace creation is privileged. Drop identity and capabilities
+          # before any repository code starts; do not run if isolation fails.
+          sudo -n /usr/bin/unshare --net -- /usr/bin/setpriv \
+            --reuid "$uid" --regid "$gid" --clear-groups --no-new-privs \
+            --bounding-set=-all --inh-caps=-all --ambient-caps=-all \
+            /usr/bin/env -i PATH=/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 \
+            /usr/bin/python3 -m unittest discover \
             -s qa/emission-supervision-process-fixture -p 'test_*.py' -v
