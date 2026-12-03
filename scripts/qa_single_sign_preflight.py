@@ -12,7 +12,7 @@ from pathlib import Path
 from scripts.qa_d1_reservation_receipt import check_receipt
 from scripts.qa_presign_guard import Deny, OP_PREFIX, REPO, require_proof
 
-from scripts.qa_rules_snapshot import CREATION_RULESET, IMMUTABLE_RULESET, OWNER_ID, snapshot_digest
+from scripts.qa_rules_snapshot import CREATION_RULESET, IMMUTABLE_RULESET, snapshot_digest
 
 ENTRY = f"{REPO}/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main"
 OWNER = REPO.split("/")[0]

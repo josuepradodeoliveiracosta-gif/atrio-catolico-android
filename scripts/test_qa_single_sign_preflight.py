@@ -8,10 +8,10 @@ import subprocess
 from unittest.mock import patch
 
 from scripts.qa_presign_guard import Deny, REPO
-from scripts.qa_rules_snapshot import snapshot_digest
+from scripts.qa_rules_snapshot import OWNER_ID, snapshot_digest
 from scripts.qa_sign_owner_permit import bind_context, main as sign_owner_permit
 from scripts.qa_presign_guard import verify_signature
-from scripts.qa_single_sign_preflight import CREATION_RULESET, ENTRY, IMMUTABLE_RULESET, OWNER, OWNER_ID, preflight, verified_context
+from scripts.qa_single_sign_preflight import CREATION_RULESET, ENTRY, IMMUTABLE_RULESET, OWNER, preflight, verified_context
 
 ROUTE = "a" * 40
 SOURCE = "b" * 40
