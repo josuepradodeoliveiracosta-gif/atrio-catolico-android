@@ -15,7 +15,7 @@ on:
 permissions: {}
 jobs:
   contract:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring' || github.head_ref == 'test/qa-v2-arm-signer' || github.head_ref == 'test/qa-v2-age-transfer' || github.head_ref == 'test/qa-v2-arm-round60' || github.head_ref == 'test/qa-v2-round-input') && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring' || github.head_ref == 'test/qa-v2-arm-signer' || github.head_ref == 'test/qa-v2-age-transfer' || github.head_ref == 'test/qa-v2-arm-round60' || github.head_ref == 'test/qa-v2-round-input' || github.head_ref == 'test/qa-v2-round61') && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -28,18 +28,18 @@ jobs:
         run: |
           python3 -m unittest -v scripts.test_qa_presign_guard scripts.test_qa_single_sign_preflight scripts.test_qa_d1_schema scripts.test_qa_v2_signing_gate scripts.test_qa_v2_apk_from_claim
           python3 -m unittest -v scripts.test_qa_v2_reservation_gate
-          python3 -m unittest -v scripts.test_qa_v2_artifact_origin
+          python3 -m unittest -v scripts.test_qa_v2_artifact_origin scripts.test_qa_v2_receipt_handoff
           node --test cloudflare/qa-emission-ledger-operacional/*.test.mjs
 
   reusable_input_contract:
     # Exercise actual workflow_call schema on an authorized PR branch.
     # The called jobs require workflow_dispatch and protected main, so neither runs here.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-v2-round-input' && github.run_attempt == 1
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-round-input' || github.head_ref == 'test/qa-v2-round61') && github.run_attempt == 1
     permissions:
       contents: read
       actions: read
       id-token: write
     uses: ./.github/workflows/qa-single-signing-candidate.yml
     with:
-      qa_round: '60'
+      qa_round: '61'
       source_sha: ${{ github.sha }}

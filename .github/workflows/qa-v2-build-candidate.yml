@@ -1,4 +1,4 @@
-name: QA60 - preparar candidato sem assinatura
+name: QA61 - preparar candidato sem assinatura
 on:
   workflow_dispatch:
     inputs:
@@ -8,7 +8,7 @@ on:
         type: string
 permissions: {}
 concurrency:
-  group: atrio-qa60-build-candidate
+  group: atrio-qa61-build-candidate
   cancel-in-progress: false
 
 jobs:
@@ -57,25 +57,25 @@ jobs:
           sha="$(git rev-parse HEAD)"
           tree="$(git rev-parse HEAD^{tree})"
           [[ "$sha" == "$GITHUB_SHA" ]]
-          dir="$(mktemp -d "$RUNNER_TEMP/qa60-prep.XXXXXX")"
+          dir="$(mktemp -d "$RUNNER_TEMP/qa61-prep.XXXXXX")"
           trap 'rm -f -- "$dir/unsigned.apk"; rmdir -- "$dir"' EXIT
-          bash scripts/qa_v2_build60_unsigned.sh . "$sha" "$tree" "$dir/unsigned.apk"
+          bash scripts/qa_v2_build61_unsigned.sh . "$sha" "$tree" "$dir/unsigned.apk"
           unset ATRIO_QA_CELULAR_GOOGLE_SERVICES_JSON
           tools="$ANDROID_HOME/build-tools/36.0.0"
-          "$tools/aapt" dump badging "$dir/unsigned.apk" > "$RUNNER_TEMP/qa60-badging.txt"
-          grep -F "package: name='br.com.atriocatolico.qageral.celular' versionCode='60' " "$RUNNER_TEMP/qa60-badging.txt" >/dev/null
+          "$tools/aapt" dump badging "$dir/unsigned.apk" > "$RUNNER_TEMP/qa61-badging.txt"
+          grep -F "package: name='br.com.atriocatolico.qageral.celular' versionCode='61' " "$RUNNER_TEMP/qa61-badging.txt" >/dev/null
           "$tools/zipalign" -c -P 16 4 "$dir/unsigned.apk"
           if "$tools/apksigner" verify "$dir/unsigned.apk" 2>/dev/null; then
             echo 'O candidato já tem assinatura.' >&2
             exit 1
           fi
-          mkdir "$RUNNER_TEMP/qa60-transfer"
-          age -r "$QA_TRANSFER_RECIPIENT" -o "$RUNNER_TEMP/qa60-transfer/unsigned.apk.age" "$dir/unsigned.apk"
+          mkdir "$RUNNER_TEMP/qa61-transfer"
+          age -r "$QA_TRANSFER_RECIPIENT" -o "$RUNNER_TEMP/qa61-transfer/unsigned.apk.age" "$dir/unsigned.apk"
           digest="$(sha256sum < "$dir/unsigned.apk" | cut -d' ' -f1)"
           printf 'Candidato sem assinatura: SHA-256 `%s`. SHA da fonte: `%s`.\n' "$digest" "$sha" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: qa-v2-unsigned-60-encrypted
-          path: ${{ runner.temp }}/qa60-transfer/unsigned.apk.age
+          name: qa-v2-unsigned-61-encrypted
+          path: ${{ runner.temp }}/qa61-transfer/unsigned.apk.age
           retention-days: 1
           if-no-files-found: error

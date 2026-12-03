@@ -77,6 +77,19 @@ class ReservationBridgeTest(unittest.TestCase):
                 reserve_once(env, identity=lambda _: TOKEN)
             api.assert_not_called()
 
+    def test_qa61_never_posts_with_stale_preparation_or_short_window(self):
+        now = 1735689620
+        for ready, end, error in (("", now + 100, "SIGNER_READINESS_EXPIRED"),
+                                  (str(now), now + 100, "SIGNER_READINESS_EXPIRED"),
+                                  (str(now + 20), now + 12, "RESERVATION_WINDOW_TOO_SHORT")):
+            env = dict(QA_RESERVATION_MODE="qa-v2-approved", QA_ROUND="61", QA_READY_UNTIL=ready)
+            with self.subTest(error=error), patch(
+                "scripts.qa_v2_reservation_gate.verified_authorization", return_value={"expires": end}
+            ), patch("scripts.qa_v2_reservation_gate.http.client.HTTPSConnection") as api:
+                with self.assertRaisesRegex(Deny, error):
+                    reserve_once(env, identity=lambda _: TOKEN, clock=lambda: now)
+                api.assert_not_called()
+
     def test_identity_is_minted_in_memory_for_the_reservation_audience(self):
         env = {"ACTIONS_ID_TOKEN_REQUEST_URL":"https://pipelines.actions.githubusercontent.com/token?api-version=2.0",
                "ACTIONS_ID_TOKEN_REQUEST_TOKEN":"synthetic-private-runner-input"}
