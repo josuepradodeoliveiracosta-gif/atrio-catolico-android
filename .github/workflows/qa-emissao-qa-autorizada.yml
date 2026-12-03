@@ -1,4 +1,4 @@
-name: QA62 - assinatura privada com autorização única
+name: QA63 - assinatura privada com autorização única
 on:
   workflow_dispatch:
     inputs:
@@ -14,11 +14,11 @@ permissions: {}
 
 jobs:
   verify_secret_scope:
-    # Closed unless the owner pins this route and the approved QA62 source.
+    # Closed unless the owner pins this route and the approved QA63 source.
     if: >-
-      ${{ vars.ATRIO_QA62_ROUTE_SHA == github.sha && vars.ATRIO_QA62_SOURCE_SHA != '' &&
-      vars.ATRIO_QA62_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == '62' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA63_ROUTE_SHA == github.sha && vars.ATRIO_QA63_SOURCE_SHA != '' &&
+      vars.ATRIO_QA63_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == '63' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 }}
     runs-on: ubuntu-latest
@@ -50,5 +50,5 @@ jobs:
       ATRIO_QA_V2_STORE_PASSWORD: ${{ secrets.ATRIO_QA_V2_STORE_PASSWORD }}
       ATRIO_QA_V2_KEY_PASSWORD: ${{ secrets.ATRIO_QA_V2_KEY_PASSWORD }}
     with:
-      qa_round: '62'
+      qa_round: '63'
       source_sha: ${{ inputs.source_sha }}

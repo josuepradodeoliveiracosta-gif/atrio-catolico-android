@@ -1,4 +1,4 @@
-name: QA62 - rota protegida de assinatura privada
+name: QA63 - rota protegida de assinatura privada
 on:
   workflow_call:
     # The PR schema fixture omits secrets; the protected caller maps all five.
@@ -28,11 +28,11 @@ concurrency:
 
 jobs:
   authorize:
-    # Closed unless both exact pins were set by the owner for QA62.
+    # Closed unless both exact pins were set by the owner for QA63.
     if: >-
-      ${{ vars.ATRIO_QA62_ROUTE_SHA == github.sha && vars.ATRIO_QA62_SOURCE_SHA != '' &&
-      vars.ATRIO_QA62_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == '62' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA63_ROUTE_SHA == github.sha && vars.ATRIO_QA63_SOURCE_SHA != '' &&
+      vars.ATRIO_QA63_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == '63' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
@@ -88,11 +88,11 @@ jobs:
           if-no-files-found: error
 
   signing_boundary:
-    # Scope is QA62 only. A verified claim must complete before the app-key step.
+    # Scope is QA63 only. A verified claim must complete before the app-key step.
     if: >-
-      ${{ vars.ATRIO_QA62_ROUTE_SHA == github.sha && vars.ATRIO_QA62_SOURCE_SHA != '' &&
-      vars.ATRIO_QA62_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == '62' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA63_ROUTE_SHA == github.sha && vars.ATRIO_QA63_SOURCE_SHA != '' &&
+      vars.ATRIO_QA63_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == '63' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
