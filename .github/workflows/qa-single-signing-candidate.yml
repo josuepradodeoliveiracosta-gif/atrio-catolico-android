@@ -58,7 +58,7 @@ jobs:
         run: python3 -m scripts.qa_v2_reservation_gate
 
   signing_boundary:
-    # No Android signer, no secrets, no claim. Only validates the receipt.
+    # This job remains off. A verified claim must complete before the app-key step.
     needs: authorize
     if: >-
       ${{ false && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
@@ -66,32 +66,100 @@ jobs:
       github.run_attempt == 1 && needs.authorize.outputs.receipt != '' && needs.authorize.outputs.receipt_sig != '' &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 10
     environment: qa-emissao-assinatura-v2
     permissions:
       actions: read
       contents: read
+      id-token: write
+    env:
+      QA_ROUND: ${{ inputs.qa_round }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      REF_PROTECTED: ${{ github.ref_protected }}
+      OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
+      OP_RULESET_ID: "28674516"
+      PERMIT: ${{ vars.ATRIO_QA_V2_PERMIT }}
+      PERMIT_SIG: ${{ vars.ATRIO_QA_V2_PERMIT_SIG }}
+      SUPERVISOR_KEY: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_B64 }}
+      SUPERVISOR_KEY_PIN: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_SHA256 }}
+      D1_LEDGER_ID: "07b16b76-993e-4359-899f-3f9b2a33395e"
+      D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_B64 }}
+      D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
+      D1_RECEIPT: ${{ needs.authorize.outputs.receipt }}
+      D1_RECEIPT_SIG: ${{ needs.authorize.outputs.receipt_sig }}
+      QA_TRUSTED_APK_SHA256: ${{ vars.ATRIO_QA_V2_UNSIGNED_APK_SHA256 }}
+      QA_SIGNING_MODE: qa-v2-approved
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Revalidar o recibo sem assinar
+      - name: Preparar ferramentas e verificar origem do artefato cifrado
+        id: origin
         env:
           GH_TOKEN: ${{ github.token }}
-          REF_PROTECTED: ${{ github.ref_protected }}
-          QA_ROUND: ${{ inputs.qa_round }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
-          OP_RULESET_ID: "28674516"
-          PERMIT: ${{ vars.ATRIO_QA_V2_PERMIT }}
-          PERMIT_SIG: ${{ vars.ATRIO_QA_V2_PERMIT_SIG }}
-          SUPERVISOR_KEY: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_B64 }}
-          SUPERVISOR_KEY_PIN: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_SHA256 }}
-          D1_LEDGER_ID: "07b16b76-993e-4359-899f-3f9b2a33395e"
-          D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_B64 }}
-          D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
-          D1_RECEIPT: ${{ needs.authorize.outputs.receipt }}
-          D1_RECEIPT_SIG: ${{ needs.authorize.outputs.receipt_sig }}
-        run: python3 -m scripts.qa_single_sign_preflight
+          QA_BUILD_RUN_ID: ${{ vars.ATRIO_QA_V2_UNSIGNED_BUILD_RUN_ID }}
+          QA_BUILD_ARTIFACT_ID: ${{ vars.ATRIO_QA_V2_UNSIGNED_ARTIFACT_ID }}
+        run: |
+          if ! command -v age >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends age; fi
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          python3 -m scripts.qa_v2_artifact_origin
+      - name: Baixar somente o artefato cifrado verificado
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.origin.outputs.artifact_id }}
+          run-id: ${{ steps.origin.outputs.build_id }}
+          path: ${{ runner.temp }}/atrio-qa-v2-transfer
+      - name: Decifrar o candidato com a chave exclusiva de transporte
+        env:
+          QA_BUILD_IDENTITY: ${{ secrets.ATRIO_QA_V2_BUILD_IDENTITY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          input="$RUNNER_TEMP/atrio-qa-v2-transfer/unsigned.apk.age"
+          test -f "$input" && test ! -L "$input"
+          test -n "$QA_BUILD_IDENTITY"
+          mkdir "$RUNNER_TEMP/atrio-qa-v2-input"
+          identity=$(mktemp)
+          trap 'rm -f -- "$identity"' EXIT
+          printf '$s\n' "$QA_BUILD_IDENTITY" > "$identity"
+          unset QA_BUILD_IDENTITY
+          age -d -i "$identity" -o "$RUNNER_TEMP/atrio-qa-v2-input/unsigned.apk" "$input"
+      - name: Exigir recibo de uso único sem liberar a chave do APK
+        id: claim
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_UNSIGNED_APK: ${{ runner.temp }}/atrio-qa-v2-input/unsigned.apk
+        run: python3 -m scripts.qa_v2_stage_claim
+      - name: Assinar somente após verificar a confirmação única
+        if: steps.claim.outputs.verified != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_UNSIGNED_APK: ${{ runner.temp }}/atrio-qa-v2-input/unsigned.apk
+          QA_ENCRYPTED_OUTPUT: ${{ runner.temp }}/atrio-qa-v2-delivery.apk.age
+          QA_CLAIM_PROOF_SHA256: ${{ steps.claim.outputs.verified }}
+          QA_APPROVED_AGE_RECIPIENT: ${{ vars.ATRIO_QA_V2_DELIVERY_RECIPIENT }}
+          QA_APPROVED_RECIPIENT_SHA256: ${{ vars.ATRIO_QA_V2_DELIVERY_RECIPIENT_SHA256 }}
+          ATRIO_QA_V2_KEYSTORE_BASE64: ${{ secrets.ATRIO_QA_V2_KEYSTORE_BASE64 }}
+          ATRIO_QA_V2_KEY_ALIAS: ${{ secrets.ATRIO_QA_V2_KEY_ALIAS }}
+          ATRIO_QA_V2_STORE_PASSWORD: ${{ secrets.ATRIO_QA_V2_STORE_PASSWORD }}
+          ATRIO_QA_V2_KEY_PASSWORD: ${{ secrets.ATRIO_QA_V2_KEY_PASSWORD }}
+        run: python3 -m scripts.qa_v2_apk_from_claim
+      - name: Entregar apenas a saída cifrada
+        if: steps.claim.outputs.verified != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: atrio-qa-v2-assinado-cifrado
+          path: ${{ runner.temp }}/atrio-qa-v2-delivery.apk.age
+          if-no-files-found: error
+          retention-days: 1
+      - name: Limpar os bytes temporários
+        if: always()
+        shell: bash
+        run: |
+          rm -rf -- "$RUNNER_TEMP/atrio-qa-v2-claim" "$RUNNER_TEMP/atrio-qa-v2-input" "$RUNNER_TEMP/atrio-qa-v2-transfer"
+          rm -f -- "$RUNNER_TEMP/atrio-qa-v2-delivery.apk.age"

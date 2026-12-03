@@ -1,14 +1,15 @@
 """Dormant APK signing entrypoint. No workflow invokes this module yet."""
 import base64
 import hashlib
+import json
 import os
 import re
 import subprocess
 import tempfile
 from pathlib import Path
 
-from scripts.qa_presign_guard import Deny, require
-from scripts.qa_v2_signing_gate import authorize_once
+from scripts.qa_presign_guard import Deny, require, unique_object
+from scripts.qa_v2_signing_gate import authorize_once, verify_staged_claim
 
 PACKAGE = "br.com.atriocatolico.qageral.celular"
 QA_CERT = "63b26756491bb0103e44e561d63c5481c0d9a6e7374b322ff4e97e1cd5629e57"
@@ -85,7 +86,26 @@ def main():
                 "UNTRUSTED_ARTIFACT_PATH")
         with source.open("rb") as stream:
             artifact = stream.read(MAX_BYTES+1)
-        return sign_confirmed(os.environ, artifact, Path(os.environ["QA_ENCRYPTED_OUTPUT"])) or 0
+        transaction = Path(os.environ["RUNNER_TEMP"]) / "atrio-qa-v2-claim"
+        proof_path = transaction / "proof.json"
+        require(transaction.is_absolute() and transaction.is_dir() and not transaction.is_symlink()
+                and proof_path.is_file() and not proof_path.is_symlink(), "CLAIM_PROOF_REQUIRED")
+        with proof_path.open("rb") as handle:
+            raw = handle.read(8193)
+        require(0 < len(raw) <= 8192 and hashlib.sha256(raw).hexdigest() ==
+                os.environ.get("QA_CLAIM_PROOF_SHA256"), "CLAIM_PROOF_MISMATCH")
+        proof = json.loads(raw, object_pairs_hook=unique_object)
+
+        def complete_once(env, candidate, *, trusted_sha256, signer):
+            verify_staged_claim(env, candidate, proof, trusted_sha256=trusted_sha256)
+            # This run already claimed the round. The local barrier also prevents
+            # an accidental second invocation in the same step, even on failure.
+            with (transaction / "signing-started").open("xb"):
+                pass
+            return signer(candidate)
+
+        return sign_confirmed(os.environ, artifact, Path(os.environ["QA_ENCRYPTED_OUTPUT"]),
+                              authorize=complete_once) or 0
     except (Deny, KeyError, ValueError, OSError, subprocess.SubprocessError):
         print("QA_V2_BLOCKED; no retry permitted")
         return 1

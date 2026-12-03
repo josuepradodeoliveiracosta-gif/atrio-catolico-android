@@ -1,0 +1,44 @@
+"""Refuse unsigned-package transport not tied to the pinned build run and SHA."""
+import os
+from pathlib import Path
+
+from scripts.qa_presign_guard import Deny, require, REPO
+from scripts.qa_single_sign_preflight import load_public_evidence, number, sha
+
+
+def verify_origin(env, get=load_public_evidence):
+    build = number(env.get("QA_BUILD_RUN_ID"))
+    artifact = number(env.get("QA_BUILD_ARTIFACT_ID"))
+    rnd = number(env.get("QA_ROUND"))
+    source = sha(env.get("SOURCE_SHA"))
+    require(build != number(env.get("GITHUB_RUN_ID")), "ARTIFACT_RUN_COLLISION")
+    token = env.get("GH_TOKEN")
+    require(bool(token), "ARTIFACT_IDENTITY")
+    run = get(f"/actions/runs/{build}", token)
+    require(run.get("id")==build and run.get("head_repository",{}).get("full_name")==REPO
+            and run.get("head_sha")==source and run.get("run_attempt")==1
+            and run.get("status")=="completed" and run.get("conclusion")=="success",
+            "ARTIFACT_RUN_MISMATCH")
+    data = get(f"/actions/artifacts/{artifact}", token)
+    origin = data.get("workflow_run") or {}
+    require(data.get("id")==artifact and data.get("expired") is False
+            and data.get("name")==f"qa-v2-unsigned-{rnd}-encrypted"
+            and type(data.get("size_in_bytes")) is int and 0<data["size_in_bytes"]<=160000000
+            and origin.get("id")==build and origin.get("head_sha")==source
+            and origin.get("head_repository_id")==1432799501, "ARTIFACT_PROVENANCE")
+    return build, artifact
+
+
+def main():
+    try:
+        build, artifact = verify_origin(os.environ)
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="ascii") as out:
+            out.write(f"build_id={build}\nartifact_id={artifact}\n")
+        return 0
+    except (Deny, KeyError, OSError, ValueError):
+        print("QA_ARTIFACT_PROVENANCE_BLOCKED")
+        return 1
+
+
+if __name__=="__main__":
+    raise SystemExit(main())
