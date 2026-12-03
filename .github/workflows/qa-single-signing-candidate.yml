@@ -4,7 +4,7 @@ on:
     inputs:
       qa_round:
         required: true
-        type: number
+        type: string
       source_sha:
         required: true
         type: string
@@ -20,7 +20,7 @@ jobs:
     if: >-
       ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
       vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == 60 && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      inputs.qa_round == '60' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
@@ -65,7 +65,7 @@ jobs:
     if: >-
       ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
       vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == 60 && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      inputs.qa_round == '60' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 && needs.authorize.outputs.receipt != '' && needs.authorize.outputs.receipt_sig != '' &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
