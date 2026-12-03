@@ -6,6 +6,7 @@ on:
       - .github/workflows/qa-geral-celular-firestore.yml
       - firebase/qa-geral-celular/**
       - tests/security/qa-geral-celular.test.mjs
+      - tests/security/qa-contribution-readonly.test.mjs
       - tests/security/qa-geral-celular-pilot.test.mjs
       - tests/security/qa-geral-celular-pilot-shutdown.test.mjs
 permissions:
@@ -32,4 +33,4 @@ jobs:
         run: |
           npm ci
           node prepare.mjs
-          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 'node --test --test-concurrency=1 qa-geral-celular.test.mjs qa-geral-celular-pilot.test.mjs qa-geral-celular-pilot-shutdown.test.mjs'
+          ./node_modules/.bin/firebase emulators:exec --only firestore --project demo-atrio-v11 'node --test --test-concurrency=1 qa-geral-celular.test.mjs qa-geral-celular-pilot.test.mjs qa-geral-celular-pilot-shutdown.test.mjs qa-contribution-readonly.test.mjs'
