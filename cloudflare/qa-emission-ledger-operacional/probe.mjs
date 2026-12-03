@@ -32,7 +32,7 @@ function object(value) {
   return data;
 }
 
-export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(Date.now()/1000), fixture=false) {
+async function verifyScoped(token, boundary, scope, subjects, environment, getKeys, now) {
   if (typeof token !== "string" || token.length > 12000) blocked();
   const ham = v => typeof v==="string" && /^[a-f0-9]{40}$/.test(v);
   const run = v => typeof v==="string" && /^[1-9][0-9]{0,19}$/.test(v);
@@ -46,11 +46,9 @@ export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(
       header.kid.length>256 || "crit" in header || "jku" in header || "jwk" in header ||
       "x5u" in header || "x5c" in header) blocked();
   // Cheap checks can reject before network I/O, but cannot grant access.
-  const scope = fixture === true ? {...expected, aud:fixtureAudience,
-    workflow_ref:repository + "/.github/workflows/qa-operational-oidc-fixture.yml@" + ref} : expected;
   for (const [label,value] of Object.entries(scope))
     if (claims[label] !== value) blocked();
-  if (!subject.has(claims.sub) || "environment" in claims ||
+  if (!subjects.has(claims.sub) || (environment === null ? "environment" in claims : claims.environment !== environment) ||
       claims.run_id!==boundary.QA_RUN_ID || claims.workflow_sha!==boundary.QA_WORKFLOW_SHA ||
       claims.sha!==boundary.QA_EVENT_SHA ||
       !["iat","nbf","exp"].every(k=>Number.isSafeInteger(claims[k])) ||
@@ -70,6 +68,26 @@ export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(
     {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
   if (!await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, decode(s),
     new TextEncoder().encode(h+"."+p))) blocked();
+}
+
+export function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(Date.now()/1000), fixture=false) {
+  const scope = fixture === true ? {...expected, aud:fixtureAudience,
+    workflow_ref:repository + "/.github/workflows/qa-operational-oidc-fixture.yml@" + ref} : expected;
+  return verifyScoped(token, boundary, scope, subject, null, getKeys, now);
+}
+
+export function verifyOperationalOidc(token, boundary, mode, getKeys=fetch, now=Math.floor(Date.now()/1000)) {
+  if (mode!=="reserve" && mode!=="claim") blocked();
+  const environment=mode==="reserve" ? "qa-emissao-autorizacao-v2" : "qa-emissao-assinatura-v2";
+  const scope={iss:issuer,aud:"atrio-qa-operational-"+mode+"-v2",repository,
+    repository_id:repoId,repository_owner_id:ownerId,actor:owner,actor_id:ownerId,
+    event_name:"workflow_dispatch",ref:"refs/heads/main",run_attempt:"1",runner_environment:"github-hosted",
+    workflow_ref:repository+"/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main",
+    job_workflow_ref:repository+"/.github/workflows/qa-single-signing-candidate.yml@refs/heads/main",
+    job_workflow_sha:boundary.QA_WORKFLOW_SHA};
+  const subjects=new Set(["repo:"+repository+":environment:"+environment,
+    "repo:"+owner+"@"+ownerId+"/atrio-catolico-android@"+repoId+":environment:"+environment]);
+  return verifyScoped(token,boundary,scope,subjects,environment,getKeys,now);
 }
 
 export async function probe(request, env, verify=verifyOidc) {

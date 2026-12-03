@@ -33,3 +33,5 @@ def check_receipt(payload, signature, key, *, pin, supervisor_key, ledger_id,
     start, end = receipt["reserved_at"], receipt["expires_at"]
     require(all(type(value) is int for value in (now, start, end)) and
             start <= now < end and end-start <= 1800, "LEDGER_EXPIRED")
+
+    return receipt

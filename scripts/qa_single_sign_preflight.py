@@ -14,6 +14,9 @@ from scripts.qa_presign_guard import Deny, OP_PREFIX, REPO, require_proof
 
 ENTRY = f"{REPO}/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main"
 OWNER = REPO.split("/")[0]
+OWNER_ID = 347622360
+CREATION_RULESET = 28674462
+IMMUTABLE_RULESET = 28674516
 
 
 def reject(reason):
@@ -60,7 +63,20 @@ def load_public_evidence(path, token):
         conn.close()
 
 
-def preflight(env, getter=load_public_evidence, clock=time.time):
+def check_creation_ruleset(rule):
+    if (not isinstance(rule, dict) or rule.get("id") != CREATION_RULESET
+        or rule.get("source_type") != "Repository" or rule.get("source") != REPO
+        or rule.get("target") != "tag" or rule.get("enforcement") != "active"
+        or rule.get("conditions") != {
+            "ref_name": {"include": ["refs/tags/" + OP_PREFIX + "*"], "exclude": []}
+        } or rule.get("rules") != [{"type": "creation"}]
+        or rule.get("bypass_actors") != [
+            {"actor_id": OWNER_ID, "actor_type": "User", "bypass_mode": "always"}
+        ]):
+        reject("UNVERIFIED_CREATION_RULESET")
+
+
+def verified_context(env, getter=load_public_evidence, clock=time.time):
     required = {
         "GITHUB_REPOSITORY": REPO, "GITHUB_REF": "refs/heads/main",
         "REF_PROTECTED": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
@@ -73,6 +89,8 @@ def preflight(env, getter=load_public_evidence, clock=time.time):
     rid = number(env.get("GITHUB_RUN_ID"))
     wid = number(env.get("OP_WORKFLOW_ID"))
     rulesid = number(env.get("OP_RULESET_ID"))
+    if rulesid != IMMUTABLE_RULESET:
+        reject("WRONG_IMMUTABLE_RULESET")
     round_id = number(env.get("QA_ROUND"))
     if not 60 <= round_id <= 2147483647:
         reject("BLOCKED_ROUND")
@@ -95,6 +113,7 @@ def preflight(env, getter=load_public_evidence, clock=time.time):
     if candidate.get("sha") != source_sha:
         reject("CANDIDATE_MISMATCH")
     tree = sha(candidate.get("tree", {}).get("sha"))
+    check_creation_ruleset(getter(f"/rulesets/{CREATION_RULESET}", token))
     ruleset = getter(f"/rulesets/{rulesid}", token)
     tag_name = OP_PREFIX + str(round_id)
     marker = getter(f"/git/ref/tags/{tag_name}", token)
@@ -117,12 +136,21 @@ def preflight(env, getter=load_public_evidence, clock=time.time):
     reservation = {"round": round_id, "run_id": str(rid), "workflow_sha": route_sha,
                    "source_sha": source_sha, "source_tree": tree, "marker_sha": tag_sha,
                    "authorization_sha256": digest}
-    check_receipt(decode(env.get("D1_RECEIPT")), decode(env.get("D1_RECEIPT_SIG")),
-                  decode(env.get("D1_RECEIPT_KEY")), pin=env.get("D1_RECEIPT_KEY_PIN", ""),
-                  supervisor_key=key, ledger_id=env.get("D1_LEDGER_ID"),
-                  reservation=reservation, now=int(clock()))
-    # Diagnostic only. The signing stage still needs its own one-use claim.
-    return digest
+    ledger_key = decode(env.get("D1_RECEIPT_KEY"))
+    ledger_pin = env.get("D1_RECEIPT_KEY_PIN", "")
+    ledger_id = env.get("D1_LEDGER_ID")
+    receipt = check_receipt(decode(env.get("D1_RECEIPT")), decode(env.get("D1_RECEIPT_SIG")),
+                            ledger_key, pin=ledger_pin, supervisor_key=key,
+                            ledger_id=ledger_id, reservation=reservation, now=int(clock()))
+    # Both proofs were verified above; the shorter window controls the final callback.
+    expires = min(json.loads(payload)["expires"], receipt["expires_at"])
+    return {"reservation": reservation, "ledger_key": ledger_key, "ledger_pin": ledger_pin,
+            "ledger_id": ledger_id, "expires": expires}
+
+
+def preflight(env, getter=load_public_evidence, clock=time.time):
+    # Diagnostic hash for historical callers. This is never a signing grant.
+    return verified_context(env, getter, clock)["reservation"]["authorization_sha256"]
 
 
 def main():

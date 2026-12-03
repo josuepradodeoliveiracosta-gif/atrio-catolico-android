@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {verifyOidc, probe, audience} from "./probe.mjs";
+import {verifyOidc, verifyOperationalOidc, probe, audience} from "./probe.mjs";
 globalThis.crypto ??= webcrypto;
 const issuer="https://token.actions.githubusercontent.com";
 const repo="josuepradodeoliveiracosta-gif/atrio-catolico-android";
@@ -66,4 +66,18 @@ test("authorized probe is read-only and closed on rows or wrong mode",async()=>{
   count=1;
   assert.equal((await probe(req,env,async()=>{})).status,503);
   assert.equal((await probe(req,{QA_MODE:"live",LEDGER:db},async()=>{})).status,503);
+});
+
+test("operational identities pin the job and cannot cross reserve and signing",async()=>{
+  const environment="qa-emissao-assinatura-v2";
+  const op={aud:"atrio-qa-operational-claim-v2",event_name:"workflow_dispatch",ref:"refs/heads/main",
+    sub:"repo:"+repo+":environment:"+environment,environment,
+    workflow_ref:repo+"/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main",
+    job_workflow_ref:repo+"/.github/workflows/qa-single-signing-candidate.yml@refs/heads/main",
+    job_workflow_sha:boundary.QA_WORKFLOW_SHA};
+  const correct=await token(op);
+  await verifyOperationalOidc(correct,boundary,"claim",getKeys,now);
+  await assert.rejects(()=>verifyOperationalOidc(correct,boundary,"reserve",getKeys,now));
+  const foreignJob=await token({...op,job_workflow_sha:"f".repeat(40)});
+  await assert.rejects(()=>verifyOperationalOidc(foreignJob,boundary,"claim",getKeys,now));
 });
