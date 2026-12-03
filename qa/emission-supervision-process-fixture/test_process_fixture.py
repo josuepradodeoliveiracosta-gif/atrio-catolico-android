@@ -166,6 +166,22 @@ class ProcessFixtureTests(unittest.TestCase):
         )
         self.assertEqual((self.witness_count(), self.ledger_count()), (1, 0))
 
+    def test_observed_expiration_stays_closed_and_does_not_grant_a_record(self):
+        actual = self.attempt()
+        expiry = REQUEST.expires_at
+        self.assertEqual(
+            record(self.witness, self.ledger, REQUEST, actual, expiry, enabled=True),
+            "REQUEST_DENIED",
+        )
+        self.assertEqual(
+            record(self.witness, self.ledger, REQUEST, actual, expiry - 1, enabled=True),
+            "CLOCK_INVALID",
+        )
+        with sqlite3.connect(self.witness) as db:
+            self.assertEqual(db.execute("SELECT high_water FROM witness_meta").fetchone(), (expiry,))
+            self.assertEqual(db.execute("SELECT claimed FROM witness_consumption").fetchone(), (0,))
+        self.assertEqual((self.witness_count(), self.ledger_count()), (1, 0))
+
     def test_fresh_ledger_cannot_undo_retained_witness_consumption(self):
         actual = self.attempt()
         self.assertEqual(

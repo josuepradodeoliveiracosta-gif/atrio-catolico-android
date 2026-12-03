@@ -74,13 +74,13 @@ def _transaction(path):
             yield db
 
 
-def _valid(req, now):
+def _valid_shape(req, now):
     return (
         isinstance(req, Request)
         and type(now) is int
         and type(req.expires_at) is int
-        and 0 <= now < req.expires_at <= 2**63 - 1
-        and req.expires_at - now <= MAX_TTL
+        and 0 <= now <= 2**63 - 1
+        and 0 < req.expires_at <= 2**63 - 1
         and all(
             type(value) is str and value.startswith(prefix) and ID.fullmatch(value[len(prefix):])
             for value, prefix in (
@@ -90,6 +90,10 @@ def _valid(req, now):
             )
         )
     )
+
+
+def _in_window(req, now):
+    return 0 < req.expires_at - now <= MAX_TTL
 
 
 def _observe(db, now):
@@ -103,12 +107,15 @@ def _observe(db, now):
 def consume(witness, req, now, *, enabled=False):
     if enabled is not True:
         return "DISABLED", None
-    if not _valid(req, now):
+    if not _valid_shape(req, now):
         return "REQUEST_DENIED", None
     try:
         with _transaction(witness) as db:
             if not _observe(db, now):
                 return "CLOCK_INVALID", None
+            # Commit the observed clock even when the window is closed.
+            if not _in_window(req, now):
+                return "REQUEST_DENIED", None
             # The write lock covers the check and INSERT, while UNIQUE is a
             # second invariant. Separate clients cannot both commit a consume.
             conflict = db.execute(
@@ -140,6 +147,9 @@ def _claim(witness, req, confirmation, now):
         with _transaction(witness) as db:
             if not _observe(db, now):
                 return "CLOCK_INVALID"
+            # Keep the time observation in the same witness transaction.
+            if not _in_window(req, now):
+                return "REQUEST_DENIED"
             row = db.execute(
                 """SELECT run_id, candidate, expires_at, seq, claimed
                 FROM witness_consumption WHERE round_id = ?""",
@@ -158,7 +168,7 @@ def _claim(witness, req, confirmation, now):
 def record(witness, ledger, req, confirmation, now, *, enabled=False, uncertain_reply=False):
     if enabled is not True:
         return "DISABLED"
-    if not _valid(req, now):
+    if not _valid_shape(req, now):
         return "REQUEST_DENIED"
     try:
         a, b = Path(witness).resolve(), Path(ledger).resolve()
