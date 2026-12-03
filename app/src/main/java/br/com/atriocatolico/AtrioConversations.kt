@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,7 +126,8 @@ internal fun AtrioConversationsScreen(
     onOpenDiscussion: (String) -> Unit = {},
     blockedPeers: Set<String> = emptySet(),
     managedBlocks: AtrioManagedBlocks? = null,
-    managedMessages: AtrioManagedMessages? = null
+    managedMessages: AtrioManagedMessages? = null,
+    chatReading: AtrioChatReadingMemory? = null
 ) {
     val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
     var user by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
@@ -138,7 +142,7 @@ internal fun AtrioConversationsScreen(
     } else key(current) {
         val messages = managedMessages ?: rememberAtrioManagedMessages(auth, current, db)
         AtrioConversationsForSession(db, auth, current, onBack, initialPeer, initialChatId,
-            initialGroupId, initialSharePost, onOpenDiscussion, blockedPeers, managedBlocks, messages)
+            initialGroupId, initialSharePost, onOpenDiscussion, blockedPeers, managedBlocks, messages, chatReading)
     }
 }
 
@@ -148,7 +152,8 @@ private fun AtrioConversationsForSession(
     initialPeer: PublicMemberTarget?, initialChatId: String?, initialGroupId: String?,
     initialSharePost: Pair<String, String>?, onOpenDiscussion: (String) -> Unit,
     blockedPeers: Set<String>, managedBlocks: AtrioManagedBlocks?,
-    managedMessages: AtrioManagedMessages?
+    managedMessages: AtrioManagedMessages?,
+    chatReading: AtrioChatReadingMemory?
 ) {
     val uid = user.uid
     var enabled by remember(uid) { mutableStateOf(false) }
@@ -395,15 +400,20 @@ private fun AtrioConversationsForSession(
                     deleteWindowMinutes = deleteWindowMinutes,
                     managedBlocks = managedBlocks,
                     managedMessages = managedMessages,
-                    onContactConflict = { retryInbox++ })
+                    onContactConflict = { retryInbox++ },
+                    chatReading = chatReading)
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),
                 verticalAlignment=Alignment.CenterVertically) {
-                Text("Átrio Conversas",fontWeight=FontWeight.SemiBold,
-                    color=Wine,modifier=Modifier.weight(1f))
+                val modern = chatReading != null
+                Text(if (modern) "Conversas diretas" else "Átrio Conversas",
+                    color = if (modern) MaterialTheme.colorScheme.onSurface else Wine,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = if (modern) Modifier.weight(1f).semantics { heading() }
+                        .testTag("atrio-chat-v2-inbox") else Modifier.weight(1f))
                 TextButton(onClick={groupsOpen=true},
-                    modifier=Modifier.testTag("atrio-open-groups")) {
+                    modifier=(if (modern) Modifier.heightIn(min = 48.dp) else Modifier).testTag("atrio-open-groups")) {
                     Text("Grupos")
                 }
             }
@@ -581,7 +591,8 @@ private fun AtrioChatThread(
     editWindowMinutes: Int, deleteWindowMinutes: Int,
     managedBlocks: AtrioManagedBlocks?,
     managedMessages: AtrioManagedMessages?,
-    onContactConflict: () -> Unit
+    onContactConflict: () -> Unit,
+    chatReading: AtrioChatReadingMemory?
 ) {
     val legacyWrites = !BuildConfig.ATRIO_QA_INBOX_DISCOVERY
     val ref = remember(db, chatId) { db.collection("chats").document(chatId) }
@@ -592,7 +603,7 @@ private fun AtrioChatThread(
     }
     var accessDenied by remember(uid, chatId) { mutableStateOf(false) }
     var loaded by remember(uid, chatId) { mutableStateOf(false) }
-    var limit by remember(uid, chatId) { mutableIntStateOf(40) }
+    var limit by remember(uid, chatId, chatReading) { mutableIntStateOf(chatReading?.limit(chatId) ?: 40) }
     var messages by remember(uid, chatId) { mutableStateOf<List<ChatItem>>(emptyList()) }
     var hiddenMessageIds by remember(uid, chatId) { mutableStateOf<Set<String>>(emptySet()) }
     var showHiddenMessages by remember(uid, chatId) { mutableStateOf(false) }
@@ -929,7 +940,12 @@ private fun AtrioChatThread(
         }
     }
 
-    Column(Modifier.fillMaxSize().testTag("atrio-chat-thread")) {
+    val modern = chatReading != null
+    LaunchedEffect(chatReading, chatId, hiddenByManagedBlock, accessDenied) {
+        if (hiddenByManagedBlock || accessDenied) chatReading?.forget(chatId)
+    }
+    val thread = if (modern) Modifier.imePadding() else Modifier
+    Column(Modifier.fillMaxSize().then(thread).testTag("atrio-chat-thread")) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("Voltar") }
             Column(Modifier.weight(1f)) {
@@ -1000,61 +1016,89 @@ private fun AtrioChatThread(
                         else "Ver mensagens ocultadas (" + hiddenMessageIds.size + ")")
                 }
             }
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(12.dp),
+            val visibleMessages = if (showHiddenMessages) messages
+                else messages.filterNot { it.id in hiddenMessageIds }
+            val hasOlder = messages.size >= limit
+            val readingState = if (modern) rememberAtrioChatReadingState(
+                chatReading, chatId, visibleMessages.map { it.id }, hasOlder) else rememberLazyListState()
+            if (modern && visibleMessages.isNotEmpty() && readingState.canScrollForward) {
+                TextButton(onClick = {
+                    scope.launch {
+                        readingState.scrollToItem(visibleMessages.lastIndex + if (hasOlder) 1 else 0)
+                    }
+                }, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
+                    .testTag("atrio-chat-jump-latest")) { Text("Ir para as últimas mensagens") }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("atrio-chat-message-list"),
+                state = readingState, contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (messages.size >= limit) item {
-                    TextButton(onClick = { limit += 40 }) { Text("Carregar anteriores") }
+                if (hasOlder) item(key = AtrioChatOlderKey) {
+                    TextButton(onClick = { limit += 40; chatReading?.setLimit(chatId, limit) }) {
+                        Text("Carregar anteriores")
+                    }
                 }
-                items(
-                    if (showHiddenMessages) messages
-                    else messages.filterNot { it.id in hiddenMessageIds },
-                    key = { it.id }
-                ) { msg ->
+                items(visibleMessages, key = { it.id }) { msg ->
                     val isHidden = msg.id in hiddenMessageIds
                     Column(Modifier.fillMaxWidth(),
                         horizontalAlignment = if (msg.uid == uid) Alignment.End else Alignment.Start) {
-                        Surface(shape = RoundedCornerShape(14.dp),
-                            color = if (msg.uid == uid) WineSoft else MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, Line)) {
+                        val mine = msg.uid == uid
+                        val palette = MaterialTheme.colorScheme
+                        val bubble = if (!modern) {
+                            if (mine) WineSoft else palette.surface
+                        } else if (mine) palette.primaryContainer else palette.surfaceVariant
+                        val bubbleText = if (!modern) Ink else if (mine) palette.onPrimaryContainer
+                            else palette.onSurfaceVariant
+                        val noteColor = if (modern) bubbleText else Muted
+                        val corners = if (!modern) RoundedCornerShape(14.dp) else RoundedCornerShape(
+                            topStart = 18.dp, topEnd = 18.dp,
+                            bottomStart = if (mine) 18.dp else 5.dp, bottomEnd = if (mine) 5.dp else 18.dp)
+                        Surface(shape = corners, color = bubble, contentColor = bubbleText,
+                            border = if (modern) null else BorderStroke(1.dp, Line)) {
                             Column(Modifier.widthIn(max = 320.dp).padding(12.dp)) {
                                 if (msg.replyToId != null) {
                                     val quoted = messages.firstOrNull {
                                         it.id == msg.replyToId &&
                                             it.id !in hiddenMessageIds
                                     }
-                                    Text("↪ " + (quoted?.text?.take(100)
-                                        ?: "Mensagem anterior"), fontSize = 13.sp,
-                                        color = Muted, maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis)
+                                    val quote = quoted?.text?.take(100) ?: "Mensagem anterior"
+                                    if (modern) {
+                                        Surface(color = palette.surface.copy(alpha = 0.72f),
+                                            contentColor = palette.onSurface, shape = RoundedCornerShape(8.dp)) {
+                                            Text("Resposta a: " + quote, Modifier.padding(8.dp),
+                                                style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis)
+                                        }
+                                    } else Text("↪ " + quote, fontSize = 13.sp, color = noteColor,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Spacer(Modifier.height(5.dp))
                                 }
                                 if (isHidden) {
                                     Text("Esta mensagem está ocultada apenas para você.",
-                                        fontSize = 14.sp, color = Muted)
+                                        fontSize = 14.sp, color = noteColor)
                                 } else if (msg.postId != null && msg.postTitle != null) {
                                     Text("Discussão compartilhada", fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold, color = Wine)
+                                        fontWeight = FontWeight.SemiBold, color = if (modern) bubbleText else Wine)
                                     Text(msg.postTitle, fontSize = 16.sp, lineHeight = 22.sp,
-                                        color = Ink)
+                                        color = bubbleText)
                                     TextButton(onClick = { onOpenDiscussion(msg.postId) },
                                         modifier = Modifier.testTag("atrio-chat-open-post")) {
                                         Text("Abrir discussão original")
                                     }
                                 } else Text(msg.text, fontSize = 16.sp,
-                                    lineHeight = 22.sp, color = Ink)
+                                    lineHeight = 22.sp, color = bubbleText)
                                 if (!isHidden && !msg.deletedForAll && msg.reactions.isNotEmpty()) {
                                     val summary = msg.reactions.values.groupingBy { it }
                                         .eachCount().entries.joinToString("  ") {
                                             it.key + " " + it.value
                                         }
-                                    Text(summary, fontSize = 13.sp, color = Wine,
+                                    Text(summary, fontSize = 13.sp, color = if (modern) bubbleText else Wine,
                                         modifier = Modifier.testTag("atrio-chat-reactions"))
                                 }
                                 Text(
                                     (if (msg.pending) "Aguardando servidor"
                                     else chatTime(msg.whenSent)) +
                                     (if (msg.edited && !msg.deletedForAll) " • editada" else ""),
-                                    fontSize = 12.sp, color = Muted)
+                                    fontSize = 12.sp, color = noteColor)
                             }
                         }
                         if (isHidden) {
@@ -1185,7 +1229,8 @@ private fun AtrioChatThread(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                         .testTag("atrio-chat-composer"),
                     label = { Text(if (chat == null) "Primeira mensagem" else "Mensagem") },
-                    maxLines = 5,
+                    maxLines = if (modern) 3 else 5,
+                    shape = if (modern) RoundedCornerShape(20.dp) else OutlinedTextFieldDefaults.shape,
                     supportingText = { Text(textDraft.length.toString() + "/1500 • somente texto") })
                 val validDraft = if (!legacyWrites && firstContact)
                     AtrioChatPolicy.validRequest(textDraft.trim()) else textDraft.isNotBlank()

@@ -6,6 +6,16 @@ import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -76,6 +86,39 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             check(conn.responseCode in 200..299) { "Fixture fictícia recusada: HTTP " + conn.responseCode }
         } finally { conn.disconnect() }
+    }
+
+    @Test fun chatReadingPositionReturnsWithinSessionOnly() {
+        val ids = (0..59).map { "Mensagem de teste $it" }
+        val mounted = mutableStateOf(true)
+        val reading = mutableStateOf(AtrioChatReadingMemory())
+        val room = "conversa-ficticia"
+        compose.setContent {
+            if (mounted.value) {
+                val viewport = rememberAtrioChatReadingState(reading.value, room, ids, false)
+                LazyColumn(Modifier.fillMaxSize().testTag("chat-viewport-qa"), state = viewport) {
+                    items(ids, key = { it }) { Text(it, Modifier.fillMaxWidth().height(60.dp)) }
+                }
+            }
+        }
+        waitFor("chat-viewport-qa")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(ids.last()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("chat-viewport-qa").performScrollToIndex(12)
+        compose.waitUntil(10_000) { reading.value.anchor(room)?.messageId == ids[12] }
+        compose.runOnIdle { mounted.value = false }
+        compose.waitForIdle()
+        compose.runOnIdle { mounted.value = true }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(ids[12]).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(ids[12]).assertIsDisplayed()
+        compose.runOnIdle { reading.value = AtrioChatReadingMemory() }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText(ids.last()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText(ids.last()).assertIsDisplayed()
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
@@ -158,6 +201,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             capture("01-inicio")
             select("chat")
             waitFor("atrio-chats-screen")
+            waitFor("atrio-chat-v2-inbox")
+            compose.onNodeWithTag("atrio-chat-v2-inbox").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-open-groups").assertIsDisplayed()
             select("chat")
             capture("02-chat")
             select("shop")
