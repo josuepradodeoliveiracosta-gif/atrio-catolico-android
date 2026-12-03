@@ -7,6 +7,8 @@ on:
     paths:
       - '.github/workflows/qa-presign-guard-fixture.yml'
       - 'scripts/*qa_presign_guard.py'
+      - 'scripts/*qa_single_sign_preflight.py'
+      - '.github/workflows/qa-single-signing-candidate.yml'
 
 permissions: {}
 
@@ -26,7 +28,27 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Testar as negativas do pré-portão
-        run: python3 -m unittest -v scripts.test_qa_presign_guard
+        run: python3 -m unittest -v scripts.test_qa_presign_guard scripts.test_qa_single_sign_preflight
+      - name: Confirmar que a rota única não pode assinar nem ser acionada
+        run: |
+          ruby -ryaml - <<'RUBY'
+          name = '.github/workflows/qa-single-signing-candidate.yml'
+          route = YAML.safe_load_file(name, aliases: false)
+          trigger = route['on'] || route[true]
+          abort('unexpected entry') unless trigger.keys == ['workflow_call']
+          jobs = route.fetch('jobs')
+          abort('unexpected job') unless jobs.keys == %w[authorize signing_boundary]
+          abort('missing hard interlock') unless jobs.values.all? { |job| job['if'] == '${{ false }}' }
+          sign = jobs.fetch('signing_boundary')
+          abort('shared signer') unless sign['environment'] == 'qa-emissao-assinatura-v2'
+          abort('signer permission or dependency mismatch') unless sign['permissions'] == {} && sign['needs'] == 'authorize'
+          text = sign.fetch('steps').map { |item| item.fetch('run') }.join("\n")
+          abort('unexpected signer command') unless text.include?('exit 1') && !text.match?(/secrets\.|apksigner|keystore/i)
+          Dir.glob('.github/workflows/*.{yml,yaml}').each do |path|
+            abort("active caller: #{path}") if File.readlines(path).any? { |line| line.match?(/^\s*uses:.*qa-single-signing-candidate\.yml/) }
+          end
+          puts 'SINGLE_ROUTE_INACTIVE_OK'
+          RUBY
       - name: Prova fictícia válida
         id: valid
         run: python3 -m scripts.test_qa_presign_guard with-mark
