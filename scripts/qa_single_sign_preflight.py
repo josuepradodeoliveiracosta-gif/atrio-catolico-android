@@ -9,7 +9,7 @@ import re
 import time
 from pathlib import Path
 
-from scripts.qa_d1_reservation_receipt import check_receipt
+from scripts.qa_d1_reservation_receipt import check_receipt, check_trust
 from scripts.qa_presign_guard import Deny, OP_PREFIX, REPO, require_proof
 
 from scripts.qa_rules_snapshot import CREATION_RULESET, IMMUTABLE_RULESET, snapshot_digest
@@ -62,7 +62,7 @@ def load_public_evidence(path, token):
         conn.close()
 
 
-def verified_context(env, getter=load_public_evidence, clock=time.time):
+def verified_authorization(env, getter=load_public_evidence, clock=time.time):
     required = {
         "GITHUB_REPOSITORY": REPO, "GITHUB_REF": "refs/heads/main",
         "REF_PROTECTED": "true", "GITHUB_EVENT_NAME": "workflow_dispatch",
@@ -127,13 +127,20 @@ def verified_context(env, getter=load_public_evidence, clock=time.time):
     ledger_key = decode(env.get("D1_RECEIPT_KEY"))
     ledger_pin = env.get("D1_RECEIPT_KEY_PIN", "")
     ledger_id = env.get("D1_LEDGER_ID")
-    receipt = check_receipt(decode(env.get("D1_RECEIPT")), decode(env.get("D1_RECEIPT_SIG")),
-                            ledger_key, pin=ledger_pin, supervisor_key=key,
-                            ledger_id=ledger_id, reservation=reservation, now=int(clock()))
-    # Both proofs were verified above; the shorter window controls the final callback.
-    expires = min(json.loads(payload)["expires"], receipt["expires_at"])
+    check_trust(ledger_key, ledger_pin, key, ledger_id)
     return {"reservation": reservation, "ledger_key": ledger_key, "ledger_pin": ledger_pin,
-            "ledger_id": ledger_id, "expires": expires}
+            "supervisor_key": key, "ledger_id": ledger_id, "expires": json.loads(payload)["expires"]}
+
+
+def verified_context(env, getter=load_public_evidence, clock=time.time):
+    context = verified_authorization(env, getter, clock)
+    receipt = check_receipt(decode(env.get("D1_RECEIPT")), decode(env.get("D1_RECEIPT_SIG")),
+                            context["ledger_key"], pin=context["ledger_pin"],
+                            supervisor_key=context.pop("supervisor_key"),
+                            ledger_id=context["ledger_id"], reservation=context["reservation"],
+                            now=int(clock()))
+    context["expires"] = min(context["expires"], receipt["expires_at"])
+    return context
 
 
 def preflight(env, getter=load_public_evidence, clock=time.time):

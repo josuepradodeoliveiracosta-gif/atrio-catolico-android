@@ -6,6 +6,10 @@
 - O consumidor exige HTTP 201 direto do endereço fixo, sem redirect, e valida assinatura, prazo, nonce fresco, rodada, execução, marca externa, árvore e hash exato do APK. Erro, timeout, duplicata ou resposta incompatível negam o uso, sem repetir ou resgatar a autorização.
 - O assinador candidato confere a identidade QA, alinhamento e ausência de assinatura, usa bytes exatos, exige o certificado QA pinado e só grava saída cifrada para destinatário aprovado. O código não é chamado pela main: as travas literais da rota candidata continuam presentes. Não copiar a chave Android para o Worker, repositório ou ambiente de autorização.
 
+## Ponte de reserva preparada (não chamada por rota ativa)
+
+O job protegido de autorização deverá executar `python3 -m scripts.qa_v2_reservation_gate` com a identidade OIDC da audiência de reserva. O cliente relê as regras e valida a prova do Debian e a tag antes do único POST HTTPS. Envia só o hash da autorização: o Worker candidato recusa um hash diferente da política fixada antes de escrever. O cliente exige HTTP 201 sem redirecionar, valida assinatura, chave independente, execução e prazo e só então devolve o recibo e sua assinatura. O job de assinatura revalida esses dois valores como `D1_RECEIPT` e `D1_RECEIPT_SIG`; recebê-los não é autorização para assinar. O teste de contrato usa o próprio handler do Worker e SQLite em memória, sem endpoint externo ou chaves reais.
+
 ## Antes de ativar
 
 Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar os claims OIDC da rota operacional, a leitura cruzada das revisões dos rulesets e a independência das chaves. O chamador protegido, entrega do APK verificado, aprovador e secrets da assinatura ainda precisam ser ligados e testados sem chave Android em uma ativação autorizada. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.

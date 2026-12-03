@@ -41,7 +41,7 @@ async function unpack(r) {
 
 test("reserves and issues a signed claim only for the pinned hash and request nonce",async()=>{
   const {env,count}=context();
-  const reserve=await unpack(await operational(req("/v2/reserve"),env,accepted,key));
+  const reserve=await unpack(await operational(req("/v2/reserve",JSON.stringify({authorization_sha256:"e".repeat(64)})),env,accepted,key));
   assert.equal(reserve.kind,"qa-d1-reserved-v1");
   const got=await unpack(await operational(req("/v2/claim",claim()),env,accepted,key));
   assert.equal(got.kind,"qa-d1-signing-claimed-v1");

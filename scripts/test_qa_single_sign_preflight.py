@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
+import os
 import subprocess
 from unittest.mock import patch
 
@@ -191,7 +192,13 @@ class CandidateTest(unittest.TestCase):
             context.write_text(json.dumps(ctx), encoding="utf-8")
             argv = ["sign", "--context", str(context), "--round", str(ROUND), "--run", "2",
                     "--supervisor-key", str(key), "--output-dir", str(out)]
-            with patch("sys.argv", argv), patch("scripts.qa_sign_owner_permit.time.time", return_value=NOW), \
+            with patch("sys.argv", argv), patch.dict(os.environ, {"GITHUB_ACTIONS":"true"}), \
+                 patch("scripts.qa_sign_owner_permit.gh_read") as blocked:
+                self.assertEqual(sign_owner_permit(), 1)
+                self.assertFalse(out.exists())
+                blocked.assert_not_called()
+            with patch("sys.argv", argv), patch.dict(os.environ, {"GITHUB_ACTIONS":"false"}), \
+                 patch("scripts.qa_sign_owner_permit.time.time", return_value=NOW), \
                  patch("scripts.qa_sign_owner_permit.gh_read",
                        side_effect=[str(OWNER_ID).encode(), json.dumps(create).encode(), json.dumps(fixed).encode()]):
                 self.assertEqual(sign_owner_permit(), 0)

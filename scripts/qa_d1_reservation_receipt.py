@@ -1,4 +1,5 @@
 """Verify a signed D1 reservation; this is not a signing grant."""
+import hashlib
 import json
 import re
 
@@ -8,11 +9,9 @@ FIELDS = {"round", "run_id", "workflow_sha", "source_sha", "source_tree",
           "marker_sha", "authorization_sha256"}
 
 
-def check_receipt(payload, signature, key, *, pin, supervisor_key, ledger_id,
-                  reservation, now):
+def check_trust(key, pin, supervisor_key, ledger_id):
     require(type(ledger_id) is str and re.fullmatch(
         r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", ledger_id), "LEDGER_CONFIG")
-    require(type(reservation) is dict and set(reservation) == FIELDS, "LEDGER_CONTEXT")
     # Normalize PEM line breaks for the equality check; each pin separately
     # authenticates the deployment-configured key.
     def material(pem):
@@ -20,6 +19,13 @@ def check_receipt(payload, signature, key, *, pin, supervisor_key, ledger_id,
 
     require(type(key) is bytes and type(supervisor_key) is bytes
             and material(key) != material(supervisor_key), "LEDGER_KEY_NOT_SEPARATE")
+    require(type(pin) is str and hashlib.sha256(key).hexdigest() == pin, "UNTRUSTED_KEY")
+
+
+def check_receipt(payload, signature, key, *, pin, supervisor_key, ledger_id,
+                  reservation, now):
+    check_trust(key, pin, supervisor_key, ledger_id)
+    require(type(reservation) is dict and set(reservation) == FIELDS, "LEDGER_CONTEXT")
     verify_signature(payload, signature, key, pin)
     try:
         receipt = json.loads(payload, object_pairs_hook=unique_object)
