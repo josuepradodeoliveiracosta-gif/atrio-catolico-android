@@ -74,8 +74,12 @@ sudo -u "$builder" -- env -i \
         ATRIO_QA_GERAL_CELULAR_FUNCIONAL=1 ATRIO_QA_GERAL_CELULAR_RODADA63=1 ATRIO_QA_CELULAR_NAVIGATION=1 \
         ATRIO_QA_GERAL_CELULAR_APP_ID="$app_id" \
             gradle :app:assembleQaGeral --no-daemon --max-workers=2
-        config=app/build/generated/source/buildConfig/qaGeral/br/com/atriocatolico/BuildConfig.java
-        grep -Eq "boolean ATRIO_QA_CELULAR_NAVIGATION = true;" "$config"
+        mapfile -t configs < <(find app/build/generated -type f -path "*/br/com/atriocatolico/BuildConfig.java")
+        if [[ "${#configs[@]}" -ne 1 ]] ||
+           ! grep -Eq "boolean ATRIO_QA_CELULAR_NAVIGATION[[:space:]]*=[[:space:]]*true[[:space:]]*;" "${configs[0]}"; then
+            echo "BuildConfig do QA63 deve ativar a navegação e o Feed 2.0." >&2
+            exit 2
+        fi
         shopt -s nullglob
         apks=(app/build/outputs/apk/qaGeral/*.apk)
         if [[ "${#apks[@]}" -ne 1 ]]; then
