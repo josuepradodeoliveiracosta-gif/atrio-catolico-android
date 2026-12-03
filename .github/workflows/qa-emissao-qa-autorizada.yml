@@ -1,4 +1,4 @@
-name: QA60 - assinatura privada com autorização única
+name: QA61 - assinatura privada com autorização única
 on:
   workflow_dispatch:
     inputs:
@@ -14,11 +14,11 @@ permissions: {}
 
 jobs:
   route:
-    # Closed unless the owner pins this route and the approved QA60 source.
+    # Closed unless the owner pins this route and the approved QA61 source.
     if: >-
-      ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
-      vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == '60' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA61_ROUTE_SHA == github.sha && vars.ATRIO_QA61_SOURCE_SHA != '' &&
+      vars.ATRIO_QA61_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == '61' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 }}
     permissions:
@@ -27,5 +27,5 @@ jobs:
       id-token: write
     uses: ./.github/workflows/qa-single-signing-candidate.yml
     with:
-      qa_round: '60'
+      qa_round: '61'
       source_sha: ${{ inputs.source_sha }}

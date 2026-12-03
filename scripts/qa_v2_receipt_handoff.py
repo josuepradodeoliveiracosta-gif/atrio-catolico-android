@@ -1,0 +1,105 @@
+"""Transfer a signed D1 receipt between independently approved jobs of one run."""
+import base64
+import binascii
+import json
+import os
+import time
+from pathlib import Path
+
+from scripts.qa_presign_guard import Deny, require, unique_object
+from scripts.qa_single_sign_preflight import load_public_evidence, number, sha
+
+REPOSITORY_ID = 1432799501
+RECEIPT_ENV = ("D1_RECEIPT", "D1_RECEIPT_SIG")
+MAX_SIZE = 16384
+
+
+def format_receipt(values):
+    require(type(values) is dict and set(values) == set(RECEIPT_ENV), "HANDOFF_FORMAT")
+    for name, value in values.items():
+        require(type(value) is str and 0 < len(value) <= 6000
+                and "\n" not in value and "\r" not in value, "HANDOFF_FORMAT")
+        try:
+            raw = base64.b64decode(value, validate=True)
+        except (ValueError, binascii.Error) as exc:
+            raise Deny("HANDOFF_ENCODING") from exc
+        require(value == base64.b64encode(raw).decode("ascii"), "HANDOFF_ENCODING")
+        require(len(raw) == 64 if name == "D1_RECEIPT_SIG" else bool(raw), "HANDOFF_LENGTH")
+    return values
+
+
+def locate_once(run_id, expected_sha, token, get=load_public_evidence):
+    response = get(f"/actions/runs/{run_id}/artifacts?per_page=50", token)
+    records = response.get("artifacts")
+    require(type(records) is list and all(type(a) is dict for a in records), "HANDOFF_METADATA")
+    require(type(response.get("total_count")) is int and response["total_count"] == len(records),
+            "HANDOFF_METADATA")
+    matches = [a for a in records if a.get("name") == f"qa-v2-reservation-{run_id}"]
+    require(len(matches) <= 1, "HANDOFF_DUPLICATE")
+    if not matches:
+        return None
+    a = matches[0]
+    origin = a.get("workflow_run")
+    require(type(origin) is dict and origin.get("id") == run_id and origin.get("head_sha") == expected_sha
+            and origin.get("head_repository_id") == REPOSITORY_ID
+            and origin.get("repository_id") == REPOSITORY_ID and origin.get("head_branch") == "main",
+            "HANDOFF_WRONG_ORIGIN")
+    require(a.get("expired") is False and type(a.get("size_in_bytes")) is int
+            and 0 < a["size_in_bytes"] <= MAX_SIZE
+            and type(a.get("id")) is int and a["id"] > 0, "HANDOFF_METADATA")
+    return a["id"]
+
+
+def append(path, lines):
+    require(path.is_absolute() and path.is_file() and not path.is_symlink(), "HANDOFF_OUTPUT")
+    with path.open("a", encoding="ascii") as f:
+        f.write(lines)
+
+
+def main():
+    import sys
+
+    try:
+        require(len(sys.argv) == 2, "HANDOFF_MODE")
+        action = sys.argv[1]
+        temp = Path(os.environ["RUNNER_TEMP"])
+        require(temp.is_absolute() and temp.is_dir() and not temp.is_symlink(), "HANDOFF_TEMP")
+        if action == "publish":
+            values = format_receipt({k: os.environ[k] for k in RECEIPT_ENV})
+            with (temp / "verified-reservation.json").open("x", encoding="ascii") as f:
+                json.dump(values, f, separators=(",", ":"))
+        elif action == "locate":
+            run = number(os.environ["GITHUB_RUN_ID"])
+            head = sha(os.environ["GITHUB_SHA"])
+            token = os.environ["GH_TOKEN"]
+            require(bool(token), "HANDOFF_TOKEN")
+            # Read-only propagation wait. It cannot reserve, claim or retry either operation.
+            deadline = time.monotonic() + 120
+            while time.monotonic() < deadline:
+                found = locate_once(run, head, token)
+                if found is not None:
+                    append(Path(os.environ["GITHUB_OUTPUT"]), f"receipt_artifact_id={found}\n")
+                    return 0
+                time.sleep(2)
+            require(False, "HANDOFF_NOT_FOUND")
+        elif action == "load":
+            parent = temp / "atrio-qa-v2-receipt"
+            path = parent / "verified-reservation.json"
+            require(parent.is_dir() and not parent.is_symlink() and path.is_file()
+                    and not path.is_symlink(), "HANDOFF_FILE")
+            with path.open("rb") as f:
+                raw = f.read(MAX_SIZE + 1)
+            require(0 < len(raw) <= MAX_SIZE, "HANDOFF_FILE")
+            values = format_receipt(json.loads(raw, object_pairs_hook=unique_object))
+            # Only syntactic loading here. qa_v2_stage_claim verifies signature, binding and expiry.
+            append(Path(os.environ["GITHUB_ENV"]), "".join(f"{k}={values[k]}\n" for k in RECEIPT_ENV))
+        else:
+            require(False, "HANDOFF_MODE")
+        return 0
+    except (Deny, KeyError, OSError, ValueError, TypeError):
+        print("QA_RECEIPT_HANDOFF_BLOCKED")
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

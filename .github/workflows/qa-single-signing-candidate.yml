@@ -1,4 +1,4 @@
-name: QA60 - rota protegida de assinatura privada
+name: QA61 - rota protegida de assinatura privada
 on:
   workflow_call:
     inputs:
@@ -16,11 +16,11 @@ concurrency:
 
 jobs:
   authorize:
-    # Closed unless both exact pins were set by the owner for QA60.
+    # Closed unless both exact pins were set by the owner for QA61.
     if: >-
-      ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
-      vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == '60' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA61_ROUTE_SHA == github.sha && vars.ATRIO_QA61_SOURCE_SHA != '' &&
+      vars.ATRIO_QA61_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == '61' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
@@ -31,9 +31,6 @@ jobs:
       actions: read
       contents: read
       id-token: write
-    outputs:
-      receipt: ${{ steps.reserve.outputs.receipt }}
-      receipt_sig: ${{ steps.reserve.outputs.receipt_sig }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -58,16 +55,27 @@ jobs:
           D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
           QA_RESERVATION_MODE: qa-v2-approved
         run: python3 -m scripts.qa_v2_reservation_gate
+      - name: Preparar o recibo de reserva assinado
+        env:
+          D1_RECEIPT: ${{ steps.reserve.outputs.receipt }}
+          D1_RECEIPT_SIG: ${{ steps.reserve.outputs.receipt_sig }}
+        run: python3 -m scripts.qa_v2_receipt_handoff publish
+      - name: Disponibilizar somente o recibo assinado para a mesma execução
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qa-v2-reservation-${{ github.run_id }}
+          path: ${{ runner.temp }}/verified-reservation.json
+          retention-days: 1
+          if-no-files-found: error
 
   signing_boundary:
-    # Scope is QA60 only. A verified claim must complete before the app-key step.
-    needs: authorize
+    # Scope is QA61 only. A verified claim must complete before the app-key step.
     if: >-
-      ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
-      vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
-      inputs.qa_round == '60' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA61_ROUTE_SHA == github.sha && vars.ATRIO_QA61_SOURCE_SHA != '' &&
+      vars.ATRIO_QA61_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == '61' && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
-      github.run_attempt == 1 && needs.authorize.outputs.receipt != '' && needs.authorize.outputs.receipt_sig != '' &&
+      github.run_attempt == 1 &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -89,8 +97,6 @@ jobs:
       D1_LEDGER_ID: "07b16b76-993e-4359-899f-3f9b2a33395e"
       D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_B64 }}
       D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
-      D1_RECEIPT: ${{ needs.authorize.outputs.receipt }}
-      D1_RECEIPT_SIG: ${{ needs.authorize.outputs.receipt_sig }}
       QA_TRUSTED_APK_SHA256: ${{ vars.ATRIO_QA_V2_UNSIGNED_APK_SHA256 }}
       QA_SIGNING_MODE: qa-v2-approved
     steps:
@@ -115,6 +121,7 @@ jobs:
           repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
           github-token: ${{ github.token }}
           artifact-ids: ${{ steps.origin.outputs.artifact_id }}
+          merge-multiple: true
           run-id: ${{ steps.origin.outputs.build_id }}
           path: ${{ runner.temp }}/atrio-qa-v2-transfer
       - name: Decifrar o candidato com a chave exclusiva de transporte
@@ -125,14 +132,36 @@ jobs:
           set -euo pipefail
           umask 077
           input="$RUNNER_TEMP/atrio-qa-v2-transfer/unsigned.apk.age"
-          test -f "$input" && test ! -L "$input"
-          test -n "$QA_BUILD_IDENTITY"
+          if [[ ! -f "$input" || -L "$input" ]]; then
+            echo "APK cifrado ausente na raiz da transferência." >&2
+            exit 1
+          fi
+          if [[ -z "$QA_BUILD_IDENTITY" ]]; then
+            echo "Identidade de transporte não disponível neste ambiente protegido." >&2
+            exit 1
+          fi
           mkdir "$RUNNER_TEMP/atrio-qa-v2-input"
           identity=$(mktemp)
           trap 'rm -f -- "$identity"' EXIT
           printf '%s\n' "$QA_BUILD_IDENTITY" > "$identity"
           unset QA_BUILD_IDENTITY
           age -d -i "$identity" -o "$RUNNER_TEMP/atrio-qa-v2-input/unsigned.apk" "$input"
+      - name: Localizar o recibo do mesmo run enquanto os jobs correm em paralelo
+        id: reservation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.qa_v2_receipt_handoff locate
+      - name: Baixar apenas o pequeno recibo assinado por ID
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
+          github-token: ${{ github.token }}
+          artifact-ids: ${{ steps.reservation.outputs.receipt_artifact_id }}
+          run-id: ${{ github.run_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/atrio-qa-v2-receipt
+      - name: Carregar o recibo para revalidação criptográfica
+        run: python3 -m scripts.qa_v2_receipt_handoff load
       - name: Exigir recibo de uso único sem liberar a chave do APK
         id: claim
         env:
@@ -165,5 +194,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf -- "$RUNNER_TEMP/atrio-qa-v2-claim" "$RUNNER_TEMP/atrio-qa-v2-input" "$RUNNER_TEMP/atrio-qa-v2-transfer"
+          rm -rf -- "$RUNNER_TEMP/atrio-qa-v2-claim" "$RUNNER_TEMP/atrio-qa-v2-input" "$RUNNER_TEMP/atrio-qa-v2-transfer" "$RUNNER_TEMP/atrio-qa-v2-receipt"
           rm -f -- "$RUNNER_TEMP/atrio-qa-v2-delivery.apk.age"

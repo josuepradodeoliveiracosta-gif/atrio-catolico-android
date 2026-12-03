@@ -85,7 +85,7 @@ class SignBoundary(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows" /
                     "qa-single-signing-candidate.yml").read_text(encoding="utf-8")
         step = workflow.split("      - name: Decifrar o candidato", 1)[1].split(
-            "      - name: Exigir recibo", 1)[0]
+            "      - name: Localizar o recibo", 1)[0]
         shell = textwrap.dedent(step.split("        run: |\n", 1)[1])
         with TemporaryDirectory() as d:
             folder = Path(d)
