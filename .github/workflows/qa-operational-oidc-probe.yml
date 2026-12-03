@@ -9,7 +9,8 @@ permissions: {}
 
 jobs:
   identity:
-    if: github.event.pull_request.number == 566 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-presign-fail-closed' && github.run_attempt == 1
+    # One-time probe completed in run 47141283275. Keep code as evidence only.
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
