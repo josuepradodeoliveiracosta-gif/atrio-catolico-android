@@ -35,15 +35,15 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 
-private data class FeedPage(val documents: List<DocumentSnapshot>, val loading: Boolean, val failed: Boolean)
+private data class LegacyFeedPage(val documents: List<DocumentSnapshot>, val loading: Boolean, val failed: Boolean)
 
 @Composable
-private fun feedPage(query: Query, retry: Int): FeedPage {
-    var page by remember(query, retry) { mutableStateOf(FeedPage(emptyList(), true, false)) }
+private fun feedPage(query: Query, retry: Int): LegacyFeedPage {
+    var page by remember(query, retry) { mutableStateOf(LegacyFeedPage(emptyList(), true, false)) }
     DisposableEffect(query, retry) {
         val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             val confirmedSnapshot = snapshot?.takeUnless { it.metadata.isFromCache }
-            page = FeedPage(
+            page = LegacyFeedPage(
                 documents = confirmedSnapshot?.documents.orEmpty(),
                 loading = confirmedSnapshot == null && error == null,
                 failed = error != null,
@@ -82,7 +82,7 @@ internal fun CommunityNewsFeed(
         return
     }
     val friends = mutableSetOf<String>()
-    val pages = mutableListOf<FeedPage>()
+    val pages = mutableListOf<LegacyFeedPage>()
     if (!following || detail != null) {
         val edges = remember(db) { db.collectionGroup("feed_friendship_edges") }
         val outgoing = feedPage(edges.whereEqualTo("senderUid", uid), retry)
@@ -104,7 +104,7 @@ internal fun CommunityNewsFeed(
         return query.orderBy("createdAt", Query.Direction.DESCENDING).limit(visibleCount.toLong())
     }
 
-    val publications = mutableListOf<FeedPage>()
+    val publications = mutableListOf<LegacyFeedPage>()
     if (following) {
         val follows = feedPage(db.collection("feed_following").document(uid).collection("channels"), retry)
         pages += follows
@@ -226,7 +226,7 @@ internal fun feedAuthorName(db: FirebaseFirestore, uid: String): String =
         ?: "Participante do Átrio"
 
 @Composable
-private fun feedChannelName(db: FirebaseFirestore, uid: String): String? =
+internal fun feedChannelName(db: FirebaseFirestore, uid: String): String? =
     feedDocument(db, "feed_channels", uid)?.getString("name")
 
 @Composable
@@ -246,13 +246,14 @@ internal fun feedDocument(db: FirebaseFirestore, collection: String, id: String)
 }
 
 @Composable
-private fun FeedPublicationDetail(
+internal fun FeedPublicationDetail(
     db: FirebaseFirestore,
     uid: String,
     id: String,
     friends: Set<String>,
     blockedMembers: Set<String>,
     onBack: () -> Unit,
+    v2Image: Boolean = false,
 ) {
     val post = feedDocument(db, "feed_posts", id)
     val authorUid = post?.getString("authorUid")
@@ -262,7 +263,7 @@ private fun FeedPublicationDetail(
         item { TextButton(onClick = onBack) { Text("Voltar ao feed") } }
         item {
             if (post != null && visible) {
-                FeedPublicationBody(post, uid)
+                FeedPublicationBody(post, uid, v2Image)
                 FeedConversation(db, post, uid)
             } else Text("Publicação indisponível.")
         }
@@ -270,12 +271,14 @@ private fun FeedPublicationDetail(
 }
 
 @Composable
-internal fun FeedPublicationBody(post: DocumentSnapshot, uid: String) {
+internal fun FeedPublicationBody(post: DocumentSnapshot, uid: String, v2Image: Boolean = false) {
     if (post.getString("format") == "question") Text("Pergunta",
         style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
     post.getString("title")?.takeIf { it.isNotBlank() }?.let {
         Text(it, style = MaterialTheme.typography.titleMedium)
     }
     post.getString("body")?.takeIf { it.isNotBlank() }?.let { Text(it) }
-    if (post.getBoolean("hasImage") == true) FeedPublicationImage(post, uid)
+    if (post.getBoolean("hasImage") == true) {
+        if (v2Image) FeedCardImage(post, uid) else FeedPublicationImage(post, uid)
+    }
 }

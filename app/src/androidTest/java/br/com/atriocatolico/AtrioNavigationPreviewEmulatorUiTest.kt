@@ -56,7 +56,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
     }
 
     private fun setFeedEnabled(enabled: Boolean = true) {
-        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/app_config/community_feed"
+        patchEmulatorDocument("app_config/community_feed",
+            """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false}}""")
+    }
+
+    private fun patchEmulatorDocument(document: String, fields: String) {
+        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$document"
         val conn = URL(endpoint).openConnection() as HttpURLConnection
         try {
             conn.instanceFollowRedirects = false
@@ -67,9 +72,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
             conn.outputStream.use {
-                it.write("""{"fields":{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false}}}""".toByteArray())
+                it.write("""{"fields":$fields}""".toByteArray())
             }
-            check(conn.responseCode in 200..299) { "Configuração fictícia de feed recusada: HTTP " + conn.responseCode }
+            check(conn.responseCode in 200..299) { "Fixture fictícia recusada: HTTP " + conn.responseCode }
         } finally { conn.disconnect() }
     }
 
@@ -98,11 +103,58 @@ class AtrioNavigationPreviewEmulatorUiTest {
             "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
         Tasks.await(db.collection("profiles").document(user.uid).set(mapOf(
             "displayName" to "Navegação QA", "createdAt" to FieldValue.serverTimestamp())), 25, TimeUnit.SECONDS)
+        val postTitle = "Pergunta da navegação QA $nonce"
+        val publicAuthor = "navigation-channel-$nonce"
+        patchEmulatorDocument("feed_channels/$publicAuthor",
+            """{"name":{"stringValue":"Canal fictício de navegação"}}""")
+        patchEmulatorDocument("feed_posts/navigation-post-$nonce", """{
+            "authorUid":{"stringValue":"$publicAuthor"},
+            "destination":{"stringValue":"channel"},
+            "format":{"stringValue":"question"},
+            "title":{"stringValue":"$postTitle"},
+            "body":{"stringValue":"Publicação fictícia para validar o Feed 2.0"},
+            "published":{"booleanValue":true},
+            "hasImage":{"booleanValue":false},
+            "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce)}"}
+        }""")
         try {
             compose.setContent { OnlineAtrioApp(compose.activity) }
             waitFor("atrio-navigation-channels")
             select("home")
             waitFor("atrio-community-feed")
+            val feed = compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
+            feed.performScrollToNode(hasTestTag("atrio-feed-refresh"))
+            compose.onNodeWithTag("atrio-feed-refresh").assertIsDisplayed()
+            feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
+            compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
+            feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
+            compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
+            // Check the question filter and wait for the server-confirmed card.
+            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
+            compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
+            val targetCard = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(postTitle))
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+            while (true) {
+                try {
+                    feed.performScrollToNode(targetCard)
+                    break
+                } catch (notReady: AssertionError) {
+                    if (System.nanoTime() >= deadline) throw notReady
+                    Thread.sleep(100)
+                }
+            }
+            compose.onNode(hasTestTag("atrio-feed-open") and hasAnyAncestor(targetCard),
+                useUnmergedTree = true).performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-community-feed").fetchSemanticsNodes().isEmpty() &&
+                    compose.onAllNodesWithText(postTitle).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(postTitle).assertIsDisplayed()
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitFor("atrio-community-feed")
+            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
+            compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
+            feed.performScrollToIndex(0)
             capture("01-inicio")
             select("chat")
             waitFor("atrio-chats-screen")
