@@ -1,0 +1,27 @@
+name: QA - contrato do bloqueio operacional inativo
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-operational-claim-candidate.yml'
+      - 'scripts/qa_v2_*.py'
+      - 'scripts/test_qa_v2_*.py'
+      - 'scripts/qa_presign_guard.py'
+      - 'scripts/qa_single_sign_preflight.py'
+      - 'cloudflare/qa-emission-ledger-operacional/**'
+permissions: {}
+jobs:
+  contract:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-v2-claim-binding' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Provar o bloqueio sem socket de produção nem credenciais
+        run: |
+          python3 -m unittest -v scripts.test_qa_presign_guard scripts.test_qa_single_sign_preflight scripts.test_qa_d1_schema scripts.test_qa_v2_signing_gate scripts.test_qa_v2_apk_from_claim
+          node --test cloudflare/qa-emission-ledger-operacional/*.test.mjs
