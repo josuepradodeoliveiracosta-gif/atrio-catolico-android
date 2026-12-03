@@ -59,10 +59,10 @@ jobs:
     permissions:
       actions: read
     env:
-      ORIGIN_RUN: '0'
-      ORIGIN_AUTH: 'unset'
-      ORIGIN_SIG: 'unset'
-      ORIGIN_KEY: 'unset'
+      ORIGIN_RUN: '47130550443'
+      ORIGIN_AUTH: 'a71207b8e500d7589b42db05ae1ef2b600c1c4a04f9b738fb004746333e59400'
+      ORIGIN_SIG: '562c914241f682fbd4290ca3eac995ffb97cfd8281aac26da59e52279fb7b27e'
+      ORIGIN_KEY: '7b413a84d1c2de77d23b26ca3e31e38eb7b4ce22471c534e021109dc667c430d'
       MODE: ${{ github.event.action }}
     steps:
       - name: Buscar a evidência do ensaio pelo run exato
