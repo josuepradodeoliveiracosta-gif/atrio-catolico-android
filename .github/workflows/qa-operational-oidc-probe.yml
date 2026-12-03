@@ -1,0 +1,88 @@
+name: QA - autenticação real do endpoint somente leitura
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+    paths: ['.github/workflows/qa-operational-oidc-probe.yml']
+
+permissions: {}
+
+jobs:
+  identity:
+    if: github.event.pull_request.number == 566 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-presign-fail-closed' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Exibir somente IDs públicos para fixar esta execução
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ID" =~ ^[1-9][0-9]+$ ]]
+          [[ "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          printf 'PROBE_IDENTITY RUN=%s WORKFLOW_SHA=%s EVENT_SHA=%s\n' "$GITHUB_RUN_ID" "$GITHUB_WORKFLOW_SHA" "$GITHUB_SHA"
+
+  probe:
+    needs: identity
+    if: github.event.pull_request.number == 566 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-presign-fail-closed' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - name: Confirmar autorização e negações no serviço real
+        run: |
+          node --input-type=module <<'JS'
+          const endpoint = "https://atrio-qa-emission-ledger-operacional.atrio-catolico.workers.dev";
+          const aud = "atrio-qa-ledger-operacional-probe-v1";
+          const tokenRequest = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+          const tokenCredential = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+          const options = {redirect:"error",signal:AbortSignal.timeout(10000)};
+          async function jwt(audience) {
+            const url = new URL(tokenRequest);
+            if (url.protocol !== "https:") throw Error("OIDC transport not HTTPS");
+            url.searchParams.set("audience", audience);
+            const response = await fetch(url, {...options,headers:{Authorization:"Bearer "+tokenCredential}});
+            if (!response.ok) throw Error("OIDC token unavailable: "+response.status);
+            const {value} = await response.json();
+            if (typeof value !== "string" || !value) throw Error("OIDC token unavailable");
+            return value;
+          }
+          async function call(path, token, method="GET") {
+            return fetch(endpoint + path, {method,...options,
+              headers:token ? {Authorization:"Bearer "+token} : {}});
+          }
+          function check(label, response, expected) {
+            if (response.status !== expected)
+              throw Error(label+" returned "+response.status+" not "+expected);
+            console.log("PROBE_OK",label,expected);
+          }
+          let ready = false;
+          for (let i=0;i<48;i++) {
+            try {
+              if ((await call("/v2/probe")).status === 401) {
+                ready = true;
+                break;
+              }
+            } catch {}
+            await new Promise(r=>setTimeout(r,5000));
+          }
+          if (!ready) throw Error("Read-only endpoint is not ready");
+          const token = await jwt(aud);
+          check("anonymous denied", await call("/v2/probe"), 401);
+          check("wrong audience denied", await call("/v2/probe", await jwt(aud + "-wrong")), 403);
+          check("mutation unavailable", await call("/v2/reserve", token, "POST"), 404);
+          const approved = await call("/v2/probe",token);
+          if (!approved.ok) {
+            // Diagnostic metadata only, never JWT, credentials or response bodies.
+            const payload=JSON.parse(Buffer.from(token.split(".")[1],"base64url"));
+            const facts=Object.fromEntries(["repository","repository_id","repository_owner_id",
+              "actor_id","event_name","ref","head_ref","base_ref","workflow_ref","sub",
+              "runner_environment","run_attempt"].map(k=>[k,String(payload[k]).slice(0,250)]));
+            console.log("PROBE_CONTEXT",JSON.stringify(facts));
+          }
+          check("signed identity accepted", approved, 200);
+          const g = await approved.json();
+          if (g.ok !== true || g.mode !== "read-only" || g.reservations !== 0 || g.signing_claims !== 0)
+            throw Error("D1 read-only proof unavailable");
+          console.log("PROBE_D1_READ_ONLY_OK");
+          JS
