@@ -1,0 +1,71 @@
+name: QA - negar antes da assinatura simulada
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-presign-guard-fixture.yml'
+      - 'scripts/*qa_presign_guard.py'
+
+permissions: {}
+
+jobs:
+  gate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-presign-fail-closed' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    outputs:
+      valid: ${{ steps.valid.outputs.approved }}
+      missing: ${{ steps.missing.outputs.approved }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Testar as negativas do pré-portão
+        run: python3 -m unittest -v scripts.test_qa_presign_guard
+      - name: Prova fictícia válida
+        id: valid
+        run: python3 -m scripts.test_qa_presign_guard with-mark
+      - name: Registro fictício ausente
+        id: missing
+        run: python3 -m scripts.test_qa_presign_guard missing-mark
+
+  fixture_allowed:
+    needs: gate
+    if: needs.gate.outputs.valid == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo 'PUBLIC_FIXTURE_ONLY gate allowed job; no credentials or signing'
+
+  fixture_denied:
+    needs: gate
+    if: needs.gate.outputs.missing == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo 'BUG: next job started without authorization'
+          exit 1
+
+  audit:
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-presign-fail-closed' && github.run_attempt == 1
+    needs: [gate, fixture_allowed, fixture_denied]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GATE_RESULT: ${{ needs.gate.result }}
+      VALID_RESULT: ${{ needs.fixture_allowed.result }}
+      DENIED_RESULT: ${{ needs.fixture_denied.result }}
+      VALID: ${{ needs.gate.outputs.valid }}
+      MISSING: ${{ needs.gate.outputs.missing }}
+    steps:
+      - name: Exigir sucesso na prova válida e etapa ausente para prova faltando
+        run: |
+          set -euo pipefail
+          test "$GATE_RESULT $VALID_RESULT $DENIED_RESULT $VALID $MISSING" = 'success success skipped true false'
+          echo 'PRESIGN_NO_KEY_BARRIER_OK: valid=started missing=skipped'
