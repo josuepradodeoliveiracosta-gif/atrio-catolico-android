@@ -1,0 +1,17 @@
+    // Leitura das insígnias no QA Celular. Pontos e configuração são do backend.
+    match /contribution_progress/{uid} {
+      allow get: if qaOwner(uid);
+      allow list, write: if false;
+    }
+    match /contribution_highlight_settings/{uid} {
+      allow get: if qaOwner(uid);
+      allow list, write: if false;
+    }
+    match /contribution_public/{uid} {
+      allow get: if qaTester() && qaMemberUid(uid);
+      allow list, write: if false;
+    }
+    match /contribution_config/feed_rollout {
+      allow get: if qaTester();
+      allow list, write: if false;
+    }
