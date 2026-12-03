@@ -171,12 +171,8 @@ jobs:
 
   assinatura:
     name: Assinatura protegida do APK 42
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' &&
-      github.ref == 'refs/heads/main' && github.ref_protected &&
-      github.actor == 'josuepradodeoliveiracosta-gif' &&
-      github.run_attempt == 1 && inputs.source_sha == 'ff9c990df818de095bbdf1973540e7b6ca611493'
+    # Histórico: não usar o ambiente de assinatura legado.
+    if: ${{ false && (github.event_name == 'workflow_dispatch' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/main' && github.ref_protected && github.actor == 'josuepradodeoliveiracosta-gif' && github.run_attempt == 1 && inputs.source_sha == 'ff9c990df818de095bbdf1973540e7b6ca611493') }}
     environment: qa-geral-celular-assinatura
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -128,7 +128,8 @@ jobs:
           echo "Ensaio descartável aprovado; nenhuma assinatura permanente utilizada."
 
   build:
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_delivery && inputs.highest_issued_code == '57' && (inputs.installed_code == '56' || inputs.installed_code == '57') && inputs.source_sha == 'd4a71c08cf96bbbc719b7485149b99525515cbc8' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == 'josuepradodeoliveiracosta-gif'
+    # Histórico: não usar o ambiente de assinatura legado.
+    if: ${{ false && (github.event_name == 'workflow_dispatch' && inputs.confirm_delivery && inputs.highest_issued_code == '57' && (inputs.installed_code == '56' || inputs.installed_code == '57') && inputs.source_sha == 'd4a71c08cf96bbbc719b7485149b99525515cbc8' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == 'josuepradodeoliveiracosta-gif') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
@@ -204,7 +205,8 @@ jobs:
 
   sign:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.confirm_delivery && inputs.highest_issued_code == '57' && (inputs.installed_code == '56' || inputs.installed_code == '57') && inputs.source_sha == 'd4a71c08cf96bbbc719b7485149b99525515cbc8' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == 'josuepradodeoliveiracosta-gif'
+    # Histórico: não usar o ambiente de assinatura legado.
+    if: ${{ false && (github.event_name == 'workflow_dispatch' && inputs.confirm_delivery && inputs.highest_issued_code == '57' && (inputs.installed_code == '56' || inputs.installed_code == '57') && inputs.source_sha == 'd4a71c08cf96bbbc719b7485149b99525515cbc8' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && github.actor == 'josuepradodeoliveiracosta-gif') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: qa-geral-celular-assinatura

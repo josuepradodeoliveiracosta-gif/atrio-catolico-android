@@ -1,0 +1,115 @@
+name: QA - ensaio protegido sem chave real
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-geral-celular*.yml'
+      - '.github/workflows/qa-assinatura-v2-ensaio.yml'
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Negar sem recibo ou testar com chave descartável (sem APK)'
+        type: choice
+        required: true
+        default: deny_missing_receipt
+        options: [deny_missing_receipt, sample_disposable]
+permissions: {}
+
+jobs:
+  legacy_audit:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Confirmar que nenhum job legado pode entrar no ambiente de assinatura
+        run: |
+          ruby -ryaml - <<'RUBY'
+          expected = 'qa-geral-celular-assinatura'
+          count = 0
+          files = 0
+          Dir.glob('.github/workflows/*.{yml,yaml}').each do |path|
+            node = YAML.safe_load_file(path, aliases: true)
+            next unless node.is_a?(Hash)
+            hit = false
+            node.fetch('jobs', {}).each do |name, job|
+              env = job['environment']
+              env = env['name'] if env.is_a?(Hash)
+              next unless env == expected
+              condition = job['if']
+              abort("Ambiente legado alcançável: #{path}/#{name}") unless
+                condition.is_a?(String) && condition.start_with?(36.chr + '{{ false && (') && condition.end_with?(') }}')
+              count += 1
+              hit = true
+            end
+            files += 1 if hit
+          end
+          abort("Inventário inesperado: #{files} fluxos, #{count} jobs") unless files == 20 && count == 37
+          puts "LEGACY_SIGNING_QUARANTINE_OK #{files} #{count}"
+          RUBY
+
+  no_proof:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'josuepradodeoliveiracosta-gif/atrio-catolico-android' &&
+      github.actor == 'josuepradodeoliveiracosta-gif' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      grant: ${{ steps.deny.outputs.grant }}
+    steps:
+      - id: deny
+        name: Simular ausência de autorização e recibo de reserva
+        run: echo 'grant=false' >> "$GITHUB_OUTPUT"
+
+  blocked_environment:
+    needs: no_proof
+    if: inputs.scenario == 'deny_missing_receipt' && needs.no_proof.outputs.grant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: qa-emissao-assinatura-v2
+    steps:
+      - run: exit 1
+
+  disposable_key:
+    needs: no_proof
+    if: inputs.scenario == 'sample_disposable' && needs.no_proof.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    environment: qa-emissao-assinatura-v2
+    steps:
+      - name: Verificar texto fictício com chave descartável após a aprovação do ambiente
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          d=$(mktemp -d)
+          trap 'rm -rf -- "$d"' EXIT
+          printf '%s\n' 'QA fixture; not an APK or an emission authorization' > "$d/message"
+          openssl genpkey -algorithm ED25519 -out "$d/key"
+          openssl pkey -in "$d/key" -pubout -out "$d/public"
+          openssl pkeyutl -sign -rawin -inkey "$d/key" -in "$d/message" -out "$d/signature"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$d/public" -in "$d/message" -sigfile "$d/signature"
+          echo 'QA_DISPOSABLE_ENVIRONMENT_PROBE_OK'
+
+  audit:
+    if: always() && github.event_name == 'workflow_dispatch' && needs.no_proof.result == 'success'
+    needs: [no_proof, blocked_environment, disposable_key]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      DENIED: ${{ needs.blocked_environment.result }}
+      DISPOSABLE: ${{ needs.disposable_key.result }}
+      SCENARIO: ${{ inputs.scenario }}
+    steps:
+      - shell: bash
+        run: |
+          set -euo pipefail
+          case "$SCENARIO" in
+            deny_missing_receipt) test "$DENIED $DISPOSABLE" = "skipped skipped" ;;
+            sample_disposable) test "$DENIED $DISPOSABLE" = "skipped success" ;;
+            *) exit 1 ;;
+          esac
