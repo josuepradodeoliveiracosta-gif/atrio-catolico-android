@@ -500,6 +500,14 @@ run_suite DesignV2UiTest
 run_suite ThreeBotsAndroidUiTest
 run_suite ThreeBotsAuthenticatedAndroidUiTest
 run_suite ThreeBotsOnlineEmulatorTest
+# Benchmark focal do feed: após bots aprovados, antes das regras candidatas.
+# Apenas emulador efêmero do grupo bots; não altera suites, gates ou workflows.
+if [[ "$qa_group" == "bots" && "$qa_apk" == "qaGeral" && "${CI:-}" == true && "$qa_failed" == 0 ]]; then
+  if ! python3 scripts/measure-feed-m0-cold-qa.py; then
+    qa_failed=1
+    echo "QA Android: baseline a frio do feed incompleta"
+  fi
+fi
 if [[ "$qa_group" == "all" || "$qa_group" == "bots" ]]; then
   # Carregar as Rules candidatas só depois dos bots, no mesmo emulador local.
   node --test firebase/qa-general/compose-parity-rules.test.mjs
