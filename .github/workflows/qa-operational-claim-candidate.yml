@@ -15,7 +15,7 @@ on:
 permissions: {}
 jobs:
   contract:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring' || github.head_ref == 'test/qa-v2-arm-signer' || github.head_ref == 'test/qa-v2-age-transfer' || github.head_ref == 'test/qa-v2-arm-round60' || github.head_ref == 'test/qa-v2-round-input' || github.head_ref == 'test/qa-v2-round62') && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring' || github.head_ref == 'test/qa-v2-arm-signer' || github.head_ref == 'test/qa-v2-age-transfer' || github.head_ref == 'test/qa-v2-arm-round60' || github.head_ref == 'test/qa-v2-round-input' || github.head_ref == 'test/qa-v2-round63') && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -34,12 +34,12 @@ jobs:
   reusable_input_contract:
     # Exercise actual workflow_call schema on an authorized PR branch.
     # The called jobs require workflow_dispatch and protected main, so neither runs here.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-round-input' || github.head_ref == 'test/qa-v2-round62') && github.run_attempt == 1
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-round-input' || github.head_ref == 'test/qa-v2-round63') && github.run_attempt == 1
     permissions:
       contents: read
       actions: read
       id-token: write
     uses: ./.github/workflows/qa-single-signing-candidate.yml
     with:
-      qa_round: '62'
+      qa_round: '63'
       source_sha: ${{ github.sha }}

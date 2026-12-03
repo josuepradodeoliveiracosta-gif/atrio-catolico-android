@@ -52,24 +52,28 @@ val atrioQaGeralCelularRound43 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43"
 val atrioQaGeralCelularRound43Fixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_FIXTURE") == "1"
 val atrioQaGeralCelularRound43NoticeLab = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_NOTICE_LAB") == "1"
 val atrioQaGeralCelularRound62 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA62") == "1"
-require(!atrioQaGeralCelularRound62 ||
+val atrioQaGeralCelularRound63 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA63") == "1"
+require(!(atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63) ||
     (atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
         !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaGeralCelularPilot &&
         !atrioQaGeralCelularRound41 && !atrioQaGeralCelularRound42 && !atrioQaGeralCelularRound43 &&
         !atrioQaGeralCelularRoundFixture && !atrioQaGeralCelularRound43Fixture &&
         !atrioQaGeralCelularRound43NoticeLab &&
         System.getenv("ATRIO_QA_GERAL_CELULAR_APP_ID") == "1:835727158563:android:4258e81cc0ccc4df5cb096")) {
-    "QA62 só aceita o aplicativo Firebase de QA registrado e a variante funcional sem push."
+    "QA62/63 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
 }
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
-    atrioQaGeralCelularRound43).count { it } <= 1) {
+    atrioQaGeralCelularRound43, atrioQaGeralCelularRound62, atrioQaGeralCelularRound63).count { it } <= 1) {
     "Escolha somente uma rodada de QA Geral Celular."
 }
 val atrioQaGeralCelularRound =
     atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43
 val atrioQaCelularNavigation = System.getenv("ATRIO_QA_CELULAR_NAVIGATION") == "1"
+require(!atrioQaGeralCelularRound63 || atrioQaCelularNavigation) {
+    "QA63 exige a navegação de cinco abas e o Feed 2.0."
+}
 require(!atrioQaCelularNavigation || (atrioQaGeralBuild && atrioQaGeralRemote &&
-    atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62) &&
+    atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63) &&
     !atrioQaGeralCelularFicticio && !atrioQaGeralCelularRoundFixture &&
     !atrioQaGeralCelularRound43Fixture && !atrioQaGeralCelularRound43NoticeLab &&
     !atrioQaGeralCelularPilot && !atrioQaGeralPush)) {
@@ -554,6 +558,7 @@ androidComponents {
             val pairSuffix = if (atrioQaGeralCelularPairCode.isEmpty()) "" else "-$atrioQaGeralCelularPairCode"
             val functionalSuffix = when {
                 atrioQaGeralCelularRound62 -> "-rodada-62"
+                atrioQaGeralCelularRound63 -> "-rodada-63"
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> "-rodada-43"
                 atrioQaGeralCelularRound42 -> "-rodada-42"
@@ -564,6 +569,7 @@ androidComponents {
             output.versionName.set("$atrioDebugVersionName-$suffix$pairSuffix$functionalSuffix")
             val code = when {
                 atrioQaGeralCelularRound62 -> 62
+                atrioQaGeralCelularRound63 -> 63
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> 43
                 atrioQaGeralCelularRound42 -> 42
