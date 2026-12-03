@@ -12,11 +12,10 @@ from pathlib import Path
 from scripts.qa_d1_reservation_receipt import check_receipt
 from scripts.qa_presign_guard import Deny, OP_PREFIX, REPO, require_proof
 
+from scripts.qa_rules_snapshot import CREATION_RULESET, IMMUTABLE_RULESET, OWNER_ID, snapshot_digest
+
 ENTRY = f"{REPO}/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main"
 OWNER = REPO.split("/")[0]
-OWNER_ID = 347622360
-CREATION_RULESET = 28674462
-IMMUTABLE_RULESET = 28674516
 
 
 def reject(reason):
@@ -63,19 +62,6 @@ def load_public_evidence(path, token):
         conn.close()
 
 
-def check_creation_ruleset(rule):
-    if (not isinstance(rule, dict) or rule.get("id") != CREATION_RULESET
-        or rule.get("source_type") != "Repository" or rule.get("source") != REPO
-        or rule.get("target") != "tag" or rule.get("enforcement") != "active"
-        or rule.get("conditions") != {
-            "ref_name": {"include": ["refs/tags/" + OP_PREFIX + "*"], "exclude": []}
-        } or rule.get("rules") != [{"type": "creation"}]
-        or rule.get("bypass_actors") != [
-            {"actor_id": OWNER_ID, "actor_type": "User", "bypass_mode": "always"}
-        ]):
-        reject("UNVERIFIED_CREATION_RULESET")
-
-
 def verified_context(env, getter=load_public_evidence, clock=time.time):
     required = {
         "GITHUB_REPOSITORY": REPO, "GITHUB_REF": "refs/heads/main",
@@ -113,8 +99,9 @@ def verified_context(env, getter=load_public_evidence, clock=time.time):
     if candidate.get("sha") != source_sha:
         reject("CANDIDATE_MISMATCH")
     tree = sha(candidate.get("tree", {}).get("sha"))
-    check_creation_ruleset(getter(f"/rulesets/{CREATION_RULESET}", token))
+    creation = getter(f"/rulesets/{CREATION_RULESET}", token)
     ruleset = getter(f"/rulesets/{rulesid}", token)
+    rules_digest = snapshot_digest(creation, ruleset, owner_read=False, now=int(clock()))
     tag_name = OP_PREFIX + str(round_id)
     marker = getter(f"/git/ref/tags/{tag_name}", token)
     tag_sha = sha(marker.get("object", {}).get("sha"))
@@ -131,7 +118,8 @@ def verified_context(env, getter=load_public_evidence, clock=time.time):
     expected = dict(checkpoint, repo=REPO, attempt=1, ruleset_id=rulesid, marker_sha=tag_sha,
                     scope="qa-sign", environment="qa-emissao-assinatura-v2")
     require_proof(payload, signature, key, pinned_sha256=fingerprint, expected=expected,
-                  ruleset=ruleset, marker=marker, run=run, now=int(clock()))
+                  ruleset=ruleset, marker=marker, run=run, now=int(clock()),
+                  attested_rules_digest=rules_digest)
     digest = hashlib.sha256(payload).hexdigest()
     reservation = {"round": round_id, "run_id": str(rid), "workflow_sha": route_sha,
                    "source_sha": source_sha, "source_tree": tree, "marker_sha": tag_sha,

@@ -5,8 +5,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import json
 import subprocess
+from unittest.mock import patch
 
 from scripts.qa_presign_guard import Deny, REPO
+from scripts.qa_rules_snapshot import snapshot_digest
+from scripts.qa_sign_owner_permit import bind_context, main as sign_owner_permit
+from scripts.qa_presign_guard import verify_signature
 from scripts.qa_single_sign_preflight import CREATION_RULESET, ENTRY, IMMUTABLE_RULESET, OWNER, OWNER_ID, preflight, verified_context
 
 ROUTE = "a" * 40
@@ -51,9 +55,19 @@ class CandidateTest(unittest.TestCase):
     def test_annotated_tag_signed_and_bound(self):
         context = dict(round=ROUND, run_id=2, workflow_id=3, route_sha=ROUTE, source_sha=SOURCE,
                        source_tree=TREE)
+        rules = dict(id=IMMUTABLE_RULESET, source=REPO, source_type="Repository", target="tag",
+                     enforcement="active", bypass_actors=[], updated_at="2026-09-21T00:00:00Z",
+                     conditions={"ref_name": {"include": ["refs/tags/atrio-qa-consumed-*"],
+                                               "exclude": []}},
+                     rules=[{"type": "deletion"}, {"type": "update"}])
+
+        create_rule = dict(rules, id=CREATION_RULESET, rules=[{"type": "creation"}],
+                           bypass_actors=[{"actor_type": "User", "actor_id": OWNER_ID,
+                                           "bypass_mode": "always"}])
         data = dict(context, repo=REPO, attempt=1, ruleset_id=IMMUTABLE_RULESET, marker_sha=TAG,
                     scope="qa-sign", environment="qa-emissao-assinatura-v2",
-                    issued=NOW - 5, expires=NOW + 1)
+                    issued=NOW - 5, expires=NOW + 1,
+                    rules_snapshot_sha256=snapshot_digest(create_rule, rules, owner_read=True, now=NOW))
         payload = json.dumps(data, sort_keys=True).encode()
         def pack(value):
             return base64.b64encode(value).decode("ascii")
@@ -87,11 +101,6 @@ class CandidateTest(unittest.TestCase):
         run = dict(id=2, workflow_id=3, head_sha=ROUTE, run_attempt=1, head_branch="main",
                    event="workflow_dispatch", path=".github/workflows/qa-emissao-qa-autorizada.yml",
                    actor={"login": OWNER}, head_repository={"full_name": REPO})
-        rules = dict(id=IMMUTABLE_RULESET, source=REPO, source_type="Repository", target="tag",
-                     enforcement="active", bypass_actors=[],
-                     conditions={"ref_name": {"include": ["refs/tags/atrio-qa-consumed-*"],
-                                               "exclude": []}},
-                     rules=[{"type": "deletion"}, {"type": "update"}])
         marker = {"ref": "refs/tags/" + tag_name, "object": {"type": "tag", "sha": TAG}}
         tag_obj = {"sha": TAG, "tag": tag_name, "message": json.dumps(
             context, sort_keys=True, separators=(",", ":")),
@@ -99,9 +108,7 @@ class CandidateTest(unittest.TestCase):
                        "url": f"https://api.github.com/repos/{REPO}/git/commits/{ROUTE}"}}
         responses = {"/actions/runs/2": run, f"/git/commits/{SOURCE}": {
             "sha": SOURCE, "tree": {"sha": TREE}}, f"/rulesets/{IMMUTABLE_RULESET}": rules,
-                     f"/rulesets/{CREATION_RULESET}": dict(rules, id=CREATION_RULESET,
-                         rules=[{"type":"creation"}], bypass_actors=[{"actor_type":"User",
-                                      "actor_id":OWNER_ID,"bypass_mode":"always"}]),
+                     f"/rulesets/{CREATION_RULESET}": create_rule,
             f"/git/ref/tags/{tag_name}": marker, f"/git/tags/{TAG}": tag_obj}
 
         def get(path, token):
@@ -126,5 +133,58 @@ class CandidateTest(unittest.TestCase):
             preflight(env, get, lambda: NOW)
         tag_obj["message"] = json.dumps(context, sort_keys=True, separators=(",", ":"))
         del rules["bypass_actors"]
+        del creator_rule["bypass_actors"]
+        self.assertEqual(preflight(env, get, lambda: NOW), hashlib.sha256(payload).hexdigest())
+        unsigned = {k: v for k, v in data.items() if k not in {"issued", "expires", "rules_snapshot_sha256"}}
+        with self.assertRaisesRegex(Deny, "^UNVERIFIED_CREATION_RULESET$"):
+            bind_context(unsigned, ROUND, 2, NOW, creator_rule, rules)
+        creator_rule["bypass_actors"] = [{"actor_type":"User","actor_id":OWNER_ID,"bypass_mode":"always"}]
+        with self.assertRaisesRegex(Deny, "^UNVERIFIED_RULESET$"):
+            bind_context(unsigned, ROUND, 2, NOW, creator_rule, rules)
+        rules["bypass_actors"] = []
+        self.assertEqual(bind_context(unsigned, ROUND, 2, NOW, creator_rule, rules)["expires"], NOW + 300)
+        with self.assertRaisesRegex(Deny, "^INVALID_CONTEXT$"):
+            bind_context(unsigned, ROUND, 3, NOW, creator_rule, rules)
+        for changed in (creator_rule, rules):
+            changed["updated_at"] = "2026-09-20T00:00:00Z"
+            with self.assertRaisesRegex(Deny, "^WRONG_AUTHORIZATION$"):
+                preflight(env, get, lambda: NOW)
+            changed["updated_at"] = "2026-09-21T00:00:00Z"
+        rules["bypass_actors"] = [{"actor_type":"User","actor_id":OWNER_ID,"bypass_mode":"always"}]
         with self.assertRaisesRegex(Deny, "^UNVERIFIED_RULESET$"):
             preflight(env, get, lambda: NOW)
+        rules["bypass_actors"] = []
+        del rules["updated_at"]
+        with self.assertRaisesRegex(Deny, "^INVALID_RULESET_REVISION$"):
+            preflight(env, get, lambda: NOW)
+
+
+    def test_owner_debian_entry_uses_local_key_and_emits_only_signed_context(self):
+        base = dict(source=REPO, source_type="Repository", target="tag", enforcement="active",
+                    updated_at="2026-09-21T00:00:00Z",
+                    conditions={"ref_name":{"include":["refs/tags/atrio-qa-consumed-*"],"exclude":[]}})
+        create = dict(base, id=CREATION_RULESET, rules=[{"type":"creation"}],
+                      bypass_actors=[{"actor_type":"User","actor_id":OWNER_ID,"bypass_mode":"always"}])
+        fixed = dict(base, id=IMMUTABLE_RULESET, rules=[{"type":"update"},{"type":"deletion"}],
+                     bypass_actors=[])
+        ctx = dict(round=ROUND, run_id=2, workflow_id=3, route_sha=ROUTE, source_sha=SOURCE,
+                   source_tree=TREE, marker_sha=TAG, repo=REPO, attempt=1, ruleset_id=IMMUTABLE_RULESET,
+                   scope="qa-sign", environment="qa-emissao-assinatura-v2")
+        with TemporaryDirectory() as directory:
+            parent = Path(directory)
+            key, pub, context, out = [parent / x for x in ["key", "pub", "context.json", "signed"]]
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", key], check=True)
+            subprocess.run(["openssl", "pkey", "-in", key, "-pubout", "-out", pub], check=True)
+            context.write_text(json.dumps(ctx), encoding="utf-8")
+            argv = ["sign", "--context", str(context), "--round", str(ROUND), "--run", "2",
+                    "--supervisor-key", str(key), "--output-dir", str(out)]
+            with patch("sys.argv", argv), patch("scripts.qa_sign_owner_permit.time.time", return_value=NOW), \
+                 patch("scripts.qa_sign_owner_permit.gh_read",
+                       side_effect=[str(OWNER_ID).encode(), json.dumps(create).encode(), json.dumps(fixed).encode()]):
+                self.assertEqual(sign_owner_permit(), 0)
+            self.assertEqual(sorted(x.name for x in out.iterdir()), ["permit.json", "permit.sig"])
+            payload = (out / "permit.json").read_bytes()
+            public = pub.read_bytes()
+            verify_signature(payload, (out / "permit.sig").read_bytes(), public,
+                             hashlib.sha256(public).hexdigest())
+            self.assertEqual(json.loads(payload), bind_context(ctx, ROUND, 2, NOW, create, fixed))
