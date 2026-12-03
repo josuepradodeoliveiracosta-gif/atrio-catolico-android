@@ -17,6 +17,10 @@ from scripts.qa_v2_apk_from_claim import QA_CERT
 TARGET = "qa-emissao-assinatura-v2"
 TARGET_ID = 29450417482
 LEGACY = "qa-geral-celular-assinatura"
+CLOSED_WORKFLOW_BLOBS = {
+    "qa-single-signing-candidate.yml": "e41472f61b62cb860330d450a18de931fddb30ce",
+    "qa-emissao-qa-autorizada.yml": "42d884140e627adc132894582d601c63a050142b",
+}
 KEYS = ("ATRIO_QA_V2_KEYSTORE_BASE64", "ATRIO_QA_V2_KEY_ALIAS",
         "ATRIO_QA_V2_STORE_PASSWORD", "ATRIO_QA_V2_KEY_PASSWORD")
 API = f"repos/{REPO}"
@@ -58,10 +62,14 @@ def check_boundaries():
                 == [("qa-emissao-legada-bloqueada","branch")], "ASSINATURA_LEGADA_NAO_ISOLADA")
     # Confirm this remains a staging operation, not an implicit release.
     ref = fetch(API+"/branches/main")["commit"]["sha"]
-    for filename, barriers in (("qa-single-signing-candidate.yml", 2), ("qa-emissao-qa-autorizada.yml", 1)):
+    for filename, pinned_blob in CLOSED_WORKFLOW_BLOBS.items():
         obj = fetch(f"{API}/contents/.github/workflows/{filename}?ref={ref}")
-        code = base64.b64decode(obj["content"]).decode("utf8")
-        require(code.count("false &&") == barriers, "ROTA_NAO_ESTA_DESATIVADA")
+        raw = base64.b64decode(obj["content"])
+        # Match the exact reviewed workflow bytes, not occurrences in comments.
+        git_blob = hashlib.sha1(f"blob {len(raw)}\x00".encode("ascii") + raw,
+                                usedforsecurity=False).hexdigest()
+        require(obj.get("sha") == pinned_blob and git_blob == pinned_blob,
+                "ROTA_DESATIVADA_NAO_CONFIRMADA")
 
 
 def write_credentials(keystore, alias, store_password, key_password):
@@ -102,7 +110,7 @@ def main():
         if not args.apply:
             print("Ambientes conferidos. Nenhum segredo enviado.")
             return 0
-        alias = input("Alias da chave QA: ").strip()
+        alias = getpass.getpass("Alias da chave QA (não aparece): ").strip()
         require(bool(alias) and not alias.startswith("-"), "ALIAS_INVALIDO")
         store_password = getpass.getpass("Senha do cofre (não aparece): ")
         key_password = getpass.getpass("Senha da chave (Enter se for a mesma): ") or store_password
