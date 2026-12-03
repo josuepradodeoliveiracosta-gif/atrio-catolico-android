@@ -1,0 +1,47 @@
+name: QA - rota única de assinatura (inativa)
+
+# No callers, no workflow_dispatch, no automatic events.
+on:
+  workflow_call:
+    inputs:
+      qa_round:
+        required: true
+        type: number
+      source_sha:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: atrio-qa-sign-${{ inputs.qa_round }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    # Hard interlock. Activation requires a separately reviewed commit.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions: {}
+    environment: qa-emissao-autorizacao-v2
+    steps:
+      # No code is checked out or executed here. The independently tested
+      # verifier needs an explicit trusted entrypoint in a future review.
+      - name: Bloquear autorização nesta candidata inativa
+        run: |
+          echo 'Candidata inativa. Verificador ainda não ligado à execução.' >&2
+          exit 1
+
+  signing_boundary:
+    # Explicitly not linked to the legacy environment. No secret references or
+    # signing command are allowed in this preparation-only candidate.
+    needs: authorize
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: qa-emissao-assinatura-v2
+    permissions: {}
+    steps:
+      - name: Bloquear qualquer assinatura neste rascunho
+        run: |
+          echo 'Rota inativa. Nenhuma chave foi solicitada.' >&2
+          exit 1
