@@ -30,14 +30,17 @@ class ReceiptHandoffTest(unittest.TestCase):
         head, digest = "a" * 40, "b" * 64
         origin = {"id": 42, "head_sha": head, "head_branch": "main",
                   "head_repository_id": REPOSITORY_ID, "repository_id": REPOSITORY_ID}
-        def lookup(name):
+        def lookup(name, now=1735689620):
             return locate_once(42, head, "fixture", lambda path, token: {
                 "total_count": 1, "artifacts": [{"name": name, "id": 8, "expired": False,
-                                                 "size_in_bytes": 500, "workflow_run": origin}]},
-                ready_digest=digest)
+                                                 "size_in_bytes": 500, "created_at": "2025-01-01T00:00:00Z",
+                                                 "workflow_run": origin}]},
+                ready_digest=digest, clock=lambda: now)
         self.assertIsNone(lookup("qa-v2-reservation-42"))
         self.assertIsNone(lookup("qa-v2-ready-42-" + "c" * 64))
-        self.assertEqual(lookup("qa-v2-ready-42-" + digest), 8)
+        self.assertEqual(lookup("qa-v2-ready-42-" + digest), (8, 1735689665))
+        with self.assertRaisesRegex(Deny, "HANDOFF_READY_STALE"):
+            lookup("qa-v2-ready-42-" + digest, now=1735689665)
 
     def test_environment_entries_cannot_add_lines_or_substitute_signature(self):
         fixture = {"D1_RECEIPT": "e30=", "D1_RECEIPT_SIG": base64.b64encode(bytes(64)).decode()}

@@ -38,6 +38,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       - name: Esperar o APK decifrado e conferido antes de reservar
+        id: ready
         env:
           GH_TOKEN: ${{ github.token }}
           QA_TRUSTED_APK_SHA256: ${{ vars.ATRIO_QA_V2_UNSIGNED_APK_SHA256 }}
@@ -59,6 +60,7 @@ jobs:
           D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_B64 }}
           D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
           QA_RESERVATION_MODE: qa-v2-approved
+          QA_READY_UNTIL: ${{ steps.ready.outputs.ready_until }}
         run: python3 -m scripts.qa_v2_reservation_gate
       - name: Preparar o recibo de reserva assinado
         env:

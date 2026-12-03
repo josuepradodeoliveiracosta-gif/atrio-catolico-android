@@ -5,6 +5,7 @@ import json
 import os
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 
 from scripts.qa_presign_guard import Deny, require, unique_object
@@ -13,6 +14,8 @@ from scripts.qa_single_sign_preflight import load_public_evidence, number, sha
 REPOSITORY_ID = 1432799501
 RECEIPT_ENV = ("D1_RECEIPT", "D1_RECEIPT_SIG")
 MAX_SIZE = 16384
+WAIT_SECONDS = 120
+READY_MAX_SECONDS = 65
 
 
 def format_receipt(values):
@@ -29,7 +32,7 @@ def format_receipt(values):
     return values
 
 
-def locate_once(run_id, expected_sha, token, get=load_public_evidence, *, ready_digest=None):
+def locate_once(run_id, expected_sha, token, get=load_public_evidence, *, ready_digest=None, clock=time.time):
     if ready_digest is not None:
         require(re.fullmatch(r"[0-9a-f]{64}", ready_digest), "HANDOFF_READY_DIGEST")
     name = (f"qa-v2-reservation-{run_id}" if ready_digest is None else
@@ -52,6 +55,13 @@ def locate_once(run_id, expected_sha, token, get=load_public_evidence, *, ready_
     require(a.get("expired") is False and type(a.get("size_in_bytes")) is int
             and 0 < a["size_in_bytes"] <= MAX_SIZE
             and type(a.get("id")) is int and a["id"] > 0, "HANDOFF_METADATA")
+    if ready_digest is not None:
+        created = datetime.fromisoformat(a["created_at"])
+        require(created.tzinfo is not None, "HANDOFF_READY_TIME")
+        stamp, now = int(created.timestamp()), int(clock())
+        expires = stamp + READY_MAX_SECONDS
+        require(stamp <= now + 5 and now < expires, "HANDOFF_READY_STALE")
+        return a["id"], expires
     return a["id"]
 
 
@@ -80,12 +90,14 @@ def main():
             require(bool(token), "HANDOFF_TOKEN")
             # Read-only propagation wait. It cannot reserve, claim or retry either operation.
             expected = os.environ["QA_TRUSTED_APK_SHA256"] if action == "locate-ready" else None
-            deadline = time.monotonic() + 120
+            deadline = time.monotonic() + WAIT_SECONDS
             while time.monotonic() < deadline:
                 found = locate_once(run, head, token, ready_digest=expected)
                 if found is not None:
                     if action == "locate":
                         append(Path(os.environ["GITHUB_OUTPUT"]), f"receipt_artifact_id={found}\n")
+                    else:
+                        append(Path(os.environ["GITHUB_OUTPUT"]), f"ready_until={found[1]}\n")
                     return 0
                 time.sleep(2)
             require(False, "HANDOFF_NOT_FOUND")

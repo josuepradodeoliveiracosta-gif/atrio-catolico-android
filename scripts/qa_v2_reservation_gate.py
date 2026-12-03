@@ -2,6 +2,7 @@
 import http.client
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -48,6 +49,11 @@ def reserve_once(env, *, getter=None, post=post_reservation, clock=time.time, id
             "RESERVATION_IDENTITY_MISSING")
     started = int(clock())
     require(started < context["expires"], "RESERVATION_EXPIRED")
+    if env.get("QA_ROUND") == "61":
+        ready_until = env.get("QA_READY_UNTIL", "")
+        require(re.fullmatch(r"[1-9][0-9]{8,11}", ready_until) and started < int(ready_until),
+                "SIGNER_READINESS_EXPIRED")
+        require(started + 20 < context["expires"], "RESERVATION_WINDOW_TOO_SHORT")
     envelope = post(token, context["reservation"]["authorization_sha256"])
     require(type(envelope) is dict and set(envelope) == {"payload", "signature"},
             "RESERVATION_RESPONSE_FORMAT")
