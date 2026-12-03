@@ -6,6 +6,7 @@ from workflow inputs or an artifact. This module performs no network or writes.
 """
 import hashlib
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -53,6 +54,7 @@ def verify_signature(payload, signature, public_key, pinned_sha256):
                 ["openssl", "pkeyutl", "-verify", "-rawin", "-pubin", "-inkey", key,
                  "-in", message, "-sigfile", signed],
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=5, check=False,
+                env={"PATH": os.defpath, "LC_ALL": "C"},
             )
     except (OSError, subprocess.TimeoutExpired):
         raise Deny("SIGNATURE_UNAVAILABLE") from None
