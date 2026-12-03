@@ -1,6 +1,18 @@
 name: QA61 - rota protegida de assinatura privada
 on:
   workflow_call:
+    # The PR schema fixture omits secrets; the protected caller maps all five.
+    secrets:
+      ATRIO_QA_V2_BUILD_IDENTITY:
+        required: false
+      ATRIO_QA_V2_KEYSTORE_BASE64:
+        required: false
+      ATRIO_QA_V2_KEY_ALIAS:
+        required: false
+      ATRIO_QA_V2_STORE_PASSWORD:
+        required: false
+      ATRIO_QA_V2_KEY_PASSWORD:
+        required: false
     inputs:
       qa_round:
         required: true
