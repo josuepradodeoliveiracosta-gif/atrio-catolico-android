@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Preparação do QA60 sem assinatura: reutiliza apenas as funções de isolamento Linux.
+set -euo pipefail
 source scripts/qa_geral_celular_build59_https.sh
 
 set -euo pipefail
@@ -58,8 +59,13 @@ sudo -u "$builder" -- env -i \
         set -euo pipefail
         test "$(gradle --version | grep -Fx "Gradle 8.13")" = "Gradle 8.13"
         cd "$1/source"
-        config=app/src/qaGeral/google-services.json
-        test ! -e "$config" && test ! -L "$config"
+        config_dir=app/src/qaGeral
+        config="$config_dir/google-services.json"
+        if [[ ! -d "$config_dir" || "$(realpath -e -- "$config_dir")" != "$1/source/$config_dir" ||
+              -e "$config" || -L "$config" ]]; then
+            echo "Destino da configuração de QA já existe ou não está no checkout isolado." >&2
+            exit 2
+        fi
         install -m 600 "$HOME/firebase.json" "$config"
         rm -f -- "$HOME/firebase.json"
         python3 scripts/qa_geral_remote_build_gate.py --registered "$config"
@@ -70,7 +76,23 @@ sudo -u "$builder" -- env -i \
             gradle :app:assembleQaGeral --no-daemon --max-workers=2
         shopt -s nullglob
         apks=(app/build/outputs/apk/qaGeral/*.apk)
-        test "${#apks[@]}" -eq 1 && test -s "${apks[0]}"
-        "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 4 "${apks[0]}" "$1/out/unsigned.apk"
+        if [[ "${#apks[@]}" -ne 1 ]]; then
+            echo "Esperado exatamente um APK de QA." >&2
+            exit 2
+        fi
+        apk="${apks[0]}"
+        if [[ ! -f "$apk" || ! -s "$apk" || -L "$apk" ||
+              "$(realpath -e -- "$apk")" != "$1/source/$apk" ||
+              "$(realpath -e -- "$1/out")" != "$1/out" ]]; then
+            echo "APK ou destino fora da área isolada." >&2
+            exit 2
+        fi
+        "$ANDROID_HOME/build-tools/36.0.0/zipalign" -P 16 4 "$apk" "$1/out/unsigned.apk"
     ' bash "$sandbox"
-transfer_unsigned_apk "$builder_uid" "$sandbox/out/unsigned.apk" "$output"
+wait_for_build_exit "$builder_uid"
+raw="$sandbox/out/unsigned.apk"
+if [[ "$(sudo realpath -e -- "$raw")" != "$raw" ]]; then
+    echo 'APK fora da área privada de build.' >&2
+    exit 2
+fi
+transfer_unsigned_apk "$builder_uid" "$raw" "$output"
