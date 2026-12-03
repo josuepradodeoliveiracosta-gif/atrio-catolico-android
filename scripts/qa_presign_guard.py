@@ -62,7 +62,7 @@ def verify_signature(payload, signature, public_key, pinned_sha256):
 
 
 def require_proof(payload, signature, public_key, *, pinned_sha256, expected,
-                  ruleset, marker, run, now, fixture=False):
+                  ruleset, marker, run, now, fixture=False, attested_rules_digest=None):
     """Require signed same-run approval + matching protected GitHub marker.
 
     No caller may turn an exception into approval. A future production caller
@@ -77,6 +77,13 @@ def require_proof(payload, signature, public_key, *, pinned_sha256, expected,
     require(type(permit) is dict and type(expected) is dict, "BAD_PERMIT")
     fields = set(WORKFLOW_FIELDS) | {"repo", "attempt", "ruleset_id", "marker_sha",
                                       "scope", "environment", "expires", "issued"}
+    if attested_rules_digest is not None:
+        require(not fixture and re.fullmatch(r"[0-9a-f]{64}", attested_rules_digest),
+                "INVALID_RULESET_ATTESTATION")
+        fields.add("rules_snapshot_sha256")
+        expected = dict(expected, rules_snapshot_sha256=attested_rules_digest)
+        require(type(permit.get("issued")) is int and type(permit.get("expires")) is int
+                and 0 < permit["expires"] - permit["issued"] <= 300, "RULESET_ATTESTATION_WINDOW")
     require(set(permit) == fields and set(expected) == fields - {"expires", "issued"},
             "BAD_FIELDS")
     require(all(type(permit[k]) is type(v) and permit[k] == v
@@ -101,7 +108,8 @@ def require_proof(payload, signature, public_key, *, pinned_sha256, expected,
     require(type(ruleset) is dict and ruleset.get("id") == permit["ruleset_id"]
             and ruleset.get("source") == REPO and ruleset.get("source_type") == "Repository"
             and ruleset.get("target") == "tag" and ruleset.get("enforcement") == "active"
-            and ruleset.get("bypass_actors") == []
+            and (ruleset.get("bypass_actors") == [] or
+                 (attested_rules_digest is not None and "bypass_actors" not in ruleset))
             and ruleset.get("conditions") == {
                 "ref_name": {"include": ["refs/tags/" + prefix + "*"], "exclude": []}
             } and type(ruleset.get("rules")) is list

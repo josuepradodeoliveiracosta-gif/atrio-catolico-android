@@ -1,10 +1,23 @@
 # Contrato inativo da confirmação antes da assinatura v2
 
-- A leitura prévia do GitHub exige a criação restrita ao mantenedor (ruleset 28674462) e a proteção sem exceção para alteração e exclusão (28674516). A API precisa mostrar os atores de bypass; se não os mostrar, falhar. Não entregar token administrativo ao assinador. Confirmar a visibilidade das duas regras com a identidade efetiva antes de habilitar.
+- O mantenedor confere as regras 28674462 e 28674516 na sessão GitHub CLI do Debian. O GitHub só retorna `bypass_actors` a identidades com acesso de escrita à regra. O Debian exige as listas explícitas (criação: somente o dono; alteração e exclusão: ninguém) e assina junto da autorização original `rules_snapshot_sha256`, vinculado à execução e com validade de cinco minutos. Não entregar acesso administrativo ao assinador.
+- O assinador relê os dois rulesets pelo GitHub, consulta o escopo público e as datas de revisão, e exige correspondência com a autorização assinada pela chave de supervisor previamente fixada. Se a API retornar exceções e elas divergirem, a autorização é negada; o campo oculto nunca é interpretado como lista vazia. Revisão ausente, data alterada, falha de leitura, assinatura ausente ou vencimento também bloqueiam. Isso depende de o GitHub sinalizar alterações em `updated_at`; não protege contra um administrador que controle a plataforma ou a chave de autorização, nem elimina a janela entre a leitura e a última confirmação.
 - A reserva e a confirmação de assinatura usam audiências e ambientes OIDC distintos. Ambos fixam repositório, base protegida, executor GitHub, chamador, workflow reutilizável, tentativa 1, SHA e um único ID de execução. O Worker candidato só solicita um write ao D1 por chamada e emite recibo Ed25519 após a escrita; não tem a chave do APK.
 - O consumidor exige HTTP 201 direto do endereço fixo, sem redirect, e valida assinatura, prazo, nonce fresco, rodada, execução, marca externa, árvore e hash exato do APK. Erro, timeout, duplicata ou resposta incompatível negam o uso, sem repetir ou resgatar a autorização.
 - O assinador candidato confere a identidade QA, alinhamento e ausência de assinatura, usa bytes exatos, exige o certificado QA pinado e só grava saída cifrada para destinatário aprovado. O código não é chamado pela main: as travas literais da rota candidata continuam presentes. Não copiar a chave Android para o Worker, repositório ou ambiente de autorização.
 
 ## Antes de ativar
 
-Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar OIDC real para cada ambiente v2, visibilidade dos rulesets e independência das chaves. O chamador protegido, entrega do APK verificado, aprovador e secrets da assinatura ainda precisam ser ligados e testados sem chave Android em uma ativação autorizada. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.
+Provisionar e revisar separadamente a chave do recibo D1, os pins e a janela de uma única rodada; confirmar a vinculação do Worker ao D1 operacional; validar os claims OIDC da rota operacional, a leitura cruzada das revisões dos rulesets e a independência das chaves. O chamador protegido, entrega do APK verificado, aprovador e secrets da assinatura ainda precisam ser ligados e testados sem chave Android em uma ativação autorizada. O Worker já implantado permanece no modo de leitura. Não há disparo, tag de emissão ou autorização de QA60 neste pacote.
+
+### Comprovação no Debian (somente na futura execução autorizada)
+
+Com o GitHub CLI já autenticado no navegador como mantenedor, obtenha o contexto da execução oficial já autorizada e confira a rodada e o run. O arquivo de contexto não inclui datas nem campos de prova; use o mesmo repositório e o commit revisado do script. Em um diretório privado fora do checkout para a saída:
+
+```bash
+python3 -m scripts.qa_sign_owner_permit --context CONTEXTO.json \
+  --round RODADA --run EXECUCAO --supervisor-key CAMINHO_DA_CHAVE_PRIVADA \
+  --output-dir NOVA_PASTA_PRIVADA
+```
+
+O comando faz apenas GETs ao GitHub e grava localmente `permit.json` e `permit.sig`. Não cria tag, não muda regras e não assina o APK. Não envie a chave para o GitHub, Worker ou chat. Nunca reutilize a prova em outro run.
