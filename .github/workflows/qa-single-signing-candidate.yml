@@ -21,53 +21,15 @@ jobs:
     if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    permissions:
-      actions: read
-      contents: read
+    permissions: {}
     environment: qa-emissao-autorizacao-v2
-    outputs:
-      checkpoint: ${{ steps.proof.outputs.checkpoint }}
     steps:
-      - name: Recusar código sem SHA fixado no ambiente protegido
-        shell: bash
-        env:
-          TRUSTED_COMMIT: ${{ vars.ATRIO_QA_V2_TRUSTED_COMMIT }}
-          REF_PROTECTED: ${{ github.ref_protected }}
+      # No code is checked out or executed here. The independently tested
+      # verifier needs an explicit trusted entrypoint in a future review.
+      - name: Bloquear autorização nesta candidata inativa
         run: |
-          set -euo pipefail
-          [[ "$TRUSTED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$GITHUB_SHA" == "$TRUSTED_COMMIT" ]]
-          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch &&
-             "$GITHUB_REF" == refs/heads/main && "$REF_PROTECTED" == true &&
-             "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          test "$GITHUB_WORKFLOW_REF" = 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main'
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
-          ref: ${{ vars.ATRIO_QA_V2_TRUSTED_COMMIT }}
-          persist-credentials: false
-      - name: Conferir evidência remota e autorização do responsável
-        id: proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SUPERVISOR_KEY: ${{ vars.ATRIO_QA_V2_PUBLIC_KEY }}
-          SUPERVISOR_KEY_PIN: ${{ vars.ATRIO_QA_V2_PUBLIC_KEY_SHA256 }}
-          OP_RULESET_ID: ${{ vars.ATRIO_QA_V2_RULESET_ID }}
-          OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
-          PERMIT: ${{ secrets.ATRIO_QA_V2_PERMIT }}
-          PERMIT_SIG: ${{ secrets.ATRIO_QA_V2_PERMIT_SIG }}
-          D1_LEDGER_ID: ${{ vars.ATRIO_QA_V2_D1_LEDGER_ID }}
-          D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_D1_PUBLIC_KEY }}
-          D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_D1_PUBLIC_KEY_SHA256 }}
-          D1_RECEIPT: ${{ secrets.ATRIO_QA_V2_D1_RECEIPT }}
-          D1_RECEIPT_SIG: ${{ secrets.ATRIO_QA_V2_D1_RECEIPT_SIG }}
-          QA_ROUND: ${{ inputs.qa_round }}
-          SOURCE_SHA: ${{ inputs.source_sha }}
-          REF_PROTECTED: ${{ github.ref_protected }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          python3 -m scripts.qa_single_sign_preflight
+          echo 'Candidata inativa. Verificador ainda não ligado à execução.' >&2
+          exit 1
 
   signing_boundary:
     # Explicitly not linked to the legacy environment. No secret references or
