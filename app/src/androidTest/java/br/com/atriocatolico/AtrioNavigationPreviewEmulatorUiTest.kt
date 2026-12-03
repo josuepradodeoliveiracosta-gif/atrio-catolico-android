@@ -152,6 +152,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val nonce = System.currentTimeMillis()
         val user = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
             "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
+        val chatPolicy = Tasks.await(db.document("app_config/conversations").get(Source.SERVER),
+            15, TimeUnit.SECONDS)
+        check(atrioConversationConfigEnabled(chatPolicy)) { "Política fictícia de Conversas não aplicada" }
         Tasks.await(db.collection("profiles").document(user.uid).set(mapOf(
             "displayName" to "Navegação QA", "createdAt" to FieldValue.serverTimestamp())), 25, TimeUnit.SECONDS)
         val postTitle = "Pergunta da navegação QA $nonce"

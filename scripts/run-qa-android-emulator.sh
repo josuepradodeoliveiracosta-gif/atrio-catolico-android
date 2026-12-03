@@ -61,6 +61,16 @@ if [[ "${ATRIO_QA_SUITE:-}" == AtrioInboxDiscoveryEmulatorUiTest ]]; then
   }
   inbox_focal=1
 fi
+navigation_focal=0
+case "${ATRIO_QA_SUITE:-}" in
+  AtrioNavigationPreviewEmulatorUiTest)
+    [[ "$qa_apk" == qaGeral && "${ATRIO_QA_NAVIGATION_PREVIEW:-}" == 1 &&
+       "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 && "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" != 1 ]] || {
+      echo "Navegacao experimental exige QA Geral local opt-in" >&2; exit 2;
+    }
+    navigation_focal=1
+    ;;
+esac
 if [[ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ||
       -n "${ATRIO_PUSH_WORKER_URL:-}" ]]; then
   echo "ERRO: variáveis de produção não podem estar presentes no QA Android" >&2
@@ -85,7 +95,8 @@ test ! -e app/google-services.json || {
 
 cd tests/security
 node prepare.mjs
-if [[ "$inbox_focal" == 1 ]]; then
+# A navegação agora testa o Chat autorizado com as mesmas regras de QA já auditadas.
+if [[ "$inbox_focal" == 1 || "$navigation_focal" == 1 ]]; then
   node ../../firebase/qa-general/compose-parity-rules.mjs
   cp qa-parity.generated.rules firestore.rules
   sha256sum firestore.rules
@@ -427,10 +438,6 @@ if [[ "${ATRIO_QA_SUITE:-}" == AtrioConversasCompostasEmulatorUiTest ]]; then
   exit "$qa_failed"
 fi
 if [[ "${ATRIO_QA_SUITE:-}" == AtrioNavigationPreviewEmulatorUiTest ]]; then
-  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_NAVIGATION_PREVIEW:-}" == 1 &&
-     "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 && "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" != 1 ]] || {
-    echo "Navegacao experimental exige QA Geral local opt-in" >&2; exit 2;
-  }
   run_suite AtrioNavigationPreviewEmulatorUiTest
   exit "$qa_failed"
 fi
