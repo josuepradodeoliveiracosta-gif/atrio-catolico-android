@@ -37,6 +37,28 @@ export async function authenticate(token, p, fetchKeys = fetch, now = Math.floor
   if (typeof claims.run_id !== 'string' || !ID.test(claims.run_id) || !['iat','nbf','exp'].every(k=>Number.isSafeInteger(claims[k])) || claims.iat > now || claims.nbf > now || claims.exp <= now || claims.exp <= claims.iat || claims.exp-claims.iat > 600 || now-claims.iat > 600) fail();
   return claims.run_id;
 }
+// HTTP framing may expose a zero-byte POST as a non-null stream.
+async function requireEmptyBody(req) {
+  const length = req.headers.get('Content-Length');
+  if (length !== null && length !== '0') fail();
+  if (req.body === null) return;
+  const reader = req.body.getReader();
+  let timer, complete = false;
+  const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('DENIED')), 2000); });
+  try {
+    // Limit both time and empty chunks. Never buffer or parse client data.
+    for (let i = 0; i < 8; i++) {
+      const {done, value} = await Promise.race([reader.read(), deadline]);
+      if (value !== undefined && (!(value instanceof Uint8Array) || value.byteLength !== 0)) fail();
+      if (done) { complete = true; return; }
+    }
+    fail();
+  } finally {
+    clearTimeout(timer);
+    if (!complete) void reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+}
 export function worker(fetchKeys = fetch) {
   return {async fetch(req, env) {
     const url = new URL(req.url);
@@ -48,7 +70,7 @@ export function worker(fetchKeys = fetch) {
       if (!auth.startsWith('Bearer ')) fail();
       run = await authenticate(auth.slice(7),p,fetchKeys);
       // No client-selected round, hashes or identity. All fields come from policy/verified claims.
-      if (req.body !== null) fail();
+      await requireEmptyBody(req);
     } catch { return response(403,{error:'DENIED'}); }
     try {
       if (req.method === 'GET') {
