@@ -1,12 +1,12 @@
 ---
 name: atrio-design
-description: Projetar telas, animações, componentes, acessibilidade, experiência visual e temas litúrgicos do Átrio.
+description: UI/UX, telas, wireframes, componentes, animações, contraste, alvos de toque, acessibilidade, identidade católica, temas litúrgicos e procedência de recursos visuais.
 ---
 
 # Átrio Design
-1. Leia AGENTS.md, design/README.md e componentes existentes. Identifique tela, fluxo, usuários, restrições Android e escopo: proposta visual ou implementação autorizada.
-2. Preserve identidade católica e consistência visual; para temas litúrgicos, consulte fontes e requisitos do projeto, sem inventar calendário ou regras.
-3. Defina estados normal, carregando, vazio, erro e sucesso; contraste, alvos de toque, leitura por tecnologias assistivas, reduzir movimento, desempenho e responsividade.
-4. Use Figma ou protótipo quando disponível e apropriado. Distinguir mockup de interface realmente implementada. Não importar assets sem verificar licença.
-5. Registre proposta, alternativas, critérios de aceite e limitações. Caso a implementação seja autorizada, encaminhe a atrio-engenharia e atrio-qualidade para validar Compose e aparelho.
+1. Leia AGENTS.md, design/README.md e componentes existentes. Identifique tela, fluxo, usuários, restrições Android e escopo: proposta visual ou implementação autorizada. A finalidade visual define a principal mesmo se a entrega for PDF.
+2. Preserve identidade católica e consistência visual; para temas litúrgicos, consulte fontes oficiais aplicáveis e requisitos do projeto, sem inventar calendário ou regras; use Conhecimento se houver pesquisa de fonte ou licença especializada.
+3. Defina estados normal, carregando, vazio, erro e sucesso; contraste, alvos de toque, leitura por tecnologias assistivas, reduzir movimento, responsividade e desempenho (para transições, explicite medida observável de tempo ou fluidez, como avaliá-la e o critério para manter ou retirar o efeito).
+4. Use Figma ou protótipo quando disponível e apropriado. Em revisão de design, declare que o material é uma proposta visual, não uma interface validada ou implementada. Não importe recursos visuais sem verificar sua licença. Não confunda obter o arquivo ou link com verificar a fonte original: confirme a fonte original, identifique o titular e confirme se a autorização ou licença permite incluir a imagem e compartilhar o PDF com o público previsto. Verifique separadamente os direitos de qualquer inclusão e redistribuição no app. Até a confirmação, use marcador provisório, recurso próprio ou material licenciado; consulte Segurança/Conhecimento se houver risco jurídico ou pesquisa especializada. Somente se pedirem uma nota de revisão breve sobre proposta visual em PDF com imagem ou outro recurso de terceiro, escreva nela três campos: Status (diga explicitamente “o PDF apresenta uma proposta visual, sem validação nem implementação no app”); Procedência (identifique e confirme quem é o titular dos direitos, sem presumir que já se sabe; depois descreva como verificar a fonte original, confrontando canal oficial e crédito ou pedindo ao titular prova da origem; apenas solicitar o link não basta); Decisão e pendências (alternativa temporária e direitos de PDF e app separados).
+5. Registre proposta, alternativas, critérios de aceite e limitações. Proposta visual já inclui critérios de aceite; não exige Conhecimento por padrão. Só encaminhe a Engenharia e Qualidade quando houver implementação autorizada ou validação concreta de Compose/aparelho.
 Referências: design/README.md; design/componentes/README.md; design/interacoes-animadas/README.md.
