@@ -77,12 +77,12 @@ class ReservationBridgeTest(unittest.TestCase):
                 reserve_once(env, identity=lambda _: TOKEN)
             api.assert_not_called()
 
-    def test_qa61_never_posts_with_stale_preparation_or_short_window(self):
+    def test_qa62_never_posts_with_stale_preparation_or_short_window(self):
         now = 1735689620
         for ready, end, error in (("", now + 100, "SIGNER_READINESS_EXPIRED"),
                                   (str(now), now + 100, "SIGNER_READINESS_EXPIRED"),
                                   (str(now + 20), now + 12, "RESERVATION_WINDOW_TOO_SHORT")):
-            env = dict(QA_RESERVATION_MODE="qa-v2-approved", QA_ROUND="61", QA_READY_UNTIL=ready)
+            env = dict(QA_RESERVATION_MODE="qa-v2-approved", QA_ROUND="62", QA_READY_UNTIL=ready)
             with self.subTest(error=error), patch(
                 "scripts.qa_v2_reservation_gate.verified_authorization", return_value={"expires": end}
             ), patch("scripts.qa_v2_reservation_gate.http.client.HTTPSConnection") as api:
