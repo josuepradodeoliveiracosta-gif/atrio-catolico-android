@@ -1,5 +1,6 @@
 const issuer = "https://token.actions.githubusercontent.com";
 export const audience = "atrio-qa-ledger-operacional-probe-v1";
+export const fixtureAudience = "atrio-qa-ledger-isolated-fixture-v1";
 const owner = "josuepradodeoliveiracosta-gif";
 const repository = owner + "/atrio-catolico-android";
 const repoId = "1432799501";
@@ -31,7 +32,7 @@ function object(value) {
   return data;
 }
 
-export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(Date.now()/1000)) {
+export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(Date.now()/1000), fixture=false) {
   if (typeof token !== "string" || token.length > 12000) blocked();
   const ham = v => typeof v==="string" && /^[a-f0-9]{40}$/.test(v);
   const run = v => typeof v==="string" && /^[1-9][0-9]{0,19}$/.test(v);
@@ -45,7 +46,9 @@ export async function verifyOidc(token, boundary, getKeys=fetch, now=Math.floor(
       header.kid.length>256 || "crit" in header || "jku" in header || "jwk" in header ||
       "x5u" in header || "x5c" in header) blocked();
   // Cheap checks can reject before network I/O, but cannot grant access.
-  for (const [label,value] of Object.entries(expected))
+  const scope = fixture === true ? {...expected, aud:fixtureAudience,
+    workflow_ref:repository + "/.github/workflows/qa-operational-oidc-fixture.yml@" + ref} : expected;
+  for (const [label,value] of Object.entries(scope))
     if (claims[label] !== value) blocked();
   if (!subject.has(claims.sub) || "environment" in claims ||
       claims.run_id!==boundary.QA_RUN_ID || claims.workflow_sha!==boundary.QA_WORKFLOW_SHA ||
