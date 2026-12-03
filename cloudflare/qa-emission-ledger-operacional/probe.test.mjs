@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {verifyOidc, verifyOperationalOidc, probe, audience} from "./probe.mjs";
+import {verifyOidc, verifyOperationalOidc, verifyProtectedRehearsalOidc, probe, audience} from "./probe.mjs";
 globalThis.crypto ??= webcrypto;
 const issuer="https://token.actions.githubusercontent.com";
 const repo="josuepradodeoliveiracosta-gif/atrio-catolico-android";
@@ -80,4 +80,22 @@ test("operational identities pin the job and cannot cross reserve and signing",a
   await assert.rejects(()=>verifyOperationalOidc(correct,boundary,"reserve",getKeys,now));
   const foreignJob=await token({...op,job_workflow_sha:"f".repeat(40)});
   await assert.rejects(()=>verifyOperationalOidc(foreignJob,boundary,"claim",getKeys,now));
+});
+
+test("protected rehearsal pins each environment and distinct non-live audience",async()=>{
+  const workflow_ref=repo+"/.github/workflows/qa-v2-ensaio-final.yml@refs/heads/main";
+  for (const [mode,environment] of [["reserve","qa-emissao-autorizacao-v2"],["claim","qa-emissao-assinatura-v2"]]) {
+    const expected={aud:"atrio-qa-rehearsal-"+mode+"-v2",event_name:"workflow_dispatch",ref:"refs/heads/main",
+      sub:"repo:"+repo+":environment:"+environment,environment,workflow_ref};
+    const good=await token(expected);
+    await verifyProtectedRehearsalOidc(good,boundary,mode,getKeys,now);
+    await assert.rejects(()=>verifyProtectedRehearsalOidc(good,boundary,mode==="claim"?"reserve":"claim",getKeys,now));
+    await assert.rejects(()=>verifyOperationalOidc(good,boundary,mode,getKeys,now));
+    for (const change of [{workflow_ref:"other"},{environment:"production"},{run_attempt:"2"},{aud:"wrong"},{run_id:"42"},{sha:"c".repeat(40)},{exp:now-1}]) {
+      const other=await token({...expected,...change});
+      await assert.rejects(()=>verifyProtectedRehearsalOidc(other,boundary,mode,getKeys,now),/IDENTITY_DENIED/);
+    }
+    const [h,p]=good.split(".");
+    await assert.rejects(()=>verifyProtectedRehearsalOidc(h+"."+p+"."+Buffer.alloc(256).toString("base64url"),boundary,mode,getKeys,now),/IDENTITY_DENIED/);
+  }
 });
