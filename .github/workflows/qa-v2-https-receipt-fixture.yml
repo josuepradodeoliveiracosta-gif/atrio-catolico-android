@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   receipt_https_fixture:
-    if: github.event.before == '3663ecbffd9728b2eef014bbbf95b7da4f42837c' && github.event.pull_request.number == 574 && github.event_name == 'pull_request' && github.repository_id == 1432799501 && github.actor_id == 347622360 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-v2-https-receipt-once' && github.run_attempt == 1
+    if: github.event.before == 'f3cb1948a22514b5940020fc3aa321e813418367' && github.event.pull_request.number == 574 && github.event_name == 'pull_request' && github.repository_id == 1432799501 && github.actor_id == 347622360 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-v2-https-receipt-once' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 7
     permissions:

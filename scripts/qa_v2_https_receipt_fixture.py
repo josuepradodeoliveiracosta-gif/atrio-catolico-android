@@ -43,7 +43,7 @@ def main():
             and env.get("GITHUB_HEAD_REF")=="test/qa-v2-https-receipt-once"
             and env.get("GITHUB_BASE_REF")=="main", "FIXTURE_CONTEXT")
     wait_ready()
-    context = {"reservation":dict(round=2012120310,run_id=env["GITHUB_RUN_ID"],
+    context = {"reservation":dict(round=2012120311,run_id=env["GITHUB_RUN_ID"],
                     workflow_sha=env["GITHUB_SHA"],source_sha="b"*40,source_tree="c"*40,
                     marker_sha="d"*40,authorization_sha256="e"*64),
                "ledger_key":KEY,"ledger_pin":PIN,"supervisor_key":b"fixture-only distinct marker",
