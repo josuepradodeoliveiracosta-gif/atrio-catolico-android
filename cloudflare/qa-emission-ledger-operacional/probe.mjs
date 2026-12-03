@@ -115,3 +115,16 @@ export async function probe(request, env, verify=verifyOidc) {
   }
 }
 export default { fetch(request, env) { return probe(request, env); } };
+
+/** Only for the protected rehearsal workflow. Its audiences cannot authorize live writes. */
+export function verifyProtectedRehearsalOidc(token, boundary, mode, getKeys=fetch, now=Math.floor(Date.now()/1000)) {
+  if (mode!=="reserve" && mode!=="claim") blocked();
+  const environment=mode==="reserve"?"qa-emissao-autorizacao-v2":"qa-emissao-assinatura-v2";
+  const scope={iss:issuer,aud:"atrio-qa-rehearsal-"+mode+"-v2",repository,
+    repository_id:repoId,repository_owner_id:ownerId,actor:owner,actor_id:ownerId,
+    event_name:"workflow_dispatch",ref:"refs/heads/main",run_attempt:"1",runner_environment:"github-hosted",
+    workflow_ref:repository+"/.github/workflows/qa-v2-ensaio-final.yml@refs/heads/main"};
+  const subjects=new Set(["repo:"+repository+":environment:"+environment,
+    "repo:"+owner+"@"+ownerId+"/atrio-catolico-android@"+repoId+":environment:"+environment]);
+  return verifyScoped(token,boundary,scope,subjects,environment,getKeys,now);
+}

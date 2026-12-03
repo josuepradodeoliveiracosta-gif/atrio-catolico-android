@@ -1,0 +1,93 @@
+name: QA - ensaio final isolado
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-v2-ensaio-final.yml'
+      - 'cloudflare/qa-emission-ledger-operacional/**'
+permissions: {}
+
+jobs:
+  fixture_ci:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          node --test cloudflare/qa-emission-ledger-operacional/probe.test.mjs
+          node --experimental-sqlite cloudflare/qa-emission-ledger-operacional/signing-fixture.mjs fixture-only
+
+  reserve_fixture:
+    if: github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 && github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: qa-emissao-autorizacao-v2
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      scope: ${{ steps.identity.outputs.scope }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirmar a identidade da autorização de ensaio
+        id: identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node cloudflare/qa-emission-ledger-operacional/protected-rehearsal.mjs reserve
+          echo "scope=$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+
+  claim_fixture:
+    needs: reserve_fixture
+    if: github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 && github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && needs.reserve_fixture.outputs.scope != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    environment: qa-emissao-assinatura-v2
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirmar identidade, gravar uma vez e negar repetição em SQLite local
+        id: fixture
+        env:
+          SCOPE: ${{ needs.reserve_fixture.outputs.scope }}
+        run: |
+          set -euo pipefail
+          test "$SCOPE" = "$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$GITHUB_SHA"
+          node cloudflare/qa-emission-ledger-operacional/protected-rehearsal.mjs claim
+          node --experimental-sqlite cloudflare/qa-emission-ledger-operacional/signing-fixture.mjs fixture-only
+      - name: Assinar só o texto fictício com chave descartável
+        if: steps.fixture.outputs.approved == 'true'
+        env:
+          EXPECTED: ${{ steps.fixture.outputs.artifact_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          d=$(mktemp -d)
+          trap 'rm -rf -- "$d"' EXIT
+          printf '%s\n' 'Atrio QA: arquivo ficticio para ensaio de uso unico' > "$d/text"
+          printf '%s  %s\n' "$EXPECTED" "$d/text" | sha256sum --check --status
+          openssl genpkey -algorithm ED25519 -out "$d/key"
+          openssl pkey -in "$d/key" -pubout -out "$d/public"
+          openssl pkeyutl -sign -rawin -inkey "$d/key" -in "$d/text" -out "$d/sig"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$d/public" -in "$d/text" -sigfile "$d/sig"
+          echo 'QA_FINAL_REHEARSAL_SIGNATURE_OK'
+      - name: Falhar se a confirmação única não tiver sido emitida
+        if: steps.fixture.outputs.approved != 'true'
+        run: exit 1
