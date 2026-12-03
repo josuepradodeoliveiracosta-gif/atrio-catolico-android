@@ -6,6 +6,13 @@ on:
       - '.github/workflows/qa-geral-celular*.yml'
       - '.github/workflows/qa-assinatura-v2-ensaio.yml'
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Negar sem recibo ou testar com chave descartável (sem APK)'
+        type: choice
+        required: true
+        default: deny_missing_receipt
+        options: [deny_missing_receipt, sample_disposable]
 permissions: {}
 
 jobs:
@@ -60,7 +67,7 @@ jobs:
 
   blocked_environment:
     needs: no_proof
-    if: needs.no_proof.outputs.grant == 'true'
+    if: inputs.scenario == 'deny_missing_receipt' && needs.no_proof.outputs.grant == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     environment: qa-emissao-assinatura-v2
@@ -69,7 +76,7 @@ jobs:
 
   disposable_key:
     needs: no_proof
-    if: needs.no_proof.result == 'success'
+    if: inputs.scenario == 'sample_disposable' && needs.no_proof.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     environment: qa-emissao-assinatura-v2
@@ -96,5 +103,13 @@ jobs:
     env:
       DENIED: ${{ needs.blocked_environment.result }}
       DISPOSABLE: ${{ needs.disposable_key.result }}
+      SCENARIO: ${{ inputs.scenario }}
     steps:
-      - run: test "$DENIED $DISPOSABLE" = "skipped success"
+      - shell: bash
+        run: |
+          set -euo pipefail
+          case "$SCENARIO" in
+            deny_missing_receipt) test "$DENIED $DISPOSABLE" = "skipped skipped" ;;
+            sample_disposable) test "$DENIED $DISPOSABLE" = "skipped success" ;;
+            *) exit 1 ;;
+          esac
