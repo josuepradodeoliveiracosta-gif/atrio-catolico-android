@@ -1797,15 +1797,23 @@ private fun OnlineCommunity(
             } else when (tab) {
                 Tab.HOME -> if (communityFeedEnabled || forumRetired) {
                     draftStateHolder.SaveableStateProvider("$uid:community-feed") {
-                        CommunityNewsFeed(
-                            db = db, uid = uid, memberName = name, blockedMembers = blockedMembers,
-                            searchOpen = searchOpen, search = search, onTextSearch = { search = it },
-                            onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
-                            qaShopEnabled = qaShopEnabled && !navigationPreview,
-                            navigationPreview = navigationPreview,
-                            onLegacyForums = if (navigationPreview && !forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
-                            onLegacySaved = if (navigationPreview && !forumRetired) ({ navigate(Tab.SAVED) }) else null,
-                        )
+                        // V2 somente nas rotas QA de navegação já validadas acima.
+                        if (navigationPreview) {
+                            CommunityNewsFeedV2(
+                                db = db, uid = uid, memberName = name, blockedMembers = blockedMembers,
+                                searchOpen = searchOpen, search = search, onTextSearch = { search = it },
+                                onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
+                                onLegacyForums = if (!forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
+                                onLegacySaved = if (!forumRetired) ({ navigate(Tab.SAVED) }) else null,
+                            )
+                        } else {
+                            CommunityNewsFeed(
+                                db = db, uid = uid, memberName = name, blockedMembers = blockedMembers,
+                                searchOpen = searchOpen, search = search, onTextSearch = { search = it },
+                                onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
+                                qaShopEnabled = qaShopEnabled,
+                            )
+                        }
                     }
                 } else HomeScreen(name, posts, filter, search, searchOpen, welcomeUid = uid,
                     onSearch = { search = it; otaScope.launch { homeListState.scrollToItem(0) } },
