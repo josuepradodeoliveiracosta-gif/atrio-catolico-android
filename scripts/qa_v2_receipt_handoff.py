@@ -3,6 +3,7 @@ import base64
 import binascii
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -28,13 +29,17 @@ def format_receipt(values):
     return values
 
 
-def locate_once(run_id, expected_sha, token, get=load_public_evidence):
+def locate_once(run_id, expected_sha, token, get=load_public_evidence, *, ready_digest=None):
+    if ready_digest is not None:
+        require(re.fullmatch(r"[0-9a-f]{64}", ready_digest), "HANDOFF_READY_DIGEST")
+    name = (f"qa-v2-reservation-{run_id}" if ready_digest is None else
+            f"qa-v2-ready-{run_id}-{ready_digest}")
     response = get(f"/actions/runs/{run_id}/artifacts?per_page=50", token)
     records = response.get("artifacts")
     require(type(records) is list and all(type(a) is dict for a in records), "HANDOFF_METADATA")
     require(type(response.get("total_count")) is int and response["total_count"] == len(records),
             "HANDOFF_METADATA")
-    matches = [a for a in records if a.get("name") == f"qa-v2-reservation-{run_id}"]
+    matches = [a for a in records if a.get("name") == name]
     require(len(matches) <= 1, "HANDOFF_DUPLICATE")
     if not matches:
         return None
@@ -68,17 +73,19 @@ def main():
             values = format_receipt({k: os.environ[k] for k in RECEIPT_ENV})
             with (temp / "verified-reservation.json").open("x", encoding="ascii") as f:
                 json.dump(values, f, separators=(",", ":"))
-        elif action == "locate":
+        elif action in ("locate", "locate-ready"):
             run = number(os.environ["GITHUB_RUN_ID"])
             head = sha(os.environ["GITHUB_SHA"])
             token = os.environ["GH_TOKEN"]
             require(bool(token), "HANDOFF_TOKEN")
             # Read-only propagation wait. It cannot reserve, claim or retry either operation.
+            expected = os.environ["QA_TRUSTED_APK_SHA256"] if action == "locate-ready" else None
             deadline = time.monotonic() + 120
             while time.monotonic() < deadline:
-                found = locate_once(run, head, token)
+                found = locate_once(run, head, token, ready_digest=expected)
                 if found is not None:
-                    append(Path(os.environ["GITHUB_OUTPUT"]), f"receipt_artifact_id={found}\n")
+                    if action == "locate":
+                        append(Path(os.environ["GITHUB_OUTPUT"]), f"receipt_artifact_id={found}\n")
                     return 0
                 time.sleep(2)
             require(False, "HANDOFF_NOT_FOUND")

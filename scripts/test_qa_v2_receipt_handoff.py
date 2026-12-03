@@ -26,6 +26,19 @@ class ReceiptHandoffTest(unittest.TestCase):
             with self.subTest(error=error), self.assertRaisesRegex(Deny, error):
                 find(records)
 
+    def test_ready_signal_requires_the_exact_plaintext_digest(self):
+        head, digest = "a" * 40, "b" * 64
+        origin = {"id": 42, "head_sha": head, "head_branch": "main",
+                  "head_repository_id": REPOSITORY_ID, "repository_id": REPOSITORY_ID}
+        def lookup(name):
+            return locate_once(42, head, "fixture", lambda path, token: {
+                "total_count": 1, "artifacts": [{"name": name, "id": 8, "expired": False,
+                                                 "size_in_bytes": 500, "workflow_run": origin}]},
+                ready_digest=digest)
+        self.assertIsNone(lookup("qa-v2-reservation-42"))
+        self.assertIsNone(lookup("qa-v2-ready-42-" + "c" * 64))
+        self.assertEqual(lookup("qa-v2-ready-42-" + digest), 8)
+
     def test_environment_entries_cannot_add_lines_or_substitute_signature(self):
         fixture = {"D1_RECEIPT": "e30=", "D1_RECEIPT_SIG": base64.b64encode(bytes(64)).decode()}
         self.assertEqual(format_receipt(fixture), fixture)

@@ -37,6 +37,11 @@ jobs:
           repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Esperar o APK decifrado e conferido antes de reservar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_TRUSTED_APK_SHA256: ${{ vars.ATRIO_QA_V2_UNSIGNED_APK_SHA256 }}
+        run: python3 -m scripts.qa_v2_receipt_handoff locate-ready
       - name: Pedir a reserva e conferir o recibo assinado
         id: reserve
         env:
@@ -146,6 +151,27 @@ jobs:
           printf '%s\n' "$QA_BUILD_IDENTITY" > "$identity"
           unset QA_BUILD_IDENTITY
           age -d -i "$identity" -o "$RUNNER_TEMP/atrio-qa-v2-input/unsigned.apk" "$input"
+      - name: Confirmar o hash do APK sem ler a chave de assinatura
+        id: prepared
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$QA_TRUSTED_APK_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          path="$RUNNER_TEMP/atrio-qa-v2-input/unsigned.apk"
+          test -f "$path"
+          test ! -L "$path"
+          test "$(stat -c '%s' -- "$path")" -le 157286400
+          digest="$(sha256sum < "$path" | cut -d' ' -f1)"
+          test "$digest" = "$QA_TRUSTED_APK_SHA256"
+          printf '%s\n' "$digest" > "$RUNNER_TEMP/atrio-qa-v2-input/ready.txt"
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+      - name: Sinalizar que o candidato está pronto para a reserva
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: qa-v2-ready-${{ github.run_id }}-${{ steps.prepared.outputs.digest }}
+          path: ${{ runner.temp }}/atrio-qa-v2-input/ready.txt
+          retention-days: 1
+          if-no-files-found: error
       - name: Localizar o recibo do mesmo run enquanto os jobs correm em paralelo
         id: reservation
         env:
