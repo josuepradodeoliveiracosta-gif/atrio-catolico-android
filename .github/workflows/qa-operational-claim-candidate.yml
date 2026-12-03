@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/qa-operational-claim-candidate.yml'
+      - '.github/workflows/qa-single-signing-candidate.yml'
+      - '.github/workflows/qa-emissao-qa-autorizada.yml'
+      - 'scripts/qa_actions_oidc.py'
       - 'scripts/qa_v2_*.py'
       - 'scripts/test_qa_v2_*.py'
       - 'scripts/qa_presign_guard.py'
@@ -12,7 +15,7 @@ on:
 permissions: {}
 jobs:
   contract:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt') && github.run_attempt == 1
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'test/qa-v2-claim-binding' || github.head_ref == 'test/qa-v2-reservation-receipt' || github.head_ref == 'test/qa-v2-protected-wiring') && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

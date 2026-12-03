@@ -1,6 +1,4 @@
 name: QA - rota única de assinatura (inativa)
-
-# No callers, no workflow_dispatch, no automatic events.
 on:
   workflow_call:
     inputs:
@@ -10,6 +8,7 @@ on:
       source_sha:
         required: true
         type: string
+
 permissions: {}
 concurrency:
   group: atrio-qa-sign-${{ inputs.qa_round }}
@@ -17,31 +16,82 @@ concurrency:
 
 jobs:
   authorize:
-    # Hard interlock. Activation requires a separately reviewed commit.
-    if: ${{ false }}
+    # Literal interlock preserved. Do not remove until separately authorized.
+    if: >-
+      ${{ false && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.run_attempt == 1 &&
+      github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
-    permissions: {}
     environment: qa-emissao-autorizacao-v2
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    outputs:
+      receipt: ${{ steps.reserve.outputs.receipt }}
+      receipt_sig: ${{ steps.reserve.outputs.receipt_sig }}
     steps:
-      # No code is checked out or executed here. The independently tested
-      # verifier needs an explicit trusted entrypoint in a future review.
-      - name: Bloquear autorização nesta candidata inativa
-        run: |
-          echo 'Candidata inativa. Verificador ainda não ligado à execução.' >&2
-          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Pedir a reserva e conferir o recibo assinado
+        id: reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          QA_ROUND: ${{ inputs.qa_round }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
+          OP_RULESET_ID: "28674516"
+          PERMIT: ${{ vars.ATRIO_QA_V2_PERMIT }}
+          PERMIT_SIG: ${{ vars.ATRIO_QA_V2_PERMIT_SIG }}
+          SUPERVISOR_KEY: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_B64 }}
+          SUPERVISOR_KEY_PIN: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_SHA256 }}
+          D1_LEDGER_ID: "07b16b76-993e-4359-899f-3f9b2a33395e"
+          D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_B64 }}
+          D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
+          QA_RESERVATION_MODE: qa-v2-approved
+        run: python3 -m scripts.qa_v2_reservation_gate
 
   signing_boundary:
-    # Explicitly not linked to the legacy environment. No secret references or
-    # signing command are allowed in this preparation-only candidate.
+    # No Android signer, no secrets, no claim. Only validates the receipt.
     needs: authorize
-    if: ${{ false }}
+    if: >-
+      ${{ false && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.run_attempt == 1 && needs.authorize.outputs.receipt != '' && needs.authorize.outputs.receipt_sig != '' &&
+      github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 4
     environment: qa-emissao-assinatura-v2
-    permissions: {}
+    permissions:
+      actions: read
+      contents: read
     steps:
-      - name: Bloquear qualquer assinatura neste rascunho
-        run: |
-          echo 'Rota inativa. Nenhuma chave foi solicitada.' >&2
-          exit 1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: josuepradodeoliveiracosta-gif/atrio-catolico-android
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Revalidar o recibo sem assinar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+          QA_ROUND: ${{ inputs.qa_round }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
+          OP_RULESET_ID: "28674516"
+          PERMIT: ${{ vars.ATRIO_QA_V2_PERMIT }}
+          PERMIT_SIG: ${{ vars.ATRIO_QA_V2_PERMIT_SIG }}
+          SUPERVISOR_KEY: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_B64 }}
+          SUPERVISOR_KEY_PIN: ${{ vars.ATRIO_QA_V2_SUPERVISOR_PUB_SHA256 }}
+          D1_LEDGER_ID: "07b16b76-993e-4359-899f-3f9b2a33395e"
+          D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_B64 }}
+          D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_LEDGER_PUB_SHA256 }}
+          D1_RECEIPT: ${{ needs.authorize.outputs.receipt }}
+          D1_RECEIPT_SIG: ${{ needs.authorize.outputs.receipt_sig }}
+        run: python3 -m scripts.qa_single_sign_preflight
