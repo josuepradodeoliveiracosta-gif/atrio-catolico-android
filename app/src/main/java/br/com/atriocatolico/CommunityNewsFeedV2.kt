@@ -42,9 +42,8 @@ internal fun CommunityNewsFeedV2(
     onLegacyForums: (() -> Unit)? = null,
     onLegacySaved: (() -> Unit)? = null,
 ) {
-    // Mantida acima das saídas para detalhe/canal: a posição sobrevive
-    // ao retorno no mesmo feed montado; nunca é persistida entre contas.
-    val reading = remember(db, uid) { LazyListState() }
+    // O SaveableStateProvider do Início é separado por UID: restaura a leitura ao trocar de aba.
+    val reading = rememberSaveable(db, uid, saver = LazyListState.Saver) { LazyListState() }
     var following by rememberSaveable(uid) { mutableStateOf(false) }
     var questions by rememberSaveable(uid) { mutableStateOf(false) }
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }

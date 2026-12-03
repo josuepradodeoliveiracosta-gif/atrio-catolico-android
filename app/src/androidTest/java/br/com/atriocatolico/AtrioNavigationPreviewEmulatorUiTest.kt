@@ -132,21 +132,28 @@ class AtrioNavigationPreviewEmulatorUiTest {
             // Check the question filter and wait for the server-confirmed card.
             feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
             compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
-            compose.waitUntil(30_000) {
+            val targetCard = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(postTitle))
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+            while (true) {
                 try {
-                    feed.performScrollToNode(hasTestTag("atrio-feed-open"))
-                    true
-                } catch (_: AssertionError) {
-                    false
+                    feed.performScrollToNode(targetCard)
+                    break
+                } catch (notReady: AssertionError) {
+                    if (System.nanoTime() >= deadline) throw notReady
+                    Thread.sleep(100)
                 }
             }
-            compose.onNodeWithTag("atrio-feed-open").performClick()
+            compose.onNode(hasTestTag("atrio-feed-open") and hasAnyAncestor(targetCard),
+                useUnmergedTree = true).performClick()
             compose.waitUntil(30_000) {
-                compose.onAllNodesWithText(postTitle).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithTag("atrio-community-feed").fetchSemanticsNodes().isEmpty() &&
+                    compose.onAllNodesWithText(postTitle).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText(postTitle).assertIsDisplayed()
             compose.onNodeWithText("Voltar ao feed").performClick()
             waitFor("atrio-community-feed")
+            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
+            compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
             feed.performScrollToIndex(0)
             capture("01-inicio")
             select("chat")
