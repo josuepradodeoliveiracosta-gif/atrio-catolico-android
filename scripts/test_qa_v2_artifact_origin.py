@@ -1,7 +1,8 @@
 import unittest
 
 from scripts.qa_presign_guard import Deny, REPO
-from scripts.qa_v2_artifact_origin import verify_origin
+from scripts.qa_rules_snapshot import OWNER_ID
+from scripts.qa_v2_artifact_origin import PRODUCER_PATH, verify_origin
 
 
 class OriginTest(unittest.TestCase):
@@ -10,7 +11,8 @@ class OriginTest(unittest.TestCase):
         env = dict(QA_BUILD_RUN_ID="3", QA_BUILD_ARTIFACT_ID="6", QA_ROUND="60",
                    GITHUB_RUN_ID="4", SOURCE_SHA=sha, GH_TOKEN="fixture-only")
         run = dict(id=3, head_repository={"full_name":REPO}, head_sha=sha, run_attempt=1,
-                   status="completed", conclusion="success")
+                   status="completed", conclusion="success", path=PRODUCER_PATH,
+                   event="workflow_dispatch", head_branch="main", actor={"id":OWNER_ID})
         meta = dict(id=6, expired=False, name="qa-v2-unsigned-60-encrypted",size_in_bytes=200,
                     workflow_run=dict(id=3, head_sha=sha, head_repository_id=1432799501))
         def get(path, token):
@@ -19,6 +21,10 @@ class OriginTest(unittest.TestCase):
         self.assertEqual(verify_origin(env,get),(3,6))
         for record,key,value,message in ((run,"head_sha","c"*40,"ARTIFACT_RUN_MISMATCH"),
                                           (run,"run_attempt",2,"ARTIFACT_RUN_MISMATCH"),
+                                          (run,"path",".github/workflows/build-apk.yml","ARTIFACT_RUN_MISMATCH"),
+                                          (run,"event","pull_request","ARTIFACT_RUN_MISMATCH"),
+                                          (run,"head_branch","other","ARTIFACT_RUN_MISMATCH"),
+                                          (run,"actor",{"id":7},"ARTIFACT_RUN_MISMATCH"),
                                           (meta,"expired",True,"ARTIFACT_PROVENANCE"),
                                           (meta,"workflow_run",{"id":4},"ARTIFACT_PROVENANCE")):
             saved=record[key]

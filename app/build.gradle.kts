@@ -51,6 +51,16 @@ val atrioQaGeralCelularRound42 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA42"
 val atrioQaGeralCelularRound43 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43") == "1"
 val atrioQaGeralCelularRound43Fixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_FIXTURE") == "1"
 val atrioQaGeralCelularRound43NoticeLab = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_NOTICE_LAB") == "1"
+val atrioQaGeralCelularRound60 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA60") == "1"
+require(!atrioQaGeralCelularRound60 ||
+    (atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
+        !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaGeralCelularPilot &&
+        !atrioQaGeralCelularRound41 && !atrioQaGeralCelularRound42 && !atrioQaGeralCelularRound43 &&
+        !atrioQaGeralCelularRoundFixture && !atrioQaGeralCelularRound43Fixture &&
+        !atrioQaGeralCelularRound43NoticeLab &&
+        System.getenv("ATRIO_QA_GERAL_CELULAR_APP_ID") == "1:835727158563:android:4258e81cc0ccc4df5cb096")) {
+    "QA60 só aceita o aplicativo Firebase de QA registrado e a variante funcional sem push."
+}
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
     atrioQaGeralCelularRound43).count { it } <= 1) {
     "Escolha somente uma rodada de QA Geral Celular."
@@ -533,6 +543,7 @@ androidComponents {
                 "qa-geral-celular" else "qa-geral"
             val pairSuffix = if (atrioQaGeralCelularPairCode.isEmpty()) "" else "-$atrioQaGeralCelularPairCode"
             val functionalSuffix = when {
+                atrioQaGeralCelularRound60 -> "-rodada-60"
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> "-rodada-43"
                 atrioQaGeralCelularRound42 -> "-rodada-42"
@@ -542,6 +553,7 @@ androidComponents {
             }
             output.versionName.set("$atrioDebugVersionName-$suffix$pairSuffix$functionalSuffix")
             val code = when {
+                atrioQaGeralCelularRound60 -> 60
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> 43
                 atrioQaGeralCelularRound42 -> 42
