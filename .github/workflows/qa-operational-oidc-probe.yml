@@ -71,6 +71,8 @@ jobs:
             await new Promise(r=>setTimeout(r,5000));
           }
           if (!ready) throw Error("Read-only endpoint is not ready: " + why);
+          console.log("PROBE_WAITING_FOR_PIN_PROPAGATION");
+          await new Promise(r=>setTimeout(r,75000));
           const token = await jwt(aud);
           check("anonymous denied", await call("/v2/probe"), 401);
           check("wrong audience denied", await call("/v2/probe", await jwt(aud + "-wrong")), 403);
@@ -81,7 +83,7 @@ jobs:
             const payload=JSON.parse(Buffer.from(token.split(".")[1],"base64url"));
             const facts=Object.fromEntries(["repository","repository_id","repository_owner_id",
               "actor_id","event_name","ref","head_ref","base_ref","workflow_ref","sub",
-              "runner_environment","run_attempt"].map(k=>[k,String(payload[k]).slice(0,250)]));
+              "runner_environment","run_attempt","run_id","workflow_sha","sha","iat","nbf","exp"].map(k=>[k,String(payload[k]).slice(0,250)]));
             console.log("PROBE_CONTEXT",JSON.stringify(facts));
           }
           check("signed identity accepted", approved, 200);
