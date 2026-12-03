@@ -1,4 +1,4 @@
-name: QA - rota única de assinatura (inativa)
+name: QA60 - rota protegida de assinatura privada
 on:
   workflow_call:
     inputs:
@@ -16,9 +16,11 @@ concurrency:
 
 jobs:
   authorize:
-    # Literal interlock preserved. Do not remove until separately authorized.
+    # Closed unless both exact pins were set by the owner for QA60.
     if: >-
-      ${{ false && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
+      vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == 60 && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}
@@ -58,10 +60,12 @@ jobs:
         run: python3 -m scripts.qa_v2_reservation_gate
 
   signing_boundary:
-    # This job remains off. A verified claim must complete before the app-key step.
+    # Scope is QA60 only. A verified claim must complete before the app-key step.
     needs: authorize
     if: >-
-      ${{ false && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
+      vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == 60 && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 && needs.authorize.outputs.receipt != '' && needs.authorize.outputs.receipt_sig != '' &&
       github.workflow_ref == 'josuepradodeoliveiracosta-gif/atrio-catolico-android/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main' }}

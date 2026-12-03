@@ -1,4 +1,4 @@
-name: QA - emissão autorizada (desativada)
+name: QA60 - assinatura privada com autorização única
 on:
   workflow_dispatch:
     inputs:
@@ -14,9 +14,11 @@ permissions: {}
 
 jobs:
   route:
-    # Route remains closed and no credentials are passed to the reusable job.
+    # Closed unless the owner pins this route and the approved QA60 source.
     if: >-
-      ${{ false && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
+      ${{ vars.ATRIO_QA60_ROUTE_SHA == github.sha && vars.ATRIO_QA60_SOURCE_SHA != '' &&
+      vars.ATRIO_QA60_SOURCE_SHA == inputs.source_sha &&
+      inputs.qa_round == 60 && github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 }}
     permissions:
