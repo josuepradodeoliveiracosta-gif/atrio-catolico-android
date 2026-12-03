@@ -51,15 +51,15 @@ val atrioQaGeralCelularRound42 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA42"
 val atrioQaGeralCelularRound43 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43") == "1"
 val atrioQaGeralCelularRound43Fixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_FIXTURE") == "1"
 val atrioQaGeralCelularRound43NoticeLab = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_NOTICE_LAB") == "1"
-val atrioQaGeralCelularRound61 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA61") == "1"
-require(!atrioQaGeralCelularRound61 ||
+val atrioQaGeralCelularRound62 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA62") == "1"
+require(!atrioQaGeralCelularRound62 ||
     (atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
         !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaGeralCelularPilot &&
         !atrioQaGeralCelularRound41 && !atrioQaGeralCelularRound42 && !atrioQaGeralCelularRound43 &&
         !atrioQaGeralCelularRoundFixture && !atrioQaGeralCelularRound43Fixture &&
         !atrioQaGeralCelularRound43NoticeLab &&
         System.getenv("ATRIO_QA_GERAL_CELULAR_APP_ID") == "1:835727158563:android:4258e81cc0ccc4df5cb096")) {
-    "QA61 só aceita o aplicativo Firebase de QA registrado e a variante funcional sem push."
+    "QA62 só aceita o aplicativo Firebase de QA registrado e a variante funcional sem push."
 }
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
     atrioQaGeralCelularRound43).count { it } <= 1) {
@@ -543,7 +543,7 @@ androidComponents {
                 "qa-geral-celular" else "qa-geral"
             val pairSuffix = if (atrioQaGeralCelularPairCode.isEmpty()) "" else "-$atrioQaGeralCelularPairCode"
             val functionalSuffix = when {
-                atrioQaGeralCelularRound61 -> "-rodada-61"
+                atrioQaGeralCelularRound62 -> "-rodada-62"
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> "-rodada-43"
                 atrioQaGeralCelularRound42 -> "-rodada-42"
@@ -553,7 +553,7 @@ androidComponents {
             }
             output.versionName.set("$atrioDebugVersionName-$suffix$pairSuffix$functionalSuffix")
             val code = when {
-                atrioQaGeralCelularRound61 -> 61
+                atrioQaGeralCelularRound62 -> 62
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> 43
                 atrioQaGeralCelularRound42 -> 42

@@ -8,12 +8,12 @@ from scripts.qa_v2_artifact_origin import PRODUCER_PATH, verify_origin
 class OriginTest(unittest.TestCase):
     def test_foreign_source_expired_artifact_and_changed_run_are_denied(self):
         sha = "b"*40
-        env = dict(QA_BUILD_RUN_ID="3", QA_BUILD_ARTIFACT_ID="6", QA_ROUND="60",
+        env = dict(QA_BUILD_RUN_ID="3", QA_BUILD_ARTIFACT_ID="6", QA_ROUND="62",
                    GITHUB_RUN_ID="4", SOURCE_SHA=sha, GH_TOKEN="fixture-only")
         run = dict(id=3, head_repository={"full_name":REPO}, head_sha=sha, run_attempt=1,
                    status="completed", conclusion="success", path=PRODUCER_PATH,
                    event="workflow_dispatch", head_branch="main", actor={"id":OWNER_ID})
-        meta = dict(id=6, expired=False, name="qa-v2-unsigned-60-encrypted",size_in_bytes=200,
+        meta = dict(id=6, expired=False, name="qa-v2-unsigned-62-encrypted",size_in_bytes=200,
                     workflow_run=dict(id=3, head_sha=sha, head_repository_id=1432799501))
         def get(path, token):
             self.assertEqual(token,"fixture-only")
@@ -25,6 +25,7 @@ class OriginTest(unittest.TestCase):
                                           (run,"event","pull_request","ARTIFACT_RUN_MISMATCH"),
                                           (run,"head_branch","other","ARTIFACT_RUN_MISMATCH"),
                                           (run,"actor",{"id":7},"ARTIFACT_RUN_MISMATCH"),
+                                          (meta,"name","qa-v2-unsigned-61-encrypted","ARTIFACT_PROVENANCE"),
                                           (meta,"expired",True,"ARTIFACT_PROVENANCE"),
                                           (meta,"workflow_run",{"id":4},"ARTIFACT_PROVENANCE")):
             saved=record[key]

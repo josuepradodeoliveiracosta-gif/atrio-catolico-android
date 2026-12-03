@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Preparação do QA61 sem assinatura: reutiliza apenas as funções de isolamento Linux.
+# Preparação do QA62 sem assinatura: reutiliza apenas as funções de isolamento Linux.
 set -euo pipefail
 source scripts/qa_geral_celular_build59_https.sh
 
@@ -15,8 +15,8 @@ test ! -e "$output"
 test ! -L "$output"
 python3 -m scripts.qa_geral_celular_round42 source "$candidate" "$sha" "$tree"
 
-sandbox="$(mktemp -d /tmp/qa61-v2-build.XXXXXX)"
-builder="qa61-${sandbox##*.}"
+sandbox="$(mktemp -d /tmp/qa62-v2-build.XXXXXX)"
+builder="qa62-${sandbox##*.}"
 builder_uid=
 cleanup() {
     if [[ -n "$builder_uid" ]]; then
@@ -71,7 +71,7 @@ sudo -u "$builder" -- env -i \
         python3 scripts/qa_geral_remote_build_gate.py --registered "$config"
         app_id="$(python3 -c "from scripts.qa_geral_remote_build_gate import REGISTERED_APP_ID; print(REGISTERED_APP_ID)")"
         ATRIO_QA_GERAL_BUILD=1 ATRIO_QA_GERAL_REMOTE_BUILD=1 \
-        ATRIO_QA_GERAL_CELULAR_FUNCIONAL=1 ATRIO_QA_GERAL_CELULAR_RODADA61=1 \
+        ATRIO_QA_GERAL_CELULAR_FUNCIONAL=1 ATRIO_QA_GERAL_CELULAR_RODADA62=1 \
         ATRIO_QA_GERAL_CELULAR_APP_ID="$app_id" \
             gradle :app:assembleQaGeral --no-daemon --max-workers=2
         shopt -s nullglob
