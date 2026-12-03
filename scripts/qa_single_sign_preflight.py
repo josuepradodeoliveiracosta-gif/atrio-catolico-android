@@ -9,6 +9,7 @@ import re
 import time
 from pathlib import Path
 
+from scripts.qa_d1_reservation_receipt import check_receipt
 from scripts.qa_presign_guard import Deny, OP_PREFIX, REPO, require_proof
 
 ENTRY = f"{REPO}/.github/workflows/qa-emissao-qa-autorizada.yml@refs/heads/main"
@@ -112,8 +113,16 @@ def preflight(env, getter=load_public_evidence, clock=time.time):
                     scope="qa-sign", environment="qa-emissao-assinatura-v2")
     require_proof(payload, signature, key, pinned_sha256=fingerprint, expected=expected,
                   ruleset=ruleset, marker=marker, run=run, now=int(clock()))
-    # Diagnostic only. This does not authorize access to signing credentials.
-    return hashlib.sha256(payload).hexdigest()
+    digest = hashlib.sha256(payload).hexdigest()
+    reservation = {"round": round_id, "run_id": str(rid), "workflow_sha": route_sha,
+                   "source_sha": source_sha, "source_tree": tree, "marker_sha": tag_sha,
+                   "authorization_sha256": digest}
+    check_receipt(decode(env.get("D1_RECEIPT")), decode(env.get("D1_RECEIPT_SIG")),
+                  decode(env.get("D1_RECEIPT_KEY")), pin=env.get("D1_RECEIPT_KEY_PIN", ""),
+                  supervisor_key=key, ledger_id=env.get("D1_LEDGER_ID"),
+                  reservation=reservation, now=int(clock()))
+    # Diagnostic only. The signing stage still needs its own one-use claim.
+    return digest
 
 
 def main():
