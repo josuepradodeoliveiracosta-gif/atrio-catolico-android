@@ -1,0 +1,134 @@
+name: QA - registro fictício por tag protegida
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+    paths: ['.github/workflows/qa-protected-consumption-fixture.yml']
+permissions: {}
+env:
+  FIXTURE_REPO: josuepradodeoliveiracosta-gif/atrio-catolico-android
+  FIXTURE_TAG: qa-ledger-fixture-once-01
+  FIXTURE_SHA: ecd01747fe63f4300b2d6fbafe591b57332b1ef5
+jobs:
+  preflight:
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-protected-consumption-fixture'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Confirmar proteção exata e ausência inicial
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "$FIXTURE_REPO"
+          gh api "repos/$FIXTURE_REPO/rulesets/28666633" > rule.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r = json.loads(Path("rule.json").read_text())
+          if (r["target"], r["enforcement"], r["conditions"]["ref_name"],
+              {rule["type"] for rule in r["rules"]}) != (
+              "tag", "active", {"include": ["refs/tags/qa-ledger-fixture-*"], "exclude": []},
+              {"update", "deletion"}):
+              raise SystemExit("Proteção ausente ou divergente")
+          if r.get("bypass_actors", []) != []:
+              raise SystemExit("Bypass inesperado")
+          PY
+          if gh api "repos/$FIXTURE_REPO/git/ref/tags/$FIXTURE_TAG" >/dev/null 2>read.err; then
+            echo "A marca já existe: não prosseguir"
+            exit 1
+          fi
+          grep -Fq '(HTTP 404)' read.err
+          echo "FIXTURE_PREFLIGHT_OK"
+  contenders:
+    name: Criar somente a tag autorizada (${{ matrix.lane }})
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [a, b]
+    steps:
+      - name: Uma tentativa sem alterar ou apagar refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANE: ${{ matrix.lane }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "$FIXTURE_REPO"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          if gh api --method POST "repos/$FIXTURE_REPO/git/refs" \
+              -f ref="refs/tags/$FIXTURE_TAG" -f sha="$FIXTURE_SHA" >reply.json 2>write.err; then
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          r = json.loads(Path("reply.json").read_text())
+          if (r["ref"], r["object"]["sha"], r["object"]["type"]) != (
+              "refs/tags/" + os.environ["FIXTURE_TAG"], os.environ["FIXTURE_SHA"], "commit"):
+              raise SystemExit("Resposta de criação divergente")
+          PY
+            printf 'FIXTURE_CREATE %s created\n' "$LANE"
+          elif grep -Eiq 'reference already exists|ref already exists' write.err && \
+               grep -Eq '\(HTTP (409|422)\)' write.err; then
+            printf 'FIXTURE_CREATE %s duplicate_denied\n' "$LANE"
+          else
+            cat write.err >&2
+            exit 1
+          fi
+  recovery:
+    name: Confirmar marca remota após restaurar banco fictício
+    needs: contenders
+    if: >-
+      always() && github.run_attempt == 1 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/qa-protected-consumption-fixture' &&
+      ((github.event.action == 'opened' && needs.contenders.result == 'success') ||
+      (github.event.action == 'synchronize' && needs.contenders.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Restaurar apenas SQLite temporário e consultar a marca remota
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "$FIXTURE_REPO"
+          python3 - <<'PY'
+          import json, os, shutil, sqlite3, subprocess, tempfile
+          from contextlib import closing
+          from pathlib import Path
+          tag = os.environ["FIXTURE_TAG"]
+          repo = os.environ["FIXTURE_REPO"]
+          def read_mark():
+              return json.loads(subprocess.check_output(
+                  ["gh", "api", f"repos/{repo}/git/ref/tags/{tag}"], text=True))
+          def check_mark(mark):
+              if (mark["ref"], mark["object"]["sha"], mark["object"]["type"]) != (
+                  f"refs/tags/{tag}", os.environ["FIXTURE_SHA"], "commit"):
+                  raise SystemExit("Marca remota ausente ou divergente")
+          before = read_mark()
+          check_mark(before)
+          with tempfile.TemporaryDirectory() as d:
+              db, backup = Path(d) / "fixture.db", Path(d) / "before.db"
+              with closing(sqlite3.connect(db)) as cx, cx:
+                  cx.execute("CREATE TABLE consumed (id TEXT PRIMARY KEY)")
+              shutil.copyfile(db, backup)
+              with closing(sqlite3.connect(db)) as cx, cx:
+                  cx.execute("INSERT INTO consumed VALUES (?)", (tag,))
+              shutil.copyfile(backup, db)
+              with closing(sqlite3.connect(db)) as cx:
+                  if cx.execute("SELECT COUNT(*) FROM consumed").fetchone() != (0,):
+                      raise SystemExit("O banco fictício não voltou ao estado anterior")
+              after = read_mark()
+              check_mark(after)
+              if after != before:
+                  raise SystemExit("A referência remota mudou entre as leituras")
+          print("FIXTURE_RESTORE_OK db_count=0 remote_consumed=true", os.environ["GITHUB_RUN_ID"])
+          PY
