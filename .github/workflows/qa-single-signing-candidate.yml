@@ -42,6 +42,11 @@ jobs:
           OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
           PERMIT: ${{ secrets.ATRIO_QA_V2_PERMIT }}
           PERMIT_SIG: ${{ secrets.ATRIO_QA_V2_PERMIT_SIG }}
+          D1_LEDGER_ID: ${{ vars.ATRIO_QA_V2_D1_LEDGER_ID }}
+          D1_RECEIPT_KEY: ${{ vars.ATRIO_QA_V2_D1_PUBLIC_KEY }}
+          D1_RECEIPT_KEY_PIN: ${{ vars.ATRIO_QA_V2_D1_PUBLIC_KEY_SHA256 }}
+          D1_RECEIPT: ${{ secrets.ATRIO_QA_V2_D1_RECEIPT }}
+          D1_RECEIPT_SIG: ${{ secrets.ATRIO_QA_V2_D1_RECEIPT_SIG }}
           QA_ROUND: ${{ inputs.qa_round }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           REF_PROTECTED: ${{ github.ref_protected }}
