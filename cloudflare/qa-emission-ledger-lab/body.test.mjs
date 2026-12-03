@@ -1,0 +1,24 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {worker} from './index.mjs';
+const p = {mode:'lab',round:'lab-0123456789abcdef',sha:'a'.repeat(40),candidate_sha:'b'.repeat(40),candidate_tree:'c'.repeat(40),repository:'fixture/fixture',repository_id:'11',repository_owner_id:'10',actor:'fixture',actor_id:'12',ref:'refs/heads/qa/emission-d1-lab'};
+p.workflow_ref=`${p.repository}/.github/workflows/qa-emission-d1-lab.yml@${p.ref}`;
+p.sub=`repo:fixture@10/fixture@11:ref:${p.ref}`;
+const keys=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+const jwk={...await crypto.subtle.exportKey('jwk',keys.publicKey),kid:'test',alg:'RS256',use:'sig'};
+const now=Math.floor(Date.now()/1000);
+const claims={iss:'https://token.actions.githubusercontent.com',aud:'atrio-qa-emission-ledger-lab-v1',repository:p.repository,repository_id:p.repository_id,repository_owner_id:p.repository_owner_id,actor:p.actor,actor_id:p.actor_id,ref:p.ref,ref_type:'branch',sub:p.sub,event_name:'workflow_dispatch',workflow_ref:p.workflow_ref,workflow_sha:p.sha,sha:p.sha,run_attempt:'1',run_id:'123',iat:now,nbf:now,exp:now+300};
+const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+const signed=enc({alg:'RS256',kid:'test'})+'.'+enc(claims);
+const token=signed+'.'+Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',keys.privateKey,new TextEncoder().encode(signed))).toString('base64url');
+const app=worker(async()=>Response.json({keys:[jwk]}));
+let writes=0;
+const env={LAB_POLICY:JSON.stringify(p),LEDGER:{prepare(){return {bind(){return {async run(){writes++;return {success:true,meta:{changes:1}}}}}}}}};
+const request=(body,headers={},auth=token)=>new Request('https://fixture.invalid/v1/lab/reservation',{method:'POST',body,duplex:'half',headers:{Authorization:'Bearer '+auth,...headers}});
+const stream=(chunks)=>new ReadableStream({start(c){for(const bytes of chunks)c.enqueue(bytes);c.close()}});
+async function check(req,expected){const before=writes;assert.equal((await app.fetch(req,env)).status,expected);assert.equal(writes-before,expected===201?1:0)}
+await test('empty framed POST reproduces the defect and must reach INSERT',async()=>{const req=request(stream([]),{'Content-Length':'0'});assert.notEqual(req.body,null);await check(req,201)});
+await test('null and other complete empty bodies',async()=>{await check(request(null),201);await check(request(''),201);await check(request(stream([new Uint8Array(0)])),201)});
+await test('nonempty payload, even with false zero length, never writes',async()=>{for(const req of [request('{}'),request(' '),request(new Uint8Array([0])),request(stream([new Uint8Array(0),new Uint8Array([1])]),{'Content-Length':'0'}),request(null,{'Content-Length':'1'}),request(null,{'Content-Length':'invalid'})])await check(req,403)});
+await test('malformed or incomplete streams fail closed',async()=>{await check(request(new ReadableStream({start(c){c.error(Error('fixture'))}})),403);await check(request(stream(Array.from({length:8},()=>new Uint8Array(0)))),403);await check(request(new ReadableStream({pull(){}})),403);const req=request('');await req.text();await check(req,403)});
+await test('invalid authentication cannot read body or write',async()=>{let accessed=false;const req=request(stream([]),{},'invalid');Object.defineProperty(req,'body',{get(){accessed=true;throw Error('unexpected')}});await check(req,403);assert.equal(accessed,false)});
