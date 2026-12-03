@@ -67,6 +67,22 @@ class CandidateTest(unittest.TestCase):
             key = pub.read_bytes()
             env = dict(self.env(), PERMIT=pack(payload), PERMIT_SIG=pack(sig.read_bytes()),
                        SUPERVISOR_KEY=pack(key), SUPERVISOR_KEY_PIN=hashlib.sha256(key).hexdigest())
+        receipt = dict(round=ROUND, run_id="2", workflow_sha=ROUTE, source_sha=SOURCE,
+                       source_tree=TREE, marker_sha=TAG, authorization_sha256=hashlib.sha256(payload).hexdigest(),
+                       kind="qa-d1-reserved-v1", ledger_id="12345678-1234-1234-1234-123456789abc",
+                       reserved_at=NOW-2, expires_at=NOW+2)
+        with TemporaryDirectory() as d:
+            private, public, msg, signed = [Path(d, n) for n in ["priv", "pub", "msg", "sig"]]
+            raw = json.dumps(receipt, sort_keys=True).encode()
+            msg.write_bytes(raw)
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", private], check=True)
+            subprocess.run(["openssl", "pkey", "-in", private, "-pubout", "-out", public], check=True)
+            subprocess.run(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", private, "-in", msg,
+                            "-out", signed], check=True)
+            ledger_key = public.read_bytes()
+            env.update(D1_RECEIPT=pack(raw), D1_RECEIPT_SIG=pack(signed.read_bytes()),
+                       D1_RECEIPT_KEY=pack(ledger_key), D1_RECEIPT_KEY_PIN=hashlib.sha256(ledger_key).hexdigest(),
+                       D1_LEDGER_ID=receipt["ledger_id"])
         tag_name = "atrio-qa-consumed-60"
         run = dict(id=2, workflow_id=3, head_sha=ROUTE, run_attempt=1, head_branch="main",
                    event="workflow_dispatch", path=".github/workflows/qa-emissao-qa-autorizada.yml",
@@ -90,6 +106,12 @@ class CandidateTest(unittest.TestCase):
             return responses[path]
 
         self.assertEqual(preflight(env, get, lambda: NOW), hashlib.sha256(payload).hexdigest())
+        with self.assertRaisesRegex(Deny, "^MISSING_SIGNED_INPUT$"):
+            preflight(dict(env, D1_RECEIPT=""), get, lambda: NOW)
+        with self.assertRaisesRegex(Deny, "^LEDGER_MISMATCH$"):
+            preflight(dict(env, D1_LEDGER_ID="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), get, lambda: NOW)
+        with self.assertRaisesRegex(Deny, "^LEDGER_EXPIRED$"):
+            preflight(env, get, lambda: NOW+3)
         tag_obj["message"] = "{}"
         with self.assertRaisesRegex(Deny, "^TAG_RUN_MISMATCH$"):
             preflight(env, get, lambda: NOW)
