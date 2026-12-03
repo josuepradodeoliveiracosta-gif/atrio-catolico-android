@@ -1,0 +1,63 @@
+name: QA - rota única de assinatura (inativa)
+
+# No callers, no workflow_dispatch, no automatic events.
+on:
+  workflow_call:
+    inputs:
+      qa_round:
+        required: true
+        type: number
+      source_sha:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: atrio-qa-sign-${{ inputs.qa_round }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    # Hard interlock. Activation requires a separately reviewed commit.
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      actions: read
+      contents: read
+    environment: qa-emissao-autorizacao-v2
+    outputs:
+      checkpoint: ${{ steps.proof.outputs.checkpoint }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Conferir evidência remota e autorização do responsável
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPERVISOR_KEY: ${{ vars.ATRIO_QA_V2_PUBLIC_KEY }}
+          SUPERVISOR_KEY_PIN: ${{ vars.ATRIO_QA_V2_PUBLIC_KEY_SHA256 }}
+          OP_RULESET_ID: ${{ vars.ATRIO_QA_V2_RULESET_ID }}
+          OP_WORKFLOW_ID: ${{ vars.ATRIO_QA_V2_WORKFLOW_ID }}
+          PERMIT: ${{ secrets.ATRIO_QA_V2_PERMIT }}
+          PERMIT_SIG: ${{ secrets.ATRIO_QA_V2_PERMIT_SIG }}
+          QA_ROUND: ${{ inputs.qa_round }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          REF_PROTECTED: ${{ github.ref_protected }}
+        run: python3 -m scripts.qa_single_sign_preflight
+
+  signing_boundary:
+    # Explicitly not linked to the legacy environment. No secret references or
+    # signing command are allowed in this preparation-only candidate.
+    needs: authorize
+    if: ${{ false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: qa-emissao-assinatura-v2
+    permissions: {}
+    steps:
+      - name: Bloquear qualquer assinatura neste rascunho
+        run: |
+          echo 'Rota inativa. Nenhuma chave foi solicitada.' >&2
+          exit 1
