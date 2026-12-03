@@ -1,0 +1,77 @@
+"""One isolated bridge check using the actual Worker handler, not mock receipts."""
+import base64
+import hashlib
+import json
+import subprocess
+import time
+import unittest
+from unittest.mock import patch
+
+from scripts.qa_presign_guard import Deny
+from scripts.qa_v2_reservation_gate import reserve_once
+from scripts.qa_v2_signing_gate import HOST
+
+FIXTURE = "cloudflare/qa-emission-ledger-operacional/reservation-bridge-fixture.mjs"
+TOKEN = "isolated.fixture.identity"
+
+
+class ReservationBridgeTest(unittest.TestCase):
+    def test_real_handler_receipt_crosses_the_python_gate(self):
+        def run(*command, input=None):
+            return subprocess.run(list(command), input=input, capture_output=True, check=True,
+                                  timeout=20).stdout
+
+        private = run("openssl", "genpkey", "-algorithm", "ED25519", "-outform", "DER")
+        public = run("openssl", "pkey", "-inform", "DER", "-pubout", input=private)
+        supervisor = run("openssl", "pkey", "-pubout",
+                         input=run("openssl", "genpkey", "-algorithm", "ED25519"))
+        encoded = base64.b64encode(private).decode("ascii")
+        now = int(time.time())
+        reservation = dict(round=2012120306, run_id="591", workflow_sha="a"*40, source_sha="b"*40,
+                           source_tree="c"*40, marker_sha="d"*40, authorization_sha256="e"*64)
+        context = dict(reservation=reservation, ledger_key=public, supervisor_key=supervisor,
+                       ledger_pin=hashlib.sha256(public).hexdigest(),
+                       ledger_id="12345678-1234-1234-1234-123456789abc", expires=now+90)
+        worker_policy = dict(reservation, ledger_id=context["ledger_id"], valid_from=now-5,
+                             expires_at=now+90, scope="qa-one-approved-run")
+        env = {"QA_RESERVATION_MODE":"qa-v2-approved", "QA_RESERVE_OIDC":TOKEN}
+        db_rows = []
+
+        def exercise(mode, bad_wire=False):
+            with patch("scripts.qa_v2_reservation_gate.verified_authorization", return_value=context), \
+                 patch("scripts.qa_v2_reservation_gate.http.client.HTTPSConnection") as api:
+                conn = api.return_value
+                def request(method, path, *, body, headers):
+                    self.assertEqual((method,path), ("POST", "/v2/reserve"))
+                    self.assertEqual(headers["Authorization"], "Bearer "+TOKEN)
+                    self.assertEqual(json.loads(body), {"authorization_sha256":"e"*64})
+                    wire = {"authorization_sha256":"0"*64} if bad_wire else json.loads(body)
+                    raw = json.dumps(dict(policy=worker_policy, body=wire, fixtureKey=encoded)).encode()
+                    result = json.loads(run("node", "--experimental-sqlite", FIXTURE, input=raw))
+                    db_rows.append(result["rows"])
+                    response = conn.getresponse.return_value
+                    response.status = result["status"]
+                    body_received = result["body"]
+                    if mode == "bad_signature":
+                        body_received["signature"] = base64.b64encode(bytes(64)).decode()
+                    response.read.return_value = json.dumps(body_received).encode()
+                conn.request.side_effect = request
+                try:
+                    return reserve_once(env)
+                finally:
+                    api.assert_called_once_with(HOST, timeout=10)
+                    self.assertEqual(conn.request.call_count, 1)
+                    conn.close.assert_called_once()
+
+        accepted = exercise("valid")
+        self.assertEqual(json.loads(base64.b64decode(accepted["payload"]))["run_id"], "591")
+        with self.assertRaisesRegex(Deny, "^RESERVATION_NOT_CREATED$"):
+            exercise("valid", bad_wire=True)
+        with self.assertRaisesRegex(Deny, "^BAD_SIGNATURE$"):
+            exercise("bad_signature")
+        self.assertEqual(db_rows, [1, 0, 1])
+        with patch("scripts.qa_v2_reservation_gate.verified_authorization", side_effect=Deny("UNTRUSTED_ENTRY")), \
+             patch("scripts.qa_v2_reservation_gate.http.client.HTTPSConnection") as api:
+            with self.assertRaisesRegex(Deny, "^UNTRUSTED_ENTRY$"):
+                reserve_once(env)
+            api.assert_not_called()

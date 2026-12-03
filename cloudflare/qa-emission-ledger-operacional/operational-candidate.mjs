@@ -55,8 +55,13 @@ export async function operational(request,env,auth=verifyOperationalOidc,keyLoad
   let input={};
   try {
     const text=await small(request);
-    if(mode==="reserve"&&text!=="")throw Error("NONEMPTY");
-    if(mode==="claim"){
+    if(mode==="reserve"){
+      input=JSON.parse(text);
+      if(!input||typeof input!=="object"||Array.isArray(input)||
+         Object.keys(input).join(",")!=="authorization_sha256"||
+         typeof input.authorization_sha256!=="string"||!digest.test(input.authorization_sha256)||
+         input.authorization_sha256!==plan.authorization_sha256)throw Error("WRONG_APPROVAL");
+    } else {
       input=JSON.parse(text);
       if(!input||typeof input!=="object"||Array.isArray(input)||
          Object.keys(input).sort().join(",")!=="request_nonce,unsigned_apk_sha256"||
