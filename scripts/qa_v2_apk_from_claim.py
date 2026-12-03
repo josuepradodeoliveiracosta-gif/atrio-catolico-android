@@ -13,6 +13,7 @@ from scripts.qa_v2_signing_gate import authorize_once
 PACKAGE = "br.com.atriocatolico.qageral.celular"
 QA_CERT = "63b26756491bb0103e44e561d63c5481c0d9a6e7374b322ff4e97e1cd5629e57"
 MAX_BYTES = 157286400
+APPROVED_SIGN_SCRIPT = Path(__file__).resolve().with_name("qa_geral_celular_manual.sh")
 
 
 def command(args, *, check=True):
@@ -63,7 +64,7 @@ def sign_confirmed(env, artifact, output, authorize=authorize_once):
             explicit.update(ATRIO_QA_CELULAR_KEY_ALIAS=get_secret(env, "ATRIO_QA_V2_KEY_ALIAS"),
                             ATRIO_QA_CELULAR_STORE_PASSWORD=get_secret(env, "ATRIO_QA_V2_STORE_PASSWORD"),
                             ATRIO_QA_CELULAR_KEY_PASSWORD=get_secret(env, "ATRIO_QA_V2_KEY_PASSWORD"))
-            subprocess.run(["bash", "scripts/qa_geral_celular_manual.sh", "sign", unsigned, signed, keyfile],
+            subprocess.run(["/bin/bash", APPROVED_SIGN_SCRIPT, "sign", unsigned, signed, keyfile],
                            env=explicit, check=True, capture_output=True, timeout=120)
             keyfile.unlink()
             certs = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})$",
