@@ -93,7 +93,7 @@ def require_proof(payload, signature, public_key, *, pinned_sha256, expected,
     prefix = FIX_PREFIX if fixture else OP_PREFIX
     tag = "qa-ledger-fixture-once-01" if fixture else prefix + str(permit["round"])
     require((permit["scope"], permit["environment"]) == (
-        ("fixture", "no-key") if fixture else ("qa-sign", "qa-geral-celular-assinatura")
+        ("fixture", "no-key") if fixture else ("qa-sign", "qa-emissao-assinatura-v2")
     ) and (fixture or permit["round"] >= 60), "WRONG_SCOPE")
 
     require(type(ruleset) is dict and ruleset.get("id") == permit["ruleset_id"]
