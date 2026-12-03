@@ -77,7 +77,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             conn.instanceFollowRedirects = false
             conn.requestMethod = "PATCH"
             conn.connectTimeout = 5_000
-            conn.readTimeout = 5_000
+            // O primeiro acesso local pode compilar o conjunto completo de regras.
+            // O limite só se aplica a dados fictícios no loopback do emulador.
+            conn.readTimeout = 25_000
             conn.setRequestProperty("Authorization", "Bearer owner")
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
