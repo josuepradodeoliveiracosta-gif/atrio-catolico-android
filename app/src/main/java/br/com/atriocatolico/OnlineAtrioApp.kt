@@ -1011,6 +1011,9 @@ private fun OnlineCommunity(
         BuildConfig.ATRIO_QA_GERAL_REMOTE, roundIdentity
     )
     val navigationPreview = localNavigationPreview || cellularNavigationPreview
+    val chatReading = remember(db, uid, managedMessages, navigationPreview) {
+        if (navigationPreview) AtrioChatReadingMemory() else null
+    }
     val availableNavigation = atrioNavigationDestinations(
         chat = conversationsQa,
         shop = atrioNavigationShopAvailable(localNavigationPreview, cellularNavigationPreview, qaShopEnabled),
@@ -1655,7 +1658,8 @@ private fun OnlineCommunity(
                     db = db, uid = uid, onBack = ::closeConversations,
                     initialPeer = conversationPeer, initialChatId = noticeChatId,
                     blockedPeers = blockedMembers,
-                    managedBlocks = managedBlocks, managedMessages = managedMessages
+                    managedBlocks = managedBlocks, managedMessages = managedMessages,
+                    chatReading = chatReading
                 )
             } else if (forumRetired && detailId != null) {
                 EmptyState("📖", "Publicação indisponível", "Esta publicação não está mais disponível.",
