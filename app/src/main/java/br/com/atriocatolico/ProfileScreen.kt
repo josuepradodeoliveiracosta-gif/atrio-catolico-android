@@ -56,7 +56,8 @@ private enum class ProfileSection {
     Support,
     Account,
     Help,
-    Footer
+    Footer,
+    Journey
 }
 
 @Composable
@@ -86,7 +87,18 @@ internal fun OnlineProfileScreen(
         BuildConfig.ATRIO_QA_GERAL_CELULAR_PILOT, BuildConfig.ATRIO_QA_GERAL_REMOTE,
         BuildConfig.ATRIO_QA_GERAL_PUSH, BuildConfig.ATRIO_QA_PROFILE_V5_FUNCTIONAL
     )
+    val profileV6 = profileV5 && BuildConfig.ATRIO_QA_PROFILE_V6 &&
+        !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.ATRIO_QA_GERAL_CELULAR_PILOT
     val profileListState = rememberLazyListState()
+    var settingsPage by rememberSaveable(uid) { mutableStateOf<ProfileSection?>(null) }
+    val openSettingsPage = settingsPage.takeIf { profileV6 }
+    val settingsListState = key(openSettingsPage) { rememberLazyListState() }
+    val sections = when {
+        openSettingsPage != null -> listOf(openSettingsPage)
+        profileV6 -> listOf(ProfileSection.Identity, ProfileSection.Journey,
+            ProfileSection.Participation, ProfileSection.Timeline, ProfileSection.Channel, ProfileSection.Footer)
+        else -> ProfileSection.entries.filterNot { it == ProfileSection.Journey }
+    }
     val scope = rememberCoroutineScope()
     var contributionsOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var badgesOpen by rememberSaveable(uid) { mutableStateOf(false) }
@@ -100,6 +112,7 @@ internal fun OnlineProfileScreen(
     BackHandler(enabled = discussionsOpen) { discussionsOpen = false }
     BackHandler(enabled = followedOpen) { followedOpen = false }
     BackHandler(enabled = profilePreviewOpen) { profilePreviewOpen = false }
+    BackHandler(enabled = openSettingsPage != null && !profileSettingsMenuOpen) { settingsPage = null }
     BackHandler(enabled = profileSettingsMenuOpen, onBack = onCloseProfileSettingsMenu)
 
     if (followedOpen && !forumRetired) {
@@ -130,14 +143,33 @@ internal fun OnlineProfileScreen(
         val founderCanBroadcast = onModeration != null && onClergyReview != null &&
             LocalFounderUid.current.isNotBlank() && LocalFounderUid.current == uid
         LazyColumn(
-            state = profileListState,
+            state = if (openSettingsPage == null) profileListState else settingsListState,
             modifier = Modifier.fillMaxSize().background(Paper).testTag("atrio-profile-list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            items(ProfileSection.entries, key = { it.name }) { section ->
+            if (openSettingsPage != null) {
+                item(key = "v6-settings-back") {
+                    Column {
+                        TextButton(onClick = { settingsPage = null },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-profile-v6-back")) {
+                            Text("Voltar ao perfil")
+                        }
+                        if (openSettingsPage == ProfileSection.Publication ||
+                            openSettingsPage == ProfileSection.Notifications ||
+                            openSettingsPage == ProfileSection.Support) {
+                            ProfileSectionTitle(when (openSettingsPage) {
+                                ProfileSection.Publication -> "Visibilidade do perfil"
+                                ProfileSection.Notifications -> "Notificações"
+                                else -> "Apoio ao desenvolvimento"
+                            }, accessibleColors = true)
+                        }
+                    }
+                }
+            }
+            items(sections, key = { it.name }) { section ->
                 when (section) {
                     ProfileSection.Identity -> {
-                        ProfileSectionTitle("Meu perfil")
+                        ProfileSectionTitle("Meu perfil", accessibleColors = profileV6)
                         if (profileV5) {
                             ProfileV5Header(Modifier.padding(top = 4.dp, bottom = 12.dp))
                         }
@@ -166,11 +198,17 @@ internal fun OnlineProfileScreen(
                                     ProfileV3Editor(db, uid, ProfileIdentity(name, biography),
                                         onPhotoChanged = onPhotoChanged,
                                         editButtonModifier = if (profileV5) Modifier.heightIn(min = 48.dp) else Modifier)
-                                    ProfileV3PreviewButton { profilePreviewOpen = true }
+                                    if (profileV6) {
+                                        TextButton(onClick = { profilePreviewOpen = true },
+                                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                                .testTag("atrio-profile-v3-preview")) {
+                                            Text("Prévia do perfil público")
+                                        }
+                                    } else ProfileV3PreviewButton { profilePreviewOpen = true }
                                 }
                             }
                         }
-                        if (profileV5) {
+                        if (profileV5 && !profileV6) {
                             ProfileV5ContributionSummary(
                                 db, uid, onOpen = { contributionsOpen = true },
                                 modifier = Modifier.padding(top = 16.dp),
@@ -178,10 +216,19 @@ internal fun OnlineProfileScreen(
                         }
                         ProfileV3Summary(db, uid, modifier = Modifier.padding(top = 16.dp))
                     }
+                    ProfileSection.Journey -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ProfileV5ContributionSummary(db, uid, onOpen = { contributionsOpen = true })
+                            ProfileCard {
+                                ProfileAction("Meus selos", "Veja sua identificação na comunidade.",
+                                    Icons.Outlined.VerifiedUser, tag = "atrio-profile-badges") { badgesOpen = true }
+                            }
+                        }
+                    }
                     ProfileSection.Timeline -> if (feedEnabled) ProfileTimeline(db, ownerUid = uid, viewerUid = uid) else Unit
                     ProfileSection.Channel -> if (feedEnabled) ProfileChannel(db, ownerUid = uid, viewerUid = uid, ownerName = name) else Unit
                     ProfileSection.Participation -> {
-                        ProfileSectionTitle("Minha participação")
+                        ProfileSectionTitle(if (profileV6) "Minha atividade" else "Minha participação", accessibleColors = profileV6)
                         Column(
                             Modifier.fillMaxWidth().testTag("atrio-profile-participation"),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -215,13 +262,15 @@ internal fun OnlineProfileScreen(
                                     }
                                 }
                             }
-                            ProfileParticipationCard("Contribuição e revisões") {
-                                ProfileAction(
-                                    "Insígnias de contribuição",
-                                    "Acompanhe as três trilhas e escolha uma para destacar no perfil.",
-                                    Icons.Outlined.StarBorder, tag = "atrio-profile-participation-contribution"
-                                ) { contributionsOpen = true }
-                                HorizontalDivider()
+                            ProfileParticipationCard(if (profileV6) "Revisões" else "Contribuição e revisões") {
+                                if (!profileV6) {
+                                    ProfileAction(
+                                        "Insígnias de contribuição",
+                                        "Acompanhe as três trilhas e escolha uma para destacar no perfil.",
+                                        Icons.Outlined.StarBorder, tag = "atrio-profile-participation-contribution"
+                                    ) { contributionsOpen = true }
+                                    HorizontalDivider()
+                                }
                                 ProfileAction(
                                     "Minhas revisões", "Acompanhe suas revisões no Átrio Guardião.",
                                     Icons.Outlined.VerifiedUser, tag = "atrio-profile-participation-reviews",
@@ -248,13 +297,13 @@ internal fun OnlineProfileScreen(
                         }
                     }
                     ProfileSection.Preferences -> {
-                        ProfileSectionTitle("Preferências")
+                        ProfileSectionTitle("Preferências", accessibleColors = profileV6)
                         AppearanceSettings(uid)
                     }
                     ProfileSection.Notifications -> { PushSettings(uid, db, onNotifications = onNotifications) }
                     ProfileSection.Support -> { DeveloperSupportPanel(db, uid, founderAdmin = founderCanBroadcast) }
                     ProfileSection.Account -> {
-                        ProfileSectionTitle("Conta e privacidade")
+                        ProfileSectionTitle("Conta e privacidade", accessibleColors = profileV6)
                         ProfileCard {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Surface(onClick = { accountExpanded = !accountExpanded },
@@ -294,7 +343,7 @@ internal fun OnlineProfileScreen(
                         }
                     }
                     ProfileSection.Help -> {
-                        ProfileSectionTitle("Ajuda e suporte")
+                        ProfileSectionTitle("Ajuda e suporte", accessibleColors = profileV6)
                         ProfileCard {
                             Column(Modifier.fillMaxWidth().padding(16.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -348,8 +397,10 @@ internal fun OnlineProfileScreen(
         fun closeAndScroll(section: ProfileSection, beforeScroll: () -> Unit = {}) {
             onCloseProfileSettingsMenu()
             beforeScroll()
-            scope.launch {
-                profileListState.animateScrollToItem(section.ordinal)
+            if (profileV6) settingsPage = section
+            else scope.launch {
+                val index = sections.indexOf(section)
+                if (index >= 0) profileListState.animateScrollToItem(index)
             }
         }
         AlertDialog(
@@ -360,13 +411,17 @@ internal fun OnlineProfileScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    TextButton(onClick = { closeAndScroll(ProfileSection.Preferences) }) { Text("Aparência") }
+                    TextButton(onClick = { closeAndScroll(ProfileSection.Preferences) },
+                        modifier = if (profileV6) Modifier.fillMaxWidth().heightIn(min = 48.dp) else Modifier) {
+                        Text("Aparência")
+                    }
                     Text("Meu perfil", style = MaterialTheme.typography.titleSmall, color = Wine)
                     TextButton(
                         onClick = { closeAndScroll(ProfileSection.Publication) },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-public")
-                    ) { Text("Perfil público") }
-                    TextButton(
+                        modifier = Modifier.fillMaxWidth().then(if (profileV6) Modifier.heightIn(min = 48.dp) else Modifier)
+                            .testTag("atrio-profile-settings-public")
+                    ) { Text(if (profileV6) "Visibilidade do perfil" else "Perfil público") }
+                    if (!profileV6) TextButton(
                         onClick = { onCloseProfileSettingsMenu(); badgesOpen = true },
                         modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-badges")
                     ) { Text("Gerenciar selos") }
@@ -374,30 +429,38 @@ internal fun OnlineProfileScreen(
                     Text("Conta e preferências", style = MaterialTheme.typography.titleSmall, color = Wine)
                     TextButton(
                         onClick = { closeAndScroll(ProfileSection.Account) { accountExpanded = true } },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-account")
+                        modifier = Modifier.fillMaxWidth().then(if (profileV6) Modifier.heightIn(min = 48.dp) else Modifier)
+                            .testTag("atrio-profile-settings-account")
                     ) { Text("Conta e privacidade") }
                     TextButton(
-                        onClick = { onCloseProfileSettingsMenu(); onNotifications() },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-notifications")
+                        onClick = {
+                            if (profileV6) closeAndScroll(ProfileSection.Notifications)
+                            else { onCloseProfileSettingsMenu(); onNotifications() }
+                        },
+                        modifier = Modifier.fillMaxWidth().then(if (profileV6) Modifier.heightIn(min = 48.dp) else Modifier)
+                            .testTag("atrio-profile-settings-notifications")
                     ) { Text("Notificações") }
                     HorizontalDivider()
                     Text("Ajuda e apoio", style = MaterialTheme.typography.titleSmall, color = Wine)
                     TextButton(
                         onClick = { closeAndScroll(ProfileSection.Help) { helpExpanded = true } },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-help")
+                        modifier = Modifier.fillMaxWidth().then(if (profileV6) Modifier.heightIn(min = 48.dp) else Modifier)
+                            .testTag("atrio-profile-settings-help")
                     ) { Text("Ajuda e suporte") }
-                    TextButton(
+                    if (!profileV6) TextButton(
                         onClick = { closeAndScroll(ProfileSection.Help) { helpExpanded = true } },
                         modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-updates")
                     ) { Text("Atualizações e instalação") }
                     TextButton(
                         onClick = { closeAndScroll(ProfileSection.Support) },
-                        modifier = Modifier.fillMaxWidth().testTag("atrio-profile-settings-support")
+                        modifier = Modifier.fillMaxWidth().then(if (profileV6) Modifier.heightIn(min = 48.dp) else Modifier)
+                            .testTag("atrio-profile-settings-support")
                     ) { Text("Apoio ao desenvolvimento") }
                 }
             },
             confirmButton = {
-                TextButton(onClick = onCloseProfileSettingsMenu) { Text("Fechar") }
+                TextButton(onClick = onCloseProfileSettingsMenu,
+                    modifier = if (profileV6) Modifier.heightIn(min = 48.dp) else Modifier) { Text("Fechar") }
             }
         )
     }
@@ -467,9 +530,11 @@ internal fun ProfileEditorDialog(
 internal class ProfileEditorSession(var active: Boolean = true)
 
 @Composable
-private fun ProfileSectionTitle(title: String) {
+private fun ProfileSectionTitle(title: String, accessibleColors: Boolean = false) {
+    val titleColor = if (accessibleColors) MaterialTheme.colorScheme.onSurface else Wine
+    val accentColor = if (accessibleColors) MaterialTheme.colorScheme.primary else Gold
     val icon = when (title) {
-        "Minha participação" -> Icons.Outlined.Groups
+        "Minha participação", "Minha atividade" -> Icons.Outlined.Groups
         "Preferências" -> Icons.Outlined.Settings
         "Conta e privacidade" -> Icons.Outlined.VerifiedUser
         "Ajuda e suporte" -> Icons.Outlined.Settings
@@ -480,11 +545,11 @@ private fun ProfileSectionTitle(title: String) {
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = Gold, modifier = Modifier.size(26.dp))
-            Text(title, fontFamily = FontFamily.Serif, color = Wine, fontWeight = FontWeight.Bold,
+            if (icon != null) Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(26.dp))
+            Text(title, fontFamily = FontFamily.Serif, color = titleColor, fontWeight = FontWeight.Bold,
                 fontSize = 22.sp, modifier = Modifier.weight(1f).semantics { heading() })
         }
-        HorizontalDivider(Modifier.fillMaxWidth(), color = Gold, thickness = 1.dp)
+        HorizontalDivider(Modifier.fillMaxWidth(), color = accentColor, thickness = 1.dp)
     }
 }
 
