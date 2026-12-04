@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -154,19 +155,23 @@ internal fun FeedVisualCard(
         colors = CardDefaults.outlinedCardColors(containerColor = scheme.surface, contentColor = scheme.onSurface),
         border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 // Monograma decorativo, não uma fotografia nem um selo de identidade.
                 Box(
-                    Modifier.size(32.dp).background(scheme.primaryContainer, CircleShape)
+                    Modifier.padding(top = 8.dp).size(32.dp).background(scheme.primaryContainer, CircleShape)
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(author.trim().take(1).uppercase().ifBlank { "A" },
                         style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
                 }
-                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                     Box(
                         modifier = Modifier.heightIn(min = 48.dp)
                             .clickable(enabled = authorEnabled, role = Role.Button,
@@ -177,8 +182,12 @@ internal fun FeedVisualCard(
                         Text(author, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
                             color = if (authorEnabled) scheme.primary else scheme.onSurfaceVariant)
                     }
-                    if (dateLabel != null) Text(dateLabel,
-                        style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    if (dateLabel != null) Text(
+                        dateLabel,
+                        modifier = Modifier.testTag("atrio-feed-date"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                    )
                 }
             }
             if (channelName != null) Box(
@@ -186,7 +195,14 @@ internal fun FeedVisualCard(
                     .clickable(role = Role.Button, onClickLabel = "Abrir canal", onClick = onChannel)
                     .testTag("atrio-feed-channel").padding(vertical = 4.dp),
                 contentAlignment = Alignment.CenterStart,
-            ) { Text(channelName, style = MaterialTheme.typography.labelLarge, color = scheme.primary) }
+            ) {
+                Text(
+                    if (channelName.isBlank()) "Abrir canal" else "Canal: $channelName",
+                    style = MaterialTheme.typography.bodySmall,
+                    textDecoration = TextDecoration.Underline,
+                    color = scheme.primary,
+                )
+            }
             Column(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .clickable(onClickLabel = "Abrir publicação", role = Role.Button, onClick = onOpen)
@@ -197,13 +213,17 @@ internal fun FeedVisualCard(
                     color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer,
                     shape = RoundedCornerShape(8.dp),
                 ) {
-                    Text("Pergunta", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        "Pergunta",
+                        modifier = Modifier.testTag("atrio-feed-question").padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
                 if (title.isNotBlank()) Text(title,
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() })
+                    modifier = Modifier.testTag("atrio-feed-title").semantics { heading() })
                 if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("atrio-feed-body"),
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
                 media()
                 if (title.isBlank() && body.isBlank()) {

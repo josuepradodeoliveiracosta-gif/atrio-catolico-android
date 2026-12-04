@@ -138,7 +138,7 @@ internal fun CommunityNewsFeedV2(
                 }
                 FeedVisualCard(
                     author = author, authorEnabled = authorUid.isNotEmpty(),
-                    channelName = if (isChannel) channelName ?: "Canal" else null,
+                    channelName = if (isChannel) channelName.orEmpty() else null,
                     dateLabel = dateLabel,
                     title = entry.getString("title").orEmpty(),
                     body = entry.getString("body").orEmpty(),

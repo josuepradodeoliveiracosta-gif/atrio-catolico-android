@@ -29,10 +29,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
@@ -864,6 +866,60 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
         compose.onNodeWithTag("atrio-feed-seguindo").assertIsNotSelected()
         compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
+    }
+
+    @Test fun feedCardKeepsReadingOrderAndSeparateTargetsAtTwoHundredPercent() {
+        val author = "Maria Aparecida de Nossa Senhora"
+        val longChannel = "Comunidade Nossa Senhora da Esperança"
+        val channel = mutableStateOf<String?>(longChannel)
+        val clicked = mutableListOf<String>()
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme {
+                    Box(Modifier.width(288.dp)) {
+                        FeedVisualCard(
+                            author = author, authorEnabled = true,
+                            channelName = channel.value, dateLabel = "03/12/2026 às 20:07",
+                            title = "Como começar?", body = "Uma dúvida sobre o grupo.", question = true,
+                            onAuthor = { clicked += "perfil" },
+                            onChannel = { clicked += "canal" },
+                            onOpen = { clicked += "publicação" },
+                        )
+                    }
+                }
+            }
+        }
+        fun bounds(tag: String) =
+            compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        fun assertWrapsWithoutClipping(value: String) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(value, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    assertTrue(it(layouts))
+                }
+            val layout = layouts.single()
+            assertTrue(layout.lineCount > 1 && !layout.hasVisualOverflow)
+        }
+
+        assertWrapsWithoutClipping(author)
+        assertWrapsWithoutClipping("Canal: $longChannel")
+        assertTrue(bounds("atrio-feed-date").top >= bounds("atrio-feed-author").bottom)
+        assertTrue(bounds("atrio-feed-channel").top > bounds("atrio-feed-date").bottom)
+        assertTrue(bounds("atrio-feed-question").top > bounds("atrio-feed-channel").bottom)
+        assertTrue(bounds("atrio-feed-title").top >= bounds("atrio-feed-question").bottom)
+        assertTrue(bounds("atrio-feed-body").top >= bounds("atrio-feed-title").bottom)
+
+        compose.onNodeWithTag("atrio-feed-author").performClick()
+        compose.onNodeWithTag("atrio-feed-channel").performClick()
+        compose.onNodeWithTag("atrio-feed-open").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf("perfil", "canal", "publicação"), clicked)
+            channel.value = ""
+        }
+        compose.onNodeWithText("Abrir canal").assertIsDisplayed()
+        compose.runOnIdle { channel.value = null }
+        compose.onNodeWithTag("atrio-feed-channel").assertDoesNotExist()
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
