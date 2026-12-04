@@ -1,4 +1,5 @@
 import java.net.URI
+import java.nio.file.Files
 import java.security.MessageDigest
 
 plugins {
@@ -235,8 +236,8 @@ if (atrioQaGeralBuild) {
             )
             for ((name, expectedSha) in expectedStainedGlass) {
                 val asset = file("src/qaGeral/res/drawable-nodpi/perfil_v5_vitral_$name.webp")
-                require(asset.isFile && asset.length() in 1..120_000L &&
-                    !java.nio.file.Files.isSymbolicLink(asset.toPath())) {
+                require(asset.isFile && asset.length() in 1L..120_000L &&
+                    !Files.isSymbolicLink(asset.toPath())) {
                     "QA64: arquivo privado ausente ou inválido ($name)."
                 }
                 val actualSha = MessageDigest.getInstance("SHA-256").digest(asset.readBytes())
