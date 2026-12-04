@@ -193,8 +193,9 @@ internal class AtrioChatHistory(
                 onDepth(segments.size)
                 return@addOnCompleteListener
             }
-            val sliding = start == null && desiredPages == 1 &&
-                (restoreAnchorId == null || !more || raw.take(AtrioChatPageSize).any { it.id == restoreAnchorId })
+            // A saved anchor requires a fixed first range even if this first read finds it.
+            // New arrivals between this read and the listener may push it outside a moving window.
+            val sliding = start == null && desiredPages == 1 && restoreAnchorId == null
             val interval = when {
                 sliding -> query.limit((AtrioChatPageSize + 1).toLong())
                 end == null -> query
