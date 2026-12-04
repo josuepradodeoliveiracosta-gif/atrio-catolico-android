@@ -6,15 +6,21 @@ import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -123,6 +129,34 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithText(ids.last()).assertIsDisplayed()
     }
 
+    @Test fun compactWelcomeCoversAllSeasonsWithoutClippingAtLargeText() {
+        val selected = mutableStateOf(LiturgicalCalendarBR.Season.ADVENT)
+        compose.setContent {
+            val season = selected.value
+            val label = when (season) {
+                LiturgicalCalendarBR.Season.TRIDUUM -> "Sábado Santo"
+                else -> ""
+            }
+            val day = LiturgicalCalendarBR.Day(season, label, false,
+                if (season == LiturgicalCalendarBR.Season.ADVENT) 4 else 0)
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme(colorScheme = liturgicalColors(day, dark = true)) {
+                    Box(Modifier.width(320.dp)) { LiturgicalWelcome("Navegação QA", day, "Boa tarde", compact = true) }
+                }
+            }
+        }
+        for (season in LiturgicalCalendarBR.Season.values()) {
+            compose.runOnIdle { selected.value = season }
+            compose.onNodeWithTag("atrio-inicio-welcome-stacked", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("atrio-inicio-art-${season.name}", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithText(season.title, substring = true).assertIsDisplayed()
+            compose.onNodeWithText(
+                if (season == LiturgicalCalendarBR.Season.TRIDUUM) "No silêncio, aguardamos a Ressurreição."
+                else season.message).assertIsDisplayed()
+        }
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
@@ -173,6 +207,19 @@ class AtrioNavigationPreviewEmulatorUiTest {
             "hasImage":{"booleanValue":false},
             "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce)}"}
         }""")
+        val otherTitle = "Publicação sem pergunta $nonce"
+        patchEmulatorDocument("feed_following/${user.uid}/channels/$publicAuthor",
+            """{"createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce)}"}}""")
+        patchEmulatorDocument("feed_posts/navigation-other-$nonce", """{
+            "authorUid":{"stringValue":"$publicAuthor"},
+            "destination":{"stringValue":"channel"},
+            "format":{"stringValue":"post"},
+            "title":{"stringValue":"$otherTitle"},
+            "body":{"stringValue":"Outra publicação fictícia"},
+            "published":{"booleanValue":true},
+            "hasImage":{"booleanValue":false},
+            "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce + 1000)}"}
+        }""")
         try {
             compose.setContent { OnlineAtrioApp(compose.activity) }
             waitFor("atrio-navigation-channels")
@@ -183,11 +230,33 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("atrio-feed-refresh").assertIsDisplayed()
             feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
             compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
-            feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
-            compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
-            // Check the question filter and wait for the server-confirmed card.
+            fun cardWith(title: String) = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(title))
+            fun waitForCard(title: String) {
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+                while (true) {
+                    try {
+                        feed.performScrollToNode(cardWith(title))
+                        compose.onNodeWithText(title).assertIsDisplayed()
+                        return
+                    } catch (notReady: AssertionError) {
+                        if (System.nanoTime() >= deadline) {
+                            throw AssertionError("Publicação de teste não apareceu no feed: $title", notReady)
+                        }
+                        Thread.sleep(100)
+                    }
+                }
+            }
+            waitForCard(otherTitle)
             feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
             compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
+            waitForCard(postTitle)
+            // A busca no LazyColumn percorre a lista; não confunde item fora da tela com item filtrado.
+            val absent = runCatching { feed.performScrollToNode(cardWith(otherTitle)) }.exceptionOrNull()
+            check(absent is AssertionError) { "O filtro Seguindo + Só perguntas mostrou uma publicação comum." }
+            feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
+            compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
+            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
+            compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
             val targetCard = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(postTitle))
             val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
             while (true) {

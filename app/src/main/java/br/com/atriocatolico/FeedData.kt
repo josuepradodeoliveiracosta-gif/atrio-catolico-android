@@ -65,7 +65,7 @@ internal fun observeCommunityFeed(
         var query = db.collection("feed_posts")
             .whereEqualTo("destination", destination)
             .whereEqualTo("published", true)
-        if (!following && questions) query = query.whereEqualTo("format", "question")
+        if (questions) query = query.whereEqualTo("format", "question")
         return query.orderBy("createdAt", Query.Direction.DESCENDING).limit(visibleCount.toLong())
     }
 
@@ -89,7 +89,8 @@ internal fun observeCommunityFeed(
                 val docs = grouped.documents
                 val invalid = docs.any {
                     it.getString("authorUid") !in group ||
-                        it.getString("destination") != "channel" || it.getBoolean("published") != true
+                        it.getString("destination") != "channel" || it.getBoolean("published") != true ||
+                        (questions && it.getString("format") != "question")
                 }
                 val tied = docs.size > visibleCount &&
                     docs[visibleCount - 1].getTimestamp("createdAt") == docs[visibleCount].getTimestamp("createdAt")
