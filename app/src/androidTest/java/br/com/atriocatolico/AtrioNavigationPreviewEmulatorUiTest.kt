@@ -179,9 +179,41 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 "version":{"stringValue":"${AtrioChatPolicy.VERSION}"}
             }""")
             val nonce = System.currentTimeMillis()
-            val uid = requireNotNull(await(auth.createUserWithEmailAndPassword(
-                "send.$nonce@qa.invalid", "QaEmulator2026!")).user).uid
+            val email = "send.$nonce@qa.invalid"
+            val password = "QaEmulator2026!"
+            val uid = requireNotNull(await(auth.createUserWithEmailAndPassword(email, password)).user).uid
+            // Somente a fixture local representa um adulto já habilitado. As Rules permanecem intactas.
+            check(app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089")
+            val authFixture = URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-atrio-v11/accounts:update")
+                .openConnection() as HttpURLConnection
+            try {
+                authFixture.instanceFollowRedirects = false
+                authFixture.requestMethod = "POST"
+                authFixture.connectTimeout = 5_000
+                authFixture.readTimeout = 15_000
+                authFixture.setRequestProperty("Authorization", "Bearer owner")
+                authFixture.setRequestProperty("Content-Type", "application/json")
+                authFixture.doOutput = true
+                authFixture.outputStream.use {
+                    it.write(org.json.JSONObject().put("localId", uid).put("emailVerified", true)
+                        .toString().toByteArray())
+                }
+                check(authFixture.responseCode in 200..299) { "Verificação fictícia recusada." }
+            } finally { authFixture.disconnect() }
+            auth.signOut()
+            val verified = requireNotNull(await(auth.signInWithEmailAndPassword(email, password)).user)
+            assertEquals(uid, verified.uid)
+            assertEquals(true, await(verified.getIdToken(true)).claims["email_verified"])
             val peer = "send-peer-$nonce"
+            val reviewedUntil = java.time.Instant.ofEpochMilli(nonce).plusSeconds(3_600)
+            for (participant in listOf(uid, peer)) {
+                patchEmulatorDocument("users/$participant/chatAgeEligibility/current", """{
+                    "status":{"stringValue":"eligible"},
+                    "minimumAge":{"integerValue":"18"},
+                    "policyVersion":{"stringValue":"2026-11-18plus-qa-v1"},
+                    "reviewExpiresAt":{"timestampValue":"$reviewedUntil"}
+                }""")
+            }
             val chat = AtrioChatPolicy.id(uid, peer)
             val path = "chats/$chat"
             val whenCreated = java.time.Instant.ofEpochMilli(nonce).toString()
@@ -203,6 +235,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 "uid":{"stringValue":"$peer"},"kind":{"stringValue":"text"},
                 "text":{"stringValue":"Mensagem anterior"},"createdAt":{"timestampValue":"$whenCreated"}
             }""")
+            val serverIndex = await(db.collection("users/$uid/chatInboxByPeer/$peer/entries")
+                .limit(20).get(Source.SERVER))
+            assertEquals(listOf(chat), serverIndex.documents.map { it.id })
             val attempts = mutableListOf<AtrioDirectSend.Attempt>()
             val ack = com.google.android.gms.tasks.TaskCompletionSource<Unit>()
             val reading = AtrioChatReadingMemory()
