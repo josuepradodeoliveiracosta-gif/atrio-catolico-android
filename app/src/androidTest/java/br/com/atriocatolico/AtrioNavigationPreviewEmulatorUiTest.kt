@@ -594,7 +594,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         reveal("atrio-qa-shop-checkout").assertIsNotEnabled()
     }
 
-    @Test fun shopDetailRequiresNewConfirmationAndNeverSubstitutesVariantSilently() {
+    @Test fun shopCartRequiresNewConfirmationAndNeverSubstitutesVariant() {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
         val calls = java.util.concurrent.atomic.AtomicInteger()
@@ -621,27 +621,83 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
         }
         waitFor("atrio-qa-shop-search")
-        compose.onNodeWithTag("atrio-qa-shop-catalog").performScrollToKey("catalog-product-revision")
-        compose.onNodeWithTag("atrio-qa-shop-product-revision").performClick()
-        val detail = compose.onNodeWithTag("atrio-qa-shop-product")
-        fun reveal(tag: String): SemanticsNodeInteraction {
-            detail.performScrollToNode(hasTestTag(tag))
+        fun reveal(screen: String, tag: String): SemanticsNodeInteraction {
+            compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
             return compose.onNodeWithTag(tag)
         }
-        reveal("atrio-qa-shop-checkout").performClick()
-        compose.waitUntil(15_000) { calls.get() >= 2 }
-        reveal("atrio-qa-shop-checkout-message").assertTextContains("A cotação mudou", substring = true)
-        reveal("atrio-qa-shop-price").assertTextContains(formatQaShopPrice(2490, "BRL"))
-        assertEquals(0, launches.get())
+        val catalog = "atrio-qa-shop-catalog"
+        val detail = "atrio-qa-shop-product"
+        val cart = "atrio-qa-shop-cart"
+        reveal(catalog, "atrio-qa-shop-product-revision").performClick()
+        reveal(detail, "atrio-qa-shop-checkout").performClick()
+        reveal(detail, "qa-shop-open-cart").performClick()
+        reveal(cart, "qa-cart-confirm").performClick()
+        reveal(cart, "qa-cart-feedback").assertTextContains("A cotação mudou", substring = true)
+        reveal(cart, "qa-cart-subtotal").assertTextContains(formatQaShopPrice(2490, "BRL"), substring = true)
+        compose.onNodeWithTag("atrio-qa-shop-order").assertDoesNotExist()
 
-        reveal("atrio-qa-shop-checkout").performClick()
-        reveal("atrio-qa-shop-checkout").assertIsNotEnabled()
-        reveal("atrio-qa-shop-stock").assertTextContains("Nenhuma variante selecionada", substring = true)
-        reveal("atrio-qa-shop-checkout-message").assertTextContains("ficou indisponível", substring = true)
+        reveal(cart, "qa-cart-confirm").performClick()
+        reveal(cart, "qa-cart-confirm").assertIsNotEnabled()
+        reveal(cart, "qa-cart-stock-0").assertTextContains("Variante indisponível")
+        compose.onNodeWithTag("atrio-qa-shop-order").assertDoesNotExist()
+        compose.onNodeWithTag(cart).performScrollToNode(androidx.compose.ui.test.hasText("Voltar à Loja"))
+        compose.onNodeWithText("Voltar à Loja").performClick()
+        reveal(detail, "atrio-qa-shop-stock").assertTextContains("Nenhuma variante selecionada", substring = true)
+        reveal(detail, "atrio-qa-shop-variant-outra").performClick().assertIsSelected()
+        reveal(detail, "atrio-qa-shop-checkout").assertIsEnabled()
         assertEquals(0, launches.get())
-        reveal("atrio-qa-shop-variant-outra").performClick().assertIsSelected()
-        reveal("atrio-qa-shop-checkout").assertIsEnabled()
-        assertEquals(0, launches.get())
+    }
+
+    @Test fun shopCartSeparatesVariantsAndCalculatesOneShipmentBeforeLocalOrder() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val silver = QaShopVariant("prata", "P", "Prateada", 1990, QaShopAvailability.IN_STOCK,
+            availableQuantity = 2)
+        val gold = QaShopVariant("ouro", "O", "Dourada", 2490, QaShopAvailability.IN_STOCK,
+            shippingMinor = 1190)
+        val product = QaShopProduct("cart", "medalhas", "Medalhas", "Medalha de teste",
+            "Produto fictício", listOf(silver, gold))
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                AtrioTheme { QaShopScreen(loadCatalog = {
+                    val newest = if (calls.incrementAndGet() == 1) silver else silver.copy(availableQuantity = 1)
+                    listOf(product.copy(variants = listOf(newest, gold)))
+                }, onClose = {}) }
+            }
+        }
+        fun reveal(screen: String, tag: String): SemanticsNodeInteraction {
+            compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
+            return compose.onNodeWithTag(tag)
+        }
+        val catalog = "atrio-qa-shop-catalog"
+        val detail = "atrio-qa-shop-product"
+        val cart = "atrio-qa-shop-cart"
+        waitFor(catalog)
+        compose.waitUntil(15_000) { calls.get() > 0 }
+        compose.waitForIdle()
+        reveal(catalog, "atrio-qa-shop-product-cart").performClick()
+        reveal(detail, "atrio-qa-shop-checkout").performClick()
+        reveal(detail, "atrio-qa-shop-variant-ouro").performClick()
+        reveal(detail, "atrio-qa-shop-checkout").performClick()
+        reveal(detail, "qa-shop-open-cart").performClick()
+        reveal(cart, "qa-cart-plus-0").performClick()
+        reveal(cart, "qa-cart-plus-0").assertIsNotEnabled()
+        reveal(cart, "qa-cart-quantity-0").assertTextContains("Quantidade: 2")
+        reveal(cart, "qa-cart-quantity-1").assertTextContains("Quantidade: 1")
+        reveal(cart, "qa-cart-subtotal").assertTextContains(formatQaShopPrice(6470, "BRL"), substring = true)
+        reveal(cart, "qa-cart-shipping").assertTextContains(formatQaShopPrice(1190, "BRL"), substring = true)
+        reveal(cart, "qa-cart-total").assertTextContains(formatQaShopPrice(7660, "BRL"), substring = true)
+        reveal(cart, "qa-cart-confirm").performClick()
+        reveal(cart, "qa-cart-stock-0").assertTextContains("Somente 1 un.", substring = true)
+        reveal(cart, "qa-cart-confirm").assertIsNotEnabled()
+        reveal(cart, "qa-cart-minus-0").performClick()
+        reveal(cart, "qa-cart-remove-1").performClick()
+        reveal(cart, "qa-cart-total").assertTextContains(formatQaShopPrice(2880, "BRL"), substring = true)
+        reveal(cart, "qa-cart-confirm").performClick()
+        waitFor("atrio-qa-shop-order")
+        compose.onNodeWithText(formatQaShopPrice(2880, "BRL"), substring = true).assertIsDisplayed()
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {

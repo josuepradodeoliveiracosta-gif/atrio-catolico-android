@@ -16,4 +16,11 @@ A proposta atua apenas na Loja simulada. Não altera ambientes Firebase, fornece
 - A conferência da oferta bloqueia mudanças de preço e a remoção da variante. O usuário precisa confirmar a nova cotação ou escolher explicitamente outra opção; trocar uma variante não gera pedido.
 - Testes no Android isolado: galeria, preço/frete/prazo por variante, estoques indisponíveis, retentativa de cotação e remoção da seleção. Nenhum gateway e nenhum pedido real.
 
-Próximos marcos: carrinho simulado e homologação completa no aparelho.
+## Marco 3: carrinho simulado
+
+- Inclusão, remoção e ajuste por produto e variante. Rascunho local à tela de QA, recuperável por estado salvo do Android, sem persistência em servidor. Quantidade limitada ao estoque fictício e a 9 unidades por variante.
+- Subtotal em BRL, frete e total separados. Uma entrega por carrinho: maior frete e maior prazo dentre as variantes do pedido. Não há cobrança por unidade de frete.
+- Antes de criar um pedido de teste, a tela busca a oferta novamente. Alterações no valor, no frete e no prazo exigem nova confirmação. Redução insuficiente do estoque ou remoção bloqueia; não se troca variante nem se reduz quantidade automaticamente. Uma falha de consulta mantém o rascunho.
+- O pedido é local e simulado. A Loja não abre endereço de pagamento, não envia pedidos a fornecedores e não acessa serviços de produção.
+- Aceite no Android isolado: várias variantes no mesmo carrinho, totais, remoção, atualização de preço, remoção de variante, redução de estoque e pedido local. Próximo marco: homologação e integração, sem emissão automática de APK.
+
