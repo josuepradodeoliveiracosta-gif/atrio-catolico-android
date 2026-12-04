@@ -1,6 +1,14 @@
 package br.com.atriocatolico
 
+import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.UiAutomation
+import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,7 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Density
@@ -34,6 +45,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.net.HttpURLConnection
@@ -698,6 +710,103 @@ class AtrioNavigationPreviewEmulatorUiTest {
         reveal(cart, "qa-cart-confirm").performClick()
         waitFor("atrio-qa-shop-order")
         compose.onNodeWithText(formatQaShopPrice(2880, "BRL"), substring = true).assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test fun shopAt200PercentAllowsActualTalkBackFocusAndActivation() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank() &&
+            Build.HARDWARE in setOf("ranchu", "goldfish")) { "Somente emulador local de QA" }
+        val offer = QaShopVariant("prata", "P", "Prateada", 1990, QaShopAvailability.IN_STOCK)
+        val item = QaShopProduct("a11y", "medalhas", "Medalhas", "Medalha de teste",
+            "Produto fictício com referência de foto inválida.", listOf(offer),
+            photoKey = "referencia-de-foto-qa-invalida")
+        compose.setContent {
+            val pxPerDp = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(pxPerDp, 2f)) {
+                AtrioTheme {
+                    Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                        QaShopScreen(loadCatalog = { listOf(item) }, onClose = {})
+                    }
+                }
+            }
+        }
+        waitFor("atrio-qa-shop-search")
+
+        val automation = InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun shell(command: String): String =
+            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
+                .bufferedReader().use { it.readText().trim() }
+        val manager = compose.activity.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val talkBack = manager.installedAccessibilityServiceList.single {
+            it.resolveInfo.serviceInfo.packageName == "com.google.android.marvin.talkback" &&
+                it.resolveInfo.serviceInfo.name.endsWith("TalkBackService")
+        }
+        val service = talkBack.resolveInfo.serviceInfo
+        val component = ComponentName(service.packageName, service.name).flattenToShortString()
+        val previousServices = shell("settings get secure enabled_accessibility_services")
+        val previousEnabled = shell("settings get secure accessibility_enabled")
+        val notificationPermission = Manifest.permission.POST_NOTIFICATIONS
+        val grant = Build.VERSION.SDK_INT >= 33 &&
+            compose.activity.packageManager.checkPermission(notificationPermission, service.packageName) !=
+                PackageManager.PERMISSION_GRANTED
+        fun restore(name: String, value: String) {
+            shell(if (value.isBlank() || value == "null") "settings delete secure $name"
+                else "settings put secure $name $value")
+        }
+        fun talkBackActive() = manager.isTouchExplorationEnabled &&
+            manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_SPOKEN)
+                .any { it.id == talkBack.id }
+        fun AccessibilityNodeInfo.findVisibleTag(tag: String): AccessibilityNodeInfo? {
+            if (isVisibleToUser && viewIdResourceName == tag) return this
+            for (index in 0 until childCount) {
+                getChild(index)?.findVisibleTag(tag)?.let { return it }
+            }
+            return null
+        }
+        fun AccessibilityNodeInfo.exposesLabel(label: String): Boolean =
+            sequenceOf(text, contentDescription).filterNotNull().any { label in it } ||
+                (0 until childCount).any { getChild(it)?.exposesLabel(label) == true }
+        fun focusAndActivate(screen: String, tag: String, label: String) {
+            compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
+            fun visible() = automation.rootInActiveWindow
+                ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }?.findVisibleTag(tag)
+            compose.waitUntil(15_000) { visible()?.isEnabled == true }
+            val node = requireNotNull(visible())
+            assertTrue("Nome acessível: $label", node.exposesLabel(label))
+            assertTrue(talkBackActive())
+            assertTrue(node.isAccessibilityFocused ||
+                node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+            compose.waitUntil(15_000) { visible()?.isAccessibilityFocused == true }
+            assertTrue(requireNotNull(visible()).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        }
+        try {
+            if (grant) shell("pm grant ${service.packageName} $notificationPermission")
+            val services = (previousServices.takeUnless { it.isBlank() || it == "null" }
+                .orEmpty().split(':').filter(String::isNotBlank) + component).distinct().joinToString(":")
+            shell("settings put secure enabled_accessibility_services $services")
+            shell("settings put secure accessibility_enabled 1")
+            compose.waitUntil(15_000) { talkBackActive() }
+
+            val catalog = "atrio-qa-shop-catalog"
+            val detail = "atrio-qa-shop-product"
+            val product = "atrio-qa-shop-product-a11y"
+            compose.onNodeWithTag(catalog).performScrollToNode(hasTestTag(product))
+            compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true).assertIsDisplayed()
+            focusAndActivate(catalog, product, "Medalha de teste")
+            focusAndActivate(detail, "atrio-qa-shop-checkout", "Adicionar ao carrinho")
+            focusAndActivate(detail, "qa-shop-open-cart", "Ver carrinho")
+            focusAndActivate("atrio-qa-shop-cart", "qa-cart-confirm", "Confirmar pedido de teste")
+            waitFor("atrio-qa-shop-order")
+            compose.onNodeWithText("Pedido simulado").assertIsDisplayed()
+            assertTrue(talkBackActive())
+            android.util.Log.i("AtrioShopTalkBack", "foco_e_ativacao=ok fonte=200% foto_invalida=ok pedido=simulado")
+        } finally {
+            restore("enabled_accessibility_services", previousServices)
+            restore("accessibility_enabled", previousEnabled)
+            if (grant) shell("pm revoke ${service.packageName} $notificationPermission")
+        }
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
