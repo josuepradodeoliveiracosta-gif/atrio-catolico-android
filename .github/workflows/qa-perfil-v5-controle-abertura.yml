@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -30,8 +31,8 @@ jobs:
       - name: Isolar o checkout e iniciar compilação de QA
         run: |
           git rev-parse HEAD HEAD^{tree}
-          test "$(git rev-parse HEAD^)" = c1287d0a3a01f650c45c722bc0bcb5a1d382e75f
-          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/qa-perfil-v5-controle-abertura.yml"
+          test "$(git merge-base HEAD c1287d0a3a01f650c45c722bc0bcb5a1d382e75f)" = "c1287d0a3a01f650c45c722bc0bcb5a1d382e75f"
+          test "$(git diff --name-only c1287d0a3a01f650c45c722bc0bcb5a1d382e75f HEAD)" = ".github/workflows/qa-perfil-v5-controle-abertura.yml"
           rm -f -- app/google-services.json
           bash scripts/qa-android-prebuild.sh start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
