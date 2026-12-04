@@ -3,7 +3,7 @@
 **Atualização:** 04/12/2026, horário de Brasília  
 **Base Android conferida:** `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27` na `main`  
 **Ambiente inicial:** QA Geral Celular local, opt-in `ATRIO_QA_PROFILE_V5=1`, desligado por padrão.  
-**Estado:** candidato compilado em QA local com os sete vitrais. Sem integração na main, publicação ou homologação no aparelho.
+**Estado:** candidato validado em emulador em dois ensaios complementares. Sem integração na main, publicação ou homologação no aparelho.
 
 ## O que vamos entregar
 
@@ -29,21 +29,21 @@ Reutilizar [`LiturgicalCalendarBR`](../../app/src/main/java/br/com/atriocatolico
 
 ## Marcos e critérios
 
-**Progresso: 70%.** Pesos representam aceite comprovado, não volume de código nem tempo decorrido.
+**Progresso: 85%.** Pesos representam aceite comprovado, não volume de código nem tempo decorrido.
 
 | Marco | Peso | Estado | Critério de aceite |
 | --- | ---: | --- | --- |
 | 1. Design e escopo | 20% | Concluído | Duas coleções de sete telas editáveis e PNG-matriz transparente, com a primeira versão de Advento preservada em acervo privado. |
 | 2. Preparar os vitrais para Android | 20% | Concluído (recursos preparados e conferidos) | Extrair sete recursos individuais; verificar procedência e permissão de inclusão no repositório público/app antes de subir; registrar SHA-256, dimensões e bytes. Avaliar WebP estático transparente, sem texto embutido nem dependência de rede. Meta inicial: até 1 MiB para o conjunto, sujeita à comparação visual e à medição do APK. |
 | 3. Integrar a UI em QA | 30% | Concluído em candidato de QA local no [PR #590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/590) | Ligar o novo visual ao [perfil autenticado](../../app/src/main/java/br/com/atriocatolico/ProfileScreen.kt), aos dados de [contribuição](../../app/src/main/java/br/com/atriocatolico/ContributionUi.kt) e à paleta existente. Opt-in isolado, sem mudanças em regras, permissões ou fluxos atuais. Fallback sem imagem não bloqueia a tela. |
-| 4. Validar o candidato | 15% | Parcial: sete vitrais, calendário e edição verificados; abertura de trilhas ainda pendente | Testar as sete correspondências de arte, exceção de cor, virada de data com o perfil já aberto, retomada da atividade, modos claro/escuro, texto ampliado, hierarquia de leitura, carregamento/erro e preservação de edição, trilhas e atalhos. Validar rede ausente, contraste AA para texto, alvos de toque de 48 dp e tamanho do APK. Registrar SHA/PR e resultado no Actions. |
+| 4. Validar o candidato | 15% | Concluído em emulador: artes reais no laboratório privado e dois ensaios de interação aprovados no Actions | Testar as sete correspondências de arte, exceção de cor, virada de data com o perfil já aberto, retomada da atividade, modos claro/escuro, texto ampliado, hierarquia de leitura, carregamento/erro e preservação de edição, trilhas e atalhos. Validar rede ausente, contraste AA para texto, alvos de toque de 48 dp e tamanho do APK. Registrar SHA/PR e resultado no Actions. |
 | 5. Homologar no celular | 15% | Pendente | Testar em Android real com opt-in de QA, confirmar TalkBack, texto ampliado, abertura sem atraso perceptível e preservação das ações. Registrar o SHA da compilação e o SHA do artefato; ambos devem corresponder ao commit homologado. Produção e publicação são decisões separadas. |
 
 ## Evidências e próximos passos
 
 - **Design:** coleção vetorial e coleção Vitrais em Luz (ilustrações geradas pelo criador de imagens do GPT a partir da referência visual do projeto), com nome e progresso fictícios. Arquivos originais, exportações e links editáveis permanecem em armazenamento privado; não incluir links privados, fotos de usuários, credenciais ou dados fictícios como se fossem reais no PR.
 - **Código, testes e distribuição:** candidato em branch isolada; testes JVM e suíte Android do cabeçalho aprovados, além do APK de laboratório com assinatura de depuração. Não há APK com assinatura permanente, publicação ou instalação deste redesign. Não confundir a proposta com a configuração atual do perfil e do calendário.
-- **Próximo passo:** diagnosticar por que a tela de trilhas não ficou visível após o toque no emulador e concluir o ensaio de perda/retorno de rede. Requalificar o arquivo auditado antes do merge. A publicação das artes no repositório público e a distribuição do APK requerem decisões separadas.
+- **Próximo passo:** homologar no celular com o candidato de QA apropriado e requalificar o arquivo auditado antes do merge. O APK de laboratório com assinatura de depuração não substitui uma atualização do QA Geral distribuído. A publicação das artes no repositório público e a distribuição do APK requerem decisões separadas.
 - **Reversão planejada:** desligar o opt-in no QA ou reverter o PR de interface. Sem migração ou alterações em dados.
 - **Atualização do registro:** em cada avanço verificável, registrar data, marco, SHA/PR, ambiente, link do teste, resultado e próximo passo. Recalcular a porcentagem somente quando o critério de aceite do marco estiver cumprido. Sem agendamento.
 
@@ -79,5 +79,12 @@ SHA-256 do PNG-matriz privado: `13094118a46eabdebfd0a96d5a7113a69e19e52184393d35
 
 - Laboratório privado no Debian, Android 11 (API 30) emulado por software, conta fictícia e somente Firebase Emulator. O APK de laboratório foi instalado nesse emulador; nada foi instalado em aparelho real, publicado ou enviado ao GitHub. Os sete WebP do APK foram verificados por SHA-256.
 - **Aprovados no candidato `651f29d6`:** virada civil real de Advento para Natal com a tela aberta e atualização para Tempo Comum na retomada; renderização dos sete vitrais com fonte a 200%, alternando claro/escuro, com artes decorativas sem descrição redundante e preservação do rótulo da Quaresma com realce vermelho. **Falha reproduzida:** o botão Editar perfil media 40 dp no teste de interface, abaixo dos 48 dp do critério. Execução local: 3 testes, 1 falha.
-- **Correção e reensaio:** [`00f9f16b`](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/00f9f16b2246becdf30dbcd5436ae64a4b4cafce) aplica 48 dp ao botão Editar somente com o Perfil V5 ativo; não altera o comportamento padrão nem a trava do Item 13. No mesmo teste com a correção, passaram a verificação dos 48 dp, a abertura e o cancelamento do editor, o estado sem pontos e o progresso confirmado de 15/30. O botão de trilhas também passou nos 48 dp, mas a asserção de visibilidade da tela de trilhas após o toque falhou; ainda não há diagnóstico da causa. Os passos de perda/retorno de rede não foram alcançados. Progresso confirmado segue em **70%**.
+- **Correção e reensaio:** [`00f9f16b`](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/00f9f16b2246becdf30dbcd5436ae64a4b4cafce) aplica 48 dp ao botão Editar somente com o Perfil V5 ativo; não altera o comportamento padrão nem a trava do Item 13. No mesmo teste com a correção, passaram a verificação dos 48 dp, a abertura e o cancelamento do editor, o estado sem pontos e o progresso confirmado de 15/30. O botão de trilhas também passou nos 48 dp, mas a asserção de visibilidade da tela de trilhas após o toque falhou; ainda não há diagnóstico da causa. Os passos de perda/retorno de rede não foram alcançados. Naquela rodada o progresso permaneceu em 70%.
 - **Proveniência:** APK de laboratório do primeiro ensaio: SHA-256 `e5c8eecf5b2fda631683e88ee2c7d12e1ef16aab0756ee464294954327b685d0`. APK corrigido: **37.053.034 bytes**, SHA-256 `0b4ffae9378e5150eec1b711fa48e21118973fa73bbb7ae44b4c9d318dbdf31b`. Variantes de depuração com artes privadas; estes resultados não comprovam QA físico nem aprovação dos checks do PR corrigido. Nenhuma mudança em regras, Firebase oficial ou publicação.
+
+### Fechamento do marco 4
+
+- [GitHub Actions, Android 15](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47320113766/job/144997140117): **2 testes aprovados** em `4fd949c1ca2527503661b9768887b6ddc21fcbea`, ramo isolado de ensaio baseado no candidato `00f9f16b2246becdf30dbcd5436ae64a4b4cafce`. As únicas adições à revisão foram testes e automação de QA; o código do aplicativo e as regras de Firestore são os mesmos. Os vitrais reais ficaram privados. O runner gerou formas sintéticas de mesma proporção para exercitar a geometria do cabeçalho no mesmo tamanho de tela do laboratório.
+- **Trilhas:** o alvo de 48 dp foi verificado com o botão visível. O toque físico em **Ver as 3 trilhas** abriu **Insígnias de contribuição** e **Voltar ao perfil** restaurou o perfil. O resultado anterior não se repetiu nesse fluxo; a causa da discrepância entre os ensaios não foi atribuída ao produto sem evidência.
+- **Reconexão:** ao interromper a rede do cliente Firestore, o perfil deixou de exibir os 15/30 pontos do cache como confirmados. A fixture no servidor emulado foi atualizada durante a desconexão. Ao reconectar, o perfil exibiu 35/65, sem manter o valor ou erro anterior. Sem acesso ao Firebase oficial e sem APK publicado.
+- O conjunto de evidências privadas com as artes reais e dos dois cenários focais completa **85%** do plano. Falta a homologação física do marco 5. O Item 13 continua obrigatório antes do merge; esta suíte não altera a trava nem substitui sua requalificação.
