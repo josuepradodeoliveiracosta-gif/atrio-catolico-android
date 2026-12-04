@@ -1,4 +1,4 @@
-# Perfil em Caminho: registro de implementação
+# Perfil V5
 
 **Atualização:** 03/12/2026, horário de Brasília  
 **Base Android conferida:** `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27` na `main`  
