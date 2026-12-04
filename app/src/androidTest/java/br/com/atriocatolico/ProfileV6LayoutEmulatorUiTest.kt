@@ -71,18 +71,47 @@ class ProfileV6LayoutEmulatorUiTest {
             compose.onNodeWithText(email).assertDoesNotExist()
 
             compose.runOnIdle { menu.value = true }
+            val index = compose.onNodeWithTag("atrio-profile-settings-index")
+            index.assertIsDisplayed()
+            compose.onNode(hasText("Configurações") and heading).assertIsDisplayed()
+            for (group in listOf("Conta e privacidade", "Preferências", "Ajuda e apoio")) {
+                compose.onNode(hasText(group) and heading).assertExists()
+            }
             compose.onNodeWithTag("atrio-profile-settings-badges").assertDoesNotExist()
-            compose.onNodeWithTag("atrio-profile-settings-account").performScrollTo().performClick()
+            compose.onNodeWithText(email).assertDoesNotExist()
+            for (tag in listOf("public", "account", "appearance", "notifications", "help", "updates", "support")) {
+                compose.onAllNodesWithTag("atrio-profile-settings-$tag").assertCountEquals(1)
+                compose.onNodeWithTag("atrio-profile-settings-$tag").assertHasClickAction()
+            }
+            compose.onNodeWithTag("atrio-profile-settings-account").performScrollTo()
+                .assertHeightIsAtLeast(48.dp).performClick()
             list.performScrollToNode(hasText(email))
             compose.onNodeWithText(email).assertIsDisplayed()
-            list.performScrollToNode(hasTestTag("atrio-profile-v6-back"))
-            compose.onNodeWithTag("atrio-profile-v6-back").assertHeightIsAtLeast(48.dp).performClick()
+            val back = compose.onNodeWithTag("atrio-profile-v6-back")
+            back.assertHeightIsAtLeast(48.dp).performClick()
 
-            compose.runOnIdle { menu.value = true }
+            index.assertIsDisplayed()
             compose.onNodeWithTag("atrio-profile-settings-public").performScrollTo().performClick()
             list.performScrollToNode(hasText("Apresentação pública"))
             compose.onNodeWithText("Apresentação pública").assertIsDisplayed()
             compose.onNodeWithText(email).assertDoesNotExist()
+            back.performClick()
+
+            compose.onNodeWithTag("atrio-profile-settings-help").performScrollTo().performClick()
+            compose.onNode(hasText("Ajuda e suporte") and heading).assertIsDisplayed()
+            compose.onNodeWithText("Administração").assertDoesNotExist()
+            compose.onNodeWithText("Atualizações e instalação").assertDoesNotExist()
+            back.performClick()
+            val updates = compose.onNodeWithTag("atrio-profile-settings-updates")
+            updates.performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+            compose.onNode(hasText("Atualizações do app") and heading).assertIsDisplayed()
+            compose.onNodeWithText("Versão instalada:", substring = true).assertExists()
+            androidx.test.espresso.Espresso.pressBack()
+            index.assertIsDisplayed()
+            updates.assertIsDisplayed()
+            compose.onNodeWithTag("atrio-profile-settings-close").performClick()
+            index.assertDoesNotExist()
+            compose.onNode(hasText("Minha atividade") and heading).assertIsDisplayed()
             assertFalse(Tasks.await(db.document("public_profiles/$uid").get(Source.SERVER),
                 20, TimeUnit.SECONDS).exists())
         } finally {

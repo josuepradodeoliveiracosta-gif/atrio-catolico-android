@@ -21,9 +21,10 @@ O Perfil V6 é a reorganização das ações e dos textos do perfil próprio. Pr
     Conversas e discussões quando disponíveis · Minhas revisões
     Publicações e canal com Feed 2.0, quando disponíveis
 
-    Configurações (pela engrenagem)
-    Aparência · Visibilidade do perfil · Conta e privacidade
-    Notificações · Ajuda e suporte (inclui atualizações) · Apoio ao desenvolvimento
+    Configurações (tela inteira pela engrenagem)
+    Conta e privacidade: Visibilidade do perfil · Gerenciar conta
+    Preferências: Aparência · Notificações
+    Ajuda e apoio: Ajuda e suporte · Atualizações do app · Apoiar o Átrio
 
 No perfil de outra pessoa, não exibir e-mail, controles do titular ou biografia sem a publicação autorizada. Na prévia do titular, indicar que a apresentação ainda é privada quando não foi publicada. Evitar duplicar as entradas de trilhas, selos ou atualizações. O menu abre páginas isoladas e o retorno preserva a rolagem do perfil. O controle de notificações permanece acessível junto ao atalho para a central.
 
@@ -44,3 +45,7 @@ já registrada do QA Geral Celular, sem push, com os mesmos vitrais do V5. A rod
 altera o QA65 nem a produção. A compilação protegida não recebe a chave de assinatura;
 o candidato cifrado e o APK assinado são etapas distintas. A homologação física com
 TalkBack só poderá ser registrada após a instalação do APK assinado.
+
+## Evolução da engrenagem
+
+A tela de Configurações substitui o menu flutuante somente com o Perfil V6 ativo. O retorno do detalhe preserva a posição da lista e o retorno ao perfil preserva a rolagem anterior. Atualizações e notificações avançadas têm destinos próprios; os controles, os limites de QA e a autorização de publicação do perfil não mudam. Em Ajuda, ferramentas administrativas continuam restritas aos papéis existentes. A integração dessa evolução não emite ou altera APK QA Geral; o QA66 já entregue continua sendo o build anterior.
