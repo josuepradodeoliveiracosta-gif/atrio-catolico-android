@@ -169,7 +169,7 @@ run_suite() {
     case "$qa_group:$suite" in
       profiles:GuardianSessionUiTest|profiles:ProfileLayoutUiTest|profiles:ProfilePhotoUiTest|\
       profiles:ProfileEditorUiTest|profiles:DesignV2UiTest|profiles:EmailVerificationAndroidUiTest|\
-      profiles:PerfilQaSaveEmulatorTest|\
+      profiles:PerfilQaSaveEmulatorTest|profiles:ProfileV5HeaderUiTest|\
       interaction:EngagementUiTest|interaction:ReactionEmojiUiTest|\
       interaction:DiscussionDetailV2UiTest|interaction:AtrioTypographyAccessibilityUiTest|interaction:LoginLiturgicalBackdropUiTest|interaction:WelcomeVitralUiTest|\
       bots:ThreeBotsAndroidUiTest|bots:ThreeBotsAuthenticatedAndroidUiTest|\
@@ -447,6 +447,7 @@ if [[ -n "${ATRIO_QA_SUITE:-}" ]]; then
 fi
 run_suite GuardianSessionUiTest
 run_suite ProfileLayoutUiTest
+run_suite ProfileV5HeaderUiTest
 run_suite ProfilePhotoUiTest
 run_suite EngagementUiTest
 run_suite ReactionEmojiUiTest

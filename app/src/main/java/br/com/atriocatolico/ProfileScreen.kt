@@ -81,6 +81,11 @@ internal fun OnlineProfileScreen(
     forumRetired: Boolean = false,
     feedEnabled: Boolean = false
 ) {
+    val profileV5 = ProfileV5ThemePolicy.enabled(
+        BuildConfig.BUILD_TYPE, BuildConfig.DEBUG, BuildConfig.ATRIO_QA_PROFILE_V5,
+        BuildConfig.ATRIO_QA_GERAL_CELULAR_PILOT, BuildConfig.ATRIO_QA_GERAL_REMOTE,
+        BuildConfig.ATRIO_QA_GERAL_PUSH
+    )
     val profileListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var contributionsOpen by rememberSaveable(uid) { mutableStateOf(false) }
@@ -133,10 +138,13 @@ internal fun OnlineProfileScreen(
                 when (section) {
                     ProfileSection.Identity -> {
                         ProfileSectionTitle("Meu perfil")
+                        if (profileV5) {
+                            ProfileV5Header(Modifier.padding(top = 4.dp, bottom = 12.dp))
+                        }
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(AtrioDimensions.CardRadius), border = BorderStroke(1.dp, Line)) {
                             Column(Modifier.fillMaxWidth()) {
-                                ProfileIdentityCover()
+                                if (!profileV5) ProfileIdentityCover()
                                 Column(Modifier.fillMaxWidth().padding(20.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -159,6 +167,12 @@ internal fun OnlineProfileScreen(
                                     ProfileV3PreviewButton { profilePreviewOpen = true }
                                 }
                             }
+                        }
+                        if (profileV5) {
+                            ProfileV5ContributionSummary(
+                                db, uid, onOpen = { contributionsOpen = true },
+                                modifier = Modifier.padding(top = 16.dp),
+                            )
                         }
                         ProfileV3Summary(db, uid, modifier = Modifier.padding(top = 16.dp))
                     }
