@@ -33,6 +33,8 @@ jobs:
       ATRIO_QA_SUITE: ScopedConversationModerationEmulatorUiTest
       SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
       SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
+      # PR #587: requalificação de Conversas em 1f990ae, execução 47232103371.
+      CONVERSATIONS_AUDITED_BLOB: dff57f4b60c8c09d0f3ccc80ef5ed9470ef24844
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -48,11 +50,13 @@ jobs:
           test "$(git merge-base HEAD "$expected_main")" = "$expected_main"
           test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
           git diff --check "$expected_main" HEAD
+          conversations=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
+          test "$(git rev-parse "$SOURCE_SHA:$conversations")" = "259e1d912a6718e187fe43b94228ba8417c97515"
+          test "$(git rev-parse "HEAD:$conversations")" = "$CONVERSATIONS_AUDITED_BLOB"
           for path in \
             app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt \
             app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt \
             app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
-            app/src/main/java/br/com/atriocatolico/AtrioConversations.kt \
             app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
             app/src/main/java/br/com/atriocatolico/ContributionUi.kt \
             app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \

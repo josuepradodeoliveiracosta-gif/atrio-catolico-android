@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   android-item13-requalification:
-    # Esta prova não altera nem substitui a trava do fluxo histórico do Item 13.
+    # Prova paralela: a trava oficial do Item 13 continua obrigatória no escopo do PR.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integracao/chat-v2-marco1'
     name: 'Requalificar candidato do Chat 2.0 no emulador'
     runs-on: ubuntu-latest
@@ -63,12 +63,14 @@ jobs:
           candidate=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
           test "$(git rev-parse "HEAD:$candidate")" = "$CANDIDATE_CONVERSATIONS_BLOB"
           test "$(git rev-parse "$SOURCE_SHA:$candidate")" != "$CANDIDATE_CONVERSATIONS_BLOB"
-          git diff --exit-code feef6fc975d10a71f2ab0a8afc3929a4dad06a7e HEAD -- .github/workflows/qa-chat3-item13-workflow-ui.yml
+          audit_workflow=.github/workflows/qa-chat3-item13-workflow-ui.yml
+          test "$(git rev-parse "feef6fc975d10a71f2ab0a8afc3929a4dad06a7e:$audit_workflow")" = "c039a5fd2ba8182175ad309d98aa1946a18a0345"
+          test "$(git rev-parse "HEAD:$audit_workflow")" = "8f3dcb2a89c5ba1ed4a551ed808f3234e438bdbb"
           test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
           test -z "${ATRIO_PUSH_WORKER_URL:-}"
           test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"
           test -z "${ATRIO_QA_MODERATION_CASE_LAB:-}"
-          echo "Ensaio do candidato; esta execução não substitui a trava de identidade histórica."
+          echo "Prova paralela do candidato; checadas a trava histórica e a referência requalificada."
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
