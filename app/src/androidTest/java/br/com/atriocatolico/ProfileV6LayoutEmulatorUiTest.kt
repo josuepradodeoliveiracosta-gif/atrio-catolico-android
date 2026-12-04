@@ -1,5 +1,7 @@
 package br.com.atriocatolico
 
+import android.view.KeyEvent
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +115,8 @@ class ProfileV6LayoutEmulatorUiTest {
             updates.performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
             compose.onNode(hasText("Atualizações do app") and heading).assertIsDisplayed()
             compose.onNodeWithText("Versão instalada:", substring = true).assertExists()
-            androidx.test.espresso.Espresso.pressBack()
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
             index.assertIsDisplayed()
             updates.assertIsDisplayed()
             compose.onNodeWithTag("atrio-profile-settings-close").performClick()
