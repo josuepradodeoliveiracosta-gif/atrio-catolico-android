@@ -1,8 +1,6 @@
 package br.com.atriocatolico
 
 import android.content.Context
-import android.os.ParcelFileDescriptor
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -107,7 +105,7 @@ class ThreeBotsAndroidUiTest {
         home.assertIsDisplayed()
     }
 
-    @Test fun lojaAbreSomenteDestinoHttpsDeTesteEPreservaProduto() {
+    @Test fun lojaConfirmaPedidoLocalSemAbrirNavegador() {
         val opened = mutableListOf<String>()
         val browser = object : UriHandler {
             override fun openUri(uri: String) { opened.add(uri) }
@@ -119,59 +117,36 @@ class ThreeBotsAndroidUiTest {
                 }
             }
         }
-
         val catalog = compose.onNodeWithTag("atrio-qa-shop-catalog")
         val medal = "atrio-qa-shop-product-medalha"
         catalog.performScrollToNode(hasTestTag(medal))
         compose.onNodeWithTag(medal).performClick()
-        val details = compose.onNodeWithTag("atrio-qa-shop-product")
-        details.performScrollToNode(hasText("Abrir página de teste"))
-        compose.onNodeWithText("Abrir página de teste").performClick()
-        compose.runOnIdle {
-            org.junit.Assert.assertEquals(listOf("https://example.com/"), opened)
-        }
-        compose.onNodeWithText("Medalha de São Bento").assertIsDisplayed()
-        compose.onNodeWithText("Voltar ao catálogo").performClick()
-        catalog.assertIsDisplayed()
+        clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-checkout")
+        clickShopTag("atrio-qa-shop-product", "qa-shop-open-cart")
+        clickShopTag("atrio-qa-shop-cart", "qa-cart-confirm")
+        compose.onNodeWithTag("atrio-qa-shop-order").assertIsDisplayed()
+        compose.runOnIdle { org.junit.Assert.assertTrue(opened.isEmpty()) }
     }
 
-    @Test fun lojaRetornaAoMesmoProdutoDoNavegadorAndroid() {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        fun shell(command: String): String =
-            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
-                .bufferedReader().use { it.readText().trim() }
-
-        fun isForeground(packageName: String): Boolean =
-            shell("dumpsys activity activities").lineSequence().any { line ->
-                "topResumedActivity" in line && " $packageName/" in line
-            }
-
-        val browser = shell(
-            "cmd package resolve-activity --brief -a android.intent.action.VIEW " +
-                "-c android.intent.category.BROWSABLE -d https://example.com/"
-        ).lineSequence().last().substringBefore('/')
-        check(browser.isNotBlank() && browser != "android" &&
-            browser != BuildConfig.APPLICATION_ID && browser.none(Char::isWhitespace)) {
-            "O emulador precisa de um navegador padrão para abrir a página de QA."
-        }
-
+    @Test fun lojaRetornaAoMesmoProdutoDoCarrinho() {
         compose.setContent { AtrioTheme { QaShopScreen(onClose = {}) } }
         val medal = "atrio-qa-shop-product-medalha"
-        compose.onNodeWithTag("atrio-qa-shop-catalog").performScrollToNode(hasTestTag(medal))
-        compose.onNodeWithTag(medal).performClick()
-        compose.onNodeWithTag("atrio-qa-shop-product").performScrollToNode(hasText("Abrir página de teste"))
-        compose.onNodeWithText("Abrir página de teste").performClick()
-        try {
-            compose.waitUntil(15_000) {
-                isForeground(browser)
-            }
-        } finally {
-            shell("input keyevent KEYCODE_BACK")
-        }
-        compose.waitUntil(15_000) {
-            isForeground(BuildConfig.APPLICATION_ID)
-        }
+        clickShopTag("atrio-qa-shop-catalog", medal)
+        clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-checkout")
+        clickShopTag("atrio-qa-shop-product", "qa-shop-open-cart")
+        val cart = compose.onNodeWithTag("atrio-qa-shop-cart")
+        cart.assertIsDisplayed()
+        cart.performScrollToNode(hasText("Voltar à Loja"))
+        compose.onNodeWithText("Voltar à Loja").performClick()
+        compose.onNodeWithTag("atrio-qa-shop-product").performScrollToNode(hasText("Medalha de São Bento"))
         compose.onNodeWithText("Medalha de São Bento").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-qa-shop-product").performScrollToNode(hasText("Ver carrinho (1)"))
+        compose.onNodeWithText("Ver carrinho (1)").assertIsDisplayed()
+    }
+
+    private fun clickShopTag(screen: String, tag: String) {
+        compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
+        compose.onNodeWithTag(tag).performClick()
     }
 
     @Test fun lojaAtualizaPrecoEBloqueiaEstoqueIndisponivel() {
@@ -188,8 +163,8 @@ class ThreeBotsAndroidUiTest {
             details.performScrollToNode(hasText(label, substring = true))
             compose.onNodeWithText(label, substring = true).assertIsDisplayed()
         }
-        fun checkout() = compose.onNodeWithText("Abrir página de teste").also {
-            details.performScrollToNode(hasText("Abrir página de teste"))
+        fun checkout() = compose.onNodeWithText("Adicionar ao carrinho").also {
+            details.performScrollToNode(hasText("Adicionar ao carrinho"))
         }
         fun backToCatalog() {
             details.performScrollToNode(hasText("Voltar ao catálogo"))
@@ -204,8 +179,7 @@ class ThreeBotsAndroidUiTest {
         compose.onNodeWithText("Atualizar catálogo").performClick()
         openProduct("medalha")
         showText("24,90")
-        details.performScrollToNode(hasText("Dourada"))
-        compose.onNodeWithText("Dourada").performClick()
+        clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-variant-medalha-dourada")
         showText("Esgotado")
         checkout().assertIsNotEnabled()
         backToCatalog()
@@ -249,26 +223,26 @@ class ThreeBotsAndroidUiTest {
         compose.onNodeWithTag("atrio-qa-shop-catalog").performScrollToNode(hasTestTag(entry))
         compose.onNodeWithTag(entry).performClick()
 
-        val details = compose.onNodeWithTag("atrio-qa-shop-product")
-        val buttonLabel = "Abrir página de teste"
-        val button = compose.onNodeWithText(buttonLabel)
+        clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-checkout")
+        clickShopTag("atrio-qa-shop-product", "qa-shop-open-cart")
+        val cart = compose.onNodeWithTag("atrio-qa-shop-cart")
         fun showText(text: String) {
-            details.performScrollToNode(hasText(text, substring = true))
+            cart.performScrollToNode(hasText(text, substring = true))
             compose.onNodeWithText(text, substring = true).assertIsDisplayed()
         }
 
         showText("28,80")
-        details.performScrollToNode(hasText(buttonLabel))
-        button.performClick()
+        clickShopTag("atrio-qa-shop-cart", "qa-cart-confirm")
         showText("A cotação mudou.")
         showText("33,80")
+        compose.onNodeWithTag("atrio-qa-shop-order").assertDoesNotExist()
         compose.runOnIdle { org.junit.Assert.assertTrue(opened.isEmpty()) }
 
-        details.performScrollToNode(hasText(buttonLabel))
-        button.performClick()
-        showText("A variante selecionada ficou indisponível.")
-        details.performScrollToNode(hasText(buttonLabel))
-        button.assertIsNotEnabled()
+        clickShopTag("atrio-qa-shop-cart", "qa-cart-confirm")
+        showText("Esgotado")
+        cart.performScrollToNode(hasTestTag("qa-cart-confirm"))
+        compose.onNodeWithTag("qa-cart-confirm").assertIsNotEnabled()
+        compose.onNodeWithTag("atrio-qa-shop-order").assertDoesNotExist()
         compose.runOnIdle { org.junit.Assert.assertTrue(opened.isEmpty()) }
     }
 
@@ -286,15 +260,15 @@ class ThreeBotsAndroidUiTest {
         val medal = "atrio-qa-shop-product-medalha"
         compose.onNodeWithTag("atrio-qa-shop-catalog").performScrollToNode(hasTestTag(medal))
         compose.onNodeWithTag(medal).performClick()
-        val details = compose.onNodeWithTag("atrio-qa-shop-product")
         val order = compose.onNodeWithTag("atrio-qa-shop-order")
         fun clickIn(list: androidx.compose.ui.test.SemanticsNodeInteraction, label: String) {
             list.performScrollToNode(hasText(label))
             compose.onNodeWithText(label).performClick()
         }
         fun openOrder() {
-            clickIn(details, "Abrir página de teste")
-            clickIn(details, "Ver pedido simulado")
+            clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-checkout")
+            clickShopTag("atrio-qa-shop-product", "qa-shop-open-cart")
+            clickShopTag("atrio-qa-shop-cart", "qa-cart-confirm")
         }
 
         openOrder()

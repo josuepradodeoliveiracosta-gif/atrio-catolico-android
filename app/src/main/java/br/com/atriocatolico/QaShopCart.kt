@@ -107,7 +107,7 @@ internal fun QaShopCart(
             TextButton(onClick = onViewOrder) { Text("Ver pedido simulado") }
         }
         if (lines.isEmpty()) item { Text("Seu carrinho está vazio.") }
-        itemsIndexed(lines) { index, line ->
+        itemsIndexed(lines, key = { _, line -> "${line.productId.length}:${line.productId}${line.variantId}" }) { index, line ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(line.productName, style = MaterialTheme.typography.titleMedium)

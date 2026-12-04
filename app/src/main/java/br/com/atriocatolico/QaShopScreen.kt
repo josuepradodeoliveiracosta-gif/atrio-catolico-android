@@ -224,18 +224,22 @@ internal fun QaShopScreen(
                 }
             }
         }
-        QaShopCart(cart, confirming, activeOrder, checkoutMessage, goBack,
+        val displayedCart = cart
+        QaShopCart(displayedCart, confirming, activeOrder, checkoutMessage, goBack,
             onQuantity = { line, quantity ->
                 if (!confirming && quantity >= 0 &&
                     (quantity < line.quantity || quantity <= line.availableQuantity)) {
                     cart = cart.mapNotNullTo(ArrayList()) {
-                        if (it.productId == line.productId && it.variantId == line.variantId) {
+                        if (it == line) {
                             if (quantity == 0) null else it.copy(quantity = quantity)
                         } else it
                     }
                 }
             },
-            onConfirm = { checkCart(accept = true) },
+            onConfirm = {
+                // Reject a queued click from a rendering made before a quote changed.
+                if (cart == displayedCart) checkCart(accept = true)
+            },
             onRefresh = { checkCart(accept = false) },
             onViewOrder = { showOrder = true },
         )
