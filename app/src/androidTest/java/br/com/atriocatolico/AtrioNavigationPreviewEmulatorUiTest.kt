@@ -172,10 +172,13 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val attempts = mutableListOf<AtrioDirectSend.Attempt>()
             val ack = com.google.android.gms.tasks.TaskCompletionSource<Unit>()
             val reading = AtrioChatReadingMemory()
+            val account = auth.currentUser
+            val senderState = AtrioDirectSend { account != null && auth.currentUser === account }
+            val open = mutableStateOf(true)
             compose.setContent {
                 AtrioTheme {
-                    AtrioConversationsScreen(db, uid, onBack = {}, initialChatId = chat,
-                        chatReading = reading, directTextSubmit = { room, sender, attempt ->
+                    if (open.value) AtrioConversationsScreen(db, uid, onBack = {}, initialChatId = chat,
+                        chatReading = reading, sessionDirectSend = senderState, directTextSubmit = { room, sender, attempt ->
                             attempts.add(attempt)
                             val submitted = submitAtrioDirectText(room, sender, attempt)
                             if (attempts.size == 1) submitted.continueWithTask { result ->
@@ -209,6 +212,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
             assertEquals(text, written.getString("lastPreview"))
             ack.setException(FirebaseFirestoreException("Confirmação perdida na fixture",
                 FirebaseFirestoreException.Code.UNAVAILABLE))
+            waitStatus("Envio não confirmado")
+            compose.runOnIdle { open.value = false }
+            compose.waitForIdle()
+            compose.runOnIdle { open.value = true }
             waitStatus("Envio não confirmado")
             compose.onNodeWithTag("atrio-chat-composer").assertTextContains(text, substring = true)
             compose.onNodeWithTag("atrio-chat-send").assertTextContains("Tentar novamente")

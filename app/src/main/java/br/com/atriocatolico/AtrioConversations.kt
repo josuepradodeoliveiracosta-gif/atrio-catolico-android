@@ -131,6 +131,7 @@ internal fun AtrioConversationsScreen(
     managedBlocks: AtrioManagedBlocks? = null,
     managedMessages: AtrioManagedMessages? = null,
     chatReading: AtrioChatReadingMemory? = null,
+    sessionDirectSend: AtrioDirectSend? = null,
     directTextSubmit: (DocumentReference, String, AtrioDirectSend.Attempt) -> Task<Unit> =
         ::submitAtrioDirectText,
 ) {
@@ -147,7 +148,7 @@ internal fun AtrioConversationsScreen(
     } else key(current) {
         val messages = managedMessages ?: rememberAtrioManagedMessages(auth, current, db)
         AtrioConversationsForSession(db, auth, current, onBack, initialPeer, initialChatId,
-            initialGroupId, initialSharePost, onOpenDiscussion, blockedPeers, managedBlocks, messages, chatReading, directTextSubmit)
+            initialGroupId, initialSharePost, onOpenDiscussion, blockedPeers, managedBlocks, messages, chatReading, sessionDirectSend, directTextSubmit)
     }
 }
 
@@ -159,12 +160,13 @@ private fun AtrioConversationsForSession(
     blockedPeers: Set<String>, managedBlocks: AtrioManagedBlocks?,
     managedMessages: AtrioManagedMessages?,
     chatReading: AtrioChatReadingMemory?,
+    sessionDirectSend: AtrioDirectSend?,
     directTextSubmit: (DocumentReference, String, AtrioDirectSend.Attempt) -> Task<Unit>,
 ) {
     val uid = user.uid
-    val directSend = remember(authentication, user, db, chatReading) {
+    val directSend = remember(authentication, user, db, chatReading, sessionDirectSend) {
         if (chatReading != null && !BuildConfig.ATRIO_QA_INBOX_DISCOVERY)
-            AtrioDirectSend { authentication.currentUser === user } else null
+            sessionDirectSend ?: AtrioDirectSend { authentication.currentUser === user } else null
     }
     var enabled by remember(uid) { mutableStateOf(false) }
     var loadedConfig by remember(uid) { mutableStateOf(false) }
@@ -411,7 +413,8 @@ private fun AtrioConversationsForSession(
                     managedBlocks = managedBlocks,
                     managedMessages = managedMessages,
                     onContactConflict = { retryInbox++ },
-                    chatReading = chatReading, directSend = directSend, directTextSubmit = directTextSubmit)
+                    chatReading = chatReading, directSend = directSend,
+                    directTextSubmit = directTextSubmit, sameSession = { authentication.currentUser === user })
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),
@@ -604,6 +607,7 @@ private fun AtrioChatThread(
     onContactConflict: () -> Unit,
     chatReading: AtrioChatReadingMemory?,
     directSend: AtrioDirectSend?,
+    sameSession: () -> Boolean,
     directTextSubmit: (DocumentReference, String, AtrioDirectSend.Attempt) -> Task<Unit>,
 ) {
     val legacyWrites = !BuildConfig.ATRIO_QA_INBOX_DISCOVERY
@@ -703,7 +707,7 @@ private fun AtrioChatThread(
     )
     fun updateRoom(snapshot: DocumentSnapshot?, failure: Throwable?) {
         // Respostas atrasadas da sessão anterior nunca reabrem conteúdo.
-        if (FirebaseAuth.getInstance().currentUser?.uid != uid) {
+        if (!sameSession()) {
             loaded = true
             accessDenied = true
             chat = null
@@ -743,8 +747,8 @@ private fun AtrioChatThread(
                 .addSnapshotListener(MetadataChanges.INCLUDE) { data, error ->
                     messages = if (error == null && data != null &&
                         !data.metadata.isFromCache && !data.metadata.hasPendingWrites() &&
-                        FirebaseAuth.getInstance().currentUser?.uid == uid)
-                        data?.documents.orEmpty().mapNotNull { doc ->
+                        sameSession())
+                        data.documents.orEmpty().mapNotNull { doc ->
                         val sender = doc.getString("uid") ?: return@mapNotNull null
                         val body = doc.getString("text") ?: return@mapNotNull null
                         val edited = doc.getString("editedText")
