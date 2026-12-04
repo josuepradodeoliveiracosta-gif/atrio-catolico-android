@@ -3,7 +3,7 @@
 **Atualização:** 03/12/2026, horário de Brasília  
 **Base Android conferida:** `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27` na `main`  
 **Ambiente inicial:** QA Geral Celular, opt-in dedicado a definir, desligado por padrão.  
-**Estado:** design e recursos Android preparados; nenhuma alteração no app, novo APK ou publicação.
+**Estado:** candidato Android em PR de QA local, sem integração na main, novo APK ou publicação.
 
 ## O que vamos entregar
 
@@ -35,15 +35,15 @@ Reutilizar [`LiturgicalCalendarBR`](../../app/src/main/java/br/com/atriocatolico
 | --- | ---: | --- | --- |
 | 1. Design e escopo | 20% | Concluído | Duas coleções de sete telas editáveis e PNG-matriz transparente, com a primeira versão de Advento preservada em acervo privado. |
 | 2. Preparar os vitrais para Android | 20% | Concluído (recursos preparados e conferidos) | Extrair sete recursos individuais; verificar procedência e permissão de inclusão no repositório público/app antes de subir; registrar SHA-256, dimensões e bytes. Avaliar WebP estático transparente, sem texto embutido nem dependência de rede. Meta inicial: até 1 MiB para o conjunto, sujeita à comparação visual e à medição do APK. |
-| 3. Integrar a UI em QA | 30% | Pendente | Ligar o novo visual ao [perfil autenticado](../../app/src/main/java/br/com/atriocatolico/ProfileScreen.kt), aos dados de [contribuição](../../app/src/main/java/br/com/atriocatolico/ContributionUi.kt) e à paleta existente. Opt-in isolado, sem mudanças em regras, permissões ou fluxos atuais. Fallback sem imagem não bloqueia a tela. |
+| 3. Integrar a UI em QA | 30% | Em validação no [PR #590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/590) | Ligar o novo visual ao [perfil autenticado](../../app/src/main/java/br/com/atriocatolico/ProfileScreen.kt), aos dados de [contribuição](../../app/src/main/java/br/com/atriocatolico/ContributionUi.kt) e à paleta existente. Opt-in isolado, sem mudanças em regras, permissões ou fluxos atuais. Fallback sem imagem não bloqueia a tela. |
 | 4. Validar o candidato | 15% | Pendente | Testar as sete correspondências de arte, exceção de cor, virada de data com o perfil já aberto, retomada da atividade, modos claro/escuro, texto ampliado, hierarquia de leitura, carregamento/erro e preservação de edição, trilhas e atalhos. Validar rede ausente, contraste AA para texto, alvos de toque de 48 dp e tamanho do APK. Registrar SHA/PR e resultado no Actions. |
 | 5. Homologar no celular | 15% | Pendente | Testar em Android real com opt-in de QA, confirmar TalkBack, texto ampliado, abertura sem atraso perceptível e preservação das ações. Registrar o SHA da compilação e o SHA do artefato; ambos devem corresponder ao commit homologado. Produção e publicação são decisões separadas. |
 
 ## Evidências e próximos passos
 
 - **Design:** coleção vetorial e coleção Vitrais em Luz (ilustrações geradas pelo criador de imagens do GPT a partir da referência visual do projeto), com nome e progresso fictícios. Arquivos originais, exportações e links editáveis permanecem em armazenamento privado; não incluir links privados, fotos de usuários, credenciais ou dados fictícios como se fossem reais no PR.
-- **Código, testes e distribuição:** ainda não há candidato Android, execução de testes, APK, publicação ou instalação deste redesign. Não confundir a proposta com a configuração atual do perfil e do calendário.
-- **Próximo passo:** Marco 3. Integrar o novo visual atrás do opt-in de QA e sincronizá-lo com o calendário existente. Medir depois o impacto no APK. A publicação das artes no repositório e a distribuição do APK são passos separados; nada foi publicado neste marco.
+- **Código, testes e distribuição:** candidato em branch isolada; testes JVM confirmados e suíte Android em andamento. Não há APK assinado, publicação ou instalação deste redesign. Não confundir a proposta com a configuração atual do perfil e do calendário.
+- **Próximo passo:** validar o candidato do marco 3 no Android com o opt-in e os WebP privados; requalificar o arquivo auditado antes de pensar em integração. A publicação das artes no repositório público e a distribuição do APK requerem decisões separadas.
 - **Reversão planejada:** desligar o opt-in no QA ou reverter o PR de interface. Sem migração ou alterações em dados.
 - **Atualização do registro:** em cada avanço verificável, registrar data, marco, SHA/PR, ambiente, link do teste, resultado e próximo passo. Recalcular a porcentagem somente quando o critério de aceite do marco estiver cumprido. Sem agendamento.
 
@@ -64,3 +64,10 @@ Sete WebP estáticos de **288 × 492 px**, com **410.286 bytes no total** (400,7
 **Origem e permissão:** imagem-matriz original gerada no ChatGPT com referência criada para o Átrio, sem fotografia, marca de terceiros ou bancos de imagem incorporados aos recortes. A referência fornecida ao gerador tinha dados fictícios e o pacote contém somente os vitrais. [Termos de Uso da OpenAI](https://openai.com/policies/terms-of-use/) consultados para verificar a possibilidade de uso da saída pelo usuário, na medida permitida pela lei; isso não é garantia de exclusividade nem de ausência de direitos de terceiros. Antes de colocar os arquivos na branch pública, registrar a decisão do mantenedor sobre sua distribuição pública e a licença/aviso aplicável às artes. Não publicar a imagem-matriz ou os links privados como parte do PR.
 
 SHA-256 do PNG-matriz privado: `13094118a46eabdebfd0a96d5a7113a69e19e52184393d35070b5a6681ede8a8`.
+
+## Evidência parcial do marco 3
+
+- [PR #590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/590), candidato `651f29d643096b73a043b0d724b8f27ee45f515e`, base `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27`. Cabeçalho consome `LocalLiturgicalDay`, mantendo o motivo na estação mesmo quando o dia muda a cor. O calendário e o provedor partilhado não foram editados. A seção Minha caminhada reaproveita metas e dados da contribuição, sem tratar cache offline como zero. Sem mudança de permissões ou navegação.
+- Opt-in `ATRIO_QA_PROFILE_V5=1`, só QA Geral Celular local, depurável, sem Firebase remoto ou push. Os sete WebP e o pacote de validação permanecem privados. O candidato público usa fallback legível enquanto o overlay de artes não está presente.
+- Sete testes JVM (calendário e política do Perfil V5) e quatro de roteamento CI passaram no ambiente de desenvolvimento. [Suíte Android](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249784130) acionada para o candidato, com teste Compose que simula a troca do dia sem remontar a tela, inclusive com fonte ampliada. Ainda não comprovados o build com os WebP e a homologação física.
+- [Item 13](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249784003): falhou na comparação histórica de arquivos antes da suíte. O candidato não muda `AtrioConversations.kt`, mas altera `ContributionUi.kt`, que faz parte dos arquivos de comparação exata do Item 13. A trava permanece inalterada. A revisão independente e a requalificação são pendentes de integração; não declarar aceite do marco.
