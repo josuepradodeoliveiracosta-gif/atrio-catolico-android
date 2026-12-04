@@ -1,0 +1,54 @@
+name: QA64 Perfil V5 - testes de preparo sem APK
+on:
+  push:
+    branches: [qa/perfil-v5-qa64-preparo]
+permissions:
+  contents: read
+concurrency:
+  group: perfil-v5-qa64-preparo
+  cancel-in-progress: true
+jobs:
+  unidade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+        with:
+          gradle-version: '8.13'
+      - name: Confirmar que QA64 rejeita identidade não registrada
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          rm -f -- app/google-services.json
+          test ! -e app/src/qaGeral/google-services.json
+          if ATRIO_QA_GERAL_BUILD=1 ATRIO_QA_GERAL_REMOTE_BUILD=1 \
+            ATRIO_QA_GERAL_CELULAR_FUNCIONAL=1 ATRIO_QA_GERAL_CELULAR_RODADA64=1 \
+            ATRIO_QA_CELULAR_NAVIGATION=1 ATRIO_QA_PROFILE_V5=1 \
+            gradle :app:testQaGeralUnitTest --dry-run --console=plain > qa64-gate.log 2>&1; then
+            echo 'Rodada 64 aceita sem identidade: falha de proteção.'
+            exit 1
+          fi
+          grep -F 'QA62/63/64 só aceitam o aplicativo Firebase de QA registrado' qa64-gate.log || { tail -70 qa64-gate.log; exit 1; }
+      - name: Validar o contrato do Perfil V5 sem gerar um APK
+        env:
+          ATRIO_QA_GERAL_BUILD: '1'
+          ATRIO_QA_GERAL_CELULAR_PILOT: '1'
+          ATRIO_QA_PROFILE_V5: '1'
+        run: |
+          gradle :app:testQaGeralUnitTest --max-workers=2 --console=plain \
+            --tests 'br.com.atriocatolico.ProfileV5ThemePolicyTest' \
+            --tests 'br.com.atriocatolico.LiturgicalCalendarBRTest'
+          grep -F 'public static final boolean ATRIO_QA_PROFILE_V5_FUNCTIONAL = false;' \
+            app/build/generated/source/buildConfig/qaGeral/br/com/atriocatolico/BuildConfig.java
+          test ! -e app/build/outputs/apk/qaGeral/app-qaGeral.apk
