@@ -43,6 +43,7 @@ internal fun InicioLiturgicalWelcome(
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val wide = maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.3f
+            val artWidth = (maxWidth * .39f).coerceAtMost(156.dp)
             val image: @Composable (Modifier) -> Unit = { modifier ->
                 Image(painterResource(art), contentDescription = null, contentScale = ContentScale.FillBounds,
                     modifier = modifier.testTag("atrio-inicio-art-${day.season.name}").drawWithContent {
@@ -81,7 +82,7 @@ internal fun InicioLiturgicalWelcome(
             if (wide) {
                 Row(Modifier.fillMaxWidth().testTag("atrio-inicio-welcome-inline"),
                     verticalAlignment = Alignment.CenterVertically) {
-                    image(Modifier.width(maxWidth * .39f).height(112.dp))
+                    image(Modifier.width(artWidth).height(112.dp))
                     text(Modifier.weight(1f))
                 }
             } else {
