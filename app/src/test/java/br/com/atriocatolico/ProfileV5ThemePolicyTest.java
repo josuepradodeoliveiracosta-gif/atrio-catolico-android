@@ -24,7 +24,7 @@ public class ProfileV5ThemePolicyTest {
         }
     }
 
-    @Test public void physicalQaRequiresExplicitRound64AndRemainsClosedInOtherModes() {
+    @Test public void physicalQaRequiresExplicitV5RoundAndRemainsClosedInOtherModes() {
         assertTrue(ProfileV5ThemePolicy.enabled("qaGeral", true, true, false, true, false, true));
         assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, true, false, true, false, false));
         assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, true, true, true, false, true));

@@ -57,39 +57,41 @@ val atrioQaGeralCelularRound43NoticeLab = System.getenv("ATRIO_QA_GERAL_CELULAR_
 val atrioQaGeralCelularRound62 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA62") == "1"
 val atrioQaGeralCelularRound63 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA63") == "1"
 val atrioQaGeralCelularRound64 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA64") == "1"
-// O V5 funcional é exclusivo da rodada 64, com a identidade já registrada de QA.
-val atrioQaProfileV5Functional = atrioQaGeralCelularRound64 && atrioQaProfileV5
+val atrioQaGeralCelularRound65 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA65") == "1"
+val atrioQaProfileV5Round = atrioQaGeralCelularRound64 || atrioQaGeralCelularRound65
+// O Perfil V5 funcional usa somente rodadas explicitamente admitidas e a identidade de QA.
+val atrioQaProfileV5Functional = atrioQaProfileV5Round && atrioQaProfileV5
 require(!atrioQaProfileV5 || (atrioQaGeralBuild && !atrioQaGeralPush &&
-    ((atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaGeralCelularRound64) ||
+    ((atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaProfileV5Round) ||
      (atrioQaProfileV5Functional && atrioQaGeralRemote && !atrioQaGeralCelularPilot)))) {
-    "Perfil V5: somente laboratório local ou rodada funcional 64 do QA Geral, sem push."
+    "Perfil V5: somente laboratório local ou rodada funcional V5 do QA Geral, sem push."
 }
-require(!(atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63 || atrioQaGeralCelularRound64) ||
+require(!(atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63 || atrioQaProfileV5Round) ||
     (atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
         !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaGeralCelularPilot &&
         !atrioQaGeralCelularRound41 && !atrioQaGeralCelularRound42 && !atrioQaGeralCelularRound43 &&
         !atrioQaGeralCelularRoundFixture && !atrioQaGeralCelularRound43Fixture &&
         !atrioQaGeralCelularRound43NoticeLab &&
         System.getenv("ATRIO_QA_GERAL_CELULAR_APP_ID") == "1:835727158563:android:4258e81cc0ccc4df5cb096")) {
-    "QA62/63/64 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
+    "QA62/63/64/65 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
 }
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
     atrioQaGeralCelularRound43, atrioQaGeralCelularRound62, atrioQaGeralCelularRound63,
-    atrioQaGeralCelularRound64).count { it } <= 1) {
+    atrioQaGeralCelularRound64, atrioQaGeralCelularRound65).count { it } <= 1) {
     "Escolha somente uma rodada de QA Geral Celular."
 }
 val atrioQaGeralCelularRound =
     atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43
 val atrioQaCelularNavigation = System.getenv("ATRIO_QA_CELULAR_NAVIGATION") == "1"
-require(!(atrioQaGeralCelularRound63 || atrioQaGeralCelularRound64) || atrioQaCelularNavigation) {
-    "QA63/64 exigem a navegação de cinco abas e o Feed 2.0."
+require(!(atrioQaGeralCelularRound63 || atrioQaProfileV5Round) || atrioQaCelularNavigation) {
+    "QA63/64/65 exigem a navegação de cinco abas e o Feed 2.0."
 }
-require(!atrioQaGeralCelularRound64 || atrioQaProfileV5Functional) {
-    "QA64 exige o Perfil V5."
+require(!atrioQaProfileV5Round || atrioQaProfileV5Functional) {
+    "QA64/65 exigem o Perfil V5."
 }
 require(!atrioQaCelularNavigation || (atrioQaGeralBuild && atrioQaGeralRemote &&
     atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62 ||
-        atrioQaGeralCelularRound63 || atrioQaGeralCelularRound64) &&
+        atrioQaGeralCelularRound63 || atrioQaProfileV5Round) &&
     !atrioQaGeralCelularFicticio && !atrioQaGeralCelularRoundFixture &&
     !atrioQaGeralCelularRound43Fixture && !atrioQaGeralCelularRound43NoticeLab &&
     !atrioQaGeralCelularPilot && !atrioQaGeralPush)) {
@@ -224,7 +226,7 @@ if (atrioQaGeralBuild) {
         require(preflight.waitFor() == 0) { "Configuração Firebase do QA Geral para celular recusada." }
         if (atrioQaProfileV5Functional) {
             // O fluxo protegido fornece o overlay privado antes da compilação.
-            // A ausência de arte não pode virar um APK QA64 com fallback sem aviso.
+            // A ausência de arte não pode virar um APK QA64/65 com fallback sem aviso.
             val expectedStainedGlass = mapOf(
                 "advento" to "8bc914568a7553cd7dc40b4b7df0a1c0cea0fa3250142fadd773ce16760b8c39",
                 "comum" to "142f3ac2b08339f81ed038653c3c5c51cffdfde29f2ed19453fede76fb395bd2",
@@ -238,11 +240,11 @@ if (atrioQaGeralBuild) {
                 val asset = file("src/qaGeral/res/drawable-nodpi/perfil_v5_vitral_$name.webp")
                 require(asset.isFile && asset.length() in 1L..120_000L &&
                     !Files.isSymbolicLink(asset.toPath())) {
-                    "QA64: arquivo privado ausente ou inválido ($name)."
+                    "QA64/65: arquivo privado ausente ou inválido ($name)."
                 }
                 val actualSha = MessageDigest.getInstance("SHA-256").digest(asset.readBytes())
                     .joinToString("") { "%02x".format(it) }
-                require(actualSha == expectedSha) { "QA64: vitral diferente do aprovado ($name)." }
+                require(actualSha == expectedSha) { "QA64/65: vitral diferente do aprovado ($name)." }
             }
         }
     } else {
@@ -601,6 +603,7 @@ androidComponents {
             val pairSuffix = if (atrioQaGeralCelularPairCode.isEmpty()) "" else "-$atrioQaGeralCelularPairCode"
             val functionalSuffix = when {
                 atrioQaGeralCelularRound62 -> "-rodada-62"
+                atrioQaGeralCelularRound65 -> "-rodada-65"
                 atrioQaGeralCelularRound64 -> "-rodada-64"
                 atrioQaGeralCelularRound63 -> "-rodada-63"
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
@@ -613,6 +616,7 @@ androidComponents {
             output.versionName.set("$atrioDebugVersionName-$suffix$pairSuffix$functionalSuffix")
             val code = when {
                 atrioQaGeralCelularRound62 -> 62
+                atrioQaGeralCelularRound65 -> 65
                 atrioQaGeralCelularRound64 -> 64
                 atrioQaGeralCelularRound63 -> 63
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
