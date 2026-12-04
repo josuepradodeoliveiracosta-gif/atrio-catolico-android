@@ -101,15 +101,19 @@ class StartupVideoGateUiTest {
             return result
         }
         // Sample a nonzero position before the Activity leaves the foreground.
-        compose.waitUntil(4_000) { (positionWhilePlaying() ?: 0) in 800..1_800 }
+        compose.waitUntil(4_000) { (positionWhilePlaying() ?: 0) in 1_200..1_850 }
         scenario.moveToState(Lifecycle.State.CREATED)
         assertEquals("A abertura ainda tocava em segundo plano", null, positionWhilePlaying())
         // Wait longer than the complete clip: playback must not finish while paused.
         SystemClock.sleep(3_200)
         assertFalse("O vídeo terminou enquanto a Activity estava pausada", finished.get())
+        val resumedAt = SystemClock.elapsedRealtime()
         scenario.moveToState(Lifecycle.State.RESUMED)
-        // The first position after seek settles must be after the beginning of the clip.
-        compose.waitUntil(5_000) { (positionWhilePlaying() ?: 0) >= 650 }
+        // A restart at zero cannot get ahead of the time elapsed since resume.
+        compose.waitUntil(5_000) {
+            val position = positionWhilePlaying() ?: return@waitUntil false
+            position.toLong() - (SystemClock.elapsedRealtime() - resumedAt) >= 350L
+        }
         compose.waitUntil(8_000) { finished.get() }
     }
 
