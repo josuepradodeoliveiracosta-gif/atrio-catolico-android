@@ -33,8 +33,8 @@ jobs:
       ATRIO_QA_SUITE: ScopedConversationModerationEmulatorUiTest
       SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
       SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
-      # PR #587: requalificação de Conversas em 1f990ae, execução 47232103371.
-      CONVERSATIONS_AUDITED_BLOB: dff57f4b60c8c09d0f3ccc80ef5ed9470ef24844
+      # PR #588: requalificação exata de Conversas em e19e63e, execução 47376332707.
+      CONVERSATIONS_AUDITED_BLOB: 17597e79828a14d727a4cd5396f60a2bc1002b0d
       # Perfil V5: blobs históricos preservados; evidência independente na execução 47321641422.
       CONTRIBUTION_AUDITED_BLOB: f76dd289ced802d908fd1fd810f270bfd3c332e6
     steps:
