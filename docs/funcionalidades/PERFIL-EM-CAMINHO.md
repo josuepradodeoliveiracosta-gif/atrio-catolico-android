@@ -1,8 +1,8 @@
 # Perfil V5
 
-**Atualização:** 03/12/2026, horário de Brasília  
+**Atualização:** 04/12/2026, horário de Brasília  
 **Base Android conferida:** `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27` na `main`  
-**Ambiente inicial:** QA Geral Celular, opt-in dedicado a definir, desligado por padrão.  
+**Ambiente inicial:** QA Geral Celular local, opt-in `ATRIO_QA_PROFILE_V5=1`, desligado por padrão.  
 **Estado:** candidato Android em PR de QA local, sem integração na main, novo APK ou publicação.
 
 ## O que vamos entregar
@@ -65,9 +65,11 @@ Sete WebP estáticos de **288 × 492 px**, com **410.286 bytes no total** (400,7
 
 SHA-256 do PNG-matriz privado: `13094118a46eabdebfd0a96d5a7113a69e19e52184393d35070b5a6681ede8a8`.
 
-## Evidência parcial do marco 3
+## Evidências do marco 3
 
 - [PR #590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/590), candidato `651f29d643096b73a043b0d724b8f27ee45f515e`, base `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27`. Cabeçalho consome `LocalLiturgicalDay`, mantendo o motivo na estação mesmo quando o dia muda a cor. O calendário e o provedor partilhado não foram editados. A seção Minha caminhada reaproveita metas e dados da contribuição, sem tratar cache offline como zero. Sem mudança de permissões ou navegação.
 - Opt-in `ATRIO_QA_PROFILE_V5=1`, só QA Geral Celular local, depurável, sem Firebase remoto ou push. Os sete WebP e o pacote de validação permanecem privados. O candidato público usa fallback legível enquanto o overlay de artes não está presente.
-- Sete testes JVM (calendário e política do Perfil V5) e quatro de roteamento CI passaram no ambiente de desenvolvimento. [Suíte Android](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249784130) acionada para o candidato, com teste Compose que simula a troca do dia sem remontar a tela, inclusive com fonte ampliada. Ainda não comprovados o build com os WebP e a homologação física.
+- Sete testes JVM (calendário e política do Perfil V5) e quatro de roteamento CI passaram no ambiente de desenvolvimento. [Suíte Android](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249784130) acionada para o candidato, com todos os quatro jobs aprovados. Os dois testes do cabeçalho passaram no Android 15 ([job de perfis](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249784130/job/144762262807)): troca do dia fornecido pelo calendário sem remontar a tela com fonte 200% e preservação da Quaresma quando o realce fica vermelho. A suíte usa a branch pública, sem as sete artes, e exercita o cabeçalho diretamente. Isso não homologa o perfil completo com o opt-in e as artes no celular.
 - [Item 13](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249784003): falhou na comparação histórica de arquivos antes da suíte. O candidato não muda `AtrioConversations.kt`, mas altera `ContributionUi.kt`, que faz parte dos arquivos de comparação exata do Item 13. A trava permanece inalterada. A revisão independente e a requalificação são pendentes de integração; não declarar aceite do marco.
+- **Artes privadas:** os sete WebP compilaram e foram vinculados a um pacote de ensaio que contém só os recursos, com AAPT2 2.20-14304508 (Android SDK 36) no Debian. O pacote reconheceu os sete nomes e preservou todos os SHA-256. Esse ensaio não é a compilação nem a instalação do aplicativo.
+- [Item 15](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47249783981): contrato Firebase e cenário Lúcia aprovados; cenário Android `age18` falhou com lista vazia ao verificar a notificação. O fato de o Perfil V5 estar desligado neste workflow não prova a causa. Foi solicitada uma única nova execução do job que falhou, sem alterar o teste ou o check.
