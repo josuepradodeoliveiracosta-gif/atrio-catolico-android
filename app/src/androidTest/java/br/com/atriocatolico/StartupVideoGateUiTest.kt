@@ -92,18 +92,24 @@ class StartupVideoGateUiTest {
         compose.setContent {
             AtrioTheme { AtrioStartupVideo(compose.activity) { finished.set(true) } }
         }
-        fun isPlaying(): Boolean {
-            var result = false
-            instrumentation.runOnMainSync { result = root.findOpeningPlayer()?.isPlaying == true }
+        fun positionWhilePlaying(): Int? {
+            var result: Int? = null
+            instrumentation.runOnMainSync {
+                val player = root.findOpeningPlayer()
+                if (player?.isPlaying == true) result = player.currentPosition
+            }
             return result
         }
-        compose.waitUntil(5_000) { isPlaying() }
-        scenario.moveToState(Lifecycle.State.STARTED)
-        assertFalse("A abertura ainda tocava em segundo plano", isPlaying())
+        // Sample a nonzero position before the Activity leaves the foreground.
+        compose.waitUntil(4_000) { (positionWhilePlaying() ?: 0) in 800..1_800 }
+        scenario.moveToState(Lifecycle.State.CREATED)
+        assertEquals("A abertura ainda tocava em segundo plano", null, positionWhilePlaying())
         // Wait longer than the complete clip: playback must not finish while paused.
         SystemClock.sleep(3_200)
         assertFalse("O vídeo terminou enquanto a Activity estava pausada", finished.get())
         scenario.moveToState(Lifecycle.State.RESUMED)
+        // The first position after seek settles must be after the beginning of the clip.
+        compose.waitUntil(5_000) { (positionWhilePlaying() ?: 0) >= 650 }
         compose.waitUntil(8_000) { finished.get() }
     }
 

@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -41,6 +42,7 @@ internal fun AtrioStartupVideo(
 ) {
     val currentFinish by rememberUpdatedState(onFinished)
     var finished by remember { mutableStateOf(false) }
+    var resumePositionMs by rememberSaveable(videoResource) { mutableStateOf(0) }
     val finishOnce: () -> Unit = {
         if (!finished) {
             finished = true
@@ -75,6 +77,10 @@ internal fun AtrioStartupVideo(
                 // Reproduz a trilha do MP4 respeitando o volume de mídia do aparelho.
                 // O ganho do player não aumenta nem altera o volume do sistema.
                 media.setVolume(1f, 1f)
+                // VideoView may recreate its surface and decoder after backgrounding.
+                if (resumePositionMs > 0 && resumePositionMs < media.duration) {
+                    media.seekTo(resumePositionMs.toLong(), MediaPlayer.SEEK_CLOSEST)
+                }
                 if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                     videoView.start()
                 }
@@ -97,7 +103,11 @@ internal fun AtrioStartupVideo(
                 }
                 Lifecycle.Event.ON_PAUSE -> {
                     handler.removeCallbacks(watchdog)
-                    if (prepared) videoView.pause()
+                    if (prepared) {
+                        val position = videoView.currentPosition
+                        if (position > 0) resumePositionMs = position
+                        videoView.pause()
+                    }
                 }
                 else -> Unit
             }
