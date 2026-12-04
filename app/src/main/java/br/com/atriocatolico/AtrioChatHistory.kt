@@ -37,7 +37,7 @@ internal class AtrioChatHistory(
 ) {
     private val ordered = messages.orderBy("createdAt", Query.Direction.DESCENDING)
         .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
-    private data class Segment(var rows: List<DocumentSnapshot>? = null,
+    private class Segment(var rows: List<DocumentSnapshot>? = null,
         var registration: ListenerRegistration? = null)
     private val segments = mutableListOf<Segment>()
     private var desiredPages = restorePages.coerceAtLeast(1)
@@ -46,6 +46,7 @@ internal class AtrioChatHistory(
     private var active = false
     private var fatal = false
     private var pending: Segment? = null
+    private var slidingRecent = false
 
     var documents by mutableStateOf<List<DocumentSnapshot>>(emptyList())
         private set
@@ -76,6 +77,7 @@ internal class AtrioChatHistory(
         segments.forEach { it.registration?.remove() }
         segments.clear()
         boundary = null
+        slidingRecent = false
         documents = emptyList()
         loading = false
         hasOlder = false
@@ -86,8 +88,8 @@ internal class AtrioChatHistory(
         if (fatal || segments.isEmpty()) {
             start()
         } else if (hasOlder) {
-            if (!error) desiredPages = maxOf(desiredPages, segments.size + 1)
-            load()
+            desiredPages = maxOf(desiredPages, segments.size + 1)
+            if (slidingRecent) freezeRecent() else load()
         }
     }
 
@@ -110,13 +112,55 @@ internal class AtrioChatHistory(
         }
         error = true
         loading = false
-        restoring = false
+        // Keep the old viewport anchor during a failed automatic restoration.
+        // Exposing a partial recent window here would replace it with the newest row.
     }
 
     private fun publish() {
         documents = if (segments.all { it.rows != null }) {
             segments.flatMap { it.rows.orEmpty() }.distinctBy { it.id }.asReversed()
         } else emptyList()
+    }
+
+    private fun freezeRecent() {
+        val cutoff = boundary ?: return
+        val token = generation
+        val previous = segments.single()
+        val fixed = Segment()
+        loading = true
+        error = false
+        pending = fixed
+        var installed = false
+        fixed.registration = ordered.endAt(cutoff).addSnapshotListener(MetadataChanges.INCLUDE) { result, problem ->
+            if (!current(token)) return@addSnapshotListener
+            if (problem != null) {
+                if (!installed) {
+                    fixed.registration?.remove()
+                    pending = null
+                }
+                failure(problem, terminal = installed)
+                return@addSnapshotListener
+            }
+            if (result == null || result.metadata.isFromCache || result.metadata.hasPendingWrites()) {
+                if (installed) {
+                    fixed.rows = null
+                    publish()
+                }
+                return@addSnapshotListener
+            }
+            fixed.rows = result.documents
+            if (!installed) {
+                installed = true
+                previous.registration?.remove()
+                segments[0] = fixed
+                pending = null
+                slidingRecent = false
+                boundary = cutoff
+                loading = false
+                publish()
+                load()
+            } else publish()
+        }
     }
 
     private fun load() {
@@ -148,12 +192,17 @@ internal class AtrioChatHistory(
                 onDepth(segments.size)
                 return@addOnCompleteListener
             }
-            val interval = if (end == null) query else query.endAt(end)
+            val sliding = start == null && desiredPages == 1
+            val interval = when {
+                sliding -> query.limit((AtrioChatPageSize + 1).toLong())
+                end == null -> query
+                else -> query.endAt(end)
+            }
             val segment = Segment()
             var installed = false
             pending = segment
             segment.registration = interval.addSnapshotListener(MetadataChanges.INCLUDE) { fresh, problem ->
-                if (!current(token)) return@addSnapshotListener
+                if (!current(token) || (installed && segment !in segments)) return@addSnapshotListener
                 if (problem != null) {
                     segment.registration?.remove()
                     failure(problem, terminal = true)
@@ -164,13 +213,20 @@ internal class AtrioChatHistory(
                     if (installed) publish()
                     return@addSnapshotListener
                 }
-                segment.rows = fresh.documents
+                segment.rows = if (sliding) fresh.documents.take(AtrioChatPageSize) else fresh.documents
+                if (sliding) {
+                    boundary = segment.rows?.lastOrNull()
+                    hasOlder = fresh.size() > AtrioChatPageSize
+                }
                 if (!installed) {
                     installed = true
                     pending = null
                     segments.add(segment)
-                    boundary = end
-                    hasOlder = more
+                    slidingRecent = sliding
+                    if (!sliding) {
+                        boundary = end
+                        hasOlder = more
+                    }
                     loading = false
                     if (!hasOlder || segments.size >= desiredPages) {
                         restoring = false

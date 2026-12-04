@@ -342,9 +342,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
         fun id(number: Int) = "history-" + number.toString().padStart(3, '0')
         fun seed(number: Int) {
             val timestamp = java.time.Instant.ofEpochMilli(nonce).plusSeconds(1 + number.toLong() / 2)
-            val reply = if (number == 60) ""","replyToId":{"stringValue":"${id(42)}"}""" else ""
+            val reply = if (number == 60) ""","replyToId":{"stringValue":"${id(41)}"}""" else ""
             patchEmulatorDocument("$path/messages/${id(number)}", """{
-                "uid":{"stringValue":"${if (number == 42) uid else peer}"},
+                "uid":{"stringValue":"${if (number == 41) uid else peer}"},
                 "kind":{"stringValue":"text"},"text":{"stringValue":"Histórico $number"},
                 "createdAt":{"timestampValue":"$timestamp"}$reply
             }""")
@@ -372,7 +372,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             })
         val memory = AtrioChatReadingMemory()
         compose.setContent {
-            val rows = feed.documents
+            val rows = if (feed.restoring) emptyList() else feed.documents
             val state = rememberAtrioChatReadingState(memory, path, rows.map { it.id }, false)
             LazyColumn(Modifier.fillMaxSize().testTag("chat-cursor-viewport"), state = state) {
                 items(rows, key = { it.id }) { row ->
@@ -396,25 +396,33 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.runOnIdle { feed.start() }
             compose.waitUntil(30_000) { feed.documents.lastOrNull()?.id == id(81) }
             checkRows(42, 81)
+            for (n in 82..121) seed(n)
+            compose.waitUntil(25_000) { feed.documents.lastOrNull()?.id == id(121) }
+            checkRows(82, 121) // A janela não aumenta antes de solicitar histórico.
             val list = compose.onNodeWithTag("chat-cursor-viewport")
             list.performScrollToIndex(10)
-            compose.waitUntil(15_000) { memory.anchor(path)?.messageId == id(52) }
+            compose.waitUntil(15_000) { memory.anchor(path)?.messageId == id(92) }
             compose.runOnIdle { feed.loadOlderOrRetry() }
             compose.waitUntil(25_000) { response.get() != null }
-            seed(82)
-            compose.waitUntil(25_000) { feed.documents.lastOrNull()?.id == id(82) }
+            seed(122)
+            compose.waitUntil(25_000) { feed.documents.lastOrNull()?.id == id(122) }
             held.setResult(requireNotNull(response.getAndSet(null)))
-            compose.waitUntil(25_000) { feed.documents.firstOrNull()?.id == id(2) }
-            checkRows(2, 82)
-            compose.onNodeWithText("Histórico 52").assertIsDisplayed()
+            compose.waitUntil(25_000) { feed.documents.firstOrNull()?.id == id(42) }
+            checkRows(42, 122)
+            compose.onNodeWithText("Histórico 92").assertIsDisplayed()
+            compose.runOnIdle { feed.loadOlderOrRetry() }
+            compose.waitUntil(20_000) { feed.documents.firstOrNull()?.id == id(2) }
+            checkRows(2, 122)
             compose.runOnIdle { feed.loadOlderOrRetry() }
             compose.waitUntil(20_000) { !feed.hasOlder && !feed.loading }
-            checkRows(1, 82)
+            checkRows(1, 122)
 
+            list.performScrollToIndex(41)
+            compose.onNodeWithText("Histórico 41").assertIsDisplayed()
             list.performScrollToIndex(60)
-            compose.onNodeWithText("Resposta a: Histórico 42").assertIsDisplayed()
+            compose.onNodeWithText("Resposta a: Histórico 41").assertIsDisplayed()
             // The authenticated owner commits the same batch as "Remover para todos".
-            val target = room.collection("messages").document(id(42))
+            val target = room.collection("messages").document(id(41))
             Tasks.await(target.update(mapOf("text" to "[Mensagem removida]",
                 "deletedForAll" to true, "deletedAt" to FieldValue.serverTimestamp())), 25, TimeUnit.SECONDS)
             compose.waitUntil(25_000) {
@@ -422,16 +430,30 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             list.performScrollToIndex(42)
             compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
-            compose.onNodeWithText("Histórico 42", substring = true).assertDoesNotExist()
-            // Do not let an already fetched page repopulate a closed conversation/session.
+            compose.onNodeWithText("Histórico 41", substring = true).assertDoesNotExist()
+            list.performScrollToIndex(41)
+            compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
+            // A failed older page during reentry must not replace the saved anchor.
+            val savedAnchor = compose.runOnIdle { requireNotNull(memory.anchor(path)) }
             compose.runOnIdle {
-                holdAt = reads + 2
+                holdAt = reads + 2 // Initial read, then automatic restoration of an older page.
                 held = com.google.android.gms.tasks.TaskCompletionSource()
                 feed.start()
             }
-            compose.waitUntil(25_000) { !feed.loading && feed.hasOlder }
-            compose.runOnIdle { feed.loadOlderOrRetry() }
             compose.waitUntil(25_000) { response.get() != null }
+            response.set(null)
+            held.setException(FirebaseFirestoreException("Falha transitória da fixture",
+                FirebaseFirestoreException.Code.UNAVAILABLE))
+            compose.waitUntil(25_000) { feed.error && !feed.loading }
+            compose.runOnIdle {
+                assertEquals(true, feed.restoring)
+                assertEquals(savedAnchor, memory.anchor(path))
+                holdAt = reads + 1
+                held = com.google.android.gms.tasks.TaskCompletionSource()
+                feed.loadOlderOrRetry()
+            }
+            compose.waitUntil(25_000) { response.get() != null }
+            // A result from the old account/closed screen may not repopulate it.
             compose.runOnIdle { feed.stop(); auth.signOut() }
             held.setResult(requireNotNull(response.getAndSet(null)))
             compose.waitForIdle()
