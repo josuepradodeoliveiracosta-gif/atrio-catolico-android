@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -180,12 +181,14 @@ class ThreeBotsAndroidUiTest {
         openProduct("medalha")
         showText("24,90")
         clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-variant-medalha-dourada")
-        showText("Esgotado")
+        details.performScrollToNode(hasTestTag("atrio-qa-shop-stock"))
+        compose.onNodeWithTag("atrio-qa-shop-stock").assertTextContains("Esgotado").assertIsDisplayed()
         checkout().assertIsNotEnabled()
         backToCatalog()
 
         openProduct("oratorio")
-        showText("Estoque não confirmado")
+        details.performScrollToNode(hasTestTag("atrio-qa-shop-stock"))
+        compose.onNodeWithTag("atrio-qa-shop-stock").assertTextContains("Estoque não confirmado").assertIsDisplayed()
         checkout().assertIsNotEnabled()
     }
 
