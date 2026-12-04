@@ -36,3 +36,11 @@ No perfil de outra pessoa, não exibir e-mail, controles do titular ou biografia
 - [ ] Revisar e integrar após checks; homologar APK QA Geral no celular antes de qualquer adoção (15%).
 
 Com os três primeiros itens, **60%**. Não houve publicação nem validação física. Nenhuma migração ou alteração de regras, Firebase de produção, pacote ou assinatura. Não incluir WebP privados nos relatórios do GitHub.
+
+## APK QA Geral (rodada 66)
+
+A rodada 66 é a única variante remota que aceita o Perfil V6. Usa a identidade Firebase
+já registrada do QA Geral Celular, sem push, com os mesmos vitrais do V5. A rodada não
+altera o QA65 nem a produção. A compilação protegida não recebe a chave de assinatura;
+o candidato cifrado e o APK assinado são etapas distintas. A homologação física com
+TalkBack só poderá ser registrada após a instalação do APK assinado.
