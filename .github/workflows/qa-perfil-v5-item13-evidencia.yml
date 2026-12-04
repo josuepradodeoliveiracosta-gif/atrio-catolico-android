@@ -1,0 +1,133 @@
+name: Perfil V5 - prova paralela do Item 13
+
+on:
+  push:
+    branches: [qa/perfil-v5-item13-ci]
+permissions:
+  contents: read
+
+concurrency:
+  group: perfil-v5-evidencia-item13
+  cancel-in-progress: true
+
+jobs:
+  android-item13-ui:
+    name: 'Item 13 no candidato do Perfil V5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ATRIO_QA_GERAL_BUILD: '1'
+      ATRIO_QA_GERAL_CELULAR_PILOT: '1'
+      ATRIO_QA_APK: qaGeral
+      ATRIO_QA_FIREBASE_PROJECT: demo-atrio-v11
+      ATRIO_QA_SUITE: ScopedConversationModerationEmulatorUiTest
+      SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
+      SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
+      # PR #587: requalificação de Conversas em 1f990ae, execução 47232103371.
+      CONVERSATIONS_AUDITED_BLOB: dff57f4b60c8c09d0f3ccc80ef5ed9470ef24844
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir a trava oficial e isolar o único blob candidato
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          v5=00f9f16b2246becdf30dbcd5436ae64a4b4cafce
+          test "$(git rev-parse "$v5^{tree}")" = 14ab3473770fba76ad9a7c80371a706a0b876fff
+          test "$(git merge-base "$v5" "5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27")" = "5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27"
+          test "$(git diff --name-only "$v5" HEAD)" = ".github/workflows/qa-perfil-v5-item13-evidencia.yml"
+          official=.github/workflows/qa-chat3-item13-workflow-ui.yml
+          test "$(git rev-parse "HEAD:$official")" = "8f3dcb2a89c5ba1ed4a551ed808f3234e438bdbb"
+          expected_main=58eed18e68be9e261f1286e88d7c62795b4aa31b
+          test "$(git merge-base HEAD "$expected_main")" = "$expected_main"
+          test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+          git diff --check "$expected_main" HEAD
+          conversations=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
+          test "$(git rev-parse "$SOURCE_SHA:$conversations")" = "259e1d912a6718e187fe43b94228ba8417c97515"
+          test "$(git rev-parse "HEAD:$conversations")" = "$CONVERSATIONS_AUDITED_BLOB"
+          for path in \
+            app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt \
+            app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt \
+            app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
+            app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
+            app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
+            app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt \
+            firebase/qa-general/chat-moderation-item13-workflow.mjs \
+            firebase/qa-general/chat-moderation-item13.mjs \
+            firebase/atrio-conversas-v1.rules.fragment \
+            firebase/atrio-grupos-v1.rules.fragment
+          do
+            test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
+          done
+          contribution=app/src/main/java/br/com/atriocatolico/ContributionUi.kt
+          test "$(git rev-parse "$SOURCE_SHA:$contribution")" = 857a26501dd64e3a93d97947909587cb5e06fd92
+          test "$(git rev-parse "HEAD:$contribution")" = f76dd289ced802d908fd1fd810f270bfd3c332e6
+          test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -z "${ATRIO_PUSH_WORKER_URL:-}"
+          test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"
+          test -z "${ATRIO_QA_MODERATION_CASE_LAB:-}"
+          echo "Evidência paralela: somente o blob candidato de contribuição difere das referências autorizadas."
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.13'
+      - name: Compilar variante QA isolada antes do boot
+        shell: bash
+        run: |
+          rm -f -- app/google-services.json
+          bash scripts/qa-android-prebuild.sh start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tests/security/package-lock.json
+      - name: Dependencias fixadas do Firebase Emulator
+        run: npm ci --prefix tests/security
+      - name: Preparar KVM em VM efemera
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+      - name: Testar triagem, decisão, recurso e isolamento no Android virtual
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_4
+          disk-size: 2048M
+          ram-size: 2048M
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
+          script: bash scripts/run-qa-android-emulator.sh
+      - name: Compilar e verificar testes JVM do QA Geral
+        run: gradle :app:testQaGeralUnitTest
+      - name: Verificar pacote e SHA-256 do APK QA, sem assinatura permanente
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='app/build/outputs/apk/qaGeral/app-qaGeral.apk'
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n1)"
+          test "$("$aapt" dump packagename "$apk")" = br.com.atriocatolico.qageral.celular
+          sha256sum "$apk"
+      - name: Resumo da evidência isolada
+        if: always()
+        shell: bash
+        run: |
+          grep -E 'FAIL|SUCCESS|[0-9] tests' qa-android-prebuild.log | tail -25 || true
+          for report in qa-android-suite-results/*; do
+            if [ -f "$report" ] && [ "${report##*.}" = txt ]; then
+              sed -n '1,120p' "$report"
+            fi
+          done
