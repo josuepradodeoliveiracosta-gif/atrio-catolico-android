@@ -25,6 +25,8 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -121,6 +123,104 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onAllNodesWithText(ids.last()).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText(ids.last()).assertIsDisplayed()
+    }
+
+    @Test fun directRetryAfterLostAckKeepsDraftAndCommitsExactlyOnce() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val app = FirebaseApp.initializeApp(compose.activity, FirebaseOptions.Builder()
+            .setApplicationId("1:1234567890:android:atrioqa")
+            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(), "chat-send-qa")
+        val auth = FirebaseAuth.getInstance(app)
+        val db = FirebaseFirestore.getInstance(app)
+        auth.useEmulator("127.0.0.1", 9099)
+        db.useEmulator("127.0.0.1", 8089)
+        fun <T> await(task: com.google.android.gms.tasks.Task<T>): T =
+            Tasks.await(task, 25, TimeUnit.SECONDS)
+        try {
+            patchEmulatorDocument("app_config/conversations", """{
+                "enabled":{"booleanValue":true},
+                "minorPolicyApproved":{"booleanValue":true},
+                "safetyReviewVersion":{"stringValue":"2026-11-safety-v1"},
+                "version":{"stringValue":"${AtrioChatPolicy.VERSION}"}
+            }""")
+            val nonce = System.currentTimeMillis()
+            val uid = requireNotNull(await(auth.createUserWithEmailAndPassword(
+                "send.$nonce@qa.invalid", "QaEmulator2026!")).user).uid
+            val peer = "send-peer-$nonce"
+            val chat = AtrioChatPolicy.id(uid, peer)
+            val path = "chats/$chat"
+            val whenCreated = java.time.Instant.ofEpochMilli(nonce).toString()
+            patchEmulatorDocument(path, """{
+                "participants":{"arrayValue":{"values":[{"stringValue":"$uid"},{"stringValue":"$peer"}]}},
+                "requesterUid":{"stringValue":"$uid"},"recipientUid":{"stringValue":"$peer"},
+                "status":{"stringValue":"accepted"},"initialId":{"stringValue":"initial"},
+                "lastMessageId":{"stringValue":"initial"},"lastSenderUid":{"stringValue":"$peer"},
+                "lastPreview":{"stringValue":"Mensagem anterior"},
+                "unreadRequester":{"integerValue":"0"},"unreadRecipient":{"integerValue":"0"},
+                "createdAt":{"timestampValue":"$whenCreated"},"updatedAt":{"timestampValue":"$whenCreated"}
+            }""")
+            patchEmulatorDocument("users/$uid/chatInboxByPeer/$peer/entries/$chat", """{
+                "chatId":{"stringValue":"$chat"},"ownerUid":{"stringValue":"$uid"},
+                "peerUid":{"stringValue":"$peer"},"status":{"stringValue":"accepted"},
+                "lastPreview":{"stringValue":"Mensagem anterior"},"updatedAt":{"timestampValue":"$whenCreated"}
+            }""")
+            patchEmulatorDocument("$path/messages/initial", """{
+                "uid":{"stringValue":"$peer"},"kind":{"stringValue":"text"},
+                "text":{"stringValue":"Mensagem anterior"},"createdAt":{"timestampValue":"$whenCreated"}
+            }""")
+            val attempts = mutableListOf<AtrioDirectSend.Attempt>()
+            val ack = com.google.android.gms.tasks.TaskCompletionSource<Unit>()
+            val reading = AtrioChatReadingMemory()
+            compose.setContent {
+                AtrioTheme {
+                    AtrioConversationsScreen(db, uid, onBack = {}, initialChatId = chat,
+                        chatReading = reading, directTextSubmit = { room, sender, attempt ->
+                            attempts.add(attempt)
+                            val submitted = submitAtrioDirectText(room, sender, attempt)
+                            if (attempts.size == 1) submitted.continueWithTask { result ->
+                                if (result.isSuccessful) ack.task else result
+                            } else submitted
+                        })
+                }
+            }
+            fun waitEnabled(tag: String) = compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+            fun waitStatus(text: String) = compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag("atrio-direct-send-status") and hasText(text, substring = true))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            waitEnabled("atrio-chat-composer")
+            val text = "Mensagem fictícia com confirmação perdida."
+            compose.onNodeWithTag("atrio-chat-composer").performTextInput(text)
+            compose.onNodeWithTag("atrio-chat-send").performClick()
+            waitStatus("Aguardando confirmação")
+            compose.onNodeWithTag("atrio-chat-send").assertIsNotEnabled()
+            val room = db.document(path)
+            val expires = System.nanoTime() + TimeUnit.SECONDS.toNanos(25)
+            var written = await(room.get(Source.SERVER))
+            while (written.getString("lastMessageId") == "initial" && System.nanoTime() < expires) {
+                Thread.sleep(150)
+                written = await(room.get(Source.SERVER))
+            }
+            val id = written.getString("lastMessageId")
+            assertNotEquals("initial", id)
+            assertEquals(text, written.getString("lastPreview"))
+            ack.setException(FirebaseFirestoreException("Confirmação perdida na fixture",
+                FirebaseFirestoreException.Code.UNAVAILABLE))
+            waitStatus("Envio não confirmado")
+            compose.onNodeWithTag("atrio-chat-composer").assertTextContains(text, substring = true)
+            compose.onNodeWithTag("atrio-chat-send").assertTextContains("Tentar novamente")
+            compose.onNodeWithTag("atrio-chat-send").performClick()
+            waitStatus("Mensagem enviada")
+            compose.runOnIdle { assertEquals(listOf(id, id), attempts.map { it.id }) }
+            assertEquals(1, await(room.collection("messages").get(Source.SERVER))
+                .documents.count { it.getString("text") == text })
+            assertEquals(1L, await(room.get(Source.SERVER)).getLong("unreadRecipient"))
+        } finally {
+            auth.signOut()
+        }
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {

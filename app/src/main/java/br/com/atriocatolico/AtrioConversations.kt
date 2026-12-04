@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -21,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FieldPath
@@ -127,7 +130,9 @@ internal fun AtrioConversationsScreen(
     blockedPeers: Set<String> = emptySet(),
     managedBlocks: AtrioManagedBlocks? = null,
     managedMessages: AtrioManagedMessages? = null,
-    chatReading: AtrioChatReadingMemory? = null
+    chatReading: AtrioChatReadingMemory? = null,
+    directTextSubmit: (DocumentReference, String, AtrioDirectSend.Attempt) -> Task<Unit> =
+        ::submitAtrioDirectText,
 ) {
     val auth = remember(db) { FirebaseAuth.getInstance(db.app) }
     var user by remember(auth) { mutableStateOf(auth.currentUser, referentialEqualityPolicy()) }
@@ -142,7 +147,7 @@ internal fun AtrioConversationsScreen(
     } else key(current) {
         val messages = managedMessages ?: rememberAtrioManagedMessages(auth, current, db)
         AtrioConversationsForSession(db, auth, current, onBack, initialPeer, initialChatId,
-            initialGroupId, initialSharePost, onOpenDiscussion, blockedPeers, managedBlocks, messages, chatReading)
+            initialGroupId, initialSharePost, onOpenDiscussion, blockedPeers, managedBlocks, messages, chatReading, directTextSubmit)
     }
 }
 
@@ -153,9 +158,14 @@ private fun AtrioConversationsForSession(
     initialSharePost: Pair<String, String>?, onOpenDiscussion: (String) -> Unit,
     blockedPeers: Set<String>, managedBlocks: AtrioManagedBlocks?,
     managedMessages: AtrioManagedMessages?,
-    chatReading: AtrioChatReadingMemory?
+    chatReading: AtrioChatReadingMemory?,
+    directTextSubmit: (DocumentReference, String, AtrioDirectSend.Attempt) -> Task<Unit>,
 ) {
     val uid = user.uid
+    val directSend = remember(authentication, user, db, chatReading) {
+        if (chatReading != null && !BuildConfig.ATRIO_QA_INBOX_DISCOVERY)
+            AtrioDirectSend { authentication.currentUser === user } else null
+    }
     var enabled by remember(uid) { mutableStateOf(false) }
     var loadedConfig by remember(uid) { mutableStateOf(false) }
     var editingEnabled by remember(uid) { mutableStateOf(false) }
@@ -401,7 +411,7 @@ private fun AtrioConversationsForSession(
                     managedBlocks = managedBlocks,
                     managedMessages = managedMessages,
                     onContactConflict = { retryInbox++ },
-                    chatReading = chatReading)
+                    chatReading = chatReading, directSend = directSend, directTextSubmit = directTextSubmit)
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),
@@ -592,7 +602,9 @@ private fun AtrioChatThread(
     managedBlocks: AtrioManagedBlocks?,
     managedMessages: AtrioManagedMessages?,
     onContactConflict: () -> Unit,
-    chatReading: AtrioChatReadingMemory?
+    chatReading: AtrioChatReadingMemory?,
+    directSend: AtrioDirectSend?,
+    directTextSubmit: (DocumentReference, String, AtrioDirectSend.Attempt) -> Task<Unit>,
 ) {
     val legacyWrites = !BuildConfig.ATRIO_QA_INBOX_DISCOVERY
     val ref = remember(db, chatId) { db.collection("chats").document(chatId) }
@@ -640,7 +652,12 @@ private fun AtrioChatThread(
         ?: if (legacyWrites) "" else preview?.peer(uid).orEmpty()
     val draftKey = peerUid.ifBlank { chatId }
     val managedDraft = managedMessages?.draft(draftKey)
-    val textDraft = managedDraft?.text ?: draft
+    val directDraft = if (chat?.status == "accepted") directSend?.draft(chatId) else null
+    val directInFlight = directDraft?.status == AtrioDirectSend.Status.Sending
+    val directRetry = directDraft?.status == AtrioDirectSend.Status.Unconfirmed
+    val composerLocked = managedDraft?.locked == true || directDraft?.attempt != null
+    val quotePreview = if (directDraft != null) directDraft.quote?.preview else replyingTo?.text
+    val textDraft = directDraft?.text ?: managedDraft?.text ?: draft
     val scope = rememberCoroutineScope()
     val waitingForWrite = managedDraft?.sending == true
     val retryingWrite = managedDraft?.pending == true
@@ -808,6 +825,12 @@ private fun AtrioChatThread(
         }
         if (blockedByMe != false) {
             info = "Aguarde a verificação de bloqueio ou desbloqueie este participante."
+            return
+        }
+        if (directDraft != null && shared == null && directSend != null) {
+            if (!saving) directSend.send(chatId, { ref.collection("messages").document().id }) {
+                directTextSubmit(ref, uid, it)
+            }
             return
         }
         val body = if (shared == null) draft.trim() else "Discussão: " + shared.second
@@ -1115,8 +1138,11 @@ private fun AtrioChatThread(
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 if (chat?.status == "accepted" && !msg.deletedForAll) {
-                                    TextButton(enabled = managedDraft?.locked != true,
-                                        onClick = { replyingTo = msg }) {
+                                    TextButton(enabled = !composerLocked, onClick = {
+                                        if (directDraft != null) directSend?.quote(chatId,
+                                            AtrioDirectSend.Quote(msg.id, msg.text.take(100)))
+                                        else replyingTo = msg
+                                    }) {
                                         Text("Responder", fontSize = 13.sp)
                                     }
                                     TextButton(enabled = legacyWrites, onClick = { reactingTo = msg }) {
@@ -1183,6 +1209,17 @@ private fun AtrioChatThread(
                 }
             }
             if (info.isNotBlank()) Text(info, Modifier.padding(12.dp), color = Muted, fontSize = 13.sp)
+            val directFeedback = when (directDraft?.status) {
+                AtrioDirectSend.Status.Sending -> "Aguardando confirmação do servidor…"
+                AtrioDirectSend.Status.Unconfirmed -> "Envio não confirmado. Confira a conexão e tente novamente."
+                AtrioDirectSend.Status.Rejected -> "Envio recusado. O rascunho foi preservado."
+                AtrioDirectSend.Status.Sent -> "Mensagem enviada."
+                else -> null
+            }
+            if (directFeedback != null) Text(directFeedback, Modifier.padding(12.dp)
+                .testTag("atrio-direct-send-status")
+                .semantics { liveRegion = LiveRegionMode.Polite },
+                color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
             if (blockedByMe == true) Text(
                 "Você bloqueou este participante. Desbloqueie para enviar mensagens.",
                 Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Wine)
@@ -1199,7 +1236,7 @@ private fun AtrioChatThread(
                             color = Wine)
                         Text(sharePost.second, maxLines = 2,
                             overflow = TextOverflow.Ellipsis)
-                        Button(onClick = { send(sharePost) }, enabled = legacyWrites && !saving && blockedByMe == false,
+                        Button(onClick = { send(sharePost) }, enabled = legacyWrites && !saving && !directInFlight && !directRetry && blockedByMe == false,
                             modifier = Modifier.testTag("atrio-chat-share-post")) {
                             Text("Enviar cartão textual")
                         }
@@ -1208,37 +1245,44 @@ private fun AtrioChatThread(
             }
             if ((chat == null && firstContact && !requestSubmitted) ||
                 chat?.status == "accepted" || retryingWrite) {
-                if (replyingTo != null) {
+                if (quotePreview != null) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Text("↪ " + replyingTo!!.text.take(100),
+                        Text("↪ " + quotePreview.take(100),
                             modifier = Modifier.weight(1f), fontSize = 13.sp,
                             color = Wine, maxLines = 2,
                             overflow = TextOverflow.Ellipsis)
-                        TextButton(enabled = managedDraft?.locked != true,
-                            onClick = { replyingTo = null }) { Text("Cancelar resposta") }
+                        TextButton(enabled = !composerLocked, onClick = {
+                            if (directDraft != null) directSend?.quote(chatId, null)
+                            else replyingTo = null
+                        }) { Text("Cancelar resposta") }
                     }
                 }
                 val canWrite = (legacyWrites || managedMessages != null) &&
                     !saving && blockedByMe == false
                 OutlinedTextField(textDraft, {
                     if (it.length <= AtrioChatPolicy.MAX_TEXT) {
-                        if (legacyWrites) draft = it else managedMessages?.edit(draftKey, it)
+                        if (directDraft != null) directSend?.edit(chatId, it)
+                        else if (legacyWrites) draft = it else managedMessages?.edit(draftKey, it)
                     }
-                }, enabled = canWrite && managedDraft?.locked != true,
+                }, enabled = canWrite && !composerLocked,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                         .testTag("atrio-chat-composer"),
                     label = { Text(if (chat == null) "Primeira mensagem" else "Mensagem") },
                     maxLines = if (modern) 3 else 5,
                     shape = if (modern) RoundedCornerShape(20.dp) else OutlinedTextFieldDefaults.shape,
                     supportingText = { Text(textDraft.length.toString() + "/1500 • somente texto") })
-                val validDraft = if (!legacyWrites && firstContact)
-                    AtrioChatPolicy.validRequest(textDraft.trim()) else textDraft.isNotBlank()
-                Button(onClick = { send() }, enabled = canWrite && !waitingForWrite &&
+                val validDraft = when {
+                    directDraft != null -> AtrioChatPolicy.validText(textDraft.trim())
+                    !legacyWrites && firstContact -> AtrioChatPolicy.validRequest(textDraft.trim())
+                    else -> textDraft.isNotBlank()
+                }
+                Button(onClick = { send() }, enabled = canWrite && !waitingForWrite && !directInFlight &&
                     !coolingDown && !revalidateWriteConflict && (retryingWrite || validDraft),
                     modifier = Modifier.fillMaxWidth().padding(12.dp)
                         .heightIn(min = 48.dp).testTag("atrio-chat-send")) {
-                    Text(if (retryingWrite) "Tentar novamente"
+                    Text(if (retryingWrite || directRetry) "Tentar novamente"
+                        else if (directInFlight) "Enviando…"
                         else if (chat == null) "Solicitar conversa" else "Enviar")
                 }
             }
