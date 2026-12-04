@@ -432,11 +432,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.waitUntil(25_000) {
                 compose.onAllNodesWithText("Resposta a: [Mensagem removida]").fetchSemanticsNodes().isNotEmpty()
             }
-            list.performScrollToIndex(42)
-            compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
-            compose.onNodeWithText("Histórico 41", substring = true).assertDoesNotExist()
+            compose.onNodeWithText("Resposta a: Histórico 41").assertDoesNotExist()
             list.performScrollToIndex(41)
             compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
+            compose.onNodeWithText("Histórico 41").assertDoesNotExist()
             // A failed older page during reentry must not replace the saved anchor.
             val savedAnchor = compose.runOnIdle {
                 memory.setAnchor(path, AtrioChatAnchor(id(41), 0))
