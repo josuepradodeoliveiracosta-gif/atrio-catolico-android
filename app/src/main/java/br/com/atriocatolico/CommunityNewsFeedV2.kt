@@ -3,6 +3,7 @@ package br.com.atriocatolico
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,18 +106,23 @@ internal fun CommunityNewsFeedV2(
         ) {
             if (showWelcome) item(key = "inicio-welcome") { LiturgicalWelcome(memberName, compact = true) }
             item(key = "inicio-controls") {
-                AtrioPreviewPublishHeader(onPublish)
-                if (onLegacyForums != null || onLegacySaved != null) Row {
-                    if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
-                    if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FeedVisualHeader(onPublish, refresh, refreshEnabled = !loading && !refreshing)
+                    if (onLegacyForums != null || onLegacySaved != null) Row {
+                        if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
+                        if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
+                    }
+                    FeedVisualFilters(
+                        following = following, questions = questions,
+                        onRecent = { if (following) { following = false; resetFiltersPage() } },
+                        onFollowing = { if (!following) { following = true; resetFiltersPage() } },
+                        onQuestions = { questions = !questions; resetFiltersPage() },
+                    )
+                    if (searchOpen) OutlinedTextField(
+                        search, onTextSearch, label = { Text("Buscar no feed") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    )
                 }
-                FeedVisualFilters(following = following, questions = questions,
-                    onRecent = { if (following) { following = false; resetFiltersPage() } },
-                    onFollowing = { if (!following) { following = true; resetFiltersPage() } },
-                    onQuestions = { questions = !questions; resetFiltersPage() },
-                    onRefresh = refresh, refreshEnabled = !loading && !refreshing)
-                if (searchOpen) OutlinedTextField(search, onTextSearch, label = { Text("Buscar no feed") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
             }
             items(state.posts, key = { "inicio-post:${it.id}" }) { entry ->
                 val authorUid = entry.getString("authorUid").orEmpty()
@@ -132,7 +138,7 @@ internal fun CommunityNewsFeedV2(
                 }
                 FeedVisualCard(
                     author = author, authorEnabled = authorUid.isNotEmpty(),
-                    channelName = if (isChannel) channelName ?: "Canal" else null,
+                    channelName = if (isChannel) channelName.orEmpty() else null,
                     dateLabel = dateLabel,
                     title = entry.getString("title").orEmpty(),
                     body = entry.getString("body").orEmpty(),
