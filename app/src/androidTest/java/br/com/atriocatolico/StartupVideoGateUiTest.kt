@@ -125,7 +125,11 @@ class StartupVideoGateUiTest {
         }
         compose.onNodeWithTag("atrio-opening-fullscreen").assertIsDisplayed()
         scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        // finish() is asynchronous; STARTED can be observed during the exit transition.
+        val deadline = SystemClock.uptimeMillis() + 4_000
+        while (scenario.state != Lifecycle.State.DESTROYED && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(20)
+        }
         assertEquals(Lifecycle.State.DESTROYED, scenario.state)
         assertFalse(finished.get())
     }
