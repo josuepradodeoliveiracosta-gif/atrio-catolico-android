@@ -116,7 +116,7 @@ internal fun AtrioPreviewPublishHeader(onPublish: () -> Unit) {
 }
 
 @Composable
-private fun AtrioPreviewPublishButton(onPublish: () -> Unit, modifier: Modifier = Modifier) {
+internal fun AtrioPreviewPublishButton(onPublish: () -> Unit, modifier: Modifier = Modifier) {
     Button(onClick = onPublish, modifier = modifier.heightIn(min = AtrioDimensions.TouchTarget)
         .testTag("atrio-home-publish")) {
         Icon(Icons.Outlined.Add, contentDescription = null)

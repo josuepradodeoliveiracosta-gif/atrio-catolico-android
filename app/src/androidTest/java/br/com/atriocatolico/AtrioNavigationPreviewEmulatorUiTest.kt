@@ -14,7 +14,9 @@ import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.firebase.firestore.Source
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -807,6 +809,61 @@ class AtrioNavigationPreviewEmulatorUiTest {
             restore("accessibility_enabled", previousEnabled)
             if (grant) shell("pm revoke ${service.packageName} $notificationPermission")
         }
+    }
+
+    @Test fun feedControlsStackWithoutOverlapAtTwoHundredPercent() {
+        val following = mutableStateOf(false)
+        val questions = mutableStateOf(false)
+        val refreshing = mutableStateOf(false)
+        var published = false
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme {
+                    Column(Modifier.width(288.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FeedVisualHeader(
+                            onPublish = { published = true },
+                            onRefresh = { refreshing.value = true },
+                            refreshEnabled = !refreshing.value,
+                        )
+                        FeedVisualFilters(
+                            following = following.value,
+                            questions = questions.value,
+                            onRecent = { following.value = false },
+                            onFollowing = { following.value = true },
+                            onQuestions = { questions.value = !questions.value },
+                        )
+                    }
+                }
+            }
+        }
+
+        fun bounds(tag: String) =
+            compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val title = bounds("atrio-feed-heading")
+        val refresh = bounds("atrio-feed-refresh")
+        val publish = bounds("atrio-home-publish")
+        val source = bounds("atrio-feed-source")
+        val questionsFilter = bounds("atrio-feed-perguntas")
+        assertTrue("Atualizar fica na linha do título", refresh.left >= title.right &&
+            refresh.center.y in title.top..title.bottom)
+        assertTrue("Publicar ganha linha própria", publish.top > maxOf(title.bottom, refresh.bottom))
+        assertTrue("Os filtros não encostam no cabeçalho", source.top > publish.bottom)
+        assertTrue("Só perguntas é independente e quebra para outra linha", questionsFilter.top > source.bottom)
+
+        compose.onNodeWithContentDescription("Atualizar feed", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("atrio-feed-refresh").performClick().assertIsNotEnabled()
+        compose.onNodeWithTag("atrio-home-publish").performClick()
+        compose.runOnIdle { assertTrue(published) }
+
+        compose.onNodeWithTag("atrio-feed-recentes").assertIsSelected()
+        compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
+        compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
+        compose.onNodeWithTag("atrio-feed-recentes").assertIsNotSelected()
+        compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
+        compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
+        compose.onNodeWithTag("atrio-feed-seguindo").assertIsNotSelected()
+        compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
