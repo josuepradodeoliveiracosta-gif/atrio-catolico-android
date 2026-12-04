@@ -718,9 +718,6 @@ class AtrioNavigationPreviewEmulatorUiTest {
 
     @OptIn(ExperimentalComposeUiApi::class)
     @Test fun shopAt200PercentAllowsActualTalkBackFocusAndActivation() {
-        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
-            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank() &&
-            Build.HARDWARE in setOf("ranchu", "goldfish")) { "Somente emulador local de QA" }
         val offer = QaShopVariant("prata", "P", "Prateada", 1990, QaShopAvailability.IN_STOCK)
         val item = QaShopProduct("a11y", "medalhas", "Medalhas", "Medalha de teste",
             "Produto fictício com referência de foto inválida.", listOf(offer),
@@ -737,6 +734,40 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
         waitFor("atrio-qa-shop-search")
 
+        withTalkBackEnabled { automation, talkBackActive ->
+            fun focusAndActivate(screen: String, tag: String, label: String) {
+                compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
+                fun visible() = automation.rootInActiveWindow
+                    ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }?.findVisibleTag(tag)
+                compose.waitUntil(15_000) { visible()?.isEnabled == true }
+                val node = requireNotNull(visible())
+                assertTrue("Nome acessível: $label", node.exposesLabel(label))
+                assertTrue(talkBackActive())
+                assertTrue(node.isAccessibilityFocused ||
+                    node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+                compose.waitUntil(15_000) { visible()?.isAccessibilityFocused == true }
+                assertTrue(requireNotNull(visible()).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            }
+            val catalog = "atrio-qa-shop-catalog"
+            val detail = "atrio-qa-shop-product"
+            val product = "atrio-qa-shop-product-a11y"
+            compose.onNodeWithTag(catalog).performScrollToNode(hasTestTag(product))
+            compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true).assertIsDisplayed()
+            focusAndActivate(catalog, product, "Medalha de teste")
+            focusAndActivate(detail, "atrio-qa-shop-checkout", "Adicionar ao carrinho")
+            focusAndActivate(detail, "qa-shop-open-cart", "Ver carrinho")
+            focusAndActivate("atrio-qa-shop-cart", "qa-cart-confirm", "Confirmar pedido de teste")
+            waitFor("atrio-qa-shop-order")
+            compose.onNodeWithText("Pedido simulado").assertIsDisplayed()
+            assertTrue(talkBackActive())
+            android.util.Log.i("AtrioShopTalkBack", "foco_e_ativacao=ok fonte=200% foto_invalida=ok pedido=simulado")
+        }
+    }
+
+    private fun withTalkBackEnabled(block: (UiAutomation, () -> Boolean) -> Unit) {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank() &&
+            Build.HARDWARE in setOf("ranchu", "goldfish")) { "Somente emulador local de QA" }
         val automation = InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         fun shell(command: String): String =
@@ -762,29 +793,6 @@ class AtrioNavigationPreviewEmulatorUiTest {
         fun talkBackActive() = manager.isTouchExplorationEnabled &&
             manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_SPOKEN)
                 .any { it.id == talkBack.id }
-        fun AccessibilityNodeInfo.findVisibleTag(tag: String): AccessibilityNodeInfo? {
-            if (isVisibleToUser && viewIdResourceName == tag) return this
-            for (index in 0 until childCount) {
-                getChild(index)?.findVisibleTag(tag)?.let { return it }
-            }
-            return null
-        }
-        fun AccessibilityNodeInfo.exposesLabel(label: String): Boolean =
-            sequenceOf(text, contentDescription).filterNotNull().any { label in it } ||
-                (0 until childCount).any { getChild(it)?.exposesLabel(label) == true }
-        fun focusAndActivate(screen: String, tag: String, label: String) {
-            compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
-            fun visible() = automation.rootInActiveWindow
-                ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }?.findVisibleTag(tag)
-            compose.waitUntil(15_000) { visible()?.isEnabled == true }
-            val node = requireNotNull(visible())
-            assertTrue("Nome acessível: $label", node.exposesLabel(label))
-            assertTrue(talkBackActive())
-            assertTrue(node.isAccessibilityFocused ||
-                node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
-            compose.waitUntil(15_000) { visible()?.isAccessibilityFocused == true }
-            assertTrue(requireNotNull(visible()).performAction(AccessibilityNodeInfo.ACTION_CLICK))
-        }
         try {
             if (grant) shell("pm grant ${service.packageName} $notificationPermission")
             val services = (previousServices.takeUnless { it.isBlank() || it == "null" }
@@ -793,23 +801,105 @@ class AtrioNavigationPreviewEmulatorUiTest {
             shell("settings put secure accessibility_enabled 1")
             compose.waitUntil(15_000) { talkBackActive() }
 
-            val catalog = "atrio-qa-shop-catalog"
-            val detail = "atrio-qa-shop-product"
-            val product = "atrio-qa-shop-product-a11y"
-            compose.onNodeWithTag(catalog).performScrollToNode(hasTestTag(product))
-            compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true).assertIsDisplayed()
-            focusAndActivate(catalog, product, "Medalha de teste")
-            focusAndActivate(detail, "atrio-qa-shop-checkout", "Adicionar ao carrinho")
-            focusAndActivate(detail, "qa-shop-open-cart", "Ver carrinho")
-            focusAndActivate("atrio-qa-shop-cart", "qa-cart-confirm", "Confirmar pedido de teste")
-            waitFor("atrio-qa-shop-order")
-            compose.onNodeWithText("Pedido simulado").assertIsDisplayed()
-            assertTrue(talkBackActive())
-            android.util.Log.i("AtrioShopTalkBack", "foco_e_ativacao=ok fonte=200% foto_invalida=ok pedido=simulado")
+            block(automation, ::talkBackActive)
         } finally {
             restore("enabled_accessibility_services", previousServices)
             restore("accessibility_enabled", previousEnabled)
             if (grant) shell("pm revoke ${service.packageName} $notificationPermission")
+        }
+    }
+
+    private fun AccessibilityNodeInfo.findVisibleTag(tag: String): AccessibilityNodeInfo? {
+        if (isVisibleToUser && viewIdResourceName == tag) return this
+        for (index in 0 until childCount) {
+            getChild(index)?.findVisibleTag(tag)?.let { return it }
+        }
+        return null
+    }
+    private fun AccessibilityNodeInfo.exposesLabel(label: String): Boolean =
+        sequenceOf(text, contentDescription).filterNotNull().any { label in it } ||
+            (0 until childCount).any { getChild(it)?.exposesLabel(label) == true }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test fun feedControlsAndCardExposeOrderedTargetsWithTalkBackAtTwoHundredPercent() {
+        val actions = mutableListOf<String>()
+        val following = mutableStateOf(false)
+        val questions = mutableStateOf(false)
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                AtrioTheme {
+                    Column(
+                        Modifier.width(288.dp).semantics { testTagsAsResourceId = true },
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        FeedVisualHeader(
+                            onPublish = { actions += "Publicar" },
+                            onRefresh = { actions += "Atualizar feed" },
+                            refreshEnabled = true,
+                        )
+                        FeedVisualFilters(
+                            following = following.value, questions = questions.value,
+                            onRecent = { following.value = false },
+                            onFollowing = { following.value = true; actions += "Seguindo" },
+                            onQuestions = { questions.value = !questions.value; actions += "Só perguntas" },
+                        )
+                        FeedVisualCard(
+                            author = "Alice QA", authorEnabled = true,
+                            channelName = "Comunidade de teste", dateLabel = "03/12/2026 às 20:07",
+                            title = "Como começar?", body = "Dúvida fictícia.", question = true,
+                            onAuthor = { actions += "Alice QA" },
+                            onChannel = { actions += "Canal: Canal de teste" },
+                            onOpen = { actions += "Como começar?" },
+                        )
+                    }
+                }
+            }
+        }
+        withTalkBackEnabled { automation, talkBackActive ->
+            val ordered = listOf(
+                "atrio-feed-heading" to "Início",
+                "atrio-feed-refresh" to "Atualizar feed",
+                "atrio-home-publish" to "Publicar",
+                "atrio-feed-recentes" to "Recentes",
+                "atrio-feed-seguindo" to "Seguindo",
+                "atrio-feed-perguntas" to "Só perguntas",
+                "atrio-feed-author" to "Alice QA",
+                "atrio-feed-channel" to "Canal: Comunidade de teste",
+                "atrio-feed-open" to "Como começar?",
+            )
+            val tags = ordered.map { it.first }
+            fun root() = automation.rootInActiveWindow
+                ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }
+            fun observedOrder(): List<String> {
+                val result = mutableListOf<String>()
+                fun visit(node: AccessibilityNodeInfo) {
+                    val tag = node.viewIdResourceName
+                    if (node.isVisibleToUser && tag != null && tag in tags) result += tag
+                    for (index in 0 until node.childCount) node.getChild(index)?.let(::visit)
+                }
+                root()?.let(::visit)
+                return result
+            }
+            compose.waitUntil(15_000) { observedOrder().containsAll(tags) }
+            assertEquals("Ordem dos destinos na árvore acessível", tags, observedOrder())
+            for ((tag, label) in ordered) {
+                val node = requireNotNull(root()?.findVisibleTag(tag))
+                assertTrue("Nome acessível: $label", node.exposesLabel(label))
+                if (tag in setOf("atrio-feed-heading", "atrio-feed-recentes")) continue
+                assertTrue(talkBackActive())
+                assertTrue(node.isAccessibilityFocused ||
+                    node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+                compose.waitUntil(15_000) { root()?.findVisibleTag(tag)?.isAccessibilityFocused == true }
+                assertTrue(requireNotNull(root()?.findVisibleTag(tag))
+                    .performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            }
+            compose.runOnIdle {
+                assertEquals(ordered.filterNot { it.first in setOf("atrio-feed-heading", "atrio-feed-recentes") }
+                    .map { it.second }, actions)
+            }
+            assertTrue(talkBackActive())
+            android.util.Log.i("AtrioFeedTalkBack", "ordem_arvore=ok foco_e_ativacao=ok fonte=200% largura_dp=288")
         }
     }
 
