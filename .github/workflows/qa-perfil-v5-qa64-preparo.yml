@@ -46,9 +46,7 @@ jobs:
           ATRIO_QA_GERAL_CELULAR_PILOT: '1'
           ATRIO_QA_PROFILE_V5: '1'
         run: |
-          gradle :app:testQaGeralUnitTest --max-workers=2 --console=plain \
-            --tests 'br.com.atriocatolico.ProfileV5ThemePolicyTest' \
-            --tests 'br.com.atriocatolico.LiturgicalCalendarBRTest'
+          gradle :app:testQaGeralUnitTest --max-workers=2 --console=plain
           grep -F 'public static final boolean ATRIO_QA_PROFILE_V5_FUNCTIONAL = false;' \
             app/build/generated/source/buildConfig/qaGeral/br/com/atriocatolico/BuildConfig.java
           test ! -e app/build/outputs/apk/qaGeral/app-qaGeral.apk
