@@ -1,5 +1,7 @@
 # Abertura eucarística — GIF convertido para MP4
 
+> Registro histórico. Para a substituição por Aurora na Capela, com sino e sem botão Pular, veja [a proposta atual](ABERTURA-AURORA-CAPELA.md).
+
 Mídia eucarística enviada e identificada pelo blob esperado. A implementação experimental do decodificador GIF foi revertida para reaproveitar o VideoView original. A integração depende dos checks e da revisão.
 
 ## Mídia candidata
