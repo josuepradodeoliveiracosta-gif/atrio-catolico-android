@@ -68,7 +68,8 @@ internal fun AppearanceSettings(uid: String) {
 
 @Composable
 internal fun LiturgicalWelcome(name: String, day: LiturgicalCalendarBR.Day = LocalLiturgicalDay.current,
-                              greeting: String = LocalGreeting.current, qaCaption: String? = null) {
+                              greeting: String = LocalGreeting.current, qaCaption: String? = null,
+                              compact: Boolean = false) {
     val art = when(day.season) {
         Season.ADVENT -> R.drawable.liturgy_advent
         Season.CHRISTMAS -> R.drawable.liturgy_christmas
@@ -83,6 +84,10 @@ internal fun LiturgicalWelcome(name: String, day: LiturgicalCalendarBR.Day = Loc
         "Quinta-feira Santa" -> "Permaneçamos com Cristo em oração."
         "Sábado Santo" -> "No silêncio, aguardamos a Ressurreição."
         else -> day.season.message
+    }
+    if (compact) {
+        InicioLiturgicalWelcome(day, if (first.isBlank()) "$greeting!" else "$greeting, $first!", message, greeting)
+        return
     }
     Card(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("atrio-welcome"),
         colors = CardDefaults.cardColors(containerColor = WineSoft, contentColor = Wine)) {
