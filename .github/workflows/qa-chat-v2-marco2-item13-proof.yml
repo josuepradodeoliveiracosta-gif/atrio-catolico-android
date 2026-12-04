@@ -1,0 +1,144 @@
+name: Chat 2.0 — prova paralela do Item 13 (marco 2)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-chat-v2-marco2-item13-proof.yml'
+      - 'app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt'
+      - 'app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt'
+      - 'app/src/main/java/br/com/atriocatolico/ModerationScreen.kt'
+      - 'app/src/main/java/br/com/atriocatolico/AtrioConversations.kt'
+      - 'app/src/main/java/br/com/atriocatolico/AtrioGroups.kt'
+      - 'app/src/main/java/br/com/atriocatolico/ContributionUi.kt'
+      - 'app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt'
+      - 'app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt'
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-chat-v2-marco2-item13-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  android-item13-proof:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integracao/chat-v2-marco2'
+    name: 'Atendimento por caso — UI, erro e revogação'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ATRIO_QA_GERAL_BUILD: '1'
+      ATRIO_QA_GERAL_CELULAR_PILOT: '1'
+      ATRIO_QA_APK: qaGeral
+      ATRIO_QA_FIREBASE_PROJECT: demo-atrio-v11
+      ATRIO_QA_SUITE: ScopedConversationModerationEmulatorUiTest
+      SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
+      SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
+      # Candidato sob teste. Não substitui a referência do workflow oficial.
+      CONVERSATIONS_CANDIDATE_BLOB: 17597e79828a14d727a4cd5396f60a2bc1002b0d
+      # Perfil V5: blobs históricos preservados; evidência independente na execução 47321641422.
+      CONTRIBUTION_AUDITED_BLOB: f76dd289ced802d908fd1fd810f270bfd3c332e6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checar main atual e preservar blobs auditados do item 13
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          expected_main=958d0460df84faf616e21c0d368e276222b7e4fc
+          test "$(git rev-parse "HEAD:.github/workflows/qa-chat3-item13-workflow-ui.yml")" = "7ac746272896a54e0ec4e920c9a2af617dd454b1"
+          test "$(git merge-base HEAD "$expected_main")" = "$expected_main"
+          test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
+          git diff --check "$expected_main" HEAD
+          conversations=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
+          test "$(git rev-parse "$SOURCE_SHA:$conversations")" = "259e1d912a6718e187fe43b94228ba8417c97515"
+          test "$(git rev-parse "HEAD:$conversations")" = "$CONVERSATIONS_CANDIDATE_BLOB"
+          contribution=app/src/main/java/br/com/atriocatolico/ContributionUi.kt
+          test "$(git rev-parse "$SOURCE_SHA:$contribution")" = "857a26501dd64e3a93d97947909587cb5e06fd92"
+          test "$(git rev-parse "HEAD:$contribution")" = "$CONTRIBUTION_AUDITED_BLOB"
+          for path in \
+            app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt \
+            app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt \
+            app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
+            app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
+            app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
+            app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt \
+            firebase/qa-general/chat-moderation-item13-workflow.mjs \
+            firebase/qa-general/chat-moderation-item13.mjs \
+            firebase/atrio-conversas-v1.rules.fragment \
+            firebase/atrio-grupos-v1.rules.fragment
+          do
+            test "$(git rev-parse "HEAD:$path")" = "$(git rev-parse "$SOURCE_SHA:$path")"
+          done
+          test -z "${GOOGLE_APPLICATION_CREDENTIALS:-}"
+          test -z "${ATRIO_PUSH_WORKER_URL:-}"
+          test -z "${ATRIO_QA_MODERATION_CASE_ORIGIN:-}"
+          test -z "${ATRIO_QA_MODERATION_CASE_LAB:-}"
+          echo "Candidato fixado; workflow oficial e demais referências preservados."
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.13'
+      - name: Compilar variante QA isolada antes do boot
+        shell: bash
+        run: |
+          rm -f -- app/google-services.json
+          bash scripts/qa-android-prebuild.sh start
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tests/security/package-lock.json
+      - name: Dependencias fixadas do Firebase Emulator
+        run: npm ci --prefix tests/security
+      - name: Preparar KVM em VM efemera
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+      - name: Testar triagem, decisão, recurso e isolamento no Android virtual
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_4
+          disk-size: 2048M
+          ram-size: 2048M
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
+          script: bash scripts/run-qa-android-emulator.sh
+      - name: Compilar e verificar testes JVM do QA Geral
+        run: gradle :app:testQaGeralUnitTest
+      - name: Verificar pacote e SHA-256 do APK QA, sem assinatura permanente
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk='app/build/outputs/apk/qaGeral/app-qaGeral.apk'
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 | sort -V | tail -n1)"
+          test "$("$aapt" dump packagename "$apk")" = br.com.atriocatolico.qageral.celular
+          sha256sum "$apk"
+      - name: Preservar XML, Logcat e logs do Firebase Emulator
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-chat-v2-marco2-item13-proof-${{ github.event.pull_request.head.sha }}
+          path: |
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+            qa-android-suite-results
+            qa-firebase-emulators.log
+            qa-android-prebuild.log
+          retention-days: 7
+          if-no-files-found: warn
