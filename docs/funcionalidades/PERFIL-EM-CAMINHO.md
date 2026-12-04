@@ -3,7 +3,7 @@
 **Atualização:** 04/12/2026, horário de Brasília  
 **Base Android conferida:** `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27` na `main`  
 **Ambiente inicial:** QA Geral Celular local, opt-in `ATRIO_QA_PROFILE_V5=1`, desligado por padrão.  
-**Estado:** candidato validado em emulador em dois ensaios complementares. Sem integração na main, publicação ou homologação no aparelho.
+**Estado:** código do Perfil V5 integrado à `main` em `6c63446d`, desligado por padrão. QA64 ainda sem APK, publicação ou homologação no aparelho.
 
 ## O que vamos entregar
 
@@ -87,7 +87,7 @@ SHA-256 do PNG-matriz privado: `13094118a46eabdebfd0a96d5a7113a69e19e52184393d35
 - [GitHub Actions, Android 15](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47320113766/job/144997140117): **2 testes aprovados** em `4fd949c1ca2527503661b9768887b6ddc21fcbea`, ramo isolado de ensaio baseado no candidato `00f9f16b2246becdf30dbcd5436ae64a4b4cafce`. As únicas adições à revisão foram testes e automação de QA; o código do aplicativo e as regras de Firestore são os mesmos. Os vitrais reais ficaram privados. O runner gerou formas sintéticas de mesma proporção para exercitar a geometria do cabeçalho no mesmo tamanho de tela do laboratório.
 - **Trilhas:** o alvo de 48 dp foi verificado com o botão visível. O toque físico em **Ver as 3 trilhas** abriu **Insígnias de contribuição** e **Voltar ao perfil** restaurou o perfil. O resultado anterior não se repetiu nesse fluxo; a causa da discrepância entre os ensaios não foi atribuída ao produto sem evidência.
 - **Reconexão:** ao interromper a rede do cliente Firestore, o perfil deixou de exibir os 15/30 pontos do cache como confirmados. A fixture no servidor emulado foi atualizada durante a desconexão. Ao reconectar, o perfil exibiu 35/65, sem manter o valor ou erro anterior. Sem acesso ao Firebase oficial e sem APK publicado.
-- O conjunto de evidências privadas com as artes reais e dos dois cenários focais completa **85%** do plano. Falta a homologação física do marco 5. O Item 13 continua obrigatório antes do merge; esta suíte não altera a trava nem substitui sua requalificação.
+- O conjunto de evidências privadas com as artes reais e dos dois cenários focais completa **85%** do plano. Falta a homologação física do marco 5. Essa suíte não substituiu o controle do Item 13, que foi requalificado e aprovado separadamente antes do merge.
 
 ## Preparação da integração e do próximo QA Geral (04/12/2026)
 
@@ -96,3 +96,9 @@ SHA-256 do PNG-matriz privado: `13094118a46eabdebfd0a96d5a7113a69e19e52184393d35
 - **Check oficial:** [`c1287d0a`](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/c1287d0a3a01f650c45c722bc0bcb5a1d382e75f) mantém a comparação com o histórico e fixa o único novo hash de `ContributionUi.kt`; não enfraquece a auditoria nem muda o código do app. A execução oficial e os demais checks permanecem obrigatórios antes do merge.
 - **QA64, sem APK emitido:** [ramo de preparo](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/tree/qa/perfil-v5-qa64-preparo), revisão `79c8dcc5`. A habilitação é exclusiva da rodada funcional 64, com o Firebase cadastrado de QA Geral, cinco abas e sem push. O build exige o Perfil V5 e os SHA-256 exatos dos sete recursos, mantendo o V5 desligado nos demais modos. O pacote é o mesmo do QA63, com `versionCode=64`. Oito testes Java passaram localmente; a checagem Gradle está separada e não gera APK. O fluxo protegido de emissão atual ainda está fixado em QA63; não foi acionado nem reutilizado para se passar por QA64.
 - **Overlay privado:** sete WebP conferidos. Pré-validação local extraiu só as entradas esperadas em diretório isolado e recusou pacote divergente. Nenhuma configuração Firebase, chave, arte privada ou APK foi publicado. A compilação oficial depende da integração e da entrega do overlay ao ambiente protegido. Assinatura e instalação física seguem etapas distintas.
+
+### Integração concluída; emissão QA64 em preparação
+
+- [PR #590](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/590) integrado à `main` em [`6c63446d`](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/commit/6c63446d9797aa5227fcc436edfa711e4710f2c1). Aprovaram-se os checks obrigatórios, o Item 13 oficial requalificado e o teste atual de TalkBack. O primeiro teste de abertura falhou ao destruir a atividade; o [reteste focal no mesmo código](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/actions/runs/47326165753/job/145017752968) passou. A falha original continua registrada no Actions; nenhuma proteção foi removida.
+- [PR #591](https://github.com/josuepradodeoliveiracosta-gif/atrio-catolico-android/pull/591), cabeça `b27b4030f8aef4f345345d410367f5f4ec0b0e6b`: prepara a rodada 64 com Perfil V5 ativo, cinco abas, Feed 2.0, pacote de QA registrado e sem push. Possui compilação manual protegida, restrita ao proprietário, à `main` e ao SHA exato, com APK sem assinatura e transporte cifrado. O overlay privado foi conferido localmente, incluindo recusa de pacote divergente; o workflow ainda não recebeu o overlay nem foi disparado. O commit da integração do perfil não habilita o V5 em produção.
+- A compilação do próximo QA Geral ainda depende dos checks da rodada 64 e da janela protegida do proprietário para provisionar o overlay privado e disparar o build. O artefato de instalação exige assinatura em etapa separada. Sem APK QA64 publicado e sem instalação em aparelho; progresso funcional em 85%.
