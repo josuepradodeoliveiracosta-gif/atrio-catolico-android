@@ -7,6 +7,7 @@ import android.os.Looper
 import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.annotation.RawRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,7 +34,11 @@ private const val MAX_OPENING_DURATION_MS = 15_000L
  * The sound follows Android's media volume. It does not indicate Firebase progress.
  */
 @Composable
-internal fun AtrioStartupVideo(activity: ComponentActivity, onFinished: () -> Unit) {
+internal fun AtrioStartupVideo(
+    activity: ComponentActivity,
+    @RawRes videoResource: Int = R.raw.abertura_atrio,
+    onFinished: () -> Unit,
+) {
     val currentFinish by rememberUpdatedState(onFinished)
     var finished by remember { mutableStateOf(false) }
     val finishOnce: () -> Unit = {
@@ -57,7 +62,7 @@ internal fun AtrioStartupVideo(activity: ComponentActivity, onFinished: () -> Un
         onDispose { bars.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
-    DisposableEffect(videoView, activity) {
+    DisposableEffect(videoView, activity, videoResource) {
         val handler = Handler(Looper.getMainLooper())
         val watchdog = Runnable { finishOnce() }
         var prepared = false
@@ -100,7 +105,7 @@ internal fun AtrioStartupVideo(activity: ComponentActivity, onFinished: () -> Un
         activity.lifecycle.addObserver(lifecycleObserver)
         // Local resource: works without internet, network permissions or a Worker.
         videoView.setVideoURI(
-            Uri.parse("android.resource://${activity.packageName}/${R.raw.abertura_atrio}")
+            Uri.parse("android.resource://${activity.packageName}/$videoResource")
         )
         if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             handler.postDelayed(watchdog, MAX_OPENING_DURATION_MS)
