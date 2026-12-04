@@ -87,8 +87,8 @@ internal fun OnlineProfileScreen(
         BuildConfig.ATRIO_QA_GERAL_CELULAR_PILOT, BuildConfig.ATRIO_QA_GERAL_REMOTE,
         BuildConfig.ATRIO_QA_GERAL_PUSH, BuildConfig.ATRIO_QA_PROFILE_V5_FUNCTIONAL
     )
-    val profileV6 = profileV5 && BuildConfig.ATRIO_QA_PROFILE_V6 &&
-        !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.ATRIO_QA_GERAL_CELULAR_PILOT
+    // Gradle permits the V6 opt-in only in the local lab or the registered QA66 build.
+    val profileV6 = profileV5 && BuildConfig.ATRIO_QA_PROFILE_V6
     val profileListState = rememberLazyListState()
     var settingsPage by rememberSaveable(uid) { mutableStateOf<ProfileSection?>(null) }
     val openSettingsPage = settingsPage.takeIf { profileV6 }
