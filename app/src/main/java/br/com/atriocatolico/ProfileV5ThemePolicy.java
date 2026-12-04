@@ -31,9 +31,9 @@ final class ProfileV5ThemePolicy {
     }
 
     static boolean enabled(String build, boolean debug, boolean optIn, boolean pilot,
-                           boolean remote, boolean push, boolean functionalQa64) {
-        boolean localLab = pilot && !remote && !functionalQa64;
-        boolean physicalQa = functionalQa64 && remote && !pilot;
+                           boolean remote, boolean push, boolean functionalV5Qa) {
+        boolean localLab = pilot && !remote && !functionalV5Qa;
+        boolean physicalQa = functionalV5Qa && remote && !pilot;
         return "qaGeral".equals(build) && debug && optIn && !push && (localLab || physicalQa);
     }
 
