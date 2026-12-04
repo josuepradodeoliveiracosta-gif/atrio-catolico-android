@@ -209,7 +209,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }""")
         val otherTitle = "Publicação sem pergunta $nonce"
         patchEmulatorDocument("feed_following/${user.uid}/channels/$publicAuthor",
-            """{"ownerUid":{"stringValue":"$publicAuthor"}}""")
+            """{"createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce)}"}}""")
         patchEmulatorDocument("feed_posts/navigation-other-$nonce", """{
             "authorUid":{"stringValue":"$publicAuthor"},
             "destination":{"stringValue":"channel"},
@@ -218,7 +218,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             "body":{"stringValue":"Outra publicação fictícia"},
             "published":{"booleanValue":true},
             "hasImage":{"booleanValue":false},
-            "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce - 1000)}"}
+            "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce + 1000)}"}
         }""")
         try {
             compose.setContent { OnlineAtrioApp(compose.activity) }
@@ -230,15 +230,29 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("atrio-feed-refresh").assertIsDisplayed()
             feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
             compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
-            compose.waitUntil(30_000) {
-                compose.onAllNodesWithText(otherTitle).fetchSemanticsNodes().isNotEmpty()
+            fun cardWith(title: String) = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(title))
+            fun waitForCard(title: String) {
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+                while (true) {
+                    try {
+                        feed.performScrollToNode(cardWith(title))
+                        compose.onNodeWithText(title).assertIsDisplayed()
+                        return
+                    } catch (notReady: AssertionError) {
+                        if (System.nanoTime() >= deadline) {
+                            throw AssertionError("Publicação de teste não apareceu no feed: $title", notReady)
+                        }
+                        Thread.sleep(100)
+                    }
+                }
             }
+            waitForCard(otherTitle)
             feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
             compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
-            compose.waitUntil(30_000) {
-                compose.onAllNodesWithText(postTitle).fetchSemanticsNodes().isNotEmpty() &&
-                    compose.onAllNodesWithText(otherTitle).fetchSemanticsNodes().isEmpty()
-            }
+            waitForCard(postTitle)
+            // A busca no LazyColumn percorre a lista; não confunde item fora da tela com item filtrado.
+            val absent = runCatching { feed.performScrollToNode(cardWith(otherTitle)) }.exceptionOrNull()
+            check(absent is AssertionError) { "O filtro Seguindo + Só perguntas mostrou uma publicação comum." }
             feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
             compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
             feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
