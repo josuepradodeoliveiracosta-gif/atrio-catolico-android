@@ -3,7 +3,7 @@
 **Atualização:** 03/12/2026, horário de Brasília  
 **Base Android conferida:** `5fb0dbc5b47cddb57ddccfb93a68d2e42c1ecf27` na `main`  
 **Ambiente inicial:** QA Geral Celular, opt-in dedicado a definir, desligado por padrão.  
-**Estado:** design concluído; nenhuma alteração de app, pacote ou publicação nesta etapa.
+**Estado:** design e recursos Android preparados; nenhuma alteração no app, novo APK ou publicação.
 
 ## O que vamos entregar
 
@@ -25,24 +25,42 @@ Levar a proposta **Vitrais em Luz** ao perfil autenticado do Átrio. Manter a id
 | Tempo Comum | Ramo de oliveira em vidro verde | `ORDINARY` |
 | Átrio institucional | Rosácea em vinho e ouro | `ATRIO`, identidade visual, não tempo litúrgico |
 
-Reutilizar [`LiturgicalCalendarBR`](../../app/src/main/java/br/com/atriocatolico/LiturgicalCalendarBR.java), [`LiturgicalTheme`](../../app/src/main/java/br/com/atriocatolico/LiturgicalTheme.kt) e `LocalLiturgicalDay`. Não duplicar o calendário nem alterar as exceções existentes. O realce vermelho de uma celebração não muda por si só seu rótulo de tempo litúrgico. O mapa acima descreve as paletas da interface; não prescreve cor litúrgica para uma celebração.
+Reutilizar [`LiturgicalCalendarBR`](../../app/src/main/java/br/com/atriocatolico/LiturgicalCalendarBR.java), [`LiturgicalTheme`](../../app/src/main/java/br/com/atriocatolico/LiturgicalTheme.kt) e `LocalLiturgicalDay`. Não duplicar o calendário nem alterar as exceções existentes. O perfil deverá reagir ao mesmo `LocalLiturgicalDay` que já muda com o calendário do Átrio, inclusive na virada da data e depois de retomar a atividade. Não persistir uma segunda data ou seleção automática só para o perfil. O realce vermelho de uma celebração não muda por si só seu rótulo de tempo litúrgico. O mapa acima descreve as paletas da interface; não prescreve cor litúrgica para uma celebração.
 
 ## Marcos e critérios
 
-**Progresso inicial: 20%.** Pesos representam aceite comprovado, não volume de código nem tempo decorrido.
+**Progresso: 40%.** Pesos representam aceite comprovado, não volume de código nem tempo decorrido.
 
 | Marco | Peso | Estado | Critério de aceite |
 | --- | ---: | --- | --- |
 | 1. Design e escopo | 20% | Concluído | Duas coleções de sete telas editáveis e PNG-matriz transparente, com a primeira versão de Advento preservada em acervo privado. |
-| 2. Preparar os vitrais para Android | 20% | Pendente | Extrair sete recursos individuais; verificar procedência e permissão de inclusão no repositório público/app antes de subir; registrar SHA-256, dimensões e bytes. Avaliar WebP estático transparente, sem texto embutido nem dependência de rede. Meta inicial: até 1 MiB para o conjunto, sujeita à comparação visual e à medição do APK. |
+| 2. Preparar os vitrais para Android | 20% | Concluído (recursos preparados e conferidos) | Extrair sete recursos individuais; verificar procedência e permissão de inclusão no repositório público/app antes de subir; registrar SHA-256, dimensões e bytes. Avaliar WebP estático transparente, sem texto embutido nem dependência de rede. Meta inicial: até 1 MiB para o conjunto, sujeita à comparação visual e à medição do APK. |
 | 3. Integrar a UI em QA | 30% | Pendente | Ligar o novo visual ao [perfil autenticado](../../app/src/main/java/br/com/atriocatolico/ProfileScreen.kt), aos dados de [contribuição](../../app/src/main/java/br/com/atriocatolico/ContributionUi.kt) e à paleta existente. Opt-in isolado, sem mudanças em regras, permissões ou fluxos atuais. Fallback sem imagem não bloqueia a tela. |
-| 4. Validar o candidato | 15% | Pendente | Testar as sete correspondências de arte, exceção de cor, modos claro/escuro, texto ampliado, hierarquia de leitura, carregamento/erro e preservação de edição, trilhas e atalhos. Validar rede ausente, contraste AA para texto, alvos de toque de 48 dp e tamanho do APK. Registrar SHA/PR e resultado no Actions. |
+| 4. Validar o candidato | 15% | Pendente | Testar as sete correspondências de arte, exceção de cor, virada de data com o perfil já aberto, retomada da atividade, modos claro/escuro, texto ampliado, hierarquia de leitura, carregamento/erro e preservação de edição, trilhas e atalhos. Validar rede ausente, contraste AA para texto, alvos de toque de 48 dp e tamanho do APK. Registrar SHA/PR e resultado no Actions. |
 | 5. Homologar no celular | 15% | Pendente | Testar em Android real com opt-in de QA, confirmar TalkBack, texto ampliado, abertura sem atraso perceptível e preservação das ações. Registrar o SHA da compilação e o SHA do artefato; ambos devem corresponder ao commit homologado. Produção e publicação são decisões separadas. |
 
 ## Evidências e próximos passos
 
 - **Design:** coleção vetorial e coleção Vitrais em Luz (ilustrações geradas pelo criador de imagens do GPT a partir da referência visual do projeto), com nome e progresso fictícios. Arquivos originais, exportações e links editáveis permanecem em armazenamento privado; não incluir links privados, fotos de usuários, credenciais ou dados fictícios como se fossem reais no PR.
 - **Código, testes e distribuição:** ainda não há candidato Android, execução de testes, APK, publicação ou instalação deste redesign. Não confundir a proposta com a configuração atual do perfil e do calendário.
-- **Próximo passo:** Marco 2. Definir as sete exportações Android, conferir procedência e revisar o impacto no pacote antes de implementar a tela.
+- **Próximo passo:** Marco 3. Integrar o novo visual atrás do opt-in de QA e sincronizá-lo com o calendário existente. Medir depois o impacto no APK. A publicação das artes no repositório e a distribuição do APK são passos separados; nada foi publicado neste marco.
 - **Reversão planejada:** desligar o opt-in no QA ou reverter o PR de interface. Sem migração ou alterações em dados.
 - **Atualização do registro:** em cada avanço verificável, registrar data, marco, SHA/PR, ambiente, link do teste, resultado e próximo passo. Recalcular a porcentagem somente quando o critério de aceite do marco estiver cumprido. Sem agendamento.
+
+## Evidência técnica do marco 2
+
+Sete WebP estáticos de **288 × 492 px**, com **410.286 bytes no total** (400,7 KiB; meta de 1 MiB). Canal alfa idêntico ao recorte PNG em todos os arquivos. Conversão conferida por decodificação, comparação visual dos sete motivos e PSNR de 34,16 a 36,96 dB na região com alfa ≥ 128. Esse é o peso dos arquivos, não o aumento medido de um APK. Pacote privado com artefatos, manifesto e prévia.
+
+| Temporada | Recurso proposto sob `res/drawable-nodpi` | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `ADVENT` | `perfil_v5_vitral_advento.webp` | 57320 | `8bc914568a7553cd7dc40b4b7df0a1c0cea0fa3250142fadd773ce16760b8c39` |
+| `ORDINARY` | `perfil_v5_vitral_comum.webp` | 59916 | `142f3ac2b08339f81ed038653c3c5c51cffdfde29f2ed19453fede76fb395bd2` |
+| `ATRIO` | `perfil_v5_vitral_institucional.webp` | 56762 | `1d146b4a480d79ae08aa80b28715e38ee74d3f56cf442e65079b385b45926dc4` |
+| `CHRISTMAS` | `perfil_v5_vitral_natal.webp` | 68680 | `bde2d499948c30796461882d3c69055a750dee853d1bed5fbdacf5b44aa790f9` |
+| `EASTER` | `perfil_v5_vitral_pascal.webp` | 60562 | `5ca8c4c4e4eb7b8f017aba74a794eabd99801e170fa076d4b4925d14d6e8a149` |
+| `LENT` | `perfil_v5_vitral_quaresma.webp` | 53704 | `78e836cc5acb0f510a531ea619ec94ce4aa55ca56e3077465b48c8e7b1c31be8` |
+| `TRIDUUM` | `perfil_v5_vitral_triduo.webp` | 53342 | `50e7cf0925e7d6e88f223c4ad99787266ce5f1710aea2adb6d3b0d9d6b92cabf` |
+
+**Origem e permissão:** imagem-matriz original gerada no ChatGPT com referência criada para o Átrio, sem fotografia, marca de terceiros ou bancos de imagem incorporados aos recortes. A referência fornecida ao gerador tinha dados fictícios e o pacote contém somente os vitrais. [Termos de Uso da OpenAI](https://openai.com/policies/terms-of-use/) consultados para verificar a possibilidade de uso da saída pelo usuário, na medida permitida pela lei; isso não é garantia de exclusividade nem de ausência de direitos de terceiros. Antes de colocar os arquivos na branch pública, registrar a decisão do mantenedor sobre sua distribuição pública e a licença/aviso aplicável às artes. Não publicar a imagem-matriz ou os links privados como parte do PR.
+
+SHA-256 do PNG-matriz privado: `13094118a46eabdebfd0a96d5a7113a69e19e52184393d35070b5a6681ede8a8`.
