@@ -10,7 +10,8 @@ PRODUCER_PATH = ".github/workflows/qa-v2-build-candidate.yml"
 PRODUCER_QA64_PATH = ".github/workflows/qa-v2-build64-candidate.yml"
 PRODUCER_QA65_PATH = ".github/workflows/qa-v2-build65-candidate.yml"
 PRODUCER_QA66_PATH = ".github/workflows/qa-v2-build66-candidate.yml"
-PRODUCER_BY_ROUND = {63: PRODUCER_PATH, 64: PRODUCER_QA64_PATH, 65: PRODUCER_QA65_PATH, 66: PRODUCER_QA66_PATH}
+PRODUCER_QA67_PATH = ".github/workflows/qa-v2-build67-candidate.yml"
+PRODUCER_BY_ROUND = {63: PRODUCER_PATH, 64: PRODUCER_QA64_PATH, 65: PRODUCER_QA65_PATH, 66: PRODUCER_QA66_PATH, 67: PRODUCER_QA67_PATH}
 
 
 def verify_origin(env, get=load_public_evidence):
