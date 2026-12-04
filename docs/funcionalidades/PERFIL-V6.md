@@ -2,12 +2,11 @@
 
 ## Escopo
 
-O Perfil V6 é a reorganização das ações e dos textos do perfil próprio. Preserva o vitral e o calendário compartilhado do V5, as trilhas, os selos, as permissões e os estados de dados existentes. A prévia pessoal não publica nada. O perfil visto por outra pessoa continua lendo só a projeção pública já autorizada. A implantação em QA Geral físico fica fora deste candidato local.
+O Perfil V6 é a reorganização das ações e dos textos do perfil próprio. Preserva as trilhas, os selos, as permissões e os estados de dados existentes. O Perfil começa pela identidade da pessoa, sem banners litúrgicos. Os vitrais sazonais e o calendário continuam no Início. A prévia pessoal não publica nada. O perfil visto por outra pessoa continua lendo só a projeção pública já autorizada. A implantação em QA Geral físico fica fora deste candidato local.
 
 ## Esboço funcional (titular)
 
     Meu perfil                       [engrenagem existente]
-    Vitral e período litúrgico
     Foto · nome · identificação
     Bio ou convite curto
     [Editar perfil]

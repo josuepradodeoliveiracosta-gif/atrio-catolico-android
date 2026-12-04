@@ -59,6 +59,8 @@ class ProfileV6LayoutEmulatorUiTest {
             val list = compose.onNodeWithTag("atrio-profile-list")
             val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
             compose.onNode(hasText("Meu perfil") and heading).assertIsDisplayed()
+            compose.onNodeWithTag("atrio-profile-v5-header", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("atrio-profile-avatar").assertIsDisplayed()
             list.performScrollToNode(hasTestTag("atrio-profile-edit"))
             compose.onNodeWithTag("atrio-profile-edit").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             list.performScrollToNode(hasText("Prévia do perfil público"))
