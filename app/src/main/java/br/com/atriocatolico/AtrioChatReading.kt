@@ -47,11 +47,11 @@ internal fun rememberAtrioChatReadingState(
     memory: AtrioChatReadingMemory?, chatId: String, ids: List<String>, hasOlder: Boolean
 ): LazyListState {
     val list = remember(memory, chatId) { LazyListState() }
-    val previous = remember(memory, chatId) { memory?.anchor(chatId) }
     var restored by remember(list) { mutableStateOf(false) }
     LaunchedEffect(list, ids.isNotEmpty()) {
+        if (ids.isEmpty()) restored = false
         if (memory != null && !restored && ids.isNotEmpty()) {
-            val position = atrioChatReadingPosition(ids, hasOlder, previous)
+            val position = atrioChatReadingPosition(ids, hasOlder, memory.anchor(chatId))
             list.scrollToItem(position.index, position.offset)
             restored = true
         }

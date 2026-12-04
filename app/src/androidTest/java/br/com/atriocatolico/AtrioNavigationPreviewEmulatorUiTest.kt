@@ -165,13 +165,16 @@ class AtrioNavigationPreviewEmulatorUiTest {
     @Test fun directRetryAfterRemovalDoesNotRestoreMessageOrLockComposer() =
         assertDirectRetryAfterLostAck(removeBeforeRetry = true)
 
-    private fun assertDirectRetryAfterLostAck(removeBeforeRetry: Boolean) {
+    @Test fun chatHistoryKeepsCursorBoundaryAndUpdatesOldRemoval() =
+        assertDirectRetryAfterLostAck(removeBeforeRetry = false, history = true)
+
+    private fun assertDirectRetryAfterLostAck(removeBeforeRetry: Boolean, history: Boolean = false) {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
         val app = FirebaseApp.initializeApp(compose.activity, FirebaseOptions.Builder()
             .setApplicationId("1:1234567890:android:atrioqa")
             .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(),
-            "chat-send-qa-$removeBeforeRetry")
+            "chat-send-qa-$removeBeforeRetry-$history")
         val auth = FirebaseAuth.getInstance(app)
         val db = FirebaseFirestore.getInstance(app)
         auth.useEmulator("127.0.0.1", 9099)
@@ -247,6 +250,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val serverIndex = await(db.collection("users/$uid/chatInboxByPeer/$peer/entries")
                 .limit(20).get(Source.SERVER))
             assertEquals(listOf(chat), serverIndex.documents.map { it.id })
+            if (history) {
+                exerciseCursorHistory(db, auth, uid, peer, path, nonce)
+                return
+            }
             val attempts = mutableListOf<AtrioDirectSend.Attempt>()
             val ack = com.google.android.gms.tasks.TaskCompletionSource<Unit>()
             val reading = AtrioChatReadingMemory()
@@ -326,6 +333,148 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally {
             auth.signOut()
         }
+    }
+
+    private fun exerciseCursorHistory(
+        db: FirebaseFirestore, auth: FirebaseAuth, uid: String, peer: String, path: String, nonce: Long,
+    ) {
+        // This fixture uses the same approved loopback-only Auth/Firestore as the other tests.
+        fun id(number: Int) = "history-" + number.toString().padStart(3, '0')
+        fun seed(number: Int) {
+            val timestamp = java.time.Instant.ofEpochMilli(nonce).plusSeconds(1 + number.toLong() / 2)
+            val reply = if (number == 60) ""","replyToId":{"stringValue":"${id(41)}"}""" else ""
+            patchEmulatorDocument("$path/messages/${id(number)}", """{
+                "uid":{"stringValue":"${if (number == 41) uid else peer}"},
+                "kind":{"stringValue":"text"},"text":{"stringValue":"Histórico $number"},
+                "createdAt":{"timestampValue":"$timestamp"}$reply
+            }""")
+        }
+        for (n in 1..81) seed(n)
+        val selected = auth.currentUser
+        var reads = 0
+        var holdAt = 2
+        var held = com.google.android.gms.tasks.TaskCompletionSource<com.google.firebase.firestore.QuerySnapshot>()
+        val response = java.util.concurrent.atomic.AtomicReference<com.google.firebase.firestore.QuerySnapshot>()
+        val room = db.document(path)
+        fun newHistory(anchor: String? = null) = AtrioChatHistory(room.collection("messages"), 1,
+            restoreAnchorId = anchor,
+            canRead = { selected != null && auth.currentUser === selected },
+            onDepth = {}, onDenied = { error("Leitura isolada rejeitada.") },
+            readPage = { query ->
+                reads++
+                val capture = reads == holdAt
+                val latch = held
+                query.get(Source.SERVER).continueWithTask { task ->
+                    if (capture && task.isSuccessful) {
+                        response.set(task.result)
+                        latch.task
+                    } else task
+                }
+            })
+        val feed = newHistory()
+        val displayed = mutableStateOf(feed)
+        val memory = AtrioChatReadingMemory()
+        compose.setContent {
+            val current = displayed.value
+            val rows = if (current.restoring) emptyList() else current.documents
+            val state = rememberAtrioChatReadingState(memory, path, rows.map { it.id }, false)
+            LazyColumn(Modifier.fillMaxSize().testTag("chat-cursor-viewport"), state = state) {
+                items(rows, key = { it.id }) { row ->
+                    Text(atrioChatServerText(row).orEmpty(), Modifier.height(65.dp),
+                        style = MaterialTheme.typography.bodyLarge)
+                    row.getString("replyToId")?.let { replyId ->
+                        Text("Resposta a: " + rows.firstOrNull { it.id == replyId }
+                            ?.let(::atrioChatServerText).orEmpty())
+                    }
+                }
+            }
+        }
+        fun checkRows(first: Int, last: Int) {
+            compose.runOnIdle {
+                val ids = feed.documents.map { it.id }
+                val expected = (first..last).map(::id)
+                assertEquals(if (first == 1) listOf("initial") + expected else expected, ids)
+            }
+        }
+        try {
+            compose.runOnIdle { feed.start() }
+            compose.waitUntil(30_000) { feed.documents.lastOrNull()?.id == id(81) }
+            checkRows(42, 81)
+            for (n in 82..121) seed(n)
+            compose.waitUntil(25_000) { feed.documents.lastOrNull()?.id == id(121) }
+            checkRows(82, 121) // A janela não aumenta antes de solicitar histórico.
+            val list = compose.onNodeWithTag("chat-cursor-viewport")
+            list.performScrollToIndex(10)
+            compose.waitUntil(15_000) { memory.anchor(path)?.messageId == id(92) }
+            compose.runOnIdle { feed.loadOlderOrRetry() }
+            compose.waitUntil(25_000) { response.get() != null }
+            seed(122)
+            compose.waitUntil(25_000) { feed.documents.lastOrNull()?.id == id(122) }
+            held.setResult(requireNotNull(response.getAndSet(null)))
+            compose.waitUntil(25_000) { feed.documents.firstOrNull()?.id == id(42) }
+            checkRows(42, 122)
+            compose.onNodeWithText("Histórico 92").assertIsDisplayed()
+            compose.runOnIdle { feed.loadOlderOrRetry() }
+            compose.waitUntil(20_000) { feed.documents.firstOrNull()?.id == id(2) }
+            checkRows(2, 122)
+            compose.runOnIdle { feed.loadOlderOrRetry() }
+            compose.waitUntil(20_000) { !feed.hasOlder && !feed.loading }
+            checkRows(1, 122)
+
+            list.performScrollToIndex(41)
+            compose.onNodeWithText("Histórico 41").assertIsDisplayed()
+            list.performScrollToIndex(60)
+            compose.onNodeWithText("Resposta a: Histórico 41").assertIsDisplayed()
+            // The authenticated owner commits the same batch as "Remover para todos".
+            val target = room.collection("messages").document(id(41))
+            Tasks.await(target.update(mapOf("text" to "[Mensagem removida]",
+                "deletedForAll" to true, "deletedAt" to FieldValue.serverTimestamp())), 25, TimeUnit.SECONDS)
+            compose.waitUntil(25_000) {
+                compose.onAllNodesWithText("Resposta a: [Mensagem removida]").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Resposta a: Histórico 41").assertDoesNotExist()
+            list.performScrollToIndex(41)
+            compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
+            compose.onNodeWithText("Histórico 41").assertDoesNotExist()
+            // A failed older page during reentry must not replace the saved anchor.
+            val savedAnchor = compose.runOnIdle {
+                memory.setAnchor(path, AtrioChatAnchor(id(41), 0))
+                requireNotNull(memory.anchor(path))
+            }
+            // Reentry remembers a single page, but the saved ID is now beyond the first 80 rows.
+            val restorer = newHistory(savedAnchor.messageId)
+            compose.runOnIdle {
+                feed.stop()
+                displayed.value = restorer
+                holdAt = reads + 2
+                held = com.google.android.gms.tasks.TaskCompletionSource()
+                restorer.start()
+            }
+            compose.waitUntil(25_000) { response.get() != null }
+            response.set(null)
+            held.setException(FirebaseFirestoreException("Falha transitória da fixture",
+                FirebaseFirestoreException.Code.UNAVAILABLE))
+            compose.waitUntil(25_000) { restorer.error && !restorer.loading }
+            compose.runOnIdle {
+                assertEquals(true, restorer.restoring)
+                assertEquals(savedAnchor, memory.anchor(path))
+                holdAt = -1
+                restorer.loadOlderOrRetry()
+            }
+            compose.waitUntil(25_000) { !restorer.restoring && restorer.documents.any { it.id == id(41) } }
+            compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
+            compose.runOnIdle {
+                holdAt = reads + 1
+                held = com.google.android.gms.tasks.TaskCompletionSource()
+                restorer.loadOlderOrRetry()
+            }
+            compose.waitUntil(25_000) { response.get() != null }
+            // A result from the old account/closed screen may not repopulate it.
+            compose.runOnIdle { restorer.stop(); auth.signOut() }
+            held.setResult(requireNotNull(response.getAndSet(null)))
+            compose.waitForIdle()
+            assertEquals(emptyList<String>(), restorer.documents.map { it.id })
+        } finally { compose.runOnIdle { displayed.value.stop() } }
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
