@@ -2,7 +2,7 @@ import unittest
 
 from scripts.qa_presign_guard import Deny, REPO
 from scripts.qa_rules_snapshot import OWNER_ID
-from scripts.qa_v2_artifact_origin import PRODUCER_PATH, verify_origin
+from scripts.qa_v2_artifact_origin import PRODUCER_PATH, PRODUCER_QA64_PATH, verify_origin
 
 
 class OriginTest(unittest.TestCase):
@@ -33,3 +33,28 @@ class OriginTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaisesRegex(Deny,message):
                 verify_origin(env,get)
             record[key]=saved
+
+    def test_origin_is_pinned_to_the_exact_producer_of_each_round(self):
+        source = "b" * 40
+        env = dict(QA_BUILD_RUN_ID="3", QA_BUILD_ARTIFACT_ID="6", QA_ROUND="64",
+                   GITHUB_RUN_ID="4", SOURCE_SHA=source, GH_TOKEN="fixture-only")
+        run = dict(id=3, head_repository={"full_name": REPO}, head_sha=source, run_attempt=1,
+                   status="completed", conclusion="success", path=PRODUCER_QA64_PATH,
+                   event="workflow_dispatch", head_branch="main", actor={"id": OWNER_ID})
+        meta = dict(id=6, expired=False, name="qa-v2-unsigned-64-encrypted", size_in_bytes=200,
+                    workflow_run=dict(id=3, head_sha=source, head_repository_id=1432799501))
+
+        def get(path, token):
+            self.assertEqual(token, "fixture-only")
+            return {"/actions/runs/3": run, "/actions/artifacts/6": meta}[path]
+
+        self.assertEqual(verify_origin(env, get), (3, 6))
+        for round_number, wrong_path in ((63, PRODUCER_QA64_PATH), (64, PRODUCER_PATH)):
+            env["QA_ROUND"] = str(round_number)
+            meta["name"] = f"qa-v2-unsigned-{round_number}-encrypted"
+            run["path"] = wrong_path
+            with self.subTest(round_number=round_number), self.assertRaisesRegex(Deny, "ARTIFACT_RUN_MISMATCH"):
+                verify_origin(env, get)
+        env["QA_ROUND"] = "65"
+        with self.assertRaisesRegex(Deny, "ARTIFACT_ROUND_UNSUPPORTED"):
+            verify_origin(env, get)
