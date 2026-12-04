@@ -209,7 +209,7 @@ internal fun QaShopScreen(
                 QaShopDetailGallery(product, selectedVariant)
             }
             item(key = "product-description") { QaShopDetailDescription(product) }
-            if (product.variants.size > 1 || (product.variants.isNotEmpty() && selectedVariant == null)) {
+            if (product.variants.isNotEmpty()) {
                 item(key = "product-variants") {
                     QaShopVariantOptions(product.variants, selectedVariant?.id, !confirming) { variant ->
                         selectedVariantId = variant.id
