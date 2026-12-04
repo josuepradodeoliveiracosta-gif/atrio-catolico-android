@@ -63,9 +63,14 @@ internal fun submitAtrioDirectText(
     val message = room.collection("messages").document(attempt.id)
     val existing = tx.get(message)
     if (existing.exists()) {
+        // Uma remoção mantém o documento original e substitui o texto pelo marcador.
+        // Confirme a tentativa anterior sem restaurar a mensagem ou repetir os incrementos.
+        val existingText = existing.getString("text")
+        val removed = existing.getBoolean("deletedForAll") == true &&
+            existingText == "[Mensagem removida]"
         check(existing.getString("uid") == uid && existing.getString("kind") == "text" &&
-            existing.getString("text") == attempt.body &&
-            existing.getString("replyToId") == attempt.quote?.id)
+            existing.getString("replyToId") == attempt.quote?.id &&
+            (existingText == attempt.body || removed))
     } else {
         check(current.getString("status") == "accepted")
         val payload = mutableMapOf<String, Any>(

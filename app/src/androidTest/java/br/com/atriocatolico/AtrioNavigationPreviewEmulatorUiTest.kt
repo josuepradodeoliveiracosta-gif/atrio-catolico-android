@@ -159,12 +159,19 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
     }
 
-    @Test fun directRetryAfterLostAckKeepsDraftAndCommitsExactlyOnce() {
+    @Test fun directRetryAfterLostAckKeepsDraftAndCommitsExactlyOnce() =
+        assertDirectRetryAfterLostAck(removeBeforeRetry = false)
+
+    @Test fun directRetryAfterRemovalDoesNotRestoreMessageOrLockComposer() =
+        assertDirectRetryAfterLostAck(removeBeforeRetry = true)
+
+    private fun assertDirectRetryAfterLostAck(removeBeforeRetry: Boolean) {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
         val app = FirebaseApp.initializeApp(compose.activity, FirebaseOptions.Builder()
             .setApplicationId("1:1234567890:android:atrioqa")
-            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(), "chat-send-qa")
+            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(),
+            "chat-send-qa-$removeBeforeRetry")
         val auth = FirebaseAuth.getInstance(app)
         val db = FirebaseFirestore.getInstance(app)
         auth.useEmulator("127.0.0.1", 9099)
@@ -176,7 +183,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 "enabled":{"booleanValue":true},
                 "minorPolicyApproved":{"booleanValue":true},
                 "safetyReviewVersion":{"stringValue":"2026-11-safety-v1"},
-                "version":{"stringValue":"${AtrioChatPolicy.VERSION}"}
+                "version":{"stringValue":"${AtrioChatPolicy.VERSION}"},
+                "deleteEnabled":{"booleanValue":true},
+                "deleteWindowMinutes":{"integerValue":"30"}
             }""")
             val nonce = System.currentTimeMillis()
             val email = "send.$nonce@qa.invalid"
@@ -276,9 +285,21 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 Thread.sleep(150)
                 written = await(room.get(Source.SERVER))
             }
-            val id = written.getString("lastMessageId")
+            val id = requireNotNull(written.getString("lastMessageId"))
             assertNotEquals("initial", id)
             assertEquals(text, written.getString("lastPreview"))
+            val message = room.collection("messages").document(id)
+            if (removeBeforeRetry) {
+                val removedText = "[Mensagem removida]"
+                // Use o cliente fictício autenticado e as Rules reais da suíte, não a API de fixture.
+                await(db.batch()
+                    .update(message, mapOf("text" to removedText, "deletedForAll" to true,
+                        "deletedAt" to FieldValue.serverTimestamp(), "editedText" to FieldValue.delete(),
+                        "reactions" to FieldValue.delete()))
+                    .update(room, "lastPreview", removedText)
+                    .commit())
+                assertEquals(true, await(message.get(Source.SERVER)).getBoolean("deletedForAll"))
+            }
             ack.setException(FirebaseFirestoreException("Confirmação perdida na fixture",
                 FirebaseFirestoreException.Code.UNAVAILABLE))
             waitStatus("Envio não confirmado")
@@ -291,9 +312,17 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("atrio-chat-send").performClick()
             waitStatus("Mensagem enviada")
             compose.runOnIdle { assertEquals(listOf(id, id), attempts.map { it.id }) }
-            assertEquals(1, await(room.collection("messages").get(Source.SERVER))
-                .documents.count { it.getString("text") == text })
-            assertEquals(1L, await(room.get(Source.SERVER)).getLong("unreadRecipient"))
+            waitEnabled("atrio-chat-composer")
+            assertEquals(setOf("initial", id), await(room.collection("messages").get(Source.SERVER))
+                .documents.map { it.id }.toSet())
+            val persisted = await(message.get(Source.SERVER))
+            assertEquals(if (removeBeforeRetry) "[Mensagem removida]" else text,
+                persisted.getString("text"))
+            if (removeBeforeRetry) assertEquals(true, persisted.getBoolean("deletedForAll"))
+            val finalRoom = await(room.get(Source.SERVER))
+            assertEquals(if (removeBeforeRetry) "[Mensagem removida]" else text,
+                finalRoom.getString("lastPreview"))
+            assertEquals(1L, finalRoom.getLong("unreadRecipient"))
         } finally {
             auth.signOut()
         }
