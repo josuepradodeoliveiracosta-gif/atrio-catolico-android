@@ -42,7 +42,7 @@ if [[ "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" == 1 ]]; then
   [[ "$qa_apk" == "qaGeral" && ( "${ATRIO_QA_SUITE:-}" == "AtrioConversasCompostasEmulatorUiTest" ||
      "${ATRIO_QA_SUITE:-}" == "QaConversationNoticeAndroid" ||
      "${ATRIO_QA_SUITE:-}" == "ScopedConversationModerationEmulatorUiTest" || "$profile_v6_focal" == 1 ) ]] || {
-    echo "Piloto QA Celular: somente suítes focais permitidas no Emulator" >&2
+    echo "Piloto QA Celular: somente as suítes focais de Conversas ou do Perfil V6 no Emulator" >&2
     exit 2
   }
 fi
