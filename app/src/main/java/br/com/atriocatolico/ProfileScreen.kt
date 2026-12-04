@@ -175,9 +175,6 @@ internal fun OnlineProfileScreen(
                 when (section) {
                     ProfileSection.Identity -> {
                         ProfileSectionTitle("Meu perfil", accessibleColors = profileV6)
-                        if (profileV5) {
-                            ProfileV5Header(Modifier.padding(top = 4.dp, bottom = 12.dp))
-                        }
                         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(AtrioDimensions.CardRadius), border = BorderStroke(1.dp, Line)) {
                             Column(Modifier.fillMaxWidth()) {
