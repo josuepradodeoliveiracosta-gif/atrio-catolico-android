@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.firestore.FirebaseFirestore
@@ -35,7 +36,8 @@ import com.google.firebase.messaging.FirebaseMessaging
 @Composable
 internal fun PushSettings(
     uid: String, db: FirebaseFirestore,
-    onNotifications: () -> Unit = {}, advancedOnly: Boolean = false
+    onNotifications: () -> Unit = {}, advancedOnly: Boolean = false,
+    includeAdvanced: Boolean = false
 ) {
     val context = LocalContext.current
     val available = PushRegistry.available(context, uid)
@@ -73,7 +75,7 @@ internal fun PushSettings(
         permissionForBackground = false
     }
 
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+    Card(modifier = Modifier.fillMaxWidth().testTag("atrio-notification-settings-panel"), shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, Line),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -114,7 +116,7 @@ internal fun PushSettings(
                 Text("Abrir central de notificações", color = Wine)
             }
             }
-            if (advancedOnly) {
+            if (advancedOnly || includeAdvanced) {
             Text("Ferramentas avançadas de notificações",
                 color = Wine, style = MaterialTheme.typography.titleMedium)
             Text("As opções abaixo são independentes dos avisos na central.",

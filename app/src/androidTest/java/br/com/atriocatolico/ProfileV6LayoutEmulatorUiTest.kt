@@ -97,6 +97,13 @@ class ProfileV6LayoutEmulatorUiTest {
             compose.onNodeWithText(email).assertDoesNotExist()
             back.performClick()
 
+            compose.onNodeWithTag("atrio-profile-settings-notifications").performScrollTo().performClick()
+            compose.onNode(hasText("Notificações") and heading).assertIsDisplayed()
+            compose.onAllNodesWithTag("atrio-notification-settings-panel").assertCountEquals(1)
+            compose.onNodeWithText("Abrir central de notificações").assertExists()
+            compose.onNodeWithText("Ferramentas avançadas de notificações").assertExists()
+            back.performClick()
+
             compose.onNodeWithTag("atrio-profile-settings-help").performScrollTo().performClick()
             compose.onNode(hasText("Ajuda e suporte") and heading).assertIsDisplayed()
             compose.onNodeWithText("Administração").assertDoesNotExist()

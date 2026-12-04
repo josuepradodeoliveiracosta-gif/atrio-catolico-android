@@ -309,8 +309,7 @@ internal fun OnlineProfileScreen(
                         PushSettings(uid, db, onNotifications = {
                             if (showFullSettings) closeFullSettings()
                             onNotifications()
-                        })
-                        if (showFullSettings) PushSettings(uid, db, advancedOnly = true)
+                        }, includeAdvanced = showFullSettings)
                     }
                     ProfileSection.Support -> { DeveloperSupportPanel(db, uid, founderAdmin = founderCanBroadcast) }
                     ProfileSection.Account -> {
