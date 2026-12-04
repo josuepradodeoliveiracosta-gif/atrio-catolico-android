@@ -9,4 +9,11 @@ A proposta atua apenas na Loja simulada. Não altera ambientes Firebase, fornece
 - [Coil Compose 3.4.0](https://github.com/coil-kt/coil/tree/51638b0fa30d8a7bd0f498915a916058f46c734c), [Apache 2.0](https://github.com/coil-kt/coil/blob/51638b0fa30d8a7bd0f498915a916058f46c734c/LICENSE.txt), é usado exclusivamente pelo tipo `qaGeral`. O texto da licença vai junto nos assets QA. O carregamento é só de recursos empacotados, sem módulo HTTP adicional.
 - Critérios em CI: busca combinada com categoria, estado sem resultado, imagem substituta, foto e preço em BRL, retorno ao cartão anterior e fonte a 200%. O Android sintético não comprova TalkBack no aparelho.
 
-Próximos marcos: detalhe, carrinho simulado e homologação completa no aparelho.
+## Marco 2: detalhe do produto
+
+- Galeria com sequência de imagens e controles anterior/próxima. Quando uma variante tem foto própria, a galeria não mistura acabamentos. O material em QA é ilustrativo e gerado para os produtos fictícios.
+- Preço em BRL, disponibilidade, frete, prazo e total são da variante escolhida. Variantes esgotadas ou com estoque não confirmado permanecem consultáveis, mas não podem avançar para a etapa simulada.
+- A conferência da oferta bloqueia mudanças de preço e a remoção da variante. O usuário precisa confirmar a nova cotação ou escolher explicitamente outra opção; trocar uma variante não gera pedido.
+- Testes no Android isolado: galeria, preço/frete/prazo por variante, estoques indisponíveis, retentativa de cotação e remoção da seleção. Nenhum gateway e nenhum pedido real.
+
+Próximos marcos: carrinho simulado e homologação completa no aparelho.

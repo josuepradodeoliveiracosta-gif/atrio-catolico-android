@@ -540,6 +540,110 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-qa-shop-filter-medalhas").assertIsSelected()
     }
 
+    @Test fun shopDetailSwitchesGalleryQuoteAndAvailabilityForEachVariant() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val standard = QaShopVariant("padrao", "PD", "Madeira", 2990, QaShopAvailability.IN_STOCK)
+        val premium = QaShopVariant("outra", "OU", "Especial", 5490, QaShopAvailability.IN_STOCK,
+            shippingMinor = 1590, deliveryDays = 8, photoKey = "medalha-dourada")
+        val sold = QaShopVariant("esgotada", "ES", "Antiga", 1990, QaShopAvailability.OUT_OF_STOCK)
+        val unknown = QaShopVariant("incerta", "IN", "Outra edição", 3190, QaShopAvailability.UNKNOWN)
+        val product = QaShopProduct("detail", "tercos", "Terços", "Produto de teste",
+            "Descrição do produto de teste.", listOf(standard, premium, sold, unknown),
+            photoKey = "terco", detailPhotoKeys = listOf("terco", "terco-detalhe"))
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                AtrioTheme { QaShopScreen(loadCatalog = { listOf(product) }, onClose = {}) }
+            }
+        }
+        val catalog = compose.onNodeWithTag("atrio-qa-shop-catalog")
+        waitFor("atrio-qa-shop-search")
+        catalog.performScrollToKey("catalog-product-detail")
+        compose.onNodeWithTag("atrio-qa-shop-product-detail").performClick()
+        val detail = compose.onNodeWithTag("atrio-qa-shop-product")
+        fun reveal(tag: String): SemanticsNodeInteraction {
+            detail.performScrollToNode(hasTestTag(tag))
+            return compose.onNodeWithTag(tag)
+        }
+        reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa 1 de 2")
+        reveal("atrio-qa-shop-gallery-prev").assertIsNotEnabled()
+        reveal("atrio-qa-shop-gallery-next").performClick()
+        reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa 2 de 2")
+        reveal("atrio-qa-shop-gallery-next").assertIsNotEnabled()
+        reveal("atrio-qa-shop-gallery-prev").performClick()
+        reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa 1 de 2")
+
+        reveal("atrio-qa-shop-price").assertTextContains(formatQaShopPrice(2990, "BRL"))
+        reveal("atrio-qa-shop-delivery").assertTextContains("5 dias úteis", substring = true)
+        reveal("atrio-qa-shop-variant-outra").performClick().assertIsSelected()
+        reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa")
+        reveal("atrio-qa-shop-price").assertTextContains(formatQaShopPrice(5490, "BRL"))
+        reveal("atrio-qa-shop-shipping").assertTextContains(formatQaShopPrice(1590, "BRL"), substring = true)
+        reveal("atrio-qa-shop-delivery").assertTextContains("8 dias úteis", substring = true)
+        reveal("atrio-qa-shop-quote-total").assertTextContains(formatQaShopPrice(7080, "BRL"), substring = true)
+        reveal("atrio-qa-shop-checkout").assertIsEnabled()
+
+        reveal("atrio-qa-shop-variant-esgotada").performClick().assertIsSelected()
+        reveal("atrio-qa-shop-stock").assertTextContains("Esgotado")
+        reveal("atrio-qa-shop-no-delivery").assertIsDisplayed()
+        reveal("atrio-qa-shop-checkout").assertIsNotEnabled()
+        reveal("atrio-qa-shop-variant-incerta").performClick().assertIsSelected()
+        reveal("atrio-qa-shop-stock").assertTextContains("Estoque não confirmado")
+        reveal("atrio-qa-shop-no-delivery").assertIsDisplayed()
+        reveal("atrio-qa-shop-checkout").assertIsNotEnabled()
+    }
+
+    @Test fun shopDetailRequiresNewConfirmationAndNeverSubstitutesVariantSilently() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val launches = java.util.concurrent.atomic.AtomicInteger()
+        val first = QaShopVariant("original", "OR", "Original", 1990, QaShopAvailability.IN_STOCK)
+        val backup = QaShopVariant("outra", "OU", "Alternativa", 4290, QaShopAvailability.IN_STOCK)
+        val product = QaShopProduct("revision", "medalhas", "Medalhas", "Oferta de teste",
+            "Produto para testar atualização de preço e seleção.", listOf(first, backup))
+        compose.setContent {
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides
+                object : androidx.compose.ui.platform.UriHandler {
+                    override fun openUri(uri: String) { launches.incrementAndGet() }
+                }) {
+                AtrioTheme {
+                    QaShopScreen(loadCatalog = {
+                        val variants = when (calls.incrementAndGet()) {
+                            1 -> listOf(first, backup)
+                            2 -> listOf(first.copy(unitPriceMinor = 2490), backup)
+                            else -> listOf(backup)
+                        }
+                        listOf(product.copy(variants = variants))
+                    }, onClose = {})
+                }
+            }
+        }
+        waitFor("atrio-qa-shop-search")
+        compose.onNodeWithTag("atrio-qa-shop-catalog").performScrollToKey("catalog-product-revision")
+        compose.onNodeWithTag("atrio-qa-shop-product-revision").performClick()
+        val detail = compose.onNodeWithTag("atrio-qa-shop-product")
+        fun reveal(tag: String): SemanticsNodeInteraction {
+            detail.performScrollToNode(hasTestTag(tag))
+            return compose.onNodeWithTag(tag)
+        }
+        reveal("atrio-qa-shop-checkout").performClick()
+        compose.waitUntil(15_000) { calls.get() >= 2 }
+        reveal("atrio-qa-shop-checkout-message").assertTextContains("A cotação mudou", substring = true)
+        reveal("atrio-qa-shop-price").assertTextContains(formatQaShopPrice(2490, "BRL"))
+        assertEquals(0, launches.get())
+
+        reveal("atrio-qa-shop-checkout").performClick()
+        reveal("atrio-qa-shop-checkout").assertIsNotEnabled()
+        reveal("atrio-qa-shop-stock").assertTextContains("Nenhuma variante selecionada", substring = true)
+        reveal("atrio-qa-shop-checkout-message").assertTextContains("ficou indisponível", substring = true)
+        assertEquals(0, launches.get())
+        reveal("atrio-qa-shop-variant-outra").performClick().assertIsSelected()
+        reveal("atrio-qa-shop-checkout").assertIsEnabled()
+        assertEquals(0, launches.get())
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
