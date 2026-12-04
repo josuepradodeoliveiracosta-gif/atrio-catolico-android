@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          fetch-depth: 4
+          fetch-depth: 5
           persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
@@ -31,7 +31,7 @@ jobs:
         run: |
           git rev-parse HEAD HEAD^{tree}
           test "$(git merge-base HEAD c1287d0a3a01f650c45c722bc0bcb5a1d382e75f)" = "c1287d0a3a01f650c45c722bc0bcb5a1d382e75f"
-          test "$(git diff --name-only c1287d0a3a01f650c45c722bc0bcb5a1d382e75f HEAD)" = ".github/workflows/qa-perfil-v5-controle-abertura.yml"
+          test "$(git diff --name-only c1287d0a3a01f650c45c722bc0bcb5a1d382e75f HEAD)" = "$(printf '%s\n' '.github/workflows/qa-perfil-v5-controle-abertura.yml' 'scripts/qa-perfil-v5-controle-abertura.sh')"
           rm -f -- app/google-services.json
           bash scripts/qa-android-prebuild.sh start
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -56,28 +56,4 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
-          script: |
-            bash -s <<'QA_WELCOME'
-            set -euo pipefail
-            test ! -e app/google-services.json
-            test ! -e app/src/qaGeral/google-services.json
-            (cd tests/security && node prepare.mjs && exec ./node_modules/.bin/firebase emulators:start --only auth,firestore --project demo-atrio-v11) > qa-welcome-firebase.log 2>&1 &
-            pid=$!
-            trap 'kill "$pid" 2>/dev/null || true' EXIT
-            for i in {1..50}; do
-              kill -0 "$pid"
-              if curl -sS --max-time 2 -o /dev/null http://127.0.0.1:9099/ &&
-                curl -sS --max-time 2 -o /dev/null http://127.0.0.1:8089/; then break; fi
-              sleep 2
-            done
-            curl -sS --max-time 2 -o /dev/null http://127.0.0.1:9099/
-            curl -sS --max-time 2 -o /dev/null http://127.0.0.1:8089/
-            adb reverse tcp:9099 tcp:9099
-            adb reverse tcp:8089 tcp:8089
-            bash scripts/qa-android-prebuild.sh await
-            adb install app/build/outputs/apk/qaGeral/app-qaGeral.apk
-            adb install app/build/outputs/apk/androidTest/qaGeral/app-qaGeral-androidTest.apk
-            adb shell am instrument -w -r -e class 'br.com.atriocatolico.WelcomeVitralUiTest#realWelcomeNavigatesToLoginAndRegistrationInAllSixSeasons' \
-              br.com.atriocatolico.qageral.test/br.com.atriocatolico.QaAndroidTestRunner | tee qa-welcome-result.log
-            grep -Fq 'OK (1 test)' qa-welcome-result.log
-            QA_WELCOME
+          script: bash scripts/qa-perfil-v5-controle-abertura.sh
