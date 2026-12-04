@@ -104,7 +104,8 @@ internal fun ProfileV3Editor(
     db: FirebaseFirestore,
     uid: String,
     identity: ProfileIdentity? = null,
-    onPhotoChanged: () -> Unit = {}
+    onPhotoChanged: () -> Unit = {},
+    editButtonModifier: Modifier = Modifier
 ) {
     var editorOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var status by remember(uid) { mutableStateOf<String?>(null) }
@@ -140,7 +141,7 @@ internal fun ProfileV3Editor(
     }
     Column {
         if (identity != null) {
-            Button(onClick = openEditor, modifier = Modifier.fillMaxWidth().testTag("atrio-profile-edit")) {
+            Button(onClick = openEditor, modifier = editButtonModifier.fillMaxWidth().testTag("atrio-profile-edit")) {
                 Text("Editar perfil")
             }
         } else {

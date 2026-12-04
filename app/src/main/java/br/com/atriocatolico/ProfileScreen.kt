@@ -163,7 +163,9 @@ internal fun OnlineProfileScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontSize = AtrioType.reading, lineHeight = AtrioType.readingLine,
                                         textAlign = TextAlign.Center)
-                                    ProfileV3Editor(db, uid, ProfileIdentity(name, biography), onPhotoChanged)
+                                    ProfileV3Editor(db, uid, ProfileIdentity(name, biography),
+                                        onPhotoChanged = onPhotoChanged,
+                                        editButtonModifier = if (profileV5) Modifier.heightIn(min = 48.dp) else Modifier)
                                     ProfileV3PreviewButton { profilePreviewOpen = true }
                                 }
                             }
