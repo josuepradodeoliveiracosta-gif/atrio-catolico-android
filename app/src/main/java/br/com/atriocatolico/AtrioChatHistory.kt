@@ -1,0 +1,185 @@
+package br.com.atriocatolico
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.android.gms.tasks.Task
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.Source
+
+internal const val AtrioChatPageSize = 40
+
+internal fun atrioChatServerText(doc: DocumentSnapshot): String? {
+    val original = doc.getString("text") ?: return null
+    if (doc.getBoolean("deletedForAll") == true) return "[Mensagem removida]"
+    return doc.getString("editedText") ?: original
+}
+
+/**
+ * Intervals are contiguous in server order. The recent interval ends at its initial
+ * cutoff, so arrivals cannot push that cutoff out while an older page is in flight.
+ * Historical intervals stay live, including deletion markers and edits. Only active
+ * screen state is retained; reopening fetches again using the session's reading depth.
+ */
+internal class AtrioChatHistory(
+    messages: Query,
+    restorePages: Int,
+    private val canRead: () -> Boolean,
+    private val onDepth: (Int) -> Unit,
+    private val onDenied: () -> Unit,
+    private val readPage: (Query) -> Task<QuerySnapshot> = { it.get(Source.SERVER) },
+) {
+    private val ordered = messages.orderBy("createdAt", Query.Direction.DESCENDING)
+        .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
+    private data class Segment(var rows: List<DocumentSnapshot>? = null,
+        var registration: ListenerRegistration? = null)
+    private val segments = mutableListOf<Segment>()
+    private var desiredPages = restorePages.coerceAtLeast(1)
+    private var boundary: DocumentSnapshot? = null
+    private var generation = 0
+    private var active = false
+    private var fatal = false
+    private var pending: Segment? = null
+
+    var documents by mutableStateOf<List<DocumentSnapshot>>(emptyList())
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    var hasOlder by mutableStateOf(false)
+        private set
+    var restoring by mutableStateOf(desiredPages > 1)
+        private set
+    var error by mutableStateOf(false)
+        private set
+
+    fun start() {
+        stop()
+        if (!canRead()) return
+        active = true
+        fatal = false
+        error = false
+        restoring = desiredPages > 1
+        load()
+    }
+
+    fun stop() {
+        active = false
+        generation++
+        pending?.registration?.remove()
+        pending = null
+        segments.forEach { it.registration?.remove() }
+        segments.clear()
+        boundary = null
+        documents = emptyList()
+        loading = false
+        hasOlder = false
+    }
+
+    fun loadOlderOrRetry() {
+        if (!active || !canRead() || loading) return
+        if (fatal || segments.isEmpty()) {
+            start()
+        } else if (hasOlder) {
+            if (!error) desiredPages = maxOf(desiredPages, segments.size + 1)
+            load()
+        }
+    }
+
+    private fun current(token: Int): Boolean = active && token == generation && canRead()
+
+    private fun failure(exception: Exception?, terminal: Boolean) {
+        if ((exception as? FirebaseFirestoreException)?.code ==
+            FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+            (exception as? FirebaseFirestoreException)?.code ==
+            FirebaseFirestoreException.Code.UNAUTHENTICATED
+        ) {
+            stop()
+            onDenied()
+            return
+        }
+        if (terminal) {
+            stop()
+            active = true
+            fatal = true
+        }
+        error = true
+        loading = false
+        restoring = false
+    }
+
+    private fun publish() {
+        documents = if (segments.all { it.rows != null }) {
+            segments.flatMap { it.rows.orEmpty() }.distinctBy { it.id }.asReversed()
+        } else emptyList()
+    }
+
+    private fun load() {
+        val token = generation
+        if (!current(token) || loading) return
+        loading = true
+        error = false
+        val start = boundary
+        val query = if (start == null) ordered else ordered.startAfter(start)
+        readPage(query.limit((AtrioChatPageSize + 1).toLong())).addOnCompleteListener { task ->
+            if (!current(token)) return@addOnCompleteListener
+            if (!task.isSuccessful) {
+                failure(task.exception, terminal = false)
+                return@addOnCompleteListener
+            }
+            val snapshot = task.result
+            if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites()) {
+                failure(null, terminal = false)
+                return@addOnCompleteListener
+            }
+            val raw = snapshot.documents
+            val end = raw.take(AtrioChatPageSize).lastOrNull()
+            val more = raw.size > AtrioChatPageSize
+            // Do not show one-shot rows before the range listener confirms fresh state.
+            if (end == null && start != null) {
+                hasOlder = false
+                loading = false
+                restoring = false
+                onDepth(segments.size)
+                return@addOnCompleteListener
+            }
+            val interval = if (end == null) query else query.endAt(end)
+            val segment = Segment()
+            var installed = false
+            pending = segment
+            segment.registration = interval.addSnapshotListener(MetadataChanges.INCLUDE) { fresh, problem ->
+                if (!current(token)) return@addSnapshotListener
+                if (problem != null) {
+                    segment.registration?.remove()
+                    failure(problem, terminal = true)
+                    return@addSnapshotListener
+                }
+                if (fresh == null || fresh.metadata.isFromCache || fresh.metadata.hasPendingWrites()) {
+                    segment.rows = null
+                    if (installed) publish()
+                    return@addSnapshotListener
+                }
+                segment.rows = fresh.documents
+                if (!installed) {
+                    installed = true
+                    pending = null
+                    segments.add(segment)
+                    boundary = end
+                    hasOlder = more
+                    loading = false
+                    if (!hasOlder || segments.size >= desiredPages) {
+                        restoring = false
+                        onDepth(segments.size)
+                    }
+                    publish()
+                    if (restoring) load()
+                } else publish()
+            }
+        }
+    }
+}

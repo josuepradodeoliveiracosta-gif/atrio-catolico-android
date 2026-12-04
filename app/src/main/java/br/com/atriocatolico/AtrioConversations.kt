@@ -593,6 +593,25 @@ private fun AtrioConversationsForSession(
     }
 }
 
+private fun DocumentSnapshot.atrioChatItem(): ChatItem? {
+    val doc = this
+    val sender = doc.getString("uid") ?: return null
+    val body = atrioChatServerText(doc) ?: return null
+    val edited = doc.getString("editedText")
+    val removed = doc.getBoolean("deletedForAll") == true
+    val reactions = (doc.get("reactions") as? Map<*, *>)
+        ?.mapNotNull { (userId, emoji) ->
+            if (userId is String && emoji is String) userId to emoji else null
+        }?.toMap().orEmpty()
+    return ChatItem(doc.id, sender,
+        body,
+        doc.getTimestamp("createdAt")?.toDate()?.time ?: 0,
+        doc.metadata.hasPendingWrites(),
+        doc.getString("replyToId"), reactions,
+        doc.getString("postId"), doc.getString("postTitle"),
+        doc.getString("kind") ?: "text", edited != null, removed)
+}
+
 @Composable
 private fun AtrioChatThread(
     db: FirebaseFirestore, uid: String, chatId: String, preview: ChatRoom?,
@@ -619,8 +638,8 @@ private fun AtrioChatThread(
     }
     var accessDenied by remember(uid, chatId) { mutableStateOf(false) }
     var loaded by remember(uid, chatId) { mutableStateOf(false) }
-    var limit by remember(uid, chatId, chatReading) { mutableIntStateOf(chatReading?.limit(chatId) ?: 40) }
-    var messages by remember(uid, chatId) { mutableStateOf<List<ChatItem>>(emptyList()) }
+    var legacyLimit by remember(uid, chatId) { mutableIntStateOf(AtrioChatPageSize) }
+    var legacyMessages by remember(uid, chatId) { mutableStateOf<List<ChatItem>>(emptyList()) }
     var hiddenMessageIds by remember(uid, chatId) { mutableStateOf<Set<String>>(emptySet()) }
     var showHiddenMessages by remember(uid, chatId) { mutableStateOf(false) }
     var messageMenuId by remember(uid, chatId) { mutableStateOf<String?>(null) }
@@ -660,7 +679,6 @@ private fun AtrioChatThread(
     val directInFlight = directDraft?.status == AtrioDirectSend.Status.Sending
     val directRetry = directDraft?.status == AtrioDirectSend.Status.Unconfirmed
     val composerLocked = managedDraft?.locked == true || directDraft?.attempt != null
-    val quotePreview = if (directDraft != null) directDraft.quote?.preview else replyingTo?.text
     val textDraft = directDraft?.text ?: managedDraft?.text ?: draft
     val scope = rememberCoroutineScope()
     val waitingForWrite = managedDraft?.sending == true
@@ -705,13 +723,39 @@ private fun AtrioChatThread(
     val firstContact = AtrioPeerInboxPolicy.explicitFirstContact(
         uid, initialPeer?.uid, chatId, confirmedRoom || contactCommitted
     )
+    val historyAllowed = chat != null && !hiddenByManagedBlock
+    val readHistory by rememberUpdatedState(historyAllowed)
+    val history = remember(ref, uid, chatId, chatReading, historyAllowed) {
+        if (!historyAllowed || chatReading == null) null else {
+            AtrioChatHistory(ref.collection("messages"), chatReading.limit(chatId) / AtrioChatPageSize,
+                canRead = { readHistory && chat != null && sameSession() },
+                onDepth = { chatReading.setLimit(chatId, it * AtrioChatPageSize) },
+                onDenied = {
+                    chatReading.forget(chatId)
+                    accessDenied = true
+                    chat = null
+                    info = "Não foi possível carregar as mensagens."
+                })
+        }
+    }
+    val messages = if (chatReading == null) legacyMessages
+        else if (historyAllowed && sameSession() && history != null && !history.restoring)
+            history.documents.mapNotNull { it.atrioChatItem() } else emptyList()
+    val quotePreview = if (chatReading == null) replyingTo?.text
+        else (if (directDraft != null) directDraft.quote?.id else replyingTo?.id)?.let { id ->
+            messages.firstOrNull { it.id == id && it.id !in hiddenMessageIds }?.text
+                ?: "Mensagem anterior"
+        }
+
     fun updateRoom(snapshot: DocumentSnapshot?, failure: Throwable?) {
         // Respostas atrasadas da sessão anterior nunca reabrem conteúdo.
         if (!sameSession()) {
             loaded = true
             accessDenied = true
             chat = null
-            messages = emptyList()
+            legacyMessages = emptyList()
+            history?.stop()
+            chatReading?.forget(chatId)
             return
         }
         loaded = failure != null || atrioChatSnapshotUsable(snapshot)
@@ -728,7 +772,11 @@ private fun AtrioChatThread(
             (fresh && snapshot?.exists() == true && verified == null)
         chat = verified
         if (verified != null) managedMessages?.reconcile(draftKey)
-        if (chat == null) messages = emptyList()
+        if (chat == null) {
+            legacyMessages = emptyList()
+            history?.stop()
+            if (accessDenied || fresh) chatReading?.forget(chatId)
+        }
         if (failure != null) info = "Não foi possível sincronizar a conversa."
     }
     // Revalidar no servidor durante a thread: listener local isolado não
@@ -739,31 +787,21 @@ private fun AtrioChatThread(
             pollAtrioPilotServer({ ref.get(Source.SERVER) }, ::updateRoom)
         } else loaded = true
     }
-    DisposableEffect(db, chatId, limit, chat?.id) {
-        if (chat == null) onDispose {}
+    DisposableEffect(history) {
+        history?.start()
+        onDispose { history?.stop() }
+    }
+    DisposableEffect(db, chatId, legacyLimit, chat?.id, chatReading) {
+        if (chat == null || chatReading != null) onDispose {}
         else {
             val listener = ref.collection("messages")
-                .orderBy("createdAt", Query.Direction.DESCENDING).limit(limit.toLong())
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(legacyLimit.toLong())
                 .addSnapshotListener(MetadataChanges.INCLUDE) { data, error ->
-                    messages = if (error == null && data != null &&
+                    legacyMessages = if (error == null && data != null &&
                         !data.metadata.isFromCache && !data.metadata.hasPendingWrites() &&
                         sameSession())
                         data.documents.orEmpty().mapNotNull { doc ->
-                        val sender = doc.getString("uid") ?: return@mapNotNull null
-                        val body = doc.getString("text") ?: return@mapNotNull null
-                        val edited = doc.getString("editedText")
-                        val removed = doc.getBoolean("deletedForAll") == true
-                        val reactions = (doc.get("reactions") as? Map<*, *>)
-                            ?.mapNotNull { (userId, emoji) ->
-                                if (userId is String && emoji is String) userId to emoji else null
-                            }?.toMap().orEmpty()
-                        ChatItem(doc.id, sender,
-                            if (removed) "[Mensagem removida]" else edited ?: body,
-                            doc.getTimestamp("createdAt")?.toDate()?.time ?: 0,
-                            doc.metadata.hasPendingWrites(),
-                            doc.getString("replyToId"), reactions,
-                            doc.getString("postId"), doc.getString("postTitle"),
-                            doc.getString("kind") ?: "text", edited != null, removed)
+                        doc.atrioChatItem()
                     }.reversed() else emptyList()
                     if (error != null) {
                         accessDenied = true
@@ -1045,7 +1083,8 @@ private fun AtrioChatThread(
             }
             val visibleMessages = if (showHiddenMessages) messages
                 else messages.filterNot { it.id in hiddenMessageIds }
-            val hasOlder = messages.size >= limit
+            val historyControl = history?.let { it.hasOlder || it.error || it.loading } == true
+            val hasOlder = if (modern) historyControl else messages.size >= legacyLimit
             val readingState = if (modern) rememberAtrioChatReadingState(
                 chatReading, chatId, visibleMessages.map { it.id }, hasOlder) else rememberLazyListState()
             if (modern && visibleMessages.isNotEmpty() && readingState.canScrollForward) {
@@ -1060,8 +1099,19 @@ private fun AtrioChatThread(
                 state = readingState, contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasOlder) item(key = AtrioChatOlderKey) {
-                    TextButton(onClick = { limit += 40; chatReading?.setLimit(chatId, limit) }) {
-                        Text("Carregar anteriores")
+                    TextButton(
+                        onClick = {
+                            if (history != null) history.loadOlderOrRetry()
+                            else legacyLimit += AtrioChatPageSize
+                        },
+                        enabled = history?.loading != true,
+                        modifier = Modifier.testTag("atrio-chat-load-older"),
+                    ) {
+                        Text(when {
+                            history?.loading == true -> "Carregando histórico…"
+                            history?.error == true -> "Tentar carregar histórico novamente"
+                            else -> "Carregar anteriores"
+                        })
                     }
                 }
                 items(visibleMessages, key = { it.id }) { msg ->

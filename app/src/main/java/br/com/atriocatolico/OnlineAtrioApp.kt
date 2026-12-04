@@ -1011,11 +1011,11 @@ private fun OnlineCommunity(
         BuildConfig.ATRIO_QA_GERAL_REMOTE, roundIdentity
     )
     val navigationPreview = localNavigationPreview || cellularNavigationPreview
-    val chatReading = remember(db, uid, managedMessages, navigationPreview) {
-        if (navigationPreview) AtrioChatReadingMemory() else null
-    }
     val conversationAuth = remember(db) { FirebaseAuth.getInstance(db.app) }
     val directSendAccount = conversationAuth.currentUser?.takeIf { it.uid == uid }
+    val chatReading = remember(db, uid, directSendAccount, managedMessages, navigationPreview) {
+        if (navigationPreview) AtrioChatReadingMemory() else null
+    }
     val directSend = remember(conversationAuth, directSendAccount, chatReading) {
         if (chatReading != null && directSendAccount != null && !BuildConfig.ATRIO_QA_INBOX_DISCOVERY)
             AtrioDirectSend { conversationAuth.currentUser === directSendAccount } else null
