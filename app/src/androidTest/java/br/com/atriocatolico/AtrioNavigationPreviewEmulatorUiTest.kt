@@ -477,6 +477,59 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { compose.runOnIdle { displayed.value.stop() } }
     }
 
+    @Test fun shopCatalogSearchFiltersImagesAndReturnsToSamePosition() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val medal = QaShopProduct("needle", "medalhas", "Medalhas", "Medalha de São Bento",
+            "Produto de teste", listOf(
+                QaShopVariant("v1", "V1", "Prata", 1990, QaShopAvailability.IN_STOCK),
+                QaShopVariant("v2", "V2", "Ouro", 2490, QaShopAvailability.IN_STOCK)
+            ), photoKey = "medalha")
+        val missing = QaShopProduct("demo-missing", "tercos", "Terços", "Terço sem foto",
+            "Produto de teste", listOf(QaShopVariant("v3", "V3", "Madeira", 2990,
+                QaShopAvailability.OUT_OF_STOCK)))
+        val rows = listOf(medal, missing) + (1..7).map { n ->
+            medal.copy(id = "tail-$n", name = "Medalha de São Bento $n")
+        }
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                AtrioTheme { QaShopScreen(loadCatalog = { rows }, onClose = {}) }
+            }
+        }
+        val catalog = compose.onNodeWithTag("atrio-qa-shop-catalog")
+        fun scrollTo(key: String) { catalog.performScrollToKey(key) }
+        waitFor("atrio-qa-shop-search")
+        scrollTo("catalog-product-demo-missing")
+        compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true)
+            .assertIsDisplayed()
+        scrollTo("shop-catalog-controls")
+        val search = compose.onNodeWithTag("atrio-qa-shop-search")
+        search.performTextInput("nao-existe")
+        search.performImeAction()
+        waitFor("atrio-qa-shop-no-results")
+        compose.onNodeWithText("Limpar filtros").performClick()
+        scrollTo("shop-catalog-controls")
+        search.performTextReplacement("sAo  bEnTo")
+        search.performImeAction()
+        scrollTo("shop-catalog-controls")
+        compose.onNodeWithTag("atrio-qa-shop-filter-medalhas").performClick()
+        scrollTo("catalog-product-needle")
+        compose.onAllNodesWithTag("atrio-qa-shop-photo", useUnmergedTree = true)[0].assertIsDisplayed()
+        check(compose.onAllNodesWithText("A partir de", substring = true,
+            useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        scrollTo("catalog-product-tail-7")
+        val last = compose.onNodeWithTag("atrio-qa-shop-product-tail-7")
+        last.assertIsDisplayed().performClick()
+        waitFor("atrio-qa-shop-product")
+        compose.onNodeWithText("Voltar ao catálogo").performClick()
+        // Assert before scrolling the restored screen again.
+        last.assertIsDisplayed()
+        scrollTo("shop-catalog-controls")
+        search.assertTextContains("sAo  bEnTo")
+        compose.onNodeWithTag("atrio-qa-shop-filter-medalhas").assertIsSelected()
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&

@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +53,8 @@ internal data class QaShopProduct(
     val category: String,
     val name: String,
     val description: String,
-    val variants: List<QaShopVariant>
+    val variants: List<QaShopVariant>,
+    val photoKey: String? = null,
 )
 
 private const val QA_CHECKOUT_URL = "https://example.com/"
@@ -63,16 +63,16 @@ private object SimulatedQaShopSupplier {
     fun load(revisedOffer: Boolean): List<QaShopProduct> = listOf(
         QaShopProduct("terco", "tercos", "Terços", "Terço de madeira", "Contas de madeira com crucifixo.", listOf(
             QaShopVariant("terco-natural", "TRC-NAT", "Madeira natural", 2990, QaShopAvailability.OUT_OF_STOCK)
-        )),
+        ), photoKey = "terco"),
         QaShopProduct("medalha", "medalhas", "Medalhas", "Medalha de São Bento", "Medalha devocional em metal.", listOf(
             QaShopVariant("medalha-prateada", "MED-PRA", "Prateada",
                 if (revisedOffer) 2490 else 1990, QaShopAvailability.IN_STOCK),
             QaShopVariant("medalha-dourada", "MED-DOU", "Dourada", 2290,
                 if (revisedOffer) QaShopAvailability.OUT_OF_STOCK else QaShopAvailability.IN_STOCK)
-        )),
+        ), photoKey = "medalha"),
         QaShopProduct("oratorio", "lar", "Artigos para o lar", "Oratório de mesa", "Oratório pequeno para uso doméstico.", listOf(
             QaShopVariant("oratorio-natural", "ORA-NAT", "Madeira natural", 4990, QaShopAvailability.UNKNOWN)
-        ))
+        ), photoKey = "oratorio")
     )
 }
 
@@ -85,7 +85,7 @@ private data class QaShopQuote(
     val totalMinor: Long get() = unitPriceMinor + shippingMinor
 }
 
-private fun formatQaShopPrice(amountMinor: Long, currencyCode: String): String =
+internal fun formatQaShopPrice(amountMinor: Long, currencyCode: String): String =
     NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")).apply {
         currency = java.util.Currency.getInstance(currencyCode)
     }.format(BigDecimal.valueOf(amountMinor, 2))
@@ -139,6 +139,7 @@ internal fun QaShopScreen(
     }
     val products = refreshedProducts ?: catalog?.getOrNull().orEmpty()
     var category by rememberSaveable { mutableStateOf<String?>(null) }
+    var search by rememberSaveable { mutableStateOf("") }
     var productId by rememberSaveable { mutableStateOf<String?>(null) }
     val product = products.firstOrNull { it.id == productId }
     var selectedVariantId by rememberSaveable(productId) { mutableStateOf<String?>(null) }
@@ -278,28 +279,31 @@ internal fun QaShopScreen(
                 else -> {
                     val categories = products.distinctBy { it.categoryId }
                     val selectedCategory = category?.takeIf { id -> categories.any { it.categoryId == id } }
+                    val matches = qaShopCatalogMatches(products, search, selectedCategory)
                     item { TextButton(onClick = { attempt++ }) { Text("Atualizar catálogo") } }
-                    item {
-                        FilterChip(
-                            selected = selectedCategory == null,
-                            onClick = { category = null },
-                            label = { Text("Todos") }
-                        )
+                    item(key = "shop-catalog-controls") {
+                        QaShopCatalogControls(search, selectedCategory, categories,
+                            onSearchChange = { updated ->
+                                search = updated
+                                catalogState.requestScrollToItem(0)
+                            },
+                            onCategoryChange = { updated ->
+                                category = updated
+                                catalogState.requestScrollToItem(0)
+                            })
                     }
-                    items(categories) { option ->
-                        FilterChip(
-                            selected = selectedCategory == option.categoryId,
-                            onClick = { category = option.categoryId },
-                            label = { Text(option.category) }
-                        )
-                    }
-                    items(products.filter { selectedCategory == null || it.categoryId == selectedCategory }, key = { it.id }) { item ->
-                        OutlinedCard(
-                            onClick = { productId = item.id },
-                            modifier = Modifier.fillMaxWidth().testTag("atrio-qa-shop-product-${item.id}")
-                        ) {
-                            Text(item.name, Modifier.padding(16.dp))
+                    if (matches.isEmpty()) {
+                        item(key = "shop-catalog-no-results") {
+                            Text("Nenhum produto encontrado.", Modifier.testTag("atrio-qa-shop-no-results"))
+                            TextButton(onClick = {
+                                search = ""
+                                category = null
+                                catalogState.requestScrollToItem(0)
+                            }) { Text("Limpar filtros") }
                         }
+                    }
+                    items(matches, key = { "catalog-product-${it.id}" }) { item ->
+                        QaShopCatalogCard(item, onOpen = { productId = item.id })
                     }
                 }
             }

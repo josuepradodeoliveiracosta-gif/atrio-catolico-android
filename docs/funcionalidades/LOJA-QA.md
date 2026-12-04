@@ -1,0 +1,12 @@
+# Loja do Átrio: vitrine de QA (Marco 1)
+
+A proposta atua apenas na Loja simulada. Não altera ambientes Firebase, fornecedor, pagamento, assinatura, versão ou distribuição. Referência de continuidade: `544c170141a18f7109d4680917d304c62b3bf163`.
+
+- Vitrine: cartões com foto ilustrativa, categoria, nome, oferta em BRL e disponibilidade textual; busca sem distinção de acentos e maiúsculas; filtros que quebram linha em telas estreitas.
+- Navegação: voltar do detalhe anterior preserva busca, categoria e posição. Busca/filtro novos começam no topo. Catálogo vazio, filtro sem resultados, indisponibilidade e erro possuem mensagem ou ação clara.
+- A imagem é decorativa para a leitura de tela porque o cartão já contém o nome do produto; a indisponibilidade visual tem texto de substituição. As três WebP são criações ilustrativas geradas para o QA, não representam mercadoria real e não vieram de lojas ou bancos de fotos.
+- O [Jetsnack](https://github.com/android/compose-samples/tree/924e1b5587f54f1a8b48c39aee0f30c2f503f97d/Jetsnack) foi referência de design; nenhum código, foto ou marca daquele exemplo foi copiado.
+- [Coil Compose 3.4.0](https://github.com/coil-kt/coil/tree/51638b0fa30d8a7bd0f498915a916058f46c734c), [Apache 2.0](https://github.com/coil-kt/coil/blob/51638b0fa30d8a7bd0f498915a916058f46c734c/LICENSE.txt), é usado exclusivamente pelo tipo `qaGeral`. O texto da licença vai junto nos assets QA. O carregamento é só de recursos empacotados, sem módulo HTTP adicional.
+- Critérios em CI: busca combinada com categoria, estado sem resultado, imagem substituta, foto e preço em BRL, retorno ao cartão anterior e fonte a 200%. O Android sintético não comprova TalkBack no aparelho.
+
+Próximos marcos: detalhe, carrinho simulado e homologação completa no aparelho.
