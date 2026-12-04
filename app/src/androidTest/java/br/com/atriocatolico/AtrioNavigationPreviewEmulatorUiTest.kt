@@ -849,7 +849,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
                             channelName = "Comunidade de teste", dateLabel = "03/12/2026 às 20:07",
                             title = "Como começar?", body = "Dúvida fictícia.", question = true,
                             onAuthor = { actions += "Alice QA" },
-                            onChannel = { actions += "Canal: Canal de teste" },
+                            onChannel = { actions += "Canal: Comunidade de teste" },
                             onOpen = { actions += "Como começar?" },
                         )
                     }
