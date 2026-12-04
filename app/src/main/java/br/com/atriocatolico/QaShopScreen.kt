@@ -283,10 +283,9 @@ internal fun QaShopScreen(
                     item { TextButton(onClick = { attempt++ }) { Text("Atualizar catálogo") } }
                     item(key = "shop-catalog-controls") {
                         QaShopCatalogControls(search, selectedCategory, categories,
-                            onSearchChange = { updated ->
-                                search = updated
-                                catalogState.requestScrollToItem(0)
-                            },
+                            // The editor belongs to a lazy item. Do not scroll it out
+                            // of composition on each keystroke while the IME is visible.
+                            onSearchChange = { updated -> search = updated },
                             onCategoryChange = { updated ->
                                 category = updated
                                 catalogState.requestScrollToItem(0)

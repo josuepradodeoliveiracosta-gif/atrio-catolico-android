@@ -22,6 +22,7 @@ internal fun QaShopCatalogPhoto(key: String?, modifier: Modifier) {
         else -> null
     }
     var failed by remember(model) { mutableStateOf(false) }
+    var loaded by remember(model) { mutableStateOf(false) }
     if (model == null || failed) {
         QaShopPhotoFallback(modifier)
     } else {
@@ -29,8 +30,9 @@ internal fun QaShopCatalogPhoto(key: String?, modifier: Modifier) {
             model = model,
             contentDescription = null, // Product name already labels the card.
             modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant)
-                .testTag("atrio-qa-shop-photo"),
+                .testTag(if (loaded) "atrio-qa-shop-photo-loaded" else "atrio-qa-shop-photo"),
             contentScale = ContentScale.Fit,
+            onSuccess = { loaded = true },
             onError = { failed = true },
         )
     }
