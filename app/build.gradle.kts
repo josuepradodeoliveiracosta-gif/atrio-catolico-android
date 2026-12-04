@@ -37,6 +37,11 @@ require(!atrioQaInboxDiscovery || (atrioQaGeralBuild && !atrioQaGeralRemote)) {
     "A descoberta de Conversas exige o QA Geral local."
 }
 val atrioQaGeralPush = System.getenv("ATRIO_QA_GERAL_PUSH_BUILD") == "1"
+val atrioQaProfileV5 = System.getenv("ATRIO_QA_PROFILE_V5") == "1"
+require(!atrioQaProfileV5 ||
+    (atrioQaGeralBuild && atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaGeralPush)) {
+    "Perfil V5: somente QA Geral Celular local, sem push."
+}
 val atrioQaConversationNoticeLab = System.getenv("ATRIO_QA_CONVERSATION_NOTICE_LAB") == "1"
 require(!atrioQaConversationNoticeLab ||
     (atrioQaGeralBuild && atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaGeralPush)) {
@@ -366,6 +371,7 @@ android {
         versionName = "0.20.4"
         buildConfigField("String", "ATRIO_VISIBLE_VERSION", "\"0.20.4\"")
         buildConfigField("boolean", "ATRIO_QA_GERAL_REMOTE", "false")
+        buildConfigField("boolean", "ATRIO_QA_PROFILE_V5", "false")
         buildConfigField("boolean", "ATRIO_QA_NAVIGATION_PREVIEW", "false")
         buildConfigField("boolean", "ATRIO_QA_CELULAR_NAVIGATION", "false")
         buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_PILOT", "false")
@@ -459,6 +465,7 @@ android {
             buildConfigField("boolean", "OTA_QA_LOOPBACK", "false")
             buildConfigField("boolean", "OTA_RELEASE_PILOT_LOOPBACK", "false")
             buildConfigField("boolean", "ATRIO_QA_INBOX_DISCOVERY", atrioQaInboxDiscovery.toString())
+            buildConfigField("boolean", "ATRIO_QA_PROFILE_V5", atrioQaProfileV5.toString())
             buildConfigField("boolean", "ATRIO_QA_NAVIGATION_PREVIEW", atrioQaNavigationPreview.toString())
             buildConfigField("boolean", "ATRIO_QA_CELULAR_NAVIGATION", atrioQaCelularNavigation.toString())
             val qaName = if (atrioQaGeralRemote) "QA Geral · Celular" else "QA Geral offline"

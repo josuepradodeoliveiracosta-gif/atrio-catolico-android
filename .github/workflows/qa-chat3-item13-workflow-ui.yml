@@ -35,6 +35,8 @@ jobs:
       SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
       # PR #587: requalificação de Conversas em 1f990ae, execução 47232103371.
       CONVERSATIONS_AUDITED_BLOB: dff57f4b60c8c09d0f3ccc80ef5ed9470ef24844
+      # Perfil V5: blobs históricos preservados; evidência independente na execução 47321641422.
+      CONTRIBUTION_AUDITED_BLOB: f76dd289ced802d908fd1fd810f270bfd3c332e6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -53,12 +55,14 @@ jobs:
           conversations=app/src/main/java/br/com/atriocatolico/AtrioConversations.kt
           test "$(git rev-parse "$SOURCE_SHA:$conversations")" = "259e1d912a6718e187fe43b94228ba8417c97515"
           test "$(git rev-parse "HEAD:$conversations")" = "$CONVERSATIONS_AUDITED_BLOB"
+          contribution=app/src/main/java/br/com/atriocatolico/ContributionUi.kt
+          test "$(git rev-parse "$SOURCE_SHA:$contribution")" = "857a26501dd64e3a93d97947909587cb5e06fd92"
+          test "$(git rev-parse "HEAD:$contribution")" = "$CONTRIBUTION_AUDITED_BLOB"
           for path in \
             app/src/main/java/br/com/atriocatolico/ScopedCaseWorkflowUi.kt \
             app/src/main/java/br/com/atriocatolico/ScopedConversationModeration.kt \
             app/src/main/java/br/com/atriocatolico/ModerationScreen.kt \
             app/src/main/java/br/com/atriocatolico/AtrioGroups.kt \
-            app/src/main/java/br/com/atriocatolico/ContributionUi.kt \
             app/src/androidTest/java/br/com/atriocatolico/ScopedConversationModerationEmulatorUiTest.kt \
             app/src/androidTest/java/br/com/atriocatolico/ProfileV3ConsentEmulatorUiTest.kt \
             firebase/qa-general/chat-moderation-item13-workflow.mjs \
