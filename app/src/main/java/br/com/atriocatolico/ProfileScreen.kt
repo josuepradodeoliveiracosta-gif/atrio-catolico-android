@@ -84,7 +84,7 @@ internal fun OnlineProfileScreen(
     val profileV5 = ProfileV5ThemePolicy.enabled(
         BuildConfig.BUILD_TYPE, BuildConfig.DEBUG, BuildConfig.ATRIO_QA_PROFILE_V5,
         BuildConfig.ATRIO_QA_GERAL_CELULAR_PILOT, BuildConfig.ATRIO_QA_GERAL_REMOTE,
-        BuildConfig.ATRIO_QA_GERAL_PUSH
+        BuildConfig.ATRIO_QA_GERAL_PUSH, BuildConfig.ATRIO_QA_PROFILE_V5_FUNCTIONAL
     )
     val profileListState = rememberLazyListState()
     val scope = rememberCoroutineScope()

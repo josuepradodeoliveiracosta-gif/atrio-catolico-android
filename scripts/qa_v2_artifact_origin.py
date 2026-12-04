@@ -7,19 +7,22 @@ from scripts.qa_rules_snapshot import OWNER_ID
 from scripts.qa_single_sign_preflight import load_public_evidence, number, sha
 
 PRODUCER_PATH = ".github/workflows/qa-v2-build-candidate.yml"
+PRODUCER_QA64_PATH = ".github/workflows/qa-v2-build64-candidate.yml"
+PRODUCER_BY_ROUND = {63: PRODUCER_PATH, 64: PRODUCER_QA64_PATH}
 
 
 def verify_origin(env, get=load_public_evidence):
     build = number(env.get("QA_BUILD_RUN_ID"))
     artifact = number(env.get("QA_BUILD_ARTIFACT_ID"))
     rnd = number(env.get("QA_ROUND"))
+    require(rnd in PRODUCER_BY_ROUND, "ARTIFACT_ROUND_UNSUPPORTED")
     source = sha(env.get("SOURCE_SHA"))
     require(build != number(env.get("GITHUB_RUN_ID")), "ARTIFACT_RUN_COLLISION")
     token = env.get("GH_TOKEN")
     require(bool(token), "ARTIFACT_IDENTITY")
     run = get(f"/actions/runs/{build}", token)
     require(run.get("id")==build and run.get("head_repository",{}).get("full_name")==REPO
-            and run.get("path")==PRODUCER_PATH and run.get("event")=="workflow_dispatch"
+            and run.get("path")==PRODUCER_BY_ROUND[rnd] and run.get("event")=="workflow_dispatch"
             and run.get("head_branch")=="main" and (run.get("actor") or {}).get("id")==OWNER_ID
             and run.get("head_sha")==source and run.get("run_attempt")==1
             and run.get("status")=="completed" and run.get("conclusion")=="success",

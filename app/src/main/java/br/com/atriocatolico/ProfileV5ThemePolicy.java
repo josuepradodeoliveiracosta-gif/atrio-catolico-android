@@ -27,7 +27,14 @@ final class ProfileV5ThemePolicy {
 
     static boolean enabled(String build, boolean debug, boolean optIn, boolean pilot,
                            boolean remote, boolean push) {
-        return "qaGeral".equals(build) && debug && optIn && pilot && !remote && !push;
+        return enabled(build, debug, optIn, pilot, remote, push, false);
+    }
+
+    static boolean enabled(String build, boolean debug, boolean optIn, boolean pilot,
+                           boolean remote, boolean push, boolean functionalQa64) {
+        boolean localLab = pilot && !remote && !functionalQa64;
+        boolean physicalQa = functionalQa64 && remote && !pilot;
+        return "qaGeral".equals(build) && debug && optIn && !push && (localLab || physicalQa);
     }
 
     static Motif resolve(LiturgicalCalendarBR.Day day) {

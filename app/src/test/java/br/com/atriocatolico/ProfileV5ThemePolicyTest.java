@@ -24,6 +24,19 @@ public class ProfileV5ThemePolicyTest {
         }
     }
 
+    @Test public void physicalQaRequiresExplicitRound64AndRemainsClosedInOtherModes() {
+        assertTrue(ProfileV5ThemePolicy.enabled("qaGeral", true, true, false, true, false, true));
+        assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, true, false, true, false, false));
+        assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, true, true, true, false, true));
+        assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, true, false, false, false, true));
+        assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, true, false, true, true, true));
+        assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", true, false, false, true, false, true));
+        assertFalse(ProfileV5ThemePolicy.enabled("qaGeral", false, true, false, true, false, true));
+        for (String build : new String[]{"release", "debug", "perfilQa", "chatQa", "otaPilot"}) {
+            assertFalse(ProfileV5ThemePolicy.enabled(build, true, true, false, true, false, true));
+        }
+    }
+
     @Test public void hasExactlySevenResourcesWithContrastForEveryTitle() {
         String[] names = {"advento", "natal", "comum", "quaresma", "triduo", "pascal", "institucional"};
         ProfileV5ThemePolicy.Motif[] motives = ProfileV5ThemePolicy.Motif.values();
