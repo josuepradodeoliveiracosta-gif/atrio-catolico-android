@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
@@ -28,7 +29,16 @@ private data class ContributionTrack(
     val description: String,
     val feedDescription: String,
     val thresholds: List<Int>
-)
+) {
+    fun progress(points: Int): Triple<Int, Int?, Float> {
+        val level = thresholds.count { points >= it }
+        val start = if (level == 0) 0 else thresholds[level - 1]
+        val next = thresholds.getOrNull(level)
+        val fraction = if (next == null) 1f
+            else ((points - start).toFloat() / (next - start)).coerceIn(0f, 1f)
+        return Triple(level, next, fraction)
+    }
+}
 
 private val contributionTracks = listOf(
     ContributionTrack(
@@ -263,12 +273,7 @@ private fun ContributionTrackCard(
     saving: Boolean,
     onSelect: () -> Unit
 ) {
-    val level = track.thresholds.count { points >= it }
-    val currentThreshold = if (level == 0) 0 else track.thresholds[level - 1]
-    val nextThreshold = track.thresholds.getOrNull(level)
-    val fraction = if (nextThreshold == null) 1f
-        else ((points - currentThreshold).toFloat() / (nextThreshold - currentThreshold))
-            .coerceIn(0f, 1f)
+    val (level, nextThreshold, fraction) = track.progress(points)
 
     Card(
         modifier = Modifier.fillMaxWidth().testTag("atrio-contribution-track-${track.key}"),
@@ -376,6 +381,85 @@ internal fun ContributionPublicBadge(
                     TextButton(onClick = { detailsOpen = false }) { Text("Entendi") }
                 }
             )
+        }
+    }
+}
+
+@Composable
+internal fun ProfileV5ContributionSummary(
+    db: FirebaseFirestore,
+    uid: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var retry by remember(db, uid) { mutableIntStateOf(0) }
+    var points by remember(db, uid, retry) { mutableStateOf<Map<*, *>?>(null) }
+    var chosen by remember(db, uid, retry) { mutableStateOf<String?>(null) }
+    var pointsUnavailable by remember(db, uid, retry) { mutableStateOf(false) }
+    var choiceUnavailable by remember(db, uid, retry) { mutableStateOf(false) }
+    val auth = remember(db) { com.google.firebase.auth.FirebaseAuth.getInstance(db.app) }
+
+    DisposableEffect(db, uid, retry, auth) {
+        val owner = auth.currentUser?.takeIf { it.uid == uid }
+        if (owner == null) {
+            pointsUnavailable = true
+            onDispose {}
+        } else {
+            var active = true
+            val progressListener = db.collection("contribution_progress").document(uid)
+                .addSnapshotListener(MetadataChanges.INCLUDE) { doc, failure ->
+                    if (!active || auth.currentUser !== owner) return@addSnapshotListener
+                    val confirmed = failure == null && doc != null && !doc.metadata.isFromCache &&
+                        !doc.metadata.hasPendingWrites()
+                    pointsUnavailable = failure != null || doc?.metadata?.isFromCache == true
+                    points = if (confirmed) doc!!.get("points") as? Map<*, *> ?: emptyMap<Any, Any>() else null
+                }
+            val choiceListener = db.collection("contribution_highlight_settings").document(uid)
+                .addSnapshotListener(MetadataChanges.INCLUDE) { doc, failure ->
+                    if (!active || auth.currentUser !== owner) return@addSnapshotListener
+                    val confirmed = failure == null && doc != null && !doc.metadata.isFromCache &&
+                        !doc.metadata.hasPendingWrites()
+                    choiceUnavailable = failure != null || doc?.metadata?.isFromCache == true
+                    chosen = if (confirmed) doc!!.getString("track").orEmpty() else null
+                }
+            onDispose { active = false; progressListener.remove(); choiceListener.remove() }
+        }
+    }
+
+    val currentPoints = points
+    val selectedTrack = contributionTracks.firstOrNull { it.key == chosen }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Minha caminhada", style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() })
+        OutlinedCard(modifier = Modifier.fillMaxWidth().testTag("atrio-profile-v5-journey")) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    pointsUnavailable || choiceUnavailable -> {
+                        Text("Não foi possível confirmar o progresso das trilhas.",
+                            color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { retry++ }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text("Tentar novamente")
+                        }
+                    }
+                    currentPoints == null || chosen == null -> Text("Carregando trilhas…")
+                    contributionTracks.all { currentPoints.points(it.key) == 0 } ->
+                        Text("Você ainda não recebeu pontos nestas trilhas.")
+                    selectedTrack == null -> Text("Escolha uma trilha para destacar no perfil.")
+                    else -> {
+                        val earned = currentPoints.points(selectedTrack.key)
+                        val (level, next, fraction) = selectedTrack.progress(earned)
+                        Text(selectedTrack.title, style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold)
+                        Text(if (level == 0) "Primeiro nível ainda não alcançado"
+                            else "Nível $level de ${selectedTrack.thresholds.size}")
+                        LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                        Text(if (next == null) "Nível máximo alcançado · $earned pontos"
+                            else "$earned de $next pontos para o próximo nível")
+                    }
+                }
+                TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)
+                    .testTag("atrio-profile-v5-open-trails")) { Text("Ver as 3 trilhas") }
+            }
         }
     }
 }

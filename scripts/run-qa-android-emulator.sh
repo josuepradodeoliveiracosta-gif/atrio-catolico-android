@@ -29,11 +29,20 @@ case "$qa_group" in
   all|profiles|interaction|bots) ;;
   *) echo "Grupo QA desconhecido: $qa_group" >&2; exit 2 ;;
 esac
+profile_v6_focal=0
+if [[ "${ATRIO_QA_SUITE:-}" == ProfileV6LayoutEmulatorUiTest ]]; then
+  [[ "$qa_apk" == qaGeral && "${ATRIO_QA_PROFILE_V6:-}" == 1 &&
+     "${ATRIO_QA_PROFILE_V5:-}" == 1 && "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" == 1 &&
+     "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 && "${ATRIO_QA_GERAL_PUSH_BUILD:-}" != 1 ]] || {
+    echo "Perfil V6 exige QA local e opt-in duplo, sem push" >&2; exit 2
+  }
+  profile_v6_focal=1
+fi
 if [[ "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" == 1 ]]; then
   [[ "$qa_apk" == "qaGeral" && ( "${ATRIO_QA_SUITE:-}" == "AtrioConversasCompostasEmulatorUiTest" ||
      "${ATRIO_QA_SUITE:-}" == "QaConversationNoticeAndroid" ||
-     "${ATRIO_QA_SUITE:-}" == "ScopedConversationModerationEmulatorUiTest" ) ]] || {
-    echo "Piloto QA Celular: somente as suítes focais de Conversas no Emulator" >&2
+     "${ATRIO_QA_SUITE:-}" == "ScopedConversationModerationEmulatorUiTest" || "$profile_v6_focal" == 1 ) ]] || {
+    echo "Piloto QA Celular: somente as suítes focais de Conversas ou do Perfil V6 no Emulator" >&2
     exit 2
   }
 fi
@@ -169,7 +178,7 @@ run_suite() {
     case "$qa_group:$suite" in
       profiles:GuardianSessionUiTest|profiles:ProfileLayoutUiTest|profiles:ProfilePhotoUiTest|\
       profiles:ProfileEditorUiTest|profiles:DesignV2UiTest|profiles:EmailVerificationAndroidUiTest|\
-      profiles:PerfilQaSaveEmulatorTest|\
+      profiles:PerfilQaSaveEmulatorTest|profiles:ProfileV5HeaderUiTest|\
       interaction:EngagementUiTest|interaction:ReactionEmojiUiTest|\
       interaction:DiscussionDetailV2UiTest|interaction:AtrioTypographyAccessibilityUiTest|interaction:LoginLiturgicalBackdropUiTest|interaction:WelcomeVitralUiTest|\
       bots:ThreeBotsAndroidUiTest|bots:ThreeBotsAuthenticatedAndroidUiTest|\
@@ -421,6 +430,10 @@ if [[ "${ATRIO_QA_SUITE:-}" == ScopedConversationModerationEmulatorUiTest ]]; th
   run_suite "$ATRIO_QA_SUITE"
   exit "$qa_failed"
 fi
+if [[ "$profile_v6_focal" == 1 ]]; then
+  run_suite "$ATRIO_QA_SUITE"
+  exit "$qa_failed"
+fi
 if [[ "${ATRIO_QA_GERAL_CELULAR_PILOT:-}" == 1 ]]; then
   (cd tests/security && node seed-qa-celular-pilot-android.mjs)
   run_suite "$ATRIO_QA_SUITE"
@@ -447,6 +460,7 @@ if [[ -n "${ATRIO_QA_SUITE:-}" ]]; then
 fi
 run_suite GuardianSessionUiTest
 run_suite ProfileLayoutUiTest
+run_suite ProfileV5HeaderUiTest
 run_suite ProfilePhotoUiTest
 run_suite EngagementUiTest
 run_suite ReactionEmojiUiTest

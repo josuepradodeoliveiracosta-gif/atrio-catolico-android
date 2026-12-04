@@ -1,4 +1,6 @@
 import java.net.URI
+import java.nio.file.Files
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -37,6 +39,8 @@ require(!atrioQaInboxDiscovery || (atrioQaGeralBuild && !atrioQaGeralRemote)) {
     "A descoberta de Conversas exige o QA Geral local."
 }
 val atrioQaGeralPush = System.getenv("ATRIO_QA_GERAL_PUSH_BUILD") == "1"
+val atrioQaProfileV5 = System.getenv("ATRIO_QA_PROFILE_V5") == "1"
+val atrioQaProfileV6 = System.getenv("ATRIO_QA_PROFILE_V6") == "1"
 val atrioQaConversationNoticeLab = System.getenv("ATRIO_QA_CONVERSATION_NOTICE_LAB") == "1"
 require(!atrioQaConversationNoticeLab ||
     (atrioQaGeralBuild && atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaGeralPush)) {
@@ -53,27 +57,50 @@ val atrioQaGeralCelularRound43Fixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RO
 val atrioQaGeralCelularRound43NoticeLab = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA43_NOTICE_LAB") == "1"
 val atrioQaGeralCelularRound62 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA62") == "1"
 val atrioQaGeralCelularRound63 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA63") == "1"
-require(!(atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63) ||
+val atrioQaGeralCelularRound64 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA64") == "1"
+val atrioQaGeralCelularRound65 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA65") == "1"
+val atrioQaGeralCelularRound66 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA66") == "1"
+val atrioQaProfileV5Round =
+    atrioQaGeralCelularRound64 || atrioQaGeralCelularRound65 || atrioQaGeralCelularRound66
+require(!atrioQaGeralCelularRound66 || atrioQaProfileV6) { "QA66 exige o Perfil V6." }
+require(!atrioQaProfileV6 || (atrioQaProfileV5 && atrioQaGeralBuild && !atrioQaGeralPush &&
+    ((atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaProfileV5Round) ||
+     (atrioQaGeralCelularRound66 && atrioQaGeralRemote && !atrioQaGeralCelularPilot)))) {
+    "Perfil V6: somente laboratório QA Geral local ou QA66 funcional, com V5 e sem push."
+}
+// O Perfil V5 funcional usa somente rodadas explicitamente admitidas e a identidade de QA.
+val atrioQaProfileV5Functional = atrioQaProfileV5Round && atrioQaProfileV5
+require(!atrioQaProfileV5 || (atrioQaGeralBuild && !atrioQaGeralPush &&
+    ((atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaProfileV5Round) ||
+     (atrioQaProfileV5Functional && atrioQaGeralRemote && !atrioQaGeralCelularPilot)))) {
+    "Perfil V5: somente laboratório local ou rodada funcional V5 do QA Geral, sem push."
+}
+require(!(atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63 || atrioQaProfileV5Round) ||
     (atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
         !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaGeralCelularPilot &&
         !atrioQaGeralCelularRound41 && !atrioQaGeralCelularRound42 && !atrioQaGeralCelularRound43 &&
         !atrioQaGeralCelularRoundFixture && !atrioQaGeralCelularRound43Fixture &&
         !atrioQaGeralCelularRound43NoticeLab &&
         System.getenv("ATRIO_QA_GERAL_CELULAR_APP_ID") == "1:835727158563:android:4258e81cc0ccc4df5cb096")) {
-    "QA62/63 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
+    "QA62/63/64/65/66 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
 }
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
-    atrioQaGeralCelularRound43, atrioQaGeralCelularRound62, atrioQaGeralCelularRound63).count { it } <= 1) {
+    atrioQaGeralCelularRound43, atrioQaGeralCelularRound62, atrioQaGeralCelularRound63,
+    atrioQaGeralCelularRound64, atrioQaGeralCelularRound65, atrioQaGeralCelularRound66).count { it } <= 1) {
     "Escolha somente uma rodada de QA Geral Celular."
 }
 val atrioQaGeralCelularRound =
     atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43
 val atrioQaCelularNavigation = System.getenv("ATRIO_QA_CELULAR_NAVIGATION") == "1"
-require(!atrioQaGeralCelularRound63 || atrioQaCelularNavigation) {
-    "QA63 exige a navegação de cinco abas e o Feed 2.0."
+require(!(atrioQaGeralCelularRound63 || atrioQaProfileV5Round) || atrioQaCelularNavigation) {
+    "QA63/64/65/66 exigem a navegação de cinco abas e o Feed 2.0."
+}
+require(!atrioQaProfileV5Round || atrioQaProfileV5Functional) {
+    "QA64/65/66 exigem o Perfil V5."
 }
 require(!atrioQaCelularNavigation || (atrioQaGeralBuild && atrioQaGeralRemote &&
-    atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63) &&
+    atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62 ||
+        atrioQaGeralCelularRound63 || atrioQaProfileV5Round) &&
     !atrioQaGeralCelularFicticio && !atrioQaGeralCelularRoundFixture &&
     !atrioQaGeralCelularRound43Fixture && !atrioQaGeralCelularRound43NoticeLab &&
     !atrioQaGeralCelularPilot && !atrioQaGeralPush)) {
@@ -206,6 +233,29 @@ if (atrioQaGeralBuild) {
         if (atrioQaGeralCelularFunctional) gate.add("--functional")
         val preflight = ProcessBuilder(gate).inheritIO().start()
         require(preflight.waitFor() == 0) { "Configuração Firebase do QA Geral para celular recusada." }
+        if (atrioQaProfileV5Functional) {
+            // O fluxo protegido fornece o overlay privado antes da compilação.
+            // A ausência de arte não pode virar um APK QA64/65/66 com fallback sem aviso.
+            val expectedStainedGlass = mapOf(
+                "advento" to "8bc914568a7553cd7dc40b4b7df0a1c0cea0fa3250142fadd773ce16760b8c39",
+                "comum" to "142f3ac2b08339f81ed038653c3c5c51cffdfde29f2ed19453fede76fb395bd2",
+                "institucional" to "1d146b4a480d79ae08aa80b28715e38ee74d3f56cf442e65079b385b45926dc4",
+                "natal" to "bde2d499948c30796461882d3c69055a750dee853d1bed5fbdacf5b44aa790f9",
+                "pascal" to "5ca8c4c4e4eb7b8f017aba74a794eabd99801e170fa076d4b4925d14d6e8a149",
+                "quaresma" to "78e836cc5acb0f510a531ea619ec94ce4aa55ca56e3077465b48c8e7b1c31be8",
+                "triduo" to "50e7cf0925e7d6e88f223c4ad99787266ce5f1710aea2adb6d3b0d9d6b92cabf"
+            )
+            for ((name, expectedSha) in expectedStainedGlass) {
+                val asset = file("src/qaGeral/res/drawable-nodpi/perfil_v5_vitral_$name.webp")
+                require(asset.isFile && asset.length() in 1L..120_000L &&
+                    !Files.isSymbolicLink(asset.toPath())) {
+                    "QA64/65/66: arquivo privado ausente ou inválido ($name)."
+                }
+                val actualSha = MessageDigest.getInstance("SHA-256").digest(asset.readBytes())
+                    .joinToString("") { "%02x".format(it) }
+                require(actualSha == expectedSha) { "QA64/65/66: vitral diferente do aprovado ($name)." }
+            }
+        }
     } else {
         require(!qaConfig.exists()) { "QA Geral local não usa google-services.json." }
     }
@@ -366,6 +416,9 @@ android {
         versionName = "0.20.4"
         buildConfigField("String", "ATRIO_VISIBLE_VERSION", "\"0.20.4\"")
         buildConfigField("boolean", "ATRIO_QA_GERAL_REMOTE", "false")
+        buildConfigField("boolean", "ATRIO_QA_PROFILE_V5", "false")
+        buildConfigField("boolean", "ATRIO_QA_PROFILE_V6", "false")
+        buildConfigField("boolean", "ATRIO_QA_PROFILE_V5_FUNCTIONAL", "false")
         buildConfigField("boolean", "ATRIO_QA_NAVIGATION_PREVIEW", "false")
         buildConfigField("boolean", "ATRIO_QA_CELULAR_NAVIGATION", "false")
         buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_PILOT", "false")
@@ -459,6 +512,9 @@ android {
             buildConfigField("boolean", "OTA_QA_LOOPBACK", "false")
             buildConfigField("boolean", "OTA_RELEASE_PILOT_LOOPBACK", "false")
             buildConfigField("boolean", "ATRIO_QA_INBOX_DISCOVERY", atrioQaInboxDiscovery.toString())
+            buildConfigField("boolean", "ATRIO_QA_PROFILE_V5", atrioQaProfileV5.toString())
+            buildConfigField("boolean", "ATRIO_QA_PROFILE_V6", atrioQaProfileV6.toString())
+            buildConfigField("boolean", "ATRIO_QA_PROFILE_V5_FUNCTIONAL", atrioQaProfileV5Functional.toString())
             buildConfigField("boolean", "ATRIO_QA_NAVIGATION_PREVIEW", atrioQaNavigationPreview.toString())
             buildConfigField("boolean", "ATRIO_QA_CELULAR_NAVIGATION", atrioQaCelularNavigation.toString())
             val qaName = if (atrioQaGeralRemote) "QA Geral · Celular" else "QA Geral offline"
@@ -558,6 +614,9 @@ androidComponents {
             val pairSuffix = if (atrioQaGeralCelularPairCode.isEmpty()) "" else "-$atrioQaGeralCelularPairCode"
             val functionalSuffix = when {
                 atrioQaGeralCelularRound62 -> "-rodada-62"
+                atrioQaGeralCelularRound66 -> "-rodada-66"
+                atrioQaGeralCelularRound65 -> "-rodada-65"
+                atrioQaGeralCelularRound64 -> "-rodada-64"
                 atrioQaGeralCelularRound63 -> "-rodada-63"
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> "-rodada-43"
@@ -569,6 +628,9 @@ androidComponents {
             output.versionName.set("$atrioDebugVersionName-$suffix$pairSuffix$functionalSuffix")
             val code = when {
                 atrioQaGeralCelularRound62 -> 62
+                atrioQaGeralCelularRound66 -> 66
+                atrioQaGeralCelularRound65 -> 65
+                atrioQaGeralCelularRound64 -> 64
                 atrioQaGeralCelularRound63 -> 63
                 atrioQaGeralCelularRound43 || atrioQaGeralCelularRound43Fixture ||
                     atrioQaGeralCelularRound43NoticeLab -> 43

@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -18,6 +20,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 // Componentes de apresentação exclusivos do feed. Sem consultas, estado de sessão
@@ -30,9 +33,11 @@ internal fun FeedVisualFilters(
     onRecent: () -> Unit,
     onFollowing: () -> Unit,
     onQuestions: () -> Unit,
+    onRefresh: () -> Unit,
+    refreshEnabled: Boolean,
 ) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -42,13 +47,18 @@ internal fun FeedVisualFilters(
         FilterChip(selected = following, onClick = onFollowing,
             modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-seguindo"),
             label = { Text("Seguindo", style = MaterialTheme.typography.labelLarge) })
-        if (!following) FilterChip(selected = questions, onClick = onQuestions,
+        FilterChip(selected = questions, onClick = onQuestions,
             modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-perguntas"),
-            label = { Text("Perguntas", style = MaterialTheme.typography.labelLarge) })
+            label = { Text("Só perguntas", style = MaterialTheme.typography.labelLarge) })
+        IconButton(enabled = refreshEnabled, onClick = onRefresh,
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-refresh")) {
+            Icon(Icons.Outlined.Refresh, contentDescription = "Atualizar feed")
+        }
     }
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 internal fun FeedVisualCard(
     author: String,
     authorEnabled: Boolean,
@@ -70,21 +80,20 @@ internal fun FeedVisualCard(
         border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Monograma decorativo, não uma fotografia nem um selo de identidade.
                 Box(
-                    Modifier.size(40.dp).background(scheme.primaryContainer, CircleShape)
+                    Modifier.size(32.dp).background(scheme.primaryContainer, CircleShape)
                         .clearAndSetSemantics {},
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(author.trim().take(1).uppercase().ifBlank { "A" },
                         style = MaterialTheme.typography.titleMedium, color = scheme.onPrimaryContainer)
                 }
-                Column(Modifier.weight(1f)) {
-                    // Área retangular com texto multilinha: não recortar glifos
-                    // pelo contorno arredondado do TextButton sem padding.
+                FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        modifier = Modifier.heightIn(min = 48.dp)
                             .clickable(enabled = authorEnabled, role = Role.Button,
                                 onClickLabel = "Abrir perfil", onClick = onAuthor)
                             .testTag("atrio-feed-author").padding(vertical = 4.dp),
@@ -103,14 +112,11 @@ internal fun FeedVisualCard(
                     .testTag("atrio-feed-channel").padding(vertical = 4.dp),
                 contentAlignment = Alignment.CenterStart,
             ) { Text(channelName, style = MaterialTheme.typography.labelLarge, color = scheme.primary) }
-            else Text("Linha do tempo", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-
-            HorizontalDivider(color = scheme.outlineVariant)
             Column(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .clickable(onClickLabel = "Abrir publicação", role = Role.Button, onClick = onOpen)
-                    .testTag("atrio-feed-content"),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .testTag("atrio-feed-open").padding(vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (question) Surface(
                     color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer,
@@ -122,24 +128,27 @@ internal fun FeedVisualCard(
                 if (title.isNotBlank()) Text(title,
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.semantics { heading() })
-                if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyLarge)
+                if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
                 media()
+                if (title.isBlank() && body.isBlank()) {
+                    Text("Abrir publicação", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+                }
             }
-            TextButton(
-                onClick = onOpen,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-feed-open"),
-            ) { Text("Abrir publicação", style = MaterialTheme.typography.labelLarge) }
         }
     }
 }
 
 @Composable
-internal fun FeedVisualState(status: FeedVisualStatus, onAction: () -> Unit = {}) {
+internal fun FeedVisualState(
+    status: FeedVisualStatus, onlyQuestions: Boolean = false, onAction: () -> Unit = {},
+) {
     val scheme = MaterialTheme.colorScheme
     val message = when (status) {
         FeedVisualStatus.LOADING -> "Carregando publicações…"
-        FeedVisualStatus.EMPTY -> "Nenhuma publicação encontrada."
-        FeedVisualStatus.EMPTY_FOLLOWING -> "Ainda não há publicações de canais que você segue."
+        FeedVisualStatus.EMPTY -> if (onlyQuestions) "Nenhuma pergunta encontrada." else "Nenhuma publicação encontrada."
+        FeedVisualStatus.EMPTY_FOLLOWING -> if (onlyQuestions) "Nenhuma pergunta dos canais que você segue."
+            else "Ainda não há publicações de canais que você segue."
         FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações."
     }
     OutlinedCard(
@@ -162,7 +171,7 @@ internal fun FeedVisualState(status: FeedVisualStatus, onAction: () -> Unit = {}
             }
             val action = when (status) {
                 FeedVisualStatus.ERROR -> "Tentar novamente"
-                FeedVisualStatus.EMPTY_FOLLOWING -> "Explorar publicações"
+                FeedVisualStatus.EMPTY_FOLLOWING -> if (onlyQuestions) "Ver outros formatos" else "Explorar publicações"
                 else -> null
             }
             if (action != null) TextButton(onClick = onAction,
