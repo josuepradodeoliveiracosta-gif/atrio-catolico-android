@@ -10,8 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,11 +21,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.text.NumberFormat
@@ -45,7 +43,11 @@ internal data class QaShopVariant(
     val label: String,
     val unitPriceMinor: Long,
     val availability: QaShopAvailability,
-    val currency: String = "BRL"
+    val currency: String = "BRL",
+    val shippingMinor: Long = 890,
+    val deliveryDays: Int = 5,
+    val photoKey: String? = null,
+    val availableQuantity: Int = QA_CART_MAX_QUANTITY,
 )
 
 internal data class QaShopProduct(
@@ -54,45 +56,46 @@ internal data class QaShopProduct(
     val category: String,
     val name: String,
     val description: String,
-    val variants: List<QaShopVariant>
+    val variants: List<QaShopVariant>,
+    val photoKey: String? = null,
+    val detailPhotoKeys: List<String> = emptyList(),
 )
-
-private const val QA_CHECKOUT_URL = "https://example.com/"
 
 private object SimulatedQaShopSupplier {
     fun load(revisedOffer: Boolean): List<QaShopProduct> = listOf(
         QaShopProduct("terco", "tercos", "Terços", "Terço de madeira", "Contas de madeira com crucifixo.", listOf(
             QaShopVariant("terco-natural", "TRC-NAT", "Madeira natural", 2990, QaShopAvailability.OUT_OF_STOCK)
-        )),
+        ), photoKey = "terco", detailPhotoKeys = listOf("terco", "terco-detalhe")),
         QaShopProduct("medalha", "medalhas", "Medalhas", "Medalha de São Bento", "Medalha devocional em metal.", listOf(
             QaShopVariant("medalha-prateada", "MED-PRA", "Prateada",
-                if (revisedOffer) 2490 else 1990, QaShopAvailability.IN_STOCK),
+                if (revisedOffer) 2490 else 1990, QaShopAvailability.IN_STOCK, photoKey = "medalha"),
             QaShopVariant("medalha-dourada", "MED-DOU", "Dourada", 2290,
-                if (revisedOffer) QaShopAvailability.OUT_OF_STOCK else QaShopAvailability.IN_STOCK)
-        )),
+                if (revisedOffer) QaShopAvailability.OUT_OF_STOCK else QaShopAvailability.IN_STOCK,
+                shippingMinor = 1190, deliveryDays = 7, photoKey = "medalha-dourada")
+        ), photoKey = "medalha"),
         QaShopProduct("oratorio", "lar", "Artigos para o lar", "Oratório de mesa", "Oratório pequeno para uso doméstico.", listOf(
             QaShopVariant("oratorio-natural", "ORA-NAT", "Madeira natural", 4990, QaShopAvailability.UNKNOWN)
-        ))
+        ), photoKey = "oratorio", detailPhotoKeys = listOf("oratorio", "oratorio-detalhe"))
     )
 }
 
-private data class QaShopQuote(
+internal data class QaShopQuote(
     val unitPriceMinor: Long,
     val shippingMinor: Long,
     val currency: String,
     val deliveryDays: Int
-) {
+) : java.io.Serializable {
     val totalMinor: Long get() = unitPriceMinor + shippingMinor
 }
 
-private fun formatQaShopPrice(amountMinor: Long, currencyCode: String): String =
+internal fun formatQaShopPrice(amountMinor: Long, currencyCode: String): String =
     NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")).apply {
         currency = java.util.Currency.getInstance(currencyCode)
     }.format(BigDecimal.valueOf(amountMinor, 2))
 
-private fun QaShopVariant.testQuote(): QaShopQuote? =
-    if (availability == QaShopAvailability.IN_STOCK) {
-        QaShopQuote(unitPriceMinor, shippingMinor = 890, currency = currency, deliveryDays = 5)
+internal fun QaShopVariant.testQuote(): QaShopQuote? =
+    if (availability == QaShopAvailability.IN_STOCK && availableQuantity > 0 && currency == "BRL") {
+        QaShopQuote(unitPriceMinor, shippingMinor, currency, deliveryDays)
     } else null
 
 private enum class QaShopOrderStage(val label: String) {
@@ -114,13 +117,15 @@ internal fun QaShopScreen(
     loadCatalog: (suspend () -> List<QaShopProduct>)? = null,
     onClose: () -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
     var orderId by rememberSaveable { mutableStateOf<String?>(null) }
     var orderSummary by rememberSaveable { mutableStateOf("") }
     var supplierSubmission by rememberSaveable { mutableStateOf<String?>(null) }
     var orderStage by rememberSaveable { mutableStateOf(QaShopOrderStage.PENDING) }
     var showOrder by rememberSaveable { mutableStateOf(false) }
     var checkoutMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var addedMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCart by rememberSaveable { mutableStateOf(false) }
+    var cart by rememberSaveable { mutableStateOf(arrayListOf<QaCartLine>()) }
     val checkoutScope = rememberCoroutineScope()
     var confirmation by remember { mutableStateOf<Job?>(null) }
     var confirming by remember { mutableStateOf(false) }
@@ -139,19 +144,22 @@ internal fun QaShopScreen(
     }
     val products = refreshedProducts ?: catalog?.getOrNull().orEmpty()
     var category by rememberSaveable { mutableStateOf<String?>(null) }
+    var search by rememberSaveable { mutableStateOf("") }
     var productId by rememberSaveable { mutableStateOf<String?>(null) }
     val product = products.firstOrNull { it.id == productId }
     var selectedVariantId by rememberSaveable(productId) { mutableStateOf<String?>(null) }
     val selectedVariant = product?.variants?.let { variants ->
-        variants.firstOrNull { it.id == selectedVariantId } ?: variants.firstOrNull()
+        if (selectedVariantId == null) variants.firstOrNull()
+        else variants.firstOrNull { it.id == selectedVariantId }
     }
     val quote = selectedVariant?.testQuote()
     val catalogState = rememberLazyListState()
     val goBack: () -> Unit = {
         confirmation?.cancel()
-        confirming = false
         checkoutMessage = null
-        if (product == null) onClose() else productId = null
+        addedMessage = null
+        if (showCart) showCart = false
+        else if (productId == null) onClose() else productId = null
     }
 
     val currentOrderId = orderId
@@ -170,6 +178,95 @@ internal fun QaShopScreen(
     }
 
     BackHandler(onBack = goBack)
+    val openCart = {
+        checkoutMessage = null
+        showCart = true
+    }
+    if (showCart) {
+        val activeOrder = currentOrderId != null && !orderStage.isClosed
+        fun checkCart(accept: Boolean) {
+            if (confirming || cart.isEmpty() || (accept && (activeOrder || qaCartTotals(cart) == null))) return
+            val snapshot = cart.toList()
+            confirming = true
+            checkoutMessage = null
+            confirmation = checkoutScope.launch {
+                try {
+                    val latest = readCatalog()
+                    // Cancelling on Back must prevent a delayed response creating an order.
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val fresh = qaCartRefresh(snapshot, latest)
+                    refreshedProducts = latest
+                    cart = fresh
+                    val totals = qaCartTotals(fresh)
+                    when {
+                        totals == null -> checkoutMessage =
+                            "Um item ficou indisponível ou não tem estoque suficiente. Ajuste ou remova o item."
+                        qaCartQuoteChanged(snapshot, fresh) -> checkoutMessage =
+                            "A cotação mudou. Confira os valores e confirme novamente."
+                        !accept -> checkoutMessage = "Preço e estoque conferidos."
+                        else -> {
+                            orderId = java.util.UUID.randomUUID().toString()
+                            orderStage = QaShopOrderStage.PENDING
+                            supplierSubmission = null
+                            val count = fresh.sumOf { it.quantity }
+                            orderSummary = "$count un. · Total simulado: ${formatQaShopPrice(totals.total, "BRL")}"
+                            cart = arrayListOf()
+                            showCart = false
+                            showOrder = true
+                        }
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    checkoutMessage = "Não foi possível conferir o carrinho. Seus itens foram mantidos."
+                } finally {
+                    confirming = false
+                }
+            }
+        }
+        val displayedCart = cart
+        QaShopCart(displayedCart, confirming, activeOrder, checkoutMessage, goBack,
+            onQuantity = { line, quantity ->
+                if (!confirming && quantity >= 0 &&
+                    (quantity < line.quantity || quantity <= line.availableQuantity)) {
+                    cart = cart.mapNotNullTo(ArrayList()) {
+                        if (it == line) {
+                            if (quantity == 0) null else it.copy(quantity = quantity)
+                        } else it
+                    }
+                }
+            },
+            onConfirm = {
+                // Reject a queued click from a rendering made before a quote changed.
+                if (cart == displayedCart) checkCart(accept = true)
+            },
+            onRefresh = { checkCart(accept = false) },
+            onViewOrder = { showOrder = true },
+        )
+        return
+    }
+    if (productId != null && product == null) {
+        LazyColumn(
+            Modifier.fillMaxSize().testTag("atrio-qa-shop-product"),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { TextButton(onClick = goBack) { Text("Voltar ao catálogo") } }
+            val result = catalog
+            when {
+                result == null -> item { CircularProgressIndicator(); Text("Carregando produto") }
+                result.isFailure -> item {
+                    Text("Não foi possível carregar o produto.")
+                    TextButton(onClick = { attempt++ }) { Text("Tentar novamente") }
+                }
+                else -> item {
+                    Text("Este produto não está mais disponível.",
+                        Modifier.testTag("atrio-qa-shop-missing-product"))
+                }
+            }
+        }
+        return
+    }
     if (product != null) {
         LazyColumn(
             Modifier.fillMaxSize().testTag("atrio-qa-shop-product"),
@@ -177,79 +274,47 @@ internal fun QaShopScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { TextButton(onClick = goBack) { Text("Voltar ao catálogo") } }
-            item { SectionTitle(product.name) }
-            item { Text(product.description) }
-            if (product.variants.size > 1) {
-                items(product.variants, key = { it.id }) { variant ->
-                    FilterChip(
-                        selected = selectedVariant == variant,
-                        enabled = !confirming,
-                        onClick = {
-                            selectedVariantId = variant.id
-                            checkoutMessage = null
-                        },
-                        label = { Text(variant.label) }
-                    )
+            item { QaShopCartLink(cart.sumOf { it.quantity }, openCart) }
+            item(key = "product-gallery") {
+                QaShopDetailGallery(product, selectedVariant)
+            }
+            item(key = "product-description") { QaShopDetailDescription(product) }
+            if (product.variants.isNotEmpty()) {
+                item(key = "product-variants") {
+                    QaShopVariantOptions(product.variants, selectedVariant?.id, !confirming) { variant ->
+                        selectedVariantId = variant.id
+                        addedMessage = null
+                    }
                 }
             }
-            selectedVariant?.let { variant ->
-                item { Text(formatQaShopPrice(variant.unitPriceMinor, variant.currency), Modifier.testTag("atrio-qa-shop-price")) }
-                item { Text(variant.availability.label, Modifier.testTag("atrio-qa-shop-stock")) }
-            }
-            quote?.let { current ->
-                item {
-                    Text("Frete simulado: ${formatQaShopPrice(current.shippingMinor, current.currency)}")
-                }
-                item {
-                    Text("Total simulado: ${formatQaShopPrice(current.totalMinor, current.currency)}",
-                        Modifier.testTag("atrio-qa-shop-quote-total"))
-                }
-                item { Text("Prazo estimado: ${current.deliveryDays} dias úteis") }
+            item(key = "product-offer") { QaShopDetailOffer(selectedVariant, quote) }
+            addedMessage?.let { message ->
+                item(key = "product-cart-message") { QaShopDetailFeedback(message) }
             }
             item {
-                TextButton(enabled = quote != null && !confirming, onClick = {
-                    val acceptedQuote = quote ?: return@TextButton
-                    val variantId = selectedVariant?.id ?: return@TextButton
-                    if (confirming) return@TextButton
-                    confirming = true
-                    checkoutMessage = null
-                    confirmation = checkoutScope.launch {
-                        try {
-                            val freshProducts = readCatalog()
-                            val freshVariant = freshProducts.firstOrNull { it.id == product.id }
-                                ?.variants?.firstOrNull { it.id == variantId }
-                            val freshQuote = freshVariant?.testQuote()
-                            if (freshQuote != acceptedQuote) {
-                                refreshedProducts = freshProducts
-                                checkoutMessage = if (freshQuote == null) {
-                                    "A variante selecionada ficou indisponível."
-                                } else {
-                                    "A cotação mudou. Confira os valores e confirme novamente."
-                                }
-                                return@launch
-                            }
-                            uriHandler.openUri(QA_CHECKOUT_URL)
-                            if (orderId == null || orderStage.isClosed) {
-                                orderId = java.util.UUID.randomUUID().toString()
-                                orderStage = QaShopOrderStage.PENDING
-                                supplierSubmission = null
-                                orderSummary = "${product.name} · ${formatQaShopPrice(acceptedQuote.totalMinor, acceptedQuote.currency)}"
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            checkoutMessage = "Não foi possível confirmar a cotação ou abrir a página de teste."
-                        } finally {
-                            confirming = false
-                        }
+                val existing = cart.firstOrNull { it.productId == product.id && it.variantId == selectedVariant?.id }
+                val limit = if (quote != null && selectedVariant != null) {
+                    selectedVariant.availableQuantity.coerceIn(0, QA_CART_MAX_QUANTITY)
+                } else 0
+                TextButton(
+                    enabled = limit > (existing?.quantity ?: 0),
+                    modifier = Modifier.testTag("atrio-qa-shop-checkout"),
+                    onClick = {
+                        val variant = selectedVariant ?: return@TextButton
+                        val line = cart.firstOrNull { it.productId == product.id && it.variantId == variant.id }
+                        val currentOffer = qaCartOffer(product, variant, 1)
+                        if ((line?.quantity ?: 0) >= currentOffer.availableQuantity) return@TextButton
+                        selectedVariantId = variant.id
+                        cart = if (line == null) ArrayList(cart + currentOffer)
+                        else cart.mapTo(ArrayList()) { if (it == line) it.copy(quantity = it.quantity + 1) else it }
+                        addedMessage = "Adicionado ao carrinho."
                     }
-                }) { Text("Abrir página de teste") }
+                ) { Text("Adicionar ao carrinho") }
+                if (limit > 0 && (existing?.quantity ?: 0) >= limit) Text("Limite disponível no carrinho.")
             }
             if (currentOrderId != null) item {
                 TextButton(onClick = { showOrder = true }) { Text("Ver pedido simulado") }
             }
-            if (confirming) item { Text("Conferindo disponibilidade e preço…") }
-            checkoutMessage?.let { message -> item { Text(message) } }
         }
     } else {
         LazyColumn(
@@ -261,6 +326,7 @@ internal fun QaShopScreen(
             item { TextButton(onClick = goBack) { Text("Voltar ao Início") } }
             item { SectionTitle("Átrio Loja") }
             item { Text("Catálogo fictício para QA") }
+            item { QaShopCartLink(cart.sumOf { it.quantity }, openCart) }
             if (currentOrderId != null) item {
                 TextButton(onClick = { showOrder = true }) { Text("Ver pedido simulado") }
             }
@@ -278,32 +344,41 @@ internal fun QaShopScreen(
                 else -> {
                     val categories = products.distinctBy { it.categoryId }
                     val selectedCategory = category?.takeIf { id -> categories.any { it.categoryId == id } }
+                    val matches = qaShopCatalogMatches(products, search, selectedCategory)
                     item { TextButton(onClick = { attempt++ }) { Text("Atualizar catálogo") } }
-                    item {
-                        FilterChip(
-                            selected = selectedCategory == null,
-                            onClick = { category = null },
-                            label = { Text("Todos") }
-                        )
+                    item(key = "shop-catalog-controls") {
+                        QaShopCatalogControls(search, selectedCategory, categories,
+                            // The editor belongs to a lazy item. Do not scroll it out
+                            // of composition on each keystroke while the IME is visible.
+                            onSearchChange = { updated -> search = updated },
+                            onCategoryChange = { updated ->
+                                category = updated
+                                catalogState.requestScrollToItem(0)
+                            })
                     }
-                    items(categories) { option ->
-                        FilterChip(
-                            selected = selectedCategory == option.categoryId,
-                            onClick = { category = option.categoryId },
-                            label = { Text(option.category) }
-                        )
-                    }
-                    items(products.filter { selectedCategory == null || it.categoryId == selectedCategory }, key = { it.id }) { item ->
-                        OutlinedCard(
-                            onClick = { productId = item.id },
-                            modifier = Modifier.fillMaxWidth().testTag("atrio-qa-shop-product-${item.id}")
-                        ) {
-                            Text(item.name, Modifier.padding(16.dp))
+                    if (matches.isEmpty()) {
+                        item(key = "shop-catalog-no-results") {
+                            Text("Nenhum produto encontrado.", Modifier.testTag("atrio-qa-shop-no-results"))
+                            TextButton(onClick = {
+                                search = ""
+                                category = null
+                                catalogState.requestScrollToItem(0)
+                            }) { Text("Limpar filtros") }
                         }
+                    }
+                    items(matches, key = { "catalog-product-${it.id}" }) { item ->
+                        QaShopCatalogCard(item, onOpen = { productId = item.id })
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun QaShopCartLink(count: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.testTag("qa-shop-open-cart")) {
+        Text("Ver carrinho ($count)")
     }
 }
 

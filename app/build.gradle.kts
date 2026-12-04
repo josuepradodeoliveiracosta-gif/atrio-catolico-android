@@ -572,6 +572,11 @@ android {
         }
     }
 
+    // Keep the QA image loader, dependency, and artwork out of the other build types.
+    buildTypes.names.filterNot { it == "qaGeral" }.forEach { buildType ->
+        sourceSets.getByName(buildType).java.srcDir("src/nonQaShop/kotlin")
+    }
+
     if (atrioQaGeralCelularFicticio) {
         sourceSets.getByName("qaGeral").manifest.srcFile("src/qaGeral/AndroidManifest.ficticio.xml")
     } else if (atrioQaConversationNoticeLab) {
@@ -718,6 +723,7 @@ dependencies {
     // Custom buildType nao herda dependencies de debugImplementation.
     // A Activity sintetica e necessaria a createAndroidComposeRule<ComponentActivity>().
     add("qaGeralImplementation", "androidx.compose.ui:ui-test-manifest")
+    add("qaGeralImplementation", "io.coil-kt.coil3:coil-compose:3.4.0")
 
     // Somente APK instrumentation de teste: nunca integra a versão publicada.
     androidTestImplementation(composeBom)
