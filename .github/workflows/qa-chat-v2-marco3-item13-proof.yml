@@ -35,7 +35,7 @@ jobs:
       SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
       SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
       # Candidato sob teste. Não substitui a referência do workflow oficial.
-      CONVERSATIONS_CANDIDATE_BLOB: 38129250000b67bf8ed7e07f4482e7e2a9a90b3c
+      CONVERSATIONS_CANDIDATE_BLOB: 8ae9eb32e21e713add58f22de093dcf3d490aba5
       # Perfil V5: blobs históricos preservados; evidência independente na execução 47321641422.
       CONTRIBUTION_AUDITED_BLOB: f76dd289ced802d908fd1fd810f270bfd3c332e6
     steps:

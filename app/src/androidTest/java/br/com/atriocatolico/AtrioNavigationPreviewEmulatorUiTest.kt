@@ -356,7 +356,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
         var held = com.google.android.gms.tasks.TaskCompletionSource<com.google.firebase.firestore.QuerySnapshot>()
         val response = java.util.concurrent.atomic.AtomicReference<com.google.firebase.firestore.QuerySnapshot>()
         val room = db.document(path)
-        val feed = AtrioChatHistory(room.collection("messages"), 1,
+        fun newHistory(anchor: String? = null) = AtrioChatHistory(room.collection("messages"), 1,
+            restoreAnchorId = anchor,
             canRead = { selected != null && auth.currentUser === selected },
             onDepth = {}, onDenied = { error("Leitura isolada rejeitada.") },
             readPage = { query ->
@@ -370,9 +371,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
                     } else task
                 }
             })
+        val feed = newHistory()
+        val displayed = mutableStateOf(feed)
         val memory = AtrioChatReadingMemory()
         compose.setContent {
-            val rows = if (feed.restoring) emptyList() else feed.documents
+            val current = displayed.value
+            val rows = if (current.restoring) emptyList() else current.documents
             val state = rememberAtrioChatReadingState(memory, path, rows.map { it.id }, false)
             LazyColumn(Modifier.fillMaxSize().testTag("chat-cursor-viewport"), state = state) {
                 items(rows, key = { it.id }) { row ->
@@ -434,31 +438,44 @@ class AtrioNavigationPreviewEmulatorUiTest {
             list.performScrollToIndex(41)
             compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
             // A failed older page during reentry must not replace the saved anchor.
-            val savedAnchor = compose.runOnIdle { requireNotNull(memory.anchor(path)) }
+            val savedAnchor = compose.runOnIdle {
+                memory.setAnchor(path, AtrioChatAnchor(id(41), 0))
+                requireNotNull(memory.anchor(path))
+            }
+            // Reentry remembers a single page, but the saved ID is now beyond the first 80 rows.
+            val restorer = newHistory(savedAnchor.messageId)
             compose.runOnIdle {
-                holdAt = reads + 2 // Initial read, then automatic restoration of an older page.
+                feed.stop()
+                displayed.value = restorer
+                holdAt = reads + 2
                 held = com.google.android.gms.tasks.TaskCompletionSource()
-                feed.start()
+                restorer.start()
             }
             compose.waitUntil(25_000) { response.get() != null }
             response.set(null)
             held.setException(FirebaseFirestoreException("Falha transitória da fixture",
                 FirebaseFirestoreException.Code.UNAVAILABLE))
-            compose.waitUntil(25_000) { feed.error && !feed.loading }
+            compose.waitUntil(25_000) { restorer.error && !restorer.loading }
             compose.runOnIdle {
-                assertEquals(true, feed.restoring)
+                assertEquals(true, restorer.restoring)
                 assertEquals(savedAnchor, memory.anchor(path))
+                holdAt = -1
+                restorer.loadOlderOrRetry()
+            }
+            compose.waitUntil(25_000) { !restorer.restoring && restorer.documents.any { it.id == id(41) } }
+            compose.onNodeWithText("[Mensagem removida]").assertIsDisplayed()
+            compose.runOnIdle {
                 holdAt = reads + 1
                 held = com.google.android.gms.tasks.TaskCompletionSource()
-                feed.loadOlderOrRetry()
+                restorer.loadOlderOrRetry()
             }
             compose.waitUntil(25_000) { response.get() != null }
             // A result from the old account/closed screen may not repopulate it.
-            compose.runOnIdle { feed.stop(); auth.signOut() }
+            compose.runOnIdle { restorer.stop(); auth.signOut() }
             held.setResult(requireNotNull(response.getAndSet(null)))
             compose.waitForIdle()
-            assertEquals(emptyList<String>(), feed.documents.map { it.id })
-        } finally { compose.runOnIdle { feed.stop() } }
+            assertEquals(emptyList<String>(), restorer.documents.map { it.id })
+        } finally { compose.runOnIdle { displayed.value.stop() } }
     }
 
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {

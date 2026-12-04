@@ -33,6 +33,7 @@ internal class AtrioChatHistory(
     private val canRead: () -> Boolean,
     private val onDepth: (Int) -> Unit,
     private val onDenied: () -> Unit,
+    private val restoreAnchorId: String? = null,
     private val readPage: (Query) -> Task<QuerySnapshot> = { it.get(Source.SERVER) },
 ) {
     private val ordered = messages.orderBy("createdAt", Query.Direction.DESCENDING)
@@ -54,7 +55,7 @@ internal class AtrioChatHistory(
         private set
     var hasOlder by mutableStateOf(false)
         private set
-    var restoring by mutableStateOf(desiredPages > 1)
+    var restoring by mutableStateOf(desiredPages > 1 || restoreAnchorId != null)
         private set
     var error by mutableStateOf(false)
         private set
@@ -65,7 +66,7 @@ internal class AtrioChatHistory(
         active = true
         fatal = false
         error = false
-        restoring = desiredPages > 1
+        restoring = desiredPages > 1 || restoreAnchorId != null
         load()
     }
 
@@ -192,7 +193,8 @@ internal class AtrioChatHistory(
                 onDepth(segments.size)
                 return@addOnCompleteListener
             }
-            val sliding = start == null && desiredPages == 1
+            val sliding = start == null && desiredPages == 1 &&
+                (restoreAnchorId == null || !more || raw.take(AtrioChatPageSize).any { it.id == restoreAnchorId })
             val interval = when {
                 sliding -> query.limit((AtrioChatPageSize + 1).toLong())
                 end == null -> query
@@ -228,7 +230,9 @@ internal class AtrioChatHistory(
                         hasOlder = more
                     }
                     loading = false
-                    if (!hasOlder || segments.size >= desiredPages) {
+                    val anchorFound = restoreAnchorId == null ||
+                        segments.any { it.rows.orEmpty().any { row -> row.id == restoreAnchorId } }
+                    if (!hasOlder || (segments.size >= desiredPages && anchorFound)) {
                         restoring = false
                         onDepth(segments.size)
                     }

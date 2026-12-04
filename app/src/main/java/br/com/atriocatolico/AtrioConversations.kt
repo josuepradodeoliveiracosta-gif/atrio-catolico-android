@@ -730,6 +730,7 @@ private fun AtrioChatThread(
             AtrioChatHistory(ref.collection("messages"), chatReading.limit(chatId) / AtrioChatPageSize,
                 canRead = { readHistory && chat != null && sameSession() },
                 onDepth = { chatReading.setLimit(chatId, it * AtrioChatPageSize) },
+                restoreAnchorId = chatReading.anchor(chatId)?.messageId,
                 onDenied = {
                     chatReading.forget(chatId)
                     accessDenied = true
