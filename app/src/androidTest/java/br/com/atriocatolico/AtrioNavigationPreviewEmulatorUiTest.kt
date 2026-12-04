@@ -882,7 +882,14 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 return result
             }
             compose.waitUntil(15_000) { observedOrder().containsAll(tags) }
-            assertEquals("Ordem dos destinos na árvore acessível", tags, observedOrder())
+            assertEquals("Destinos únicos na árvore acessível", tags.size, observedOrder().size)
+            // Raw child indices reflect drawing order, not the native traversal relationship.
+            fun assertSegmentOrder() {
+                val recent = requireNotNull(root()?.findVisibleTag("atrio-feed-recentes"))
+                assertEquals("Recentes é lido antes de Seguindo", "atrio-feed-seguindo",
+                    recent.traversalBefore?.viewIdResourceName)
+            }
+            assertSegmentOrder()
             for ((tag, label) in ordered) {
                 val node = requireNotNull(root()?.findVisibleTag(tag))
                 assertTrue("Nome acessível: $label", node.exposesLabel(label))
@@ -898,8 +905,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 assertEquals(ordered.filterNot { it.first in setOf("atrio-feed-heading", "atrio-feed-recentes") }
                     .map { it.second }, actions)
             }
+            compose.onNodeWithTag("atrio-feed-seguindo").assertIsSelected()
+            assertSegmentOrder()
             assertTrue(talkBackActive())
-            android.util.Log.i("AtrioFeedTalkBack", "ordem_arvore=ok foco_e_ativacao=ok fonte=200% largura_dp=288")
+            android.util.Log.i("AtrioFeedTalkBack", "ordem_filtros=ok foco_e_ativacao=ok fonte=200% largura_dp=288")
         }
     }
 

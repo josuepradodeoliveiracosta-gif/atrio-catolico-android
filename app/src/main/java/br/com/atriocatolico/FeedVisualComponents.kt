@@ -19,8 +19,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,12 +88,16 @@ internal fun FeedVisualFilters(
     onQuestions: () -> Unit,
 ) {
     val sorting: @Composable (Modifier) -> Unit = { modifier ->
-        SingleChoiceSegmentedButtonRow(modifier.testTag("atrio-feed-source")) {
+        // The selected Material segment draws above its neighbour; keep spoken order stable.
+        SingleChoiceSegmentedButtonRow(
+            modifier.testTag("atrio-feed-source").semantics { isTraversalGroup = true },
+        ) {
             SegmentedButton(
                 selected = !following,
                 onClick = onRecent,
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-recentes"),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-recentes")
+                    .semantics { traversalIndex = 0f },
                 icon = {},
                 label = { Text("Recentes", style = MaterialTheme.typography.labelLarge) },
             )
@@ -99,7 +105,8 @@ internal fun FeedVisualFilters(
                 selected = following,
                 onClick = onFollowing,
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-seguindo"),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-seguindo")
+                    .semantics { traversalIndex = 1f },
                 icon = {},
                 label = { Text("Seguindo", style = MaterialTheme.typography.labelLarge) },
             )
