@@ -31,7 +31,9 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import java.net.HttpURLConnection
@@ -154,6 +156,175 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithText(
                 if (season == LiturgicalCalendarBR.Season.TRIDUUM) "No silêncio, aguardamos a Ressurreição."
                 else season.message).assertIsDisplayed()
+        }
+    }
+
+    @Test fun directRetryAfterLostAckKeepsDraftAndCommitsExactlyOnce() =
+        assertDirectRetryAfterLostAck(removeBeforeRetry = false)
+
+    @Test fun directRetryAfterRemovalDoesNotRestoreMessageOrLockComposer() =
+        assertDirectRetryAfterLostAck(removeBeforeRetry = true)
+
+    private fun assertDirectRetryAfterLostAck(removeBeforeRetry: Boolean) {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val app = FirebaseApp.initializeApp(compose.activity, FirebaseOptions.Builder()
+            .setApplicationId("1:1234567890:android:atrioqa")
+            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(),
+            "chat-send-qa-$removeBeforeRetry")
+        val auth = FirebaseAuth.getInstance(app)
+        val db = FirebaseFirestore.getInstance(app)
+        auth.useEmulator("127.0.0.1", 9099)
+        db.useEmulator("127.0.0.1", 8089)
+        fun <T> await(task: com.google.android.gms.tasks.Task<T>): T =
+            Tasks.await(task, 25, TimeUnit.SECONDS)
+        try {
+            patchEmulatorDocument("app_config/conversations", """{
+                "enabled":{"booleanValue":true},
+                "minorPolicyApproved":{"booleanValue":true},
+                "safetyReviewVersion":{"stringValue":"2026-11-safety-v1"},
+                "version":{"stringValue":"${AtrioChatPolicy.VERSION}"},
+                "deleteEnabled":{"booleanValue":true},
+                "deleteWindowMinutes":{"integerValue":"30"}
+            }""")
+            val nonce = System.currentTimeMillis()
+            val email = "send.$nonce@qa.invalid"
+            val password = "QaEmulator2026!"
+            val uid = requireNotNull(await(auth.createUserWithEmailAndPassword(email, password)).user).uid
+            // Somente a fixture local representa um adulto já habilitado. As Rules permanecem intactas.
+            check(app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089")
+            val authFixture = URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-atrio-v11/accounts:update")
+                .openConnection() as HttpURLConnection
+            try {
+                authFixture.instanceFollowRedirects = false
+                authFixture.requestMethod = "POST"
+                authFixture.connectTimeout = 5_000
+                authFixture.readTimeout = 15_000
+                authFixture.setRequestProperty("Authorization", "Bearer owner")
+                authFixture.setRequestProperty("Content-Type", "application/json")
+                authFixture.doOutput = true
+                authFixture.outputStream.use {
+                    it.write(org.json.JSONObject().put("localId", uid).put("emailVerified", true)
+                        .toString().toByteArray())
+                }
+                check(authFixture.responseCode in 200..299) { "Verificação fictícia recusada." }
+            } finally { authFixture.disconnect() }
+            auth.signOut()
+            val verified = requireNotNull(await(auth.signInWithEmailAndPassword(email, password)).user)
+            assertEquals(uid, verified.uid)
+            assertEquals(true, await(verified.getIdToken(true)).claims["email_verified"])
+            val peer = "send-peer-$nonce"
+            val reviewedUntil = java.time.Instant.ofEpochMilli(nonce).plusSeconds(3_600)
+            for (participant in listOf(uid, peer)) {
+                patchEmulatorDocument("users/$participant/chatAgeEligibility/current", """{
+                    "status":{"stringValue":"eligible"},
+                    "minimumAge":{"integerValue":"18"},
+                    "policyVersion":{"stringValue":"2026-11-18plus-qa-v1"},
+                    "reviewExpiresAt":{"timestampValue":"$reviewedUntil"}
+                }""")
+            }
+            val chat = AtrioChatPolicy.id(uid, peer)
+            val path = "chats/$chat"
+            val whenCreated = java.time.Instant.ofEpochMilli(nonce).toString()
+            patchEmulatorDocument(path, """{
+                "participants":{"arrayValue":{"values":[{"stringValue":"$uid"},{"stringValue":"$peer"}]}},
+                "requesterUid":{"stringValue":"$uid"},"recipientUid":{"stringValue":"$peer"},
+                "status":{"stringValue":"accepted"},"initialId":{"stringValue":"initial"},
+                "lastMessageId":{"stringValue":"initial"},"lastSenderUid":{"stringValue":"$peer"},
+                "lastPreview":{"stringValue":"Mensagem anterior"},
+                "unreadRequester":{"integerValue":"0"},"unreadRecipient":{"integerValue":"0"},
+                "createdAt":{"timestampValue":"$whenCreated"},"updatedAt":{"timestampValue":"$whenCreated"}
+            }""")
+            patchEmulatorDocument("users/$uid/chatInboxByPeer/$peer/entries/$chat", """{
+                "chatId":{"stringValue":"$chat"},"ownerUid":{"stringValue":"$uid"},
+                "peerUid":{"stringValue":"$peer"},"status":{"stringValue":"accepted"},
+                "lastPreview":{"stringValue":"Mensagem anterior"},"updatedAt":{"timestampValue":"$whenCreated"}
+            }""")
+            patchEmulatorDocument("$path/messages/initial", """{
+                "uid":{"stringValue":"$peer"},"kind":{"stringValue":"text"},
+                "text":{"stringValue":"Mensagem anterior"},"createdAt":{"timestampValue":"$whenCreated"}
+            }""")
+            val serverIndex = await(db.collection("users/$uid/chatInboxByPeer/$peer/entries")
+                .limit(20).get(Source.SERVER))
+            assertEquals(listOf(chat), serverIndex.documents.map { it.id })
+            val attempts = mutableListOf<AtrioDirectSend.Attempt>()
+            val ack = com.google.android.gms.tasks.TaskCompletionSource<Unit>()
+            val reading = AtrioChatReadingMemory()
+            val account = auth.currentUser
+            val senderState = AtrioDirectSend { account != null && auth.currentUser === account }
+            val open = mutableStateOf(true)
+            compose.setContent {
+                AtrioTheme {
+                    if (open.value) AtrioConversationsScreen(db, uid, onBack = {}, initialChatId = chat,
+                        chatReading = reading, sessionDirectSend = senderState, directTextSubmit = { room, sender, attempt ->
+                            attempts.add(attempt)
+                            val submitted = submitAtrioDirectText(room, sender, attempt)
+                            if (attempts.size == 1) submitted.continueWithTask { result ->
+                                if (result.isSuccessful) ack.task else result
+                            } else submitted
+                        })
+                }
+            }
+            fun waitEnabled(tag: String) = compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag(tag) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+            }
+            fun waitStatus(text: String) = compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag("atrio-direct-send-status") and hasText(text, substring = true))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            waitEnabled("atrio-chat-composer")
+            val text = "Mensagem fictícia com confirmação perdida."
+            compose.onNodeWithTag("atrio-chat-composer").performTextInput(text)
+            compose.onNodeWithTag("atrio-chat-send").performClick()
+            waitStatus("Aguardando confirmação")
+            compose.onNodeWithTag("atrio-chat-send").assertIsNotEnabled()
+            val room = db.document(path)
+            val expires = System.nanoTime() + TimeUnit.SECONDS.toNanos(25)
+            var written = await(room.get(Source.SERVER))
+            while (written.getString("lastMessageId") == "initial" && System.nanoTime() < expires) {
+                Thread.sleep(150)
+                written = await(room.get(Source.SERVER))
+            }
+            val id = requireNotNull(written.getString("lastMessageId"))
+            assertNotEquals("initial", id)
+            assertEquals(text, written.getString("lastPreview"))
+            val message = room.collection("messages").document(id)
+            if (removeBeforeRetry) {
+                val removedText = "[Mensagem removida]"
+                // Use o cliente fictício autenticado e as Rules reais da suíte, não a API de fixture.
+                await(db.batch()
+                    .update(message, mapOf("text" to removedText, "deletedForAll" to true,
+                        "deletedAt" to FieldValue.serverTimestamp(), "editedText" to FieldValue.delete(),
+                        "reactions" to FieldValue.delete()))
+                    .update(room, "lastPreview", removedText)
+                    .commit())
+                assertEquals(true, await(message.get(Source.SERVER)).getBoolean("deletedForAll"))
+            }
+            ack.setException(FirebaseFirestoreException("Confirmação perdida na fixture",
+                FirebaseFirestoreException.Code.UNAVAILABLE))
+            waitStatus("Envio não confirmado")
+            compose.runOnIdle { open.value = false }
+            compose.waitForIdle()
+            compose.runOnIdle { open.value = true }
+            waitStatus("Envio não confirmado")
+            compose.onNodeWithTag("atrio-chat-composer").assertTextContains(text, substring = true)
+            compose.onNodeWithTag("atrio-chat-send").assertTextContains("Tentar novamente")
+            compose.onNodeWithTag("atrio-chat-send").performClick()
+            waitStatus("Mensagem enviada")
+            compose.runOnIdle { assertEquals(listOf(id, id), attempts.map { it.id }) }
+            waitEnabled("atrio-chat-composer")
+            assertEquals(setOf("initial", id), await(room.collection("messages").get(Source.SERVER))
+                .documents.map { it.id }.toSet())
+            val persisted = await(message.get(Source.SERVER))
+            assertEquals(if (removeBeforeRetry) "[Mensagem removida]" else text,
+                persisted.getString("text"))
+            if (removeBeforeRetry) assertEquals(true, persisted.getBoolean("deletedForAll"))
+            val finalRoom = await(room.get(Source.SERVER))
+            assertEquals(if (removeBeforeRetry) "[Mensagem removida]" else text,
+                finalRoom.getString("lastPreview"))
+            assertEquals(1L, finalRoom.getLong("unreadRecipient"))
+        } finally {
+            auth.signOut()
         }
     }
 

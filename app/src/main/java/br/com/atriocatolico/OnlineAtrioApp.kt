@@ -1014,6 +1014,12 @@ private fun OnlineCommunity(
     val chatReading = remember(db, uid, managedMessages, navigationPreview) {
         if (navigationPreview) AtrioChatReadingMemory() else null
     }
+    val conversationAuth = remember(db) { FirebaseAuth.getInstance(db.app) }
+    val directSendAccount = conversationAuth.currentUser?.takeIf { it.uid == uid }
+    val directSend = remember(conversationAuth, directSendAccount, chatReading) {
+        if (chatReading != null && directSendAccount != null && !BuildConfig.ATRIO_QA_INBOX_DISCOVERY)
+            AtrioDirectSend { conversationAuth.currentUser === directSendAccount } else null
+    }
     val availableNavigation = atrioNavigationDestinations(
         chat = conversationsQa,
         shop = atrioNavigationShopAvailable(localNavigationPreview, cellularNavigationPreview, qaShopEnabled),
@@ -1659,7 +1665,7 @@ private fun OnlineCommunity(
                     initialPeer = conversationPeer, initialChatId = noticeChatId,
                     blockedPeers = blockedMembers,
                     managedBlocks = managedBlocks, managedMessages = managedMessages,
-                    chatReading = chatReading
+                    chatReading = chatReading, sessionDirectSend = directSend
                 )
             } else if (forumRetired && detailId != null) {
                 EmptyState("📖", "Publicação indisponível", "Esta publicação não está mais disponível.",
