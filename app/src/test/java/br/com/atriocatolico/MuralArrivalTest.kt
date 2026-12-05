@@ -19,11 +19,11 @@ class MuralArrivalTest {
         assertFalse(tracker.observe(batch(question("own", 140, "me"), question("blocked", 200, "blocked"))))
         assertFalse(tracker.observe(null))
         assertFalse(tracker.observe(batch(question("backfill", 90))))
-        val second = batch(question("new", 150), question("new-2", 150))
+        val second = batch(question("new", 210), question("new-2", 210))
         assertTrue(tracker.observe(second))
         assertFalse(tracker.observe(second))
-        assertTrue(tracker.observe(batch(question("same-server-time", 150))))
-        assertFalse(tracker.observe(batch(question("new", 150))))
+        assertFalse(tracker.observe(batch(question("same-server-time", 210))))
+        assertFalse(tracker.observe(batch(question("new", 210))))
     }
 
     @Test fun asynchronousSourcesAndVisibilityChangesDoNotReplayHistory() {
@@ -44,6 +44,23 @@ class MuralArrivalTest {
         assertTrue(tracker.observe(MuralArrivalBatch(expanded, mapOf(
             "channel" to listOf(question("b", 340)), "timeline:other" to emptyList(),
         ))))
+    }
+
+    @Test fun blockedWindowAndPartiallyChangingTailNeverAnnounceOldQuestions() {
+        val tracker = MuralArrivalTracker("me")
+        val blockedWindow = (200L..211).map { question("blocked-$it", it, "blocked") }
+        assertFalse(tracker.observe(batch(*blockedWindow.toTypedArray())))
+        assertFalse(tracker.observe(batch(question("newly-loaded-history", 104), *blockedWindow.drop(1).toTypedArray())))
+        assertTrue(tracker.observe(batch(question("actually-new", 212))))
+    }
+
+    @Test fun oneShotMotionCannotReplayOnReturningToTheFeed() {
+        val latch = MuralMotionLatch()
+        assertFalse(latch.take(0))
+        assertTrue(latch.take(1))
+        assertFalse(latch.take(1))
+        assertTrue(latch.take(2))
+        assertFalse(latch.take(2))
     }
 
     @Test fun motionStartsAndEndsAtRestAndDoesNotMoveTheTarget() {

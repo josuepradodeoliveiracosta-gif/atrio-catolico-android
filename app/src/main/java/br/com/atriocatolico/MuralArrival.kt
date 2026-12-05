@@ -14,7 +14,6 @@ internal class MuralArrivalTracker(private val viewer: String) {
     private val cursors = mutableMapOf<String, Cursor>()
     private class Cursor {
         var newest = Long.MIN_VALUE
-        val seenAtNewest = hashSetOf<String>()
     }
 
     fun observe(batch: MuralArrivalBatch?): Boolean {
@@ -27,19 +26,24 @@ internal class MuralArrivalTracker(private val viewer: String) {
         for ((source, questions) in batch.bySource) {
             val previous = cursors[source]
             val cursor = previous ?: Cursor().also { cursors[source] = it }
-            val visible = questions.filterNot { it.author in batch.audience.blocked }
-            if (previous != null && visible.any {
-                it.author != viewer && (it.serverTime > cursor.newest ||
-                    it.serverTime == cursor.newest && it.id !in cursor.seenAtNewest)
+            if (previous != null && questions.any {
+                it.author != viewer && it.author !in batch.audience.blocked && it.serverTime > cursor.newest
             }) arrival = true
-            val high = visible.maxOfOrNull { it.serverTime } ?: continue
-            if (high > cursor.newest) {
-                cursor.newest = high
-                cursor.seenAtNewest.clear()
-            }
-            for (entry in visible) if (entry.serverTime == cursor.newest) cursor.seenAtNewest += entry.id
+            // Mesmo itens bloqueados delimitam a janela consultada. Assim um
+            // item antigo que reapareça na cauda não é confundido com novidade.
+            val high = questions.maxOfOrNull { it.serverTime } ?: continue
+            cursor.newest = maxOf(cursor.newest, high)
         }
         return arrival
+    }
+}
+
+internal class MuralMotionLatch {
+    private var lastConsumed = 0
+    fun take(signal: Int): Boolean {
+        if (signal <= lastConsumed) return false
+        lastConsumed = signal
+        return true
     }
 }
 

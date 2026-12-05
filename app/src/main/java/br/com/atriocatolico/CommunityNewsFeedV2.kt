@@ -67,6 +67,7 @@ internal fun CommunityNewsFeedV2(
     var muralUnread by rememberSaveable(uid) { mutableStateOf(false) }
     var muralSignal by remember(db, uid) { mutableStateOf(0) }
     val muralProgress = remember(db, uid) { Animatable(1f) }
+    val muralMotionLatch = remember(db, uid) { MuralMotionLatch() }
     if (muralOpen) {
         muralState.SaveableStateProvider(uid) {
             QuestionsMuralScreen(db, uid, blockedMembers) { muralOpen = false }
@@ -107,7 +108,7 @@ internal fun CommunityNewsFeedV2(
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, _ ->
             inForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            if (!inForeground) muralSignal = 0
+            if (!inForeground) muralMotionLatch.take(muralSignal)
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -127,8 +128,9 @@ internal fun CommunityNewsFeedV2(
         muralAlertReady = ready
     }
     LaunchedEffect(muralSignal, inForeground) {
+        val freshMotion = muralMotionLatch.take(muralSignal)
         muralProgress.snapTo(1f)
-        if (inForeground && muralUnread && muralSignal != 0 && ValueAnimator.areAnimatorsEnabled()) {
+        if (freshMotion && inForeground && muralUnread && ValueAnimator.areAnimatorsEnabled()) {
             muralProgress.snapTo(0f)
             muralProgress.animateTo(1f, tween(MURAL_ALERT_MOTION_MS, easing = LinearEasing))
         }
@@ -164,7 +166,7 @@ internal fun CommunityNewsFeedV2(
                         onPublish = onPublish,
                         onMural = {
                             muralUnread = false
-                            muralSignal = 0
+                            muralMotionLatch.take(muralSignal)
                             muralOpen = true
                         },
                         muralUnread = muralUnread,
