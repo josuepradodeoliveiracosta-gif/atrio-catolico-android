@@ -695,6 +695,49 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { compose.runOnIdle { displayed.value.stop() } }
     }
 
+    @Test fun shopDarkNarrowAtTwoHundredPercentKeepsProductAndCartReadable() {
+        val variant = QaShopVariant("madeira", "M", "Madeira natural", 2990,
+            QaShopAvailability.IN_STOCK)
+        val product = QaShopProduct("dark-compact", "tercos", "Terços",
+            "Terço de madeira para oração", "Produto fictício de teste.", listOf(variant))
+        val palette = liturgicalColors(LiturgicalCalendarBR.Day(
+            LiturgicalCalendarBR.Season.ADVENT, "", false, 4), dark = true)
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme(colorScheme = palette) {
+                    androidx.compose.material3.Surface {
+                        Box(Modifier.width(288.dp)) {
+                            QaShopScreen(loadCatalog = { listOf(product) }, onClose = {})
+                        }
+                    }
+                }
+            }
+        }
+        fun reveal(screen: String, tag: String): SemanticsNodeInteraction {
+            compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
+            return compose.onNodeWithTag(tag).assertIsDisplayed()
+        }
+        val catalog = "atrio-qa-shop-catalog"
+        val detail = "atrio-qa-shop-product"
+        val cart = "atrio-qa-shop-cart"
+        waitFor("atrio-qa-shop-search")
+        reveal(catalog, "atrio-qa-shop-product-dark-compact")
+        val price = "atrio-qa-shop-product-price-dark-compact"
+        compose.onNodeWithTag(price, useUnmergedTree = true).assertIsDisplayed()
+            .assertTextContains(formatQaShopPrice(2990, "BRL"))
+        compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true).assertIsDisplayed()
+        reveal(catalog, "atrio-qa-shop-product-dark-compact").performClick()
+        reveal(detail, "atrio-qa-shop-detail-title").assertTextContains(product.name)
+        reveal(detail, "atrio-qa-shop-checkout").assertIsEnabled().performClick()
+        reveal(detail, "qa-shop-open-cart").performClick()
+        reveal(cart, "qa-cart-plus-0").assertContentDescriptionEquals("Aumentar quantidade de Madeira natural")
+            .performClick()
+        reveal(cart, "qa-cart-quantity-0").assertTextContains("Quantidade: 2")
+        reveal(cart, "qa-cart-total").assertTextContains(formatQaShopPrice(6870, "BRL"), substring = true)
+        reveal(cart, "qa-cart-confirm").assertIsEnabled()
+    }
+
     @Test fun shopCatalogSearchFiltersImagesAndReturnsToSamePosition() {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
