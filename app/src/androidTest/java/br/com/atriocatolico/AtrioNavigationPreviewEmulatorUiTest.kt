@@ -174,6 +174,39 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertEquals(listOf("arquivar", "abrir"), actions) }
     }
 
+    @Test fun chatThreadComposerKeepsFieldAndActionSeparateAtLargeText() {
+        val draft = mutableStateOf("")
+        var sent = ""
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                    Box(Modifier.width(288.dp)) {
+                        ChatThreadComposer(
+                            stackAction = false,
+                            field = { modifier ->
+                                androidx.compose.material3.OutlinedTextField(draft.value,
+                                    { draft.value = it }, modifier.testTag("compact-thread-field"),
+                                    label = { Text("Mensagem") })
+                            },
+                            action = { modifier ->
+                                androidx.compose.material3.Button(onClick = { sent = draft.value },
+                                    modifier.testTag("compact-thread-send")) { Text("Enviar") }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        val field = compose.onNodeWithTag("compact-thread-field").assertIsDisplayed()
+        val send = compose.onNodeWithTag("compact-thread-send").assertIsDisplayed()
+        assertTrue(field.fetchSemanticsNode().boundsInRoot.bottom <=
+            send.fetchSemanticsNode().boundsInRoot.top)
+        field.performTextInput("Rascunho fictício")
+        send.performClick()
+        compose.runOnIdle { assertEquals("Rascunho fictício", sent) }
+    }
+
     @Test fun chatReadingPositionReturnsWithinSessionOnly() {
         val ids = (0..59).map { "Mensagem de teste $it" }
         val mounted = mutableStateOf(true)
@@ -356,9 +389,32 @@ class AtrioNavigationPreviewEmulatorUiTest {
                     .fetchSemanticsNodes().isNotEmpty()
             }
             waitEnabled("atrio-chat-composer")
+            compose.onNodeWithTag("atrio-thread-name").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-thread-day").assertIsDisplayed()
             val text = "Mensagem fictícia com confirmação perdida."
-            compose.onNodeWithTag("atrio-chat-composer").performTextInput(text)
-            compose.onNodeWithTag("atrio-chat-send").performClick()
+            val composer = compose.onNodeWithTag("atrio-chat-composer")
+            val sendButton = compose.onNodeWithTag("atrio-chat-send")
+            if (!removeBeforeRetry) {
+                val ime = android.view.WindowInsets.Type.ime()
+                composer.performClick()
+                compose.runOnUiThread { compose.activity.window.decorView.windowInsetsController?.show(ime) }
+                compose.waitUntil(12_000) {
+                    compose.activity.window.decorView.rootWindowInsets?.isVisible(ime) == true
+                }
+                val keyboardTop = compose.runOnIdle {
+                    val window = compose.activity.window
+                    compose.activity.windowManager.currentWindowMetrics.bounds.height() -
+                        window.decorView.rootWindowInsets.getInsets(ime).bottom
+                }
+                assertTrue("Campo e botão acima do teclado",
+                    composer.fetchSemanticsNode().boundsInWindow.bottom <= keyboardTop + 1 &&
+                    sendButton.fetchSemanticsNode().boundsInWindow.bottom <= keyboardTop + 1)
+            }
+            composer.performTextInput(text)
+            sendButton.performClick()
+            if (!removeBeforeRetry) compose.runOnUiThread {
+                compose.activity.window.decorView.windowInsetsController?.hide(android.view.WindowInsets.Type.ime())
+            }
             waitStatus("Aguardando confirmação")
             compose.onNodeWithTag("atrio-chat-send").assertIsNotEnabled()
             val room = db.document(path)
