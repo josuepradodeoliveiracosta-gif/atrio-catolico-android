@@ -64,7 +64,7 @@ private fun FeedTitleAndMural(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SectionTitle("Início", Modifier.weight(1f, fill = false).testTag("atrio-feed-heading"))
+        SectionTitle("Início", Modifier.weight(1f).testTag("atrio-feed-heading"))
         IconButton(
             onClick = onMural,
             modifier = Modifier.size(48.dp).testTag("atrio-feed-mural"),

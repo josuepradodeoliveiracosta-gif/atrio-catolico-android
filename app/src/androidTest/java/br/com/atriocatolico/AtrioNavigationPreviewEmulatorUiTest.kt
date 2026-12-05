@@ -71,10 +71,29 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag(tag).assertIsDisplayed().performClick().assertIsSelected()
     }
 
+    // O Launcher do sistema pode exibir um ANR por trás do app em runners
+    // sobrecarregados. Só fechar a janela desse processo no emulador fictício;
+    // ANRs do Átrio continuam visíveis e não são ignorados.
+    private fun clearPixelLauncherAnr(automation: UiAutomation) {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank() &&
+            Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val root = automation.rootInActiveWindow ?: return
+        if (root.packageName?.toString() != "android") return
+        if (root.findAccessibilityNodeInfosByText("Pixel Launcher isn't responding").isEmpty()) return
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(
+            "am force-stop --user 0 com.google.android.apps.nexuslauncher")).use { it.readBytes() }
+        compose.waitUntil(5_000) {
+            automation.rootInActiveWindow
+                ?.findAccessibilityNodeInfosByText("Pixel Launcher isn't responding").orEmpty().isEmpty()
+        }
+    }
+
     private fun capture(name: String) {
         require(name.matches(Regex("[a-z0-9-]+")))
         compose.waitForIdle()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        clearPixelLauncherAnr(automation)
         val dir = "/data/local/tmp/atrio-navigation-preview"
         ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("mkdir -p $dir")).use { it.readBytes() }
         val bitmap = automation.takeScreenshot() ?: error("Captura do QA indisponível")
@@ -452,6 +471,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val sendButton = compose.onNodeWithTag("atrio-chat-send")
             if (!removeBeforeRetry) {
                 val ime = android.view.WindowInsets.Type.ime()
+                clearPixelLauncherAnr(InstrumentationRegistry.getInstrumentation().uiAutomation)
                 composer.performClick()
                 compose.runOnUiThread { compose.activity.window.decorView.windowInsetsController?.show(ime) }
                 compose.waitUntil(12_000) {
@@ -1041,6 +1061,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             Build.HARDWARE in setOf("ranchu", "goldfish")) { "Somente emulador local de QA" }
         val automation = InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        clearPixelLauncherAnr(automation)
         fun shell(command: String): String =
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
                 .bufferedReader().use { it.readText().trim() }
@@ -1212,8 +1233,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val mural = bounds("atrio-feed-mural")
         val publish = bounds("atrio-home-publish")
         val source = bounds("atrio-feed-source")
-        assertTrue("Ícone na linha do título, alinhado à direita", mural.left >= title.right &&
-            mural.center.y in title.top..title.bottom)
+        assertTrue("Ícone à direita, no mesmo cabeçalho e separado de Publicar",
+            mural.left >= title.right && mural.right == publish.right &&
+                mural.center.y in title.top..title.bottom)
         assertTrue("Publicar mantém sua linha sem sobreposição", publish.top > maxOf(title.bottom, mural.bottom))
         assertTrue("Os filtros não encostam no cabeçalho", source.top > publish.bottom)
 
