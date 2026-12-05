@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   navigation:
-    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'qa/navegacao-publicacao-preview' || github.head_ref == 'integracao/navegacao-qa-celular' || github.head_ref == 'integracao/feed-v2-qa-celular' || github.head_ref == 'integracao/chat-v2-marco1' || github.head_ref == 'feature/inicio-liturgico-compacto' || github.head_ref == 'integracao/chat-v2-marco2' || github.head_ref == 'integracao/chat-v2-marco3' || github.head_ref == 'feature/loja-qa-vitrine' || github.head_ref == 'feature/abertura-aurora-capela' || github.head_ref == 'feature/inicio-feed-controles' || github.head_ref == 'feature/chat-inbox-visual' || github.head_ref == 'feature/loja-vitrine-visual')
+    if: github.event.pull_request.head.repo.full_name == github.repository && (github.head_ref == 'qa/navegacao-publicacao-preview' || github.head_ref == 'integracao/navegacao-qa-celular' || github.head_ref == 'integracao/feed-v2-qa-celular' || github.head_ref == 'integracao/chat-v2-marco1' || github.head_ref == 'feature/inicio-liturgico-compacto' || github.head_ref == 'integracao/chat-v2-marco2' || github.head_ref == 'integracao/chat-v2-marco3' || github.head_ref == 'feature/loja-qa-vitrine' || github.head_ref == 'feature/abertura-aurora-capela' || github.head_ref == 'feature/inicio-feed-controles' || github.head_ref == 'feature/chat-inbox-visual' || github.head_ref == 'feature/loja-vitrine-visual' || github.head_ref == 'feature/canais-seguindo-visual')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

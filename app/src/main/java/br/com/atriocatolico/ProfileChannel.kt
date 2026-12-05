@@ -156,8 +156,13 @@ internal fun ChannelEditor(ref: DocumentReference, initial: DocumentSnapshot, on
 }
 
 @Composable
-internal fun FeedThumbnail(image: Blob?) {
-    if (image == null) return
+internal fun FeedThumbnail(
+    image: Blob?, modifier: Modifier = Modifier.size(72.dp), fallback: @Composable () -> Unit = {},
+) {
+    if (image == null) {
+        fallback()
+        return
+    }
     var bitmap by remember(image) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(image) {
         bitmap = withContext(Dispatchers.IO) {
@@ -169,7 +174,9 @@ internal fun FeedThumbnail(image: Blob?) {
             } else null
         }
     }
-    bitmap?.let { Image(it.asImageBitmap(), contentDescription = null, modifier = Modifier.size(72.dp)) }
+    val decoded = bitmap
+    if (decoded == null) fallback()
+    else Image(decoded.asImageBitmap(), contentDescription = null, modifier = modifier)
 }
 
 @Composable

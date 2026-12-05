@@ -1290,6 +1290,44 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-feed-channel").assertDoesNotExist()
     }
 
+    @Test fun channelsStatesStayDistinctAndRetryAtLargeText() {
+        val state = mutableStateOf(ChannelsLoadState.Loading)
+        var ownOpened = false
+        var cardOpened = false
+        compose.setContent {
+            val d = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale = 2f)) {
+                MaterialTheme {
+                    LazyColumn(Modifier.width(288.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { ChannelsHeader { ownOpened = true } }
+                        item { ChannelsFollowingMessage(state.value) { state.value = ChannelsLoadState.Loading } }
+                        if (state.value == ChannelsLoadState.Ready) item {
+                            ChannelsFollowingCard("Canal fictício", "Descrição fictícia", null) { cardOpened = true }
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-channels-own").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertTrue(ownOpened) }
+        compose.onNodeWithText("Carregando canais seguidos…").assertIsDisplayed()
+        compose.onAllNodesWithTag("atrio-channel-placeholder").assertCountEquals(2)
+        compose.onNodeWithText("Você ainda não segue nenhum canal.").assertDoesNotExist()
+        compose.runOnIdle { state.value = ChannelsLoadState.Empty }
+        compose.onNodeWithText("Você ainda não segue nenhum canal.").assertIsDisplayed()
+        compose.onNodeWithText("Tentar novamente").assertDoesNotExist()
+        compose.runOnIdle { state.value = ChannelsLoadState.Error }
+        compose.onNodeWithText("Não foi possível carregar os canais seguidos.").assertIsDisplayed()
+        compose.onNodeWithText("Tentar novamente").performClick()
+        compose.onNodeWithText("Carregando canais seguidos…").assertIsDisplayed()
+        compose.runOnIdle { state.value = ChannelsLoadState.Ready }
+        compose.onNodeWithText("Canal fictício").assertIsDisplayed()
+        compose.onNodeWithText("Descrição fictícia").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-channel-cover-fallback", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("atrio-followed-channel-card").performClick()
+        compose.runOnIdle { assertTrue(cardOpened) }
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
@@ -1329,7 +1367,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val postTitle = "Pergunta da navegação QA $nonce"
         val publicAuthor = "navigation-channel-$nonce"
         patchEmulatorDocument("feed_channels/$publicAuthor",
-            """{"name":{"stringValue":"Canal fictício de navegação"}}""")
+            """{"name":{"stringValue":"Canal fictício de navegação"},"description":{"stringValue":"Avisos e vida comunitária fictícia"}}""")
         patchEmulatorDocument("feed_posts/navigation-post-$nonce", """{
             "authorUid":{"stringValue":"$publicAuthor"},
             "destination":{"stringValue":"channel"},
@@ -1449,8 +1487,15 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("qa-shop-open-cart").assertIsDisplayed()
             capture("03-loja")
             select("channels")
-            waitFor("atrio-channels")
+            waitFor("atrio-followed-channel-card")
+            compose.onNodeWithTag("atrio-channels-own").assertIsDisplayed()
+            compose.onNodeWithText("Canal fictício de navegação").assertIsDisplayed()
+            compose.onNodeWithText("Avisos e vida comunitária fictícia").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-channel-cover-fallback", useUnmergedTree = true).assertIsDisplayed()
             capture("04-canais")
+            compose.onNodeWithTag("atrio-followed-channel-card").performClick()
+            compose.onNodeWithText("Voltar aos canais").assertIsDisplayed().performClick()
+            waitFor("atrio-followed-channel-card")
             // A retirada do acesso deve fechar o destino e a barra voltar ao Início.
             try {
                 setFeedEnabled(false)

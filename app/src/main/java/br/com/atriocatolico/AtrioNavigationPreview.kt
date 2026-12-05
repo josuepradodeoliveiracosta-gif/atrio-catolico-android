@@ -1,6 +1,7 @@
 package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,7 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.google.firebase.firestore.Blob
+import com.google.firebase.firestore.MetadataChanges
+import kotlinx.coroutines.delay
 import com.google.firebase.firestore.FirebaseFirestore
 
 internal enum class AtrioNavigationDestination(val label: String) {
@@ -125,62 +133,220 @@ internal fun AtrioPreviewPublishButton(onPublish: () -> Unit, modifier: Modifier
     }
 }
 
+internal enum class ChannelsLoadState { Loading, Empty, Error, Ready }
+
+private const val ChannelsLoadTimeoutMillis = 10_000L
+
 /** Lista apenas os canais seguidos pelo próprio usuário; as Rules proíbem listagem global. */
 @Composable
 internal fun AtrioChannelsDestination(
     db: FirebaseFirestore, uid: String, name: String, blocked: Set<String>,
 ) {
     var selected by rememberSaveable(uid) { mutableStateOf<String?>(null) }
-    var followed by remember(db, uid) { mutableStateOf<List<String>>(emptyList()) }
-    var failed by remember(db, uid) { mutableStateOf(false) }
-    var loading by remember(db, uid) { mutableStateOf(true) }
     var retry by remember(db, uid) { mutableIntStateOf(0) }
+    var followed by remember(db, uid, retry) { mutableStateOf<List<String>>(emptyList()) }
+    var load by remember(db, uid, retry) { mutableStateOf(ChannelsLoadState.Loading) }
     DisposableEffect(db, uid, retry) {
-        loading = true
-        failed = false
         val listener = db.collection("feed_following").document(uid).collection("channels")
-            .limit(50).addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
-                if (error != null) {
-                    failed = true
-                    loading = false
-                    followed = emptyList()
-                } else if (snapshot != null && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()) {
-                    followed = snapshot.documents.map { it.id }
-                    failed = false
-                    loading = false
+            .limit(50).addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                when {
+                    error != null -> {
+                        followed = emptyList()
+                        load = ChannelsLoadState.Error
+                    }
+                    snapshot != null && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites() -> {
+                        followed = snapshot.documents.map { it.id }
+                        load = ChannelsLoadState.Ready
+                    }
+                    load == ChannelsLoadState.Ready -> {
+                        followed = emptyList()
+                        load = ChannelsLoadState.Loading
+                    }
                 }
             }
         onDispose { listener.remove() }
     }
+    LaunchedEffect(db, uid, retry, load) {
+        if (load == ChannelsLoadState.Loading) {
+            delay(ChannelsLoadTimeoutMillis)
+            if (load == ChannelsLoadState.Loading) load = ChannelsLoadState.Error
+        }
+    }
     val allowed = followed.filterNot { it in blocked || it == uid }
-    LaunchedEffect(selected, allowed, loading) {
-        if (!loading && selected != null && selected != uid && selected !in allowed) selected = null
+    LaunchedEffect(selected, allowed, load) {
+        if (load != ChannelsLoadState.Loading && selected != null && selected != uid && selected !in allowed) {
+            selected = null
+        }
     }
     BackHandler(enabled = selected != null) { selected = null }
-    LazyColumn(Modifier.fillMaxSize().testTag("atrio-channels"), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { SectionTitle("Canais") }
-        val owner = selected
-        if (owner != null && (owner == uid || owner in allowed)) {
-            item {
-                TextButton(onClick = { selected = null }) { Text("Voltar aos canais") }
-                ProfileChannel(db, owner, uid, if (owner == uid) name else "")
+    key(db, uid) {
+        LazyColumn(Modifier.fillMaxSize().testTag("atrio-channels"), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val owner = selected
+            if (owner != null && (owner == uid || owner in allowed)) {
+                item {
+                    SectionTitle("Canais")
+                    TextButton(onClick = { selected = null }) { Text("Voltar aos canais") }
+                    ProfileChannel(db, owner, uid, if (owner == uid) name else "")
+                }
+            } else {
+                item { ChannelsHeader(onOpenOwn = { selected = uid }) }
+                item {
+                    Text("Canais seguidos", style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() })
+                }
+                val state = if (load == ChannelsLoadState.Ready && allowed.isEmpty()) ChannelsLoadState.Empty else load
+                if (state != ChannelsLoadState.Ready) {
+                    item { ChannelsFollowingMessage(state, onRetry = { retry++ }) }
+                }
+                items(allowed, key = { it }) { ownerUid ->
+                    FollowedChannelCard(db, ownerUid) { selected = ownerUid }
+                }
+                if (followed.size == 50) item { Text("Exibindo até 50 canais seguidos.") }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChannelsHeader(onOpenOwn: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val wide = maxWidth >= 320.dp && LocalDensity.current.fontScale <= 1.3f
+        val title: @Composable (Modifier) -> Unit = {
+            SectionTitle("Canais", it.semantics { heading() })
+        }
+        if (wide) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                title(Modifier.weight(1f))
+                OwnChannelButton(onOpenOwn)
             }
         } else {
-            item { Button(onClick = { selected = uid }) { Text("Meu canal") } }
-            item { Text("Canais seguidos") }
-            if (failed) item { TextButton(onClick = { retry++ }) { Text("Tentar novamente") } }
-            else if (loading) item { CircularProgressIndicator() }
-            else if (allowed.isEmpty()) item { Text("Nenhum canal seguido.") }
-            items(allowed, key = { it }) { ownerUid ->
-                val channel = feedDocument(db, "feed_channels", ownerUid)
-                if (channel?.exists() == true) {
-                    OutlinedButton(onClick = { selected = ownerUid }, modifier = Modifier.fillMaxWidth()) {
-                        Text(channel.getString("name").orEmpty().ifBlank { "Canal" })
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                title(Modifier)
+                OwnChannelButton(onOpenOwn, Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun OwnChannelButton(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(onClick = onOpen, modifier = modifier.heightIn(min = AtrioDimensions.TouchTarget)
+        .testTag("atrio-channels-own")) {
+        Icon(Icons.Outlined.Podcasts, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text("Meu canal")
+    }
+}
+
+@Composable
+internal fun ChannelsFollowingMessage(state: ChannelsLoadState, onRetry: () -> Unit) {
+    when (state) {
+        ChannelsLoadState.Loading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Carregando canais seguidos…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            repeat(2) { ChannelCardPlaceholder() }
+        }
+        ChannelsLoadState.Empty -> Text("Você ainda não segue nenhum canal.",
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        ChannelsLoadState.Error -> Column {
+            Text("Não foi possível carregar os canais seguidos.",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = AtrioDimensions.TouchTarget)) {
+                Text("Tentar novamente")
+            }
+        }
+        ChannelsLoadState.Ready -> Unit
+    }
+}
+
+@Composable
+private fun ChannelCardPlaceholder() {
+    Surface(Modifier.fillMaxWidth().testTag("atrio-channel-placeholder"),
+        shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(48.dp).background(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth(0.55f).height(9.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small))
+                Box(Modifier.fillMaxWidth(0.78f).height(7.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FollowedChannelCard(db: FirebaseFirestore, ownerUid: String, onOpen: () -> Unit) {
+    var retry by remember(db, ownerUid) { mutableIntStateOf(0) }
+    var load by remember(db, ownerUid, retry) { mutableStateOf(ChannelsLoadState.Loading) }
+    var channel by remember(db, ownerUid, retry) {
+        mutableStateOf<com.google.firebase.firestore.DocumentSnapshot?>(null)
+    }
+    DisposableEffect(db, ownerUid, retry) {
+        val listener = db.collection("feed_channels").document(ownerUid)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) {
+                    channel = null
+                    load = ChannelsLoadState.Error
+                } else if (snapshot != null && !snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()) {
+                    channel = snapshot.takeIf { it.exists() }
+                    load = if (channel == null) ChannelsLoadState.Empty else ChannelsLoadState.Ready
+                } else {
+                    channel = null
+                    if (load == ChannelsLoadState.Ready) load = ChannelsLoadState.Loading
                 }
             }
-            if (followed.size == 50) item { Text("Exibindo até 50 canais seguidos.") }
+        onDispose { listener.remove() }
+    }
+    LaunchedEffect(db, ownerUid, retry, load) {
+        if (load == ChannelsLoadState.Loading) {
+            delay(ChannelsLoadTimeoutMillis)
+            if (load == ChannelsLoadState.Loading) load = ChannelsLoadState.Error
+        }
+    }
+    val confirmed = channel
+    when {
+        confirmed != null && load == ChannelsLoadState.Ready -> ChannelsFollowingCard(
+            confirmed.getString("name").orEmpty().ifBlank { "Canal" },
+            confirmed.getString("description").orEmpty(),
+            confirmed.getBlob("imageJpeg"),
+            onOpen,
+        )
+        load == ChannelsLoadState.Loading -> ChannelCardPlaceholder()
+        else -> Column {
+            Text("Canal indisponível.", style = MaterialTheme.typography.bodyMedium)
+            if (load == ChannelsLoadState.Error) {
+                TextButton(onClick = { retry++ }) { Text("Tentar novamente") }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ChannelsFollowingCard(title: String, description: String, image: Blob?, onOpen: () -> Unit) {
+    OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = AtrioDimensions.TouchTarget)
+        .testTag("atrio-followed-channel-card")) {
+        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(48.dp)
+                .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small),
+                contentAlignment = Alignment.Center) {
+                FeedThumbnail(image, Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Podcasts, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.testTag("atrio-channel-cover-fallback"))
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                if (description.isNotBlank()) {
+                    Text(description, style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
         }
     }
 }
