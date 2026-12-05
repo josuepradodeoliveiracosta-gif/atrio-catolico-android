@@ -2,7 +2,7 @@ import unittest
 
 from scripts.qa_presign_guard import Deny, REPO
 from scripts.qa_rules_snapshot import OWNER_ID
-from scripts.qa_v2_artifact_origin import PRODUCER_PATH, PRODUCER_QA64_PATH, PRODUCER_QA65_PATH, PRODUCER_QA66_PATH, PRODUCER_QA67_PATH, verify_origin
+from scripts.qa_v2_artifact_origin import PRODUCER_PATH, PRODUCER_QA64_PATH, PRODUCER_QA65_PATH, PRODUCER_QA66_PATH, PRODUCER_QA67_PATH, PRODUCER_QA68_PATH, verify_origin
 
 
 class OriginTest(unittest.TestCase):
@@ -72,5 +72,13 @@ class OriginTest(unittest.TestCase):
         with self.assertRaisesRegex(Deny, "ARTIFACT_PROVENANCE"):
             verify_origin(env, get)
         env["QA_ROUND"] = "68"
+        with self.assertRaisesRegex(Deny, "ARTIFACT_RUN_MISMATCH"):
+            verify_origin(env, get)
+        run["path"] = PRODUCER_QA68_PATH
+        with self.assertRaisesRegex(Deny, "ARTIFACT_PROVENANCE"):
+            verify_origin(env, get)
+        meta["name"] = "qa-v2-unsigned-68-encrypted"
+        self.assertEqual(verify_origin(env, get), (3, 6))
+        env["QA_ROUND"] = "69"
         with self.assertRaisesRegex(Deny, "ARTIFACT_ROUND_UNSUPPORTED"):
             verify_origin(env, get)
