@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -32,6 +33,7 @@ internal fun FeedConversation(
     db: FirebaseFirestore,
     post: DocumentSnapshot,
     uid: String,
+    questionMode: Boolean = false,
 ) {
     val confirmSend = rememberFeedSendConfirmation()
     val comments = remember(post.reference) { post.reference.collection("comments") }
@@ -55,7 +57,7 @@ internal fun FeedConversation(
     val parent = entries.firstOrNull { it.id == parentId }
     val children = entries.groupBy { it.getString("parentId").orEmpty() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Conversa", style = MaterialTheme.typography.titleLarge)
+        Text(if (questionMode) "Respostas" else "Conversa", style = MaterialTheme.typography.titleLarge)
         FeedReportButton(db, uid, post, "post")
         if (failed) {
             Text("Não foi possível carregar a conversa.", color = MaterialTheme.colorScheme.error)
@@ -75,9 +77,10 @@ internal fun FeedConversation(
             TextButton(enabled = !busy, onClick = { parentId = null }) { Text("Cancelar resposta") }
         }
         OutlinedTextField(body, { body = it.take(2000) }, enabled = !busy,
-            label = { Text(if (parent == null) "Escreva um comentário" else "Escreva uma resposta") },
-            modifier = Modifier.fillMaxWidth())
-        Button(enabled = !busy && body.isNotBlank() && (parentId == null || parent != null), onClick = {
+            label = { Text(if (parent == null && !questionMode) "Escreva um comentário" else "Escreva uma resposta") },
+            modifier = Modifier.fillMaxWidth().testTag("atrio-feed-answer-body"))
+        Button(modifier = Modifier.testTag("atrio-feed-answer-submit"),
+            enabled = !busy && body.isNotBlank() && (parentId == null || parent != null), onClick = {
             confirmSend(body) {
                 busy = true
                 feedback = ""
@@ -103,7 +106,7 @@ internal fun FeedConversation(
                     } else feedback = "Não foi possível enviar. Seu texto foi preservado."
                 }
             }
-        }) { Text(if (parent == null) "Comentar" else "Responder") }
+        }) { Text(if (parent == null && !questionMode) "Comentar" else "Responder") }
         if (feedback.isNotBlank()) Text(feedback, color = MaterialTheme.colorScheme.error)
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -53,8 +54,15 @@ internal fun CommunityNewsFeedV2(
     // O SaveableStateProvider do Início é separado por UID: restaura a leitura ao trocar de aba.
     val reading = rememberSaveable(db, uid, saver = LazyListState.Saver) { LazyListState() }
     var following by rememberSaveable(uid) { mutableStateOf(false) }
-    var questions by rememberSaveable(uid) { mutableStateOf(false) }
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
+    val muralState = rememberSaveableStateHolder()
+    var muralOpen by rememberSaveable(uid) { mutableStateOf(false) }
+    if (muralOpen) {
+        muralState.SaveableStateProvider(uid) {
+            QuestionsMuralScreen(db, uid, blockedMembers) { muralOpen = false }
+        }
+        return
+    }
     var retry by remember(uid) { mutableStateOf(0) }
     var detail by rememberSaveable(uid) { mutableStateOf<String?>(null) }
     var channelPost by rememberSaveable(uid) { mutableStateOf<String?>(null) }
@@ -62,7 +70,7 @@ internal fun CommunityNewsFeedV2(
     fun closeChannel() { channelPost = null; channelAuthor = null }
     val state = observeCommunityFeed(
         db = db, uid = uid, blockedMembers = blockedMembers,
-        following = following, questions = questions, visibleCount = visibleCount,
+        following = following, questions = false, visibleCount = visibleCount,
         retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
     )
 
@@ -110,16 +118,15 @@ internal fun CommunityNewsFeedV2(
             if (showWelcome) item(key = "inicio-welcome") { LiturgicalWelcome(memberName, compact = true) }
             item(key = "inicio-controls") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FeedVisualHeader(onPublish, refresh, refreshEnabled = !loading && !refreshing)
+                    FeedVisualHeader(onPublish = onPublish, onMural = { muralOpen = true })
                     if (onLegacyForums != null || onLegacySaved != null) Row {
                         if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
                         if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
                     }
                     FeedVisualFilters(
-                        following = following, questions = questions,
+                        following = following,
                         onRecent = { if (following) { following = false; resetFiltersPage() } },
                         onFollowing = { if (!following) { following = true; resetFiltersPage() } },
-                        onQuestions = { questions = !questions; resetFiltersPage() },
                     )
                     if (searchOpen) OutlinedTextField(
                         search, onTextSearch, label = { Text("Buscar no feed") },
@@ -145,7 +152,7 @@ internal fun CommunityNewsFeedV2(
                     dateLabel = dateLabel,
                     title = entry.getString("title").orEmpty(),
                     body = entry.getString("body").orEmpty(),
-                    question = entry.getString("format") == "question",
+                    question = false,
                     onAuthor = { onAuthor(authorUid, author) },
                     onChannel = {
                         if (isChannel && authorUid !in blockedMembers &&
@@ -161,15 +168,9 @@ internal fun CommunityNewsFeedV2(
             }
             state.status?.let { status ->
                 item {
-                    FeedVisualState(status, onlyQuestions = questions, onAction = {
-                        when (status) {
-                            FeedVisualStatus.ERROR -> retry++
-                            FeedVisualStatus.EMPTY_FOLLOWING -> {
-                                if (questions) questions = false else following = false
-                                resetFiltersPage()
-                            }
-                            FeedVisualStatus.LOADING, FeedVisualStatus.EMPTY -> Unit
-                        }
+                    FeedVisualState(status, onAction = {
+                        following = false
+                        resetFiltersPage()
                     })
                 }
             }

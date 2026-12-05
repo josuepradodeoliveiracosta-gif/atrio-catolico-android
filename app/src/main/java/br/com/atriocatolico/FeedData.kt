@@ -62,10 +62,10 @@ internal fun observeCommunityFeed(
     } else emptySet()
 
     fun posts(destination: String): Query {
-        var query = db.collection("feed_posts")
+        val query = db.collection("feed_posts")
             .whereEqualTo("destination", destination)
             .whereEqualTo("published", true)
-        if (questions) query = query.whereEqualTo("format", "question")
+            .whereEqualTo("format", if (questions) "question" else "post")
         return query.orderBy("createdAt", Query.Direction.DESCENDING).limit(visibleCount.toLong())
     }
 
@@ -90,7 +90,7 @@ internal fun observeCommunityFeed(
                 val invalid = docs.any {
                     it.getString("authorUid") !in group ||
                         it.getString("destination") != "channel" || it.getBoolean("published") != true ||
-                        (questions && it.getString("format") != "question")
+                        (it.getString("format") != (if (questions) "question" else "post"))
                 }
                 val tied = docs.size > visibleCount &&
                     docs[visibleCount - 1].getTimestamp("createdAt") == docs[visibleCount].getTimestamp("createdAt")
@@ -112,7 +112,7 @@ internal fun observeCommunityFeed(
         }
     } else {
         publications += observeFeedPage(posts("channel"), uid, retry)
-        for (friend in friends.sorted()) {
+        for (friend in (if (questions) friends + uid else friends).sorted()) {
             key(friend) {
                 publications += observeFeedPage(posts("timeline").whereEqualTo("authorUid", friend), uid, retry)
             }

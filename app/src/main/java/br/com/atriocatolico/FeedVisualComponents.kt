@@ -7,8 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ContactSupport
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,14 +32,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun FeedVisualHeader(
     onPublish: () -> Unit,
-    onRefresh: () -> Unit,
-    refreshEnabled: Boolean,
+    onMural: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-header")) {
         val stacked = maxWidth < 344.dp || LocalDensity.current.fontScale > 1.3f
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FeedTitleAndRefresh(onRefresh, refreshEnabled)
+                FeedTitleAndMural(onMural)
                 AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
             }
         } else {
@@ -49,7 +47,7 @@ internal fun FeedVisualHeader(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FeedTitleAndRefresh(onRefresh, refreshEnabled, Modifier.weight(1f))
+                FeedTitleAndMural(onMural, Modifier.weight(1f))
                 AtrioPreviewPublishButton(onPublish)
             }
         }
@@ -57,9 +55,8 @@ internal fun FeedVisualHeader(
 }
 
 @Composable
-private fun FeedTitleAndRefresh(
-    onRefresh: () -> Unit,
-    refreshEnabled: Boolean,
+private fun FeedTitleAndMural(
+    onMural: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -68,12 +65,12 @@ private fun FeedTitleAndRefresh(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SectionTitle("Início", Modifier.weight(1f, fill = false).testTag("atrio-feed-heading"))
-        IconButton(
-            enabled = refreshEnabled,
-            onClick = onRefresh,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-refresh"),
+        FilledTonalIconButton(
+            onClick = onMural,
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-mural"),
+            shape = CircleShape,
         ) {
-            Icon(Icons.Outlined.Refresh, contentDescription = "Atualizar feed")
+            Icon(Icons.Outlined.ContactSupport, contentDescription = "Abrir Mural de perguntas")
         }
     }
 }
@@ -82,15 +79,12 @@ private fun FeedTitleAndRefresh(
 @Composable
 internal fun FeedVisualFilters(
     following: Boolean,
-    questions: Boolean,
     onRecent: () -> Unit,
     onFollowing: () -> Unit,
-    onQuestions: () -> Unit,
 ) {
-    val sorting: @Composable (Modifier) -> Unit = { modifier ->
-        // The selected Material segment draws above its neighbour; keep spoken order stable.
+    Box(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
         SingleChoiceSegmentedButtonRow(
-            modifier.testTag("atrio-feed-source").semantics { isTraversalGroup = true },
+            Modifier.fillMaxWidth().testTag("atrio-feed-source").semantics { isTraversalGroup = true },
         ) {
             SegmentedButton(
                 selected = !following,
@@ -110,32 +104,6 @@ internal fun FeedVisualFilters(
                 icon = {},
                 label = { Text("Seguindo", style = MaterialTheme.typography.labelLarge) },
             )
-        }
-    }
-    val onlyQuestions: @Composable () -> Unit = {
-        FilterChip(
-            selected = questions,
-            onClick = onQuestions,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-perguntas"),
-            leadingIcon = { Icon(Icons.Outlined.FilterAlt, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            label = { Text("Só perguntas", style = MaterialTheme.typography.labelLarge) },
-        )
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
-        if (maxWidth < 344.dp || LocalDensity.current.fontScale > 1.3f) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                sorting(Modifier.fillMaxWidth())
-                onlyQuestions()
-            }
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                sorting(Modifier.weight(1f))
-                onlyQuestions()
-            }
         }
     }
 }
@@ -243,15 +211,14 @@ internal fun FeedVisualCard(
 
 @Composable
 internal fun FeedVisualState(
-    status: FeedVisualStatus, onlyQuestions: Boolean = false, onAction: () -> Unit = {},
+    status: FeedVisualStatus, onAction: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val message = when (status) {
         FeedVisualStatus.LOADING -> "Carregando publicações…"
-        FeedVisualStatus.EMPTY -> if (onlyQuestions) "Nenhuma pergunta encontrada." else "Nenhuma publicação encontrada."
-        FeedVisualStatus.EMPTY_FOLLOWING -> if (onlyQuestions) "Nenhuma pergunta dos canais que você segue."
-            else "Ainda não há publicações de canais que você segue."
-        FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações."
+        FeedVisualStatus.EMPTY -> "Nenhuma publicação encontrada."
+        FeedVisualStatus.EMPTY_FOLLOWING -> "Ainda não há publicações de canais que você segue."
+        FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações. Puxe para baixo para tentar novamente."
     }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth().testTag("atrio-feed-state"),
@@ -272,8 +239,7 @@ internal fun FeedVisualState(
                 }
             }
             val action = when (status) {
-                FeedVisualStatus.ERROR -> "Tentar novamente"
-                FeedVisualStatus.EMPTY_FOLLOWING -> if (onlyQuestions) "Ver outros formatos" else "Explorar publicações"
+                FeedVisualStatus.EMPTY_FOLLOWING -> "Explorar publicações"
                 else -> null
             }
             if (action != null) TextButton(onClick = onAction,

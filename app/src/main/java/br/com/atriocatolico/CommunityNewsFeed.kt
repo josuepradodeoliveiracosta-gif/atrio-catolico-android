@@ -141,7 +141,7 @@ internal fun CommunityNewsFeed(
         val name = feedAuthorName(db, owner)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { TextButton(onClick = { channel = null }) { Text("Voltar ao feed") } }
+            item { TextButton(onClick = { channel = null }) { Text(if (fromMural) "Voltar ao Mural" else "Voltar ao feed") } }
             if (owner !in blockedMembers) item { ProfileChannel(db, owner, uid, name) }
         }
         return
@@ -254,17 +254,19 @@ internal fun FeedPublicationDetail(
     blockedMembers: Set<String>,
     onBack: () -> Unit,
     v2Image: Boolean = false,
+    fromMural: Boolean = false,
 ) {
     val post = feedDocument(db, "feed_posts", id)
     val authorUid = post?.getString("authorUid")
-    val visible = post != null && authorUid != null && authorUid !in blockedMembers &&
+    val visible = post != null && (!fromMural || post.getString("format") == "question") &&
+        authorUid != null && authorUid !in blockedMembers &&
         (post.getString("destination") == "channel" || authorUid == uid || authorUid in friends)
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
-        item { TextButton(onClick = onBack) { Text("Voltar ao feed") } }
+        item { TextButton(onClick = onBack) { Text(if (fromMural) "Voltar ao Mural" else "Voltar ao feed") } }
         item {
             if (post != null && visible) {
                 FeedPublicationBody(post, uid, v2Image)
-                FeedConversation(db, post, uid)
+                FeedConversation(db, post, uid, questionMode = fromMural)
             } else Text("Publicação indisponível.")
         }
     }
