@@ -788,6 +788,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             detail.performScrollToNode(hasTestTag(tag))
             return compose.onNodeWithTag(tag)
         }
+        reveal("atrio-qa-shop-detail-title").assertTextContains("Produto de teste")
         reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa 1 de 2")
         reveal("atrio-qa-shop-gallery-prev").assertIsNotEnabled()
         reveal("atrio-qa-shop-gallery-next").performClick()
@@ -800,11 +801,22 @@ class AtrioNavigationPreviewEmulatorUiTest {
         reveal("atrio-qa-shop-delivery").assertTextContains("5 dias úteis", substring = true)
         reveal("atrio-qa-shop-variant-outra").performClick().assertIsSelected()
         reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa")
+        compose.onNodeWithTag("atrio-qa-shop-gallery-next").assertDoesNotExist()
+        detail.performScrollToNode(hasTestTag("atrio-qa-shop-gallery-frame"))
+        val variantPhoto = hasContentDescription("Produto de teste · Especial") and
+            hasTestTag("atrio-qa-shop-photo-loaded")
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(variantPhoto, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(variantPhoto, useUnmergedTree = true).assertIsDisplayed()
         reveal("atrio-qa-shop-price").assertTextContains(formatQaShopPrice(5490, "BRL"))
         reveal("atrio-qa-shop-shipping").assertTextContains(formatQaShopPrice(1590, "BRL"), substring = true)
         reveal("atrio-qa-shop-delivery").assertTextContains("8 dias úteis", substring = true)
         reveal("atrio-qa-shop-quote-total").assertTextContains(formatQaShopPrice(7080, "BRL"), substring = true)
         reveal("atrio-qa-shop-checkout").assertIsEnabled()
+        val offer = hasTestTag("atrio-qa-shop-detail-offer")
+        compose.onNode(hasTestTag("atrio-qa-shop-checkout") and hasAnyAncestor(offer),
+            useUnmergedTree = true).assertIsDisplayed()
 
         reveal("atrio-qa-shop-variant-esgotada").performClick().assertIsSelected()
         reveal("atrio-qa-shop-stock").assertTextContains("Esgotado")

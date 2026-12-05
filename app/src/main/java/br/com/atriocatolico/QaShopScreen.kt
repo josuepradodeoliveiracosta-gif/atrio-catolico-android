@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -280,8 +282,11 @@ internal fun QaShopScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item { TextButton(onClick = goBack) { Text("Voltar ao catálogo") } }
-            item { QaShopCartLink(cart.sumOf { it.quantity }, openCart) }
+            item(key = "product-header") {
+                QaShopDetailHeader(product, goBack) {
+                    QaShopCartLink(cart.sumOf { it.quantity }, openCart)
+                }
+            }
             item(key = "product-gallery") {
                 QaShopDetailGallery(product, selectedVariant)
             }
@@ -294,30 +299,30 @@ internal fun QaShopScreen(
                     }
                 }
             }
-            item(key = "product-offer") { QaShopDetailOffer(selectedVariant, quote) }
-            addedMessage?.let { message ->
-                item(key = "product-cart-message") { QaShopDetailFeedback(message) }
-            }
-            item {
-                val existing = cart.firstOrNull { it.productId == product.id && it.variantId == selectedVariant?.id }
-                val limit = if (quote != null && selectedVariant != null) {
-                    selectedVariant.availableQuantity.coerceIn(0, QA_CART_MAX_QUANTITY)
-                } else 0
-                TextButton(
-                    enabled = limit > (existing?.quantity ?: 0),
-                    modifier = Modifier.testTag("atrio-qa-shop-checkout"),
-                    onClick = {
-                        val variant = selectedVariant ?: return@TextButton
-                        val line = cart.firstOrNull { it.productId == product.id && it.variantId == variant.id }
-                        val currentOffer = qaCartOffer(product, variant, 1)
-                        if ((line?.quantity ?: 0) >= currentOffer.availableQuantity) return@TextButton
-                        selectedVariantId = variant.id
-                        cart = if (line == null) ArrayList(cart + currentOffer)
-                        else cart.mapTo(ArrayList()) { if (it == line) it.copy(quantity = it.quantity + 1) else it }
-                        addedMessage = "Adicionado ao carrinho."
-                    }
-                ) { Text("Adicionar ao carrinho") }
-                if (limit > 0 && (existing?.quantity ?: 0) >= limit) Text("Limite disponível no carrinho.")
+            item(key = "product-offer") {
+                QaShopDetailOffer(selectedVariant, quote) {
+                    val existing = cart.firstOrNull { it.productId == product.id && it.variantId == selectedVariant?.id }
+                    val limit = if (quote != null && selectedVariant != null) {
+                        selectedVariant.availableQuantity.coerceIn(0, QA_CART_MAX_QUANTITY)
+                    } else 0
+                    Button(
+                        enabled = limit > (existing?.quantity ?: 0),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .testTag("atrio-qa-shop-checkout"),
+                        onClick = {
+                            val variant = selectedVariant ?: return@Button
+                            val line = cart.firstOrNull { it.productId == product.id && it.variantId == variant.id }
+                            val currentOffer = qaCartOffer(product, variant, 1)
+                            if ((line?.quantity ?: 0) >= currentOffer.availableQuantity) return@Button
+                            selectedVariantId = variant.id
+                            cart = if (line == null) ArrayList(cart + currentOffer)
+                            else cart.mapTo(ArrayList()) { if (it == line) it.copy(quantity = it.quantity + 1) else it }
+                            addedMessage = "Adicionado ao carrinho."
+                        }
+                    ) { Text("Adicionar ao carrinho") }
+                    if (limit > 0 && (existing?.quantity ?: 0) >= limit) Text("Limite disponível no carrinho.")
+                    addedMessage?.let { QaShopDetailFeedback(it) }
+                }
             }
             if (currentOrderId != null) item {
                 TextButton(onClick = { showOrder = true }) { Text("Ver pedido simulado") }
