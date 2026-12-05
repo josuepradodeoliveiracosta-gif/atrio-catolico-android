@@ -52,12 +52,13 @@ internal fun QaShopDetailGallery(product: QaShopProduct, variant: QaShopVariant?
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
             Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                QaShopCatalogPhoto(
-                    gallery.getOrNull(photo),
-                    Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1.45f)
-                        .clip(RoundedCornerShape(12.dp)).testTag("atrio-qa-shop-gallery-image"),
-                    description = "${product.name}${variantName?.let { " · $it" }.orEmpty()}",
-                )
+                Box(Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1.45f)
+                    .clip(RoundedCornerShape(12.dp)).testTag("atrio-qa-shop-gallery-image")) {
+                    QaShopCatalogPhoto(
+                        gallery.getOrNull(photo), Modifier.matchParentSize(),
+                        description = "${product.name}${variantName?.let { " · $it" }.orEmpty()}",
+                    )
+                }
             }
         }
         if (gallery.isNotEmpty()) {
