@@ -57,7 +57,7 @@ class CandidateTest(unittest.TestCase):
         context = dict(round=ROUND, run_id=2, workflow_id=3, route_sha=ROUTE, source_sha=SOURCE,
                        source_tree=TREE)
         rules = dict(id=IMMUTABLE_RULESET, source=REPO, source_type="Repository", target="tag",
-                     enforcement="active", bypass_actors=[], updated_at="2026-09-21T00:00:00Z",
+                     enforcement="active", bypass_actors=[], updated_at="2026-09-20T21:00:00.125-03:00",
                      conditions={"ref_name": {"include": ["refs/tags/atrio-qa-consumed-*"],
                                                "exclude": []}},
                      rules=[{"type": "deletion"}, {"type": "update"}])
@@ -120,6 +120,10 @@ class CandidateTest(unittest.TestCase):
                      f"/rulesets/{CREATION_RULESET}": create_rule,
             f"/git/ref/tags/{tag_name}": marker, f"/git/tags/{TAG}": tag_obj}
 
+        # GitHub renders the same revision differently for the owner and runner.
+        rules["updated_at"] = "2026-09-21T00:00:00.125000Z"
+        create_rule["updated_at"] = "2026-09-21T00:00:00.125+00:00"
+
         def get(path, token):
             self.assertEqual(token, "sandbox-placeholder")
             return responses[path]
@@ -160,14 +164,20 @@ class CandidateTest(unittest.TestCase):
         with self.assertRaisesRegex(Deny, "^INVALID_CONTEXT$"):
             bind_context(unsigned, ROUND, 3, NOW, creator_rule, rules)
         for changed in (creator_rule, rules):
-            changed["updated_at"] = "2026-09-20T00:00:00Z"
+            original = changed["updated_at"]
+            changed["updated_at"] = "2026-09-21T00:00:00.125001Z"
             with self.assertRaisesRegex(Deny, "^WRONG_AUTHORIZATION$"):
                 preflight(env, get, lambda: NOW)
-            changed["updated_at"] = "2026-09-21T00:00:00Z"
+            changed["updated_at"] = original
         rules["bypass_actors"] = [{"actor_type":"User","actor_id":OWNER_ID,"bypass_mode":"always"}]
         with self.assertRaisesRegex(Deny, "^UNVERIFIED_RULESET$"):
             preflight(env, get, lambda: NOW)
         rules["bypass_actors"] = []
+        for invalid in ("2026-09-21T00:00:00.1250001Z", "2026-09-21T00:00:00",
+                        "2026-09-21T00:00:00+00:99", "2026-09-21T00:00:00+24:00"):
+            rules["updated_at"] = invalid
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(Deny, "^INVALID_RULESET_REVISION$"):
+                preflight(env, get, lambda: NOW)
         del rules["updated_at"]
         with self.assertRaisesRegex(Deny, "^INVALID_RULESET_REVISION$"):
             preflight(env, get, lambda: NOW)
