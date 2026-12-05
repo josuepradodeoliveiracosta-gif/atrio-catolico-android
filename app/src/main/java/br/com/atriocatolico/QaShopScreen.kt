@@ -124,6 +124,7 @@ private enum class QaShopOrderStage(val label: String) {
 @Composable
 internal fun QaShopScreen(
     loadCatalog: (suspend () -> List<QaShopProduct>)? = null,
+    showCatalogBack: Boolean = false,
     onClose: () -> Unit
 ) {
     var orderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -340,6 +341,10 @@ internal fun QaShopScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val currentCatalog = catalog
+                // A rota avulsa do demo não tem a barra de navegação.
+                if (showCatalogBack) item(key = "shop-catalog-back", span = { GridItemSpan(maxLineSpan) }) {
+                    TextButton(onClick = goBack) { Text("Voltar ao Início") }
+                }
                 item(key = "shop-catalog-header", span = { GridItemSpan(maxLineSpan) }) {
                     QaShopCatalogHeader(cart.sumOf { it.quantity }, openCart,
                         onRefresh = if (currentCatalog?.isSuccess == true && products.isNotEmpty()) {

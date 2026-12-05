@@ -176,8 +176,10 @@ class ThreeBotsAndroidUiTest {
         showText("19,90")
         checkout().assertIsEnabled()
         backToCatalog()
-        catalog.performScrollToNode(hasText("Atualizar catálogo"))
-        compose.onNodeWithText("Atualizar catálogo").performClick()
+        val refresh = hasTestTag("qa-shop-catalog-refresh") and
+            androidx.compose.ui.test.hasContentDescription("Atualizar catálogo")
+        catalog.performScrollToNode(refresh)
+        compose.onNode(refresh).assertIsDisplayed().performClick()
         openProduct("medalha")
         showText("24,90")
         clickShopTag("atrio-qa-shop-product", "atrio-qa-shop-variant-medalha-dourada")
