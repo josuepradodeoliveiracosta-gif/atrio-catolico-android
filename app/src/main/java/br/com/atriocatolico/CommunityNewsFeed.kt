@@ -141,7 +141,7 @@ internal fun CommunityNewsFeed(
         val name = feedAuthorName(db, owner)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { TextButton(onClick = { channel = null }) { Text(if (fromMural) "Voltar ao Mural" else "Voltar ao feed") } }
+            item { TextButton(onClick = { channel = null }) { Text("Voltar ao feed") } }
             if (owner !in blockedMembers) item { ProfileChannel(db, owner, uid, name) }
         }
         return

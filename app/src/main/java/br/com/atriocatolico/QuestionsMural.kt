@@ -48,7 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.google.firebase.firestore.AggregateSource
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -199,25 +199,25 @@ private fun MuralFilterRow(selected: MuralFilter, onSelect: (MuralFilter) -> Uni
     }
 }
 
-// A consulta de agregação não baixa corpos de respostas. Remoções lógicas
-// continuam no documento para preservar conversas, mas não contam no Mural.
+// Somente para perguntas da página QA carregada. Sem consulta global,
+// sem persistir contadores ou duplicar respostas no Firestore.
 @Composable
 private fun ObserveMuralAnswers(post: DocumentSnapshot, retry: Int, uid: String, onCount: (Long?) -> Unit) {
     DisposableEffect(post.reference, retry, uid) {
         var active = true
-        val comments = post.reference.collection("comments")
-        comments.count().get(AggregateSource.SERVER).addOnCompleteListener { total ->
-            if (active) {
-                if (!total.isSuccessful) onCount(null)
-                else if (total.result.count == 0L) onCount(0L)
-                else comments.whereEqualTo("removed", true).count().get(AggregateSource.SERVER)
-                    .addOnCompleteListener { removed ->
-                        if (active) onCount(if (removed.isSuccessful) {
-                            (total.result.count - removed.result.count).coerceAtLeast(0L)
-                        } else null)
+        val registration = post.reference.collection("comments")
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (active) {
+                    if (error != null) onCount(null)
+                    else if (snapshot != null && !snapshot.metadata.isFromCache &&
+                        !snapshot.metadata.hasPendingWrites()) {
+                        onCount(snapshot.documents.count { it.getBoolean("removed") != true }.toLong())
                     }
+                }
             }
+        onDispose {
+            active = false
+            registration.remove()
         }
-        onDispose { active = false }
     }
 }

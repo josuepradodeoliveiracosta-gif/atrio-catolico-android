@@ -1639,7 +1639,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val answer = "Resposta fictícia do mural $nonce"
             compose.onNodeWithTag("atrio-feed-answer-body").performScrollTo().performTextInput(answer)
             compose.onNodeWithTag("atrio-feed-answer-submit").performScrollTo().performClick()
-            waitForText(answer)
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasText(answer) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithText("Voltar ao Mural").performScrollTo().performClick()
             waitFor("atrio-mural")
             showMuralNode("atrio-mural-filter-ANSWERED")
@@ -1657,6 +1659,20 @@ class AtrioNavigationPreviewEmulatorUiTest {
             showMuralNode("atrio-mural-filter-RECENT")
             compose.onNodeWithTag("atrio-mural-filter-RECENT").performClick()
             waitForText(newQuestion)
+            val qRef = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
+                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid).get(Source.SERVER),
+                15, TimeUnit.SECONDS).documents.single { it.getString("title") == newQuestion }.reference
+            fun newQuestionShows(label: String) =
+                compose.onAllNodes(hasTestTag("atrio-mural-question") and hasText(newQuestion) and hasText(label))
+                    .fetchSemanticsNodes().isNotEmpty()
+            compose.waitUntil(30_000) { newQuestionShows("Sem respostas") }
+            patchEmulatorDocument("${qRef.path}/comments/live-$nonce", """{
+                "authorUid":{"stringValue":"qa-other-$nonce"},
+                "parentId":{"stringValue":""},
+                "body":{"stringValue":"Resposta externa fictícia"},
+                "createdAt":{"timestampValue":"${java.time.Instant.now()}"}
+            }""")
+            compose.waitUntil(30_000) { newQuestionShows("1 resposta") }
             mural.performScrollToIndex(0)
             capture("07-mural")
             compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
