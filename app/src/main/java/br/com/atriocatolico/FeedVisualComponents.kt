@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -34,23 +33,12 @@ internal fun FeedVisualHeader(
     onPublish: () -> Unit,
     onMural: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-header")) {
-        val stacked = maxWidth < 344.dp || LocalDensity.current.fontScale > 1.3f
-        if (stacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FeedTitleAndMural(onMural)
-                AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FeedTitleAndMural(onMural, Modifier.weight(1f))
-                AtrioPreviewPublishButton(onPublish)
-            }
-        }
+    Column(
+        Modifier.fillMaxWidth().testTag("atrio-feed-header"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FeedTitleAndMural(onMural)
+        AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
     }
 }
 

@@ -1254,6 +1254,29 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-feed-seguindo").assertIsNotSelected()
     }
 
+    @Test fun feedPublishKeepsItsOwnFullWidthRowOnWideScreens() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            AtrioTheme {
+                Box(Modifier.fillMaxWidth().testTag("atrio-feed-wide-fixture")) {
+                    FeedVisualHeader(onPublish = { actions += "Publicar" }, onMural = { actions += "Mural" })
+                }
+            }
+        }
+        fun bounds(tag: String) =
+            compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val header = bounds("atrio-feed-header")
+        val mural = bounds("atrio-feed-mural")
+        val publish = bounds("atrio-home-publish")
+        assertTrue("Publicar permanece em linha própria", publish.top > mural.bottom)
+        assertTrue("Publicar mantém a largura da área de conteúdo",
+            publish.left == header.left && publish.right == header.right)
+        assertTrue("Mural alinhado à direita sem ocupar a linha de Publicar", mural.right == publish.right)
+        compose.onNodeWithTag("atrio-feed-mural").performClick()
+        compose.onNodeWithTag("atrio-home-publish").performClick()
+        compose.runOnIdle { assertEquals(listOf("Mural", "Publicar"), actions) }
+    }
+
     @Test fun feedCardKeepsReadingOrderAndSeparateTargetsAtTwoHundredPercent() {
         val author = "Maria Aparecida de Nossa Senhora"
         val longChannel = "Comunidade Nossa Senhora da Esperança"
@@ -1614,6 +1637,14 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val feed = compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
             feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
             compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
+            val feedHeadingBounds = compose.onNodeWithTag("atrio-feed-header", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val publishBounds = compose.onNodeWithTag("atrio-home-publish", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val muralBounds = compose.onNodeWithTag("atrio-feed-mural", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(publishBounds.top > muralBounds.bottom && publishBounds.left == feedHeadingBounds.left &&
+                publishBounds.right == feedHeadingBounds.right)
             compose.onNodeWithTag("atrio-feed-refresh").assertDoesNotExist()
             feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
             compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
