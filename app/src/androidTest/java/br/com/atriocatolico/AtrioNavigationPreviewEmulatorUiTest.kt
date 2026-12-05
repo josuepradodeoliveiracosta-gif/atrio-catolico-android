@@ -114,6 +114,60 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { conn.disconnect() }
     }
 
+    @Test fun chatInboxFiltersKeepWholeLabelsOnNarrowScreensAtTwoHundredPercent() {
+        val filter = mutableStateOf(false to false)
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                    Box(Modifier.width(288.dp).testTag("chat-inbox-compact-fixture")) {
+                        ChatInboxFilters(filter.value.first, filter.value.second) { requests, archived ->
+                            filter.value = requests to archived
+                        }
+                    }
+                }
+            }
+        }
+        val container = compose.onNodeWithTag("chat-inbox-compact-fixture").fetchSemanticsNode().boundsInRoot
+        val filters = listOf("messages" to "Mensagens", "requests" to "Solicitações",
+            "archived" to "Arquivadas")
+        for ((key, label) in filters) {
+            val chip = compose.onNodeWithTag("atrio-inbox-$key-filter").assertIsDisplayed()
+            val bounds = chip.fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.left >= container.left && bounds.right <= container.right)
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertTrue("Rótulo inteiro: $label", layouts.single().let {
+                it.lineCount == 1 && !it.hasVisualOverflow
+            })
+            chip.performClick().assertIsSelected()
+        }
+        compose.onNodeWithTag("atrio-inbox-messages-filter").assertIsNotSelected()
+        compose.onNodeWithTag("atrio-inbox-requests-filter").assertIsNotSelected()
+    }
+
+    @Test fun chatInboxRowSeparatesOpeningFromTheOptionsMenu() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            MaterialTheme {
+                ChatInboxRow(
+                    name = "Participante de teste", preview = "Mensagem fictícia",
+                    time = "19:42", unread = 2, pending = false, avatar = { Text("PT") },
+                    modifier = Modifier.testTag("chat-inbox-row-fixture"),
+                    onOpen = { actions += "abrir" },
+                    actions = listOf("Arquivar" to { actions += "arquivar" })
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("2 mensagens não lidas", useUnmergedTree = true)
+            .assertIsDisplayed()
+        compose.onNodeWithTag("atrio-inbox-row-options").performClick()
+        compose.onNodeWithText("Arquivar").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("chat-inbox-row-fixture").performClick()
+        compose.runOnIdle { assertEquals(listOf("arquivar", "abrir"), actions) }
+    }
+
     @Test fun chatReadingPositionReturnsWithinSessionOnly() {
         val ids = (0..59).map { "Mensagem de teste $it" }
         val mounted = mutableStateOf(true)
@@ -1150,6 +1204,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             waitFor("atrio-chat-v2-inbox")
             compose.onNodeWithTag("atrio-chat-v2-inbox").assertIsDisplayed()
             compose.onNodeWithTag("atrio-open-groups").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-peer-discovery-unavailable").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-chats-search").assertDoesNotExist()
+            compose.onNodeWithTag("atrio-chat-privacy").assertIsDisplayed()
             select("chat")
             capture("02-chat")
             select("shop")
