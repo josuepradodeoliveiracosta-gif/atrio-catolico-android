@@ -14,6 +14,36 @@ from scripts.qa_v2_signing_gate import HOST, JWT, HEX64
 
 ROUTE = "/v2/reserve"
 
+# Fixed classifications only. Do not emit request URLs, bodies, tokens or
+# arbitrary exception text into Actions logs.
+_REMOTE_DENIALS = {
+    400: "RESERVATION_REMOTE_BAD_REQUEST",
+    401: "RESERVATION_REMOTE_UNAUTHORIZED",
+    403: "RESERVATION_REMOTE_FORBIDDEN",
+    404: "RESERVATION_REMOTE_NOT_FOUND",
+    429: "RESERVATION_REMOTE_RATE_LIMITED",
+    503: "RESERVATION_REMOTE_UNAVAILABLE",
+}
+_SAFE_DIAGNOSTICS = frozenset(_REMOTE_DENIALS.values()) | frozenset({
+    "OIDC_REQUEST_IDENTITY", "OIDC_REQUEST_ORIGIN", "OIDC_REQUEST_AUDIENCE",
+    "OIDC_REQUEST_DENIED", "OIDC_REQUEST_SIZE", "OIDC_REPLY_INVALID",
+    "OIDC_REQUEST_UNAVAILABLE", "RESERVATION_IDENTITY_MISSING",
+    "RESERVATION_APPROVAL_MISSING", "RESERVATION_NOT_CREATED",
+    "RESERVATION_RESPONSE_SIZE", "RESERVATION_RESPONSE_UNCERTAIN",
+    "RESERVATION_RESPONSE_FORMAT", "RESERVATION_CLOSED", "RESERVATION_EXPIRED",
+    "RESERVATION_WINDOW_TOO_SHORT", "SIGNER_READINESS_EXPIRED",
+    "RESERVATION_OUTPUT", "BAD_SIGNATURE", "UNTRUSTED_ENTRY",
+    "RUN_ENTRY_MISMATCH", "CANDIDATE_MISMATCH", "TAG_TARGET_MISMATCH",
+    "TAG_RUN_MISMATCH", "UNVERIFIED_CREATION_RULESET", "UNVERIFIED_RULESET",
+})
+
+def diagnostic_code(exc):
+    if isinstance(exc, Deny) and len(exc.args) == 1:
+        code = exc.args[0]
+        if type(code) is str and code in _SAFE_DIAGNOSTICS:
+            return code
+    return "UNCLASSIFIED"
+
 
 def post_reservation(token, approval_digest):
     require(type(token) is str and len(token) <= 12000 and JWT.fullmatch(token),
@@ -28,7 +58,7 @@ def post_reservation(token, approval_digest):
             "Accept": "application/json", "Cache-Control": "no-store",
         })
         response = client.getresponse()
-        require(response.status == 201, "RESERVATION_NOT_CREATED")
+        require(response.status == 201, _REMOTE_DENIALS.get(response.status, "RESERVATION_NOT_CREATED"))
         raw = response.read(8193)
         require(len(raw) <= 8192, "RESERVATION_RESPONSE_SIZE")
         return json.loads(raw, object_pairs_hook=unique_object)
@@ -49,7 +79,7 @@ def reserve_once(env, *, getter=None, post=post_reservation, clock=time.time, id
             "RESERVATION_IDENTITY_MISSING")
     started = int(clock())
     require(started < context["expires"], "RESERVATION_EXPIRED")
-    if env.get("QA_ROUND") in ("61", "62", "63", "64", "65", "66", "67", "68"):
+    if env.get("QA_ROUND") in ("61", "62", "63", "64", "65", "66", "67", "68", "69"):
         ready_until = env.get("QA_READY_UNTIL", "")
         require(re.fullmatch(r"[1-9][0-9]{8,11}", ready_until) and started < int(ready_until),
                 "SIGNER_READINESS_EXPIRED")
@@ -76,8 +106,8 @@ def main():
         with output.open("a", encoding="ascii") as stream:
             stream.write(f'receipt={envelope["payload"]}\nreceipt_sig={envelope["signature"]}\n')
         return 0
-    except (Deny, KeyError, OSError, TypeError, ValueError, http.client.HTTPException):
-        print("QA_RESERVATION_BLOCKED; no retry permitted")
+    except (Deny, KeyError, OSError, TypeError, ValueError, http.client.HTTPException) as exc:
+        print(f"QA_RESERVATION_BLOCKED: {diagnostic_code(exc)}; no retry permitted")
         return 1
 
 
