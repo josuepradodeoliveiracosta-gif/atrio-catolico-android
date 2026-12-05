@@ -38,19 +38,44 @@ internal fun ChatInboxFilters(
     archived: Boolean,
     onSelect: (Boolean, Boolean) -> Unit
 ) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup()
+    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val filters: @Composable () -> Unit = {
+        ChatInboxFilter("Mensagens", "messages", !requests && !archived, largeText) {
+            onSelect(false, false)
+        }
+        ChatInboxFilter("Solicitações", "requests", requests, largeText) {
+            onSelect(true, false)
+        }
+        ChatInboxFilter("Arquivadas", "archived", archived, largeText) {
+            onSelect(false, true)
+        }
+    }
+    if (largeText) Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        filters()
+    } else FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        filters()
+    }
+}
+
+@Composable
+private fun ChatInboxFilter(
+    label: String, key: String, selected: Boolean, fullWidth: Boolean, onClick: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val width = if (fullWidth) Modifier.fillMaxWidth() else Modifier
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        modifier = width.heightIn(min = 48.dp).testTag("atrio-inbox-$key-filter"),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        color = if (selected) scheme.secondaryContainer else scheme.surface,
+        contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, scheme.outline)
     ) {
-        FilterChip(!requests && !archived, onClick = { onSelect(false, false) },
-            label = { Text("Mensagens") }, modifier = Modifier.heightIn(min = 48.dp)
-                .testTag("atrio-inbox-messages-filter"))
-        FilterChip(requests, onClick = { onSelect(true, false) },
-            label = { Text("Solicitações") }, modifier = Modifier.heightIn(min = 48.dp)
-                .testTag("atrio-inbox-requests-filter"))
-        FilterChip(archived, onClick = { onSelect(false, true) },
-            label = { Text("Arquivadas") }, modifier = Modifier.heightIn(min = 48.dp)
-                .testTag("atrio-inbox-archived-filter"))
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
