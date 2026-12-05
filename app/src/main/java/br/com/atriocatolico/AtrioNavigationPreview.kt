@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
@@ -180,16 +181,27 @@ internal fun AtrioChannelsDestination(
     }
     BackHandler(enabled = selected != null) { selected = null }
     key(db, uid) {
-        LazyColumn(Modifier.fillMaxSize().testTag("atrio-channels"), contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val owner = selected
-            if (owner != null && (owner == uid || owner in allowed)) {
-                item {
-                    SectionTitle("Canais")
-                    TextButton(onClick = { selected = null }) { Text("Voltar aos canais") }
-                    ProfileChannel(db, owner, uid, if (owner == uid) name else "")
+        val listState = rememberLazyListState()
+        val owner = selected
+        val screen = Modifier.fillMaxSize().testTag("atrio-channels")
+        val padding = PaddingValues(16.dp)
+        val spacing = Arrangement.spacedBy(12.dp)
+        if (owner != null && (owner == uid || owner in allowed)) {
+            key(owner) {
+                LazyColumn(screen, contentPadding = padding, verticalArrangement = spacing) {
+                    item {
+                        TextButton(onClick = { selected = null }, modifier = Modifier.testTag("atrio-channel-back")) {
+                            Text("Voltar aos canais")
+                        }
+                    }
+                    item {
+                        ProfileChannel(db, owner, uid, if (owner == uid) name else "",
+                            channelTabDetail = owner != uid)
+                    }
                 }
-            } else {
+            }
+        } else {
+            LazyColumn(screen, state = listState, contentPadding = padding, verticalArrangement = spacing) {
                 item { ChannelsHeader(onOpenOwn = { selected = uid }) }
                 item {
                     Text("Canais seguidos", style = MaterialTheme.typography.titleMedium,

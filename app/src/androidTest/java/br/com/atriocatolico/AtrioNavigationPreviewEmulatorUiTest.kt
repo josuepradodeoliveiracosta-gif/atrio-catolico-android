@@ -1328,6 +1328,91 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertTrue(cardOpened) }
     }
 
+    @Test fun channelFollowKeepsLastConfirmedActionWhilePendingAndAfterFailure() {
+        val pending = mutableStateOf(false)
+        val failed = mutableStateOf(false)
+        val following = mutableStateOf(false)
+        var actions = 0
+        compose.setContent {
+            MaterialTheme {
+                ChannelFollowControls(
+                    following = following.value,
+                    busy = pending.value,
+                    unavailable = false,
+                    readFailed = false,
+                    writeFailed = failed.value,
+                    onRetryRead = {},
+                    onChange = { actions++; failed.value = false; pending.value = true },
+                )
+            }
+        }
+        val button = compose.onNodeWithTag("atrio-channel-follow")
+        button.assertTextContains("Seguir canal").assertIsEnabled().performClick()
+        button.assertTextContains("Seguir canal").assertIsNotEnabled()
+        compose.onNodeWithText("Aguardando confirmação…").assertIsDisplayed()
+        compose.runOnIdle { pending.value = false; failed.value = true }
+        button.assertTextContains("Seguir canal").assertIsEnabled()
+        compose.onNodeWithText("Não foi possível atualizar. Tente novamente.").assertIsDisplayed()
+        button.performClick().assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(2, actions); pending.value = false; following.value = true }
+        button.assertTextContains("Deixar de seguir").assertIsEnabled()
+    }
+
+    @Test fun channelFollowPersistsOnlyConfirmedChangesAndKeepsStateWhenWriteIsRejected() {
+        assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW && !BuildConfig.ATRIO_QA_GERAL_REMOTE)
+        val nonce = System.nanoTime()
+        val app = FirebaseApp.initializeApp(ApplicationProvider.getApplicationContext<Context>(),
+            FirebaseOptions.Builder().setApplicationId("1:1234567890:android:atrioqa")
+                .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(),
+            "channels-follow-$nonce")
+        val auth = FirebaseAuth.getInstance(app)
+        val db = FirebaseFirestore.getInstance(app)
+        auth.useEmulator("127.0.0.1", 9099)
+        db.useEmulator("127.0.0.1", 8089)
+        check(!db.firestoreSettings.isSslEnabled)
+        setFeedEnabled()
+        val owner = "channel-follow-fixture-$nonce"
+        val showing = mutableStateOf(true)
+        try {
+            val viewer = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
+                "channel-follow.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user).uid
+            val followedAddress = db.document("feed_following/$viewer/channels/$owner")
+            fun confirms(expected: Boolean) {
+                val server = Tasks.await(followedAddress.get(Source.SERVER), 20, TimeUnit.SECONDS)
+                assertEquals(expected, server.exists())
+                assertTrue(!server.metadata.hasPendingWrites())
+            }
+            compose.setContent { MaterialTheme { if (showing.value) FollowChannel(db, viewer, owner) } }
+            waitFor("atrio-channel-follow")
+            val control = compose.onNodeWithTag("atrio-channel-follow")
+            control.assertTextContains("Seguir canal").performClick()
+            compose.waitUntil(20_000) {
+                compose.onAllNodesWithText("Não foi possível atualizar. Tente novamente.")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            control.assertTextContains("Seguir canal").assertIsEnabled()
+            confirms(false)
+            patchEmulatorDocument("feed_channels/$owner", """{"name":{"stringValue":"Canal de QA fictício"}}""")
+            control.performClick()
+            compose.waitUntil(20_000) {
+                compose.onAllNodesWithText("Deixar de seguir").fetchSemanticsNodes().isNotEmpty()
+            }
+            confirms(true)
+            control.assertIsEnabled().performClick()
+            compose.waitUntil(20_000) {
+                compose.onAllNodesWithText("Seguir canal").fetchSemanticsNodes().isNotEmpty()
+            }
+            confirms(false)
+        } finally {
+            compose.runOnIdle { showing.value = false }
+            compose.waitForIdle()
+            auth.signOut()
+            Tasks.await(db.terminate(), 15, TimeUnit.SECONDS)
+            app.delete()
+        }
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
@@ -1496,6 +1581,20 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("atrio-followed-channel-card").performClick()
             compose.onNodeWithText("Voltar aos canais").assertIsDisplayed().performClick()
             waitFor("atrio-followed-channel-card")
+            compose.onNodeWithTag("atrio-followed-channel-card").performClick()
+            waitFor("atrio-channel-follow")
+            compose.onNodeWithTag("atrio-channel-follow")
+                .assertTextContains("Deixar de seguir").assertIsEnabled()
+            compose.onNodeWithText("Publicações do canal").assertIsDisplayed()
+            capture("07-canal-detalhe")
+            compose.onNodeWithTag("atrio-channel-follow").performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Você ainda não segue nenhum canal.").fetchSemanticsNodes().isNotEmpty()
+            }
+            val confirmedUnfollow = Tasks.await(
+                db.document("feed_following/${user.uid}/channels/$publicAuthor").get(Source.SERVER),
+                15, TimeUnit.SECONDS)
+            assertTrue(!confirmedUnfollow.exists() && !confirmedUnfollow.metadata.hasPendingWrites())
             // A retirada do acesso deve fechar o destino e a barra voltar ao Início.
             try {
                 setFeedEnabled(false)
