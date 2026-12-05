@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.MetadataChanges
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,15 +57,17 @@ internal fun CommunityNewsFeedV2(
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
     var retry by remember(uid) { mutableStateOf(0) }
     var detail by rememberSaveable(uid) { mutableStateOf<String?>(null) }
-    var channel by rememberSaveable(uid) { mutableStateOf<String?>(null) }
+    var channelPost by rememberSaveable(uid) { mutableStateOf<String?>(null) }
+    var channelAuthor by rememberSaveable(uid) { mutableStateOf<String?>(null) }
+    fun closeChannel() { channelPost = null; channelAuthor = null }
     val state = observeCommunityFeed(
         db = db, uid = uid, blockedMembers = blockedMembers,
         following = following, questions = questions, visibleCount = visibleCount,
         retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
     )
 
-    BackHandler(enabled = detail != null || channel != null) {
-        if (detail != null) detail = null else channel = null
+    BackHandler(enabled = detail != null || channelPost != null) {
+        if (detail != null) detail = null else closeChannel()
     }
     if (detail != null) {
         key(db, uid, detail) {
@@ -70,13 +75,11 @@ internal fun CommunityNewsFeedV2(
         }
         return
     }
-    if (channel != null) {
-        val owner = channel!!
-        val name = feedAuthorName(db, owner)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { TextButton(onClick = { channel = null }) { Text("Voltar ao feed") } }
-            if (owner !in blockedMembers) item { ProfileChannel(db, owner, uid, name) }
+    val source = channelPost
+    val owner = channelAuthor
+    if (source != null && owner != null) {
+        key(db, uid, source, owner) {
+            FeedChannelFromPublication(db, uid, source, owner, blockedMembers, ::closeChannel)
         }
         return
     }
@@ -127,7 +130,7 @@ internal fun CommunityNewsFeedV2(
             items(state.posts, key = { "inicio-post:${it.id}" }) { entry ->
                 val authorUid = entry.getString("authorUid").orEmpty()
                 val author = feedAuthorName(db, authorUid)
-                val isChannel = entry.getString("destination") == "channel"
+                val isChannel = entry.getString("destination") == "channel" && authorUid.isNotBlank()
                 val channelName = if (isChannel) feedChannelName(db, authorUid) else null
                 val createdAt = entry.getTimestamp("createdAt")?.toDate()
                 val dateLabel = remember(createdAt) {
@@ -144,7 +147,14 @@ internal fun CommunityNewsFeedV2(
                     body = entry.getString("body").orEmpty(),
                     question = entry.getString("format") == "question",
                     onAuthor = { onAuthor(authorUid, author) },
-                    onChannel = { channel = authorUid },
+                    onChannel = {
+                        if (isChannel && authorUid !in blockedMembers &&
+                            entry.getBoolean("published") == true &&
+                            !entry.metadata.isFromCache && !entry.metadata.hasPendingWrites()) {
+                            channelAuthor = authorUid
+                            channelPost = entry.id
+                        }
+                    },
                     onOpen = { detail = entry.id },
                     media = { if (entry.getBoolean("hasImage") == true) FeedCardImage(entry, uid) },
                 )
@@ -167,6 +177,57 @@ internal fun CommunityNewsFeedV2(
                 OutlinedButton(onClick = { visibleCount += 20 },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Carregar mais") }
             }
+        }
+    }
+}
+
+private enum class FeedChannelAccess { Checking, Allowed, Unavailable }
+
+/** Revalida pela publicação selecionada; nunca enumera canais ou aceita dados locais pendentes. */
+@Composable
+private fun FeedChannelFromPublication(
+    db: FirebaseFirestore, uid: String, postId: String, owner: String, blockedMembers: Set<String>,
+    onBack: () -> Unit,
+) {
+    val blocked = owner in blockedMembers
+    var access by remember(db, uid, postId, owner, blocked) { mutableStateOf(FeedChannelAccess.Checking) }
+    var retry by remember(db, uid, postId, owner, blocked) { mutableStateOf(0) }
+    DisposableEffect(db, uid, postId, owner, blocked, retry) {
+        access = FeedChannelAccess.Checking
+        if (blocked) onDispose {}
+        else {
+            val listener = db.collection("feed_posts").document(postId)
+                .addSnapshotListener(MetadataChanges.INCLUDE) { post, error ->
+                    when {
+                        error != null -> access = FeedChannelAccess.Unavailable
+                        post != null && !post.metadata.isFromCache && !post.metadata.hasPendingWrites() -> {
+                            access = if (post.exists() && post.getString("authorUid") == owner &&
+                                post.getString("destination") == "channel" && post.getBoolean("published") == true
+                            ) FeedChannelAccess.Allowed else FeedChannelAccess.Unavailable
+                        }
+                        access == FeedChannelAccess.Allowed -> access = FeedChannelAccess.Checking
+                    }
+                }
+            onDispose { listener.remove() }
+        }
+    }
+    LaunchedEffect(db, uid, postId, owner, blocked, retry, access) {
+        if (!blocked && access == FeedChannelAccess.Checking) {
+            delay(10_000)
+            if (access == FeedChannelAccess.Checking) access = FeedChannelAccess.Unavailable
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize().testTag("atrio-feed-channel-route"),
+        contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { TextButton(onClick = onBack) { Text("Voltar ao feed") } }
+        if (blocked || access == FeedChannelAccess.Unavailable) item {
+            Text("Canal indisponível por esta publicação.")
+            if (!blocked) TextButton(onClick = { retry++ }) { Text("Tentar novamente") }
+        } else if (access == FeedChannelAccess.Checking) item {
+            Text("Verificando acesso ao canal…")
+        } else item {
+            val name = if (owner == uid) feedAuthorName(db, owner) else ""
+            ProfileChannel(db, owner, uid, name, channelTabDetail = owner != uid)
         }
     }
 }
