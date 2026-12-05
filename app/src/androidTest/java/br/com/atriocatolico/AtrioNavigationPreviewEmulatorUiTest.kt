@@ -1328,6 +1328,19 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertTrue(cardOpened) }
     }
 
+    @Test fun channelListDoesNotDropPendingUnfollowButStillHidesRevokedOrBlockedChannels() {
+        val owner = "channel-fixture"
+        fun visible(state: ChannelsLoadState, pending: Set<String>, blocked: Set<String> = emptySet()) =
+            channelsVisibleFollowing(state, emptyList(), pending, blocked, "viewer-fixture")
+        assertEquals(listOf(owner), visible(ChannelsLoadState.Ready, setOf(owner)))
+        assertTrue(visible(ChannelsLoadState.Ready, setOf(owner), setOf(owner)).isEmpty())
+        assertTrue(visible(ChannelsLoadState.Error, setOf(owner)).isEmpty())
+        assertTrue(visible(ChannelsLoadState.Loading, setOf(owner)).isEmpty())
+        assertTrue(visible(ChannelsLoadState.Ready, emptySet()).isEmpty())
+        assertEquals(listOf(owner), channelsVisibleFollowing(ChannelsLoadState.Ready, listOf(owner),
+            emptySet(), emptySet(), "viewer-fixture"))
+    }
+
     @Test fun channelFollowKeepsLastConfirmedActionWhilePendingAndAfterFailure() {
         val pending = mutableStateOf(false)
         val failed = mutableStateOf(false)

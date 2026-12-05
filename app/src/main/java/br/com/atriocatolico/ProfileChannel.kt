@@ -60,6 +60,8 @@ internal fun ProfileChannel(
     viewerUid: String,
     ownerName: String,
     channelTabDetail: Boolean = false,
+    onUnfollowStarted: () -> Unit = {},
+    onUnfollowFinished: (Boolean) -> Unit = {},
 ) {
     val own = ownerUid == viewerUid
     val channel = remember(db, ownerUid) { db.document("feed_channels/$ownerUid") }
@@ -94,7 +96,7 @@ internal fun ProfileChannel(
                 else -> {
                     ChannelDetailHeader(ready.getString("name").orEmpty().ifBlank { "Canal" },
                         ready.getString("description").orEmpty(), ready.getBlob("imageJpeg"))
-                    FollowChannel(db, viewerUid, ownerUid)
+                    FollowChannel(db, viewerUid, ownerUid, onUnfollowStarted, onUnfollowFinished)
                     FeedReportButton(db, viewerUid, ready, "channel")
                     Text("Publicações do canal", style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { heading() })
@@ -241,7 +243,11 @@ private fun ChannelDetailHeader(title: String, description: String, image: Blob?
 private data class ChannelFollowPending(val previous: Boolean, val target: Boolean, val acknowledged: Boolean = false)
 
 @Composable
-internal fun FollowChannel(db: FirebaseFirestore, viewerUid: String, ownerUid: String) {
+internal fun FollowChannel(
+    db: FirebaseFirestore, viewerUid: String, ownerUid: String,
+    onUnfollowStarted: () -> Unit = {},
+    onUnfollowFinished: (Boolean) -> Unit = {},
+) {
     val ref = remember(db, viewerUid, ownerUid) { db.document("feed_following/$viewerUid/channels/$ownerUid") }
     var confirmed by remember(ref) { mutableStateOf<Boolean?>(null) }
     var pending by remember(ref) { mutableStateOf<ChannelFollowPending?>(null) }
@@ -283,8 +289,10 @@ internal fun FollowChannel(db: FirebaseFirestore, viewerUid: String, ownerUid: S
                 val update = ChannelFollowPending(previous, !previous)
                 pending = update
                 writeFailed = false
+                if (previous) onUnfollowStarted()
                 val task = if (previous) ref.delete() else ref.set(mapOf("createdAt" to FieldValue.serverTimestamp()))
                 task.addOnCompleteListener {
+                    if (previous) onUnfollowFinished(it.isSuccessful)
                     if (it.isSuccessful) {
                         pending = if (confirmed == update.target) null else update.copy(acknowledged = true)
                     } else {

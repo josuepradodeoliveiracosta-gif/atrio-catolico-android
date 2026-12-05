@@ -138,6 +138,12 @@ internal enum class ChannelsLoadState { Loading, Empty, Error, Ready }
 
 private const val ChannelsLoadTimeoutMillis = 10_000L
 
+internal fun channelsVisibleFollowing(
+    load: ChannelsLoadState, followed: List<String>, pendingUnfollows: Set<String>,
+    blocked: Set<String>, viewer: String,
+): List<String> = if (load != ChannelsLoadState.Ready) emptyList()
+else (followed + pendingUnfollows).distinct().filterNot { it in blocked || it == viewer }
+
 /** Lista apenas os canais seguidos pelo próprio usuário; as Rules proíbem listagem global. */
 @Composable
 internal fun AtrioChannelsDestination(
@@ -159,7 +165,7 @@ internal fun AtrioChannelsDestination(
                         followed = snapshot.documents.map { it.id }
                         load = ChannelsLoadState.Ready
                     }
-                    load == ChannelsLoadState.Ready -> {
+                    snapshot?.metadata?.isFromCache == true && load == ChannelsLoadState.Ready -> {
                         followed = emptyList()
                         load = ChannelsLoadState.Loading
                     }
@@ -173,7 +179,9 @@ internal fun AtrioChannelsDestination(
             if (load == ChannelsLoadState.Loading) load = ChannelsLoadState.Error
         }
     }
-    val allowed = followed.filterNot { it in blocked || it == uid }
+    var pendingUnfollows by remember(db, uid) { mutableStateOf<Set<String>>(emptySet()) }
+    var unfollowFailed by remember(db, uid) { mutableStateOf(false) }
+    val allowed = channelsVisibleFollowing(load, followed, pendingUnfollows, blocked, uid)
     LaunchedEffect(selected, allowed, load) {
         if (load != ChannelsLoadState.Loading && selected != null && selected != uid && selected !in allowed) {
             selected = null
@@ -196,7 +204,17 @@ internal fun AtrioChannelsDestination(
                     }
                     item {
                         ProfileChannel(db, owner, uid, if (owner == uid) name else "",
-                            channelTabDetail = owner != uid)
+                            channelTabDetail = owner != uid,
+                            onUnfollowStarted = {
+                                pendingUnfollows = pendingUnfollows + owner
+                                unfollowFailed = false
+                            },
+                            onUnfollowFinished = { success ->
+                                if (success) followed = followed.filterNot { it == owner }
+                                pendingUnfollows = pendingUnfollows - owner
+                                unfollowFailed = !success && selected != owner
+                            },
+                        )
                     }
                 }
             }
@@ -206,6 +224,10 @@ internal fun AtrioChannelsDestination(
                 item {
                     Text("Canais seguidos", style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { heading() })
+                }
+                if (unfollowFailed && load == ChannelsLoadState.Ready) item {
+                    Text("Não foi possível deixar de seguir. Abra o canal para tentar novamente.",
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 val state = if (load == ChannelsLoadState.Ready && allowed.isEmpty()) ChannelsLoadState.Empty else load
                 if (state != ChannelsLoadState.Ready) {
