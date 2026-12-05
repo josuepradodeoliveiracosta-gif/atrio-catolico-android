@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -19,7 +20,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -28,16 +31,22 @@ import androidx.compose.ui.unit.dp
 
 // Componentes de apresentação exclusivos do feed. Sem consultas, estado de sessão
 // ou ações sociais inventadas. Identidade e contraste vêm do tema litúrgico atual.
+// Marcador não anunciado, para confirmar o bootstrap no ensaio QA.
+internal val MuralAlertReadyKey = SemanticsPropertyKey<Boolean>("MuralAlertReady")
+
 @Composable
 internal fun FeedVisualHeader(
     onPublish: () -> Unit,
     onMural: () -> Unit,
+    muralUnread: Boolean = false,
+    muralMotionProgress: () -> Float = { 1f },
+    muralAlertReady: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxWidth().testTag("atrio-feed-header"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FeedTitleAndMural(onMural)
+        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady)
         AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
     }
 }
@@ -45,6 +54,9 @@ internal fun FeedVisualHeader(
 @Composable
 private fun FeedTitleAndMural(
     onMural: () -> Unit,
+    muralUnread: Boolean,
+    motionProgress: () -> Float,
+    muralAlertReady: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -55,14 +67,31 @@ private fun FeedTitleAndMural(
         SectionTitle("Início", Modifier.weight(1f).testTag("atrio-feed-heading"))
         IconButton(
             onClick = onMural,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-mural"),
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-mural").semantics {
+                this[MuralAlertReadyKey] = muralAlertReady
+                if (muralUnread) {
+                    stateDescription = "Nova pergunta no Mural"
+                    liveRegion = LiveRegionMode.Polite
+                }
+            },
         ) {
+            // O botão conserva a geometria e o foco; só o desenho interno vibra.
             Box(
-                Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                Modifier.size(36.dp).graphicsLayer {
+                    val progress = motionProgress()
+                    translationX = muralAlertOffsetDp(progress).dp.toPx()
+                    rotationZ = muralAlertAngle(progress)
+                }.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Outlined.ContactSupport, contentDescription = "Abrir Mural de perguntas",
                     tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                if (muralUnread) Box(
+                    Modifier.align(Alignment.TopEnd).size(10.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)
+                        .background(MaterialTheme.colorScheme.error, CircleShape)
+                        .testTag("atrio-mural-unread"),
+                )
             }
         }
     }

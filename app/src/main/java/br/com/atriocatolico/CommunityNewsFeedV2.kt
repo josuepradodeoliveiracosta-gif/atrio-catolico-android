@@ -1,6 +1,10 @@
 package br.com.atriocatolico
 
+import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +35,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
@@ -57,6 +64,9 @@ internal fun CommunityNewsFeedV2(
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
     val muralState = rememberSaveableStateHolder()
     var muralOpen by rememberSaveable(uid) { mutableStateOf(false) }
+    var muralUnread by rememberSaveable(uid) { mutableStateOf(false) }
+    var muralSignal by remember(db, uid) { mutableStateOf(0) }
+    val muralProgress = remember(db, uid) { Animatable(1f) }
     if (muralOpen) {
         muralState.SaveableStateProvider(uid) {
             QuestionsMuralScreen(db, uid, blockedMembers) { muralOpen = false }
@@ -92,6 +102,38 @@ internal fun CommunityNewsFeedV2(
         return
     }
 
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var inForeground by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            inForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            if (!inForeground) muralSignal = 0
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    var muralAlertReady = false
+    if (inForeground) {
+        val arrivals = observeMuralArrivals(db, uid, blockedMembers)
+        val tracker = remember(db, uid) { MuralArrivalTracker(uid) }
+        var ready by remember(db, uid) { mutableStateOf(false) }
+        LaunchedEffect(tracker, arrivals) {
+            if (tracker.observe(arrivals) && !muralUnread) {
+                muralUnread = true
+                muralSignal++
+            }
+            ready = arrivals != null
+        }
+        muralAlertReady = ready
+    }
+    LaunchedEffect(muralSignal, inForeground) {
+        muralProgress.snapTo(1f)
+        if (inForeground && muralUnread && muralSignal != 0 && ValueAnimator.areAnimatorsEnabled()) {
+            muralProgress.snapTo(0f)
+            muralProgress.animateTo(1f, tween(MURAL_ALERT_MOTION_MS, easing = LinearEasing))
+        }
+    }
+
     val showWelcome by welcomePreference(uid)
     var refreshing by remember(uid) { mutableStateOf(false) }
     val loading = state.status == FeedVisualStatus.LOADING
@@ -118,7 +160,17 @@ internal fun CommunityNewsFeedV2(
             if (showWelcome) item(key = "inicio-welcome") { LiturgicalWelcome(memberName, compact = true) }
             item(key = "inicio-controls") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FeedVisualHeader(onPublish = onPublish, onMural = { muralOpen = true })
+                    FeedVisualHeader(
+                        onPublish = onPublish,
+                        onMural = {
+                            muralUnread = false
+                            muralSignal = 0
+                            muralOpen = true
+                        },
+                        muralUnread = muralUnread,
+                        muralMotionProgress = { muralProgress.value },
+                        muralAlertReady = muralAlertReady,
+                    )
                     if (onLegacyForums != null || onLegacySaved != null) Row {
                         if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
                         if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }

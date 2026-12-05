@@ -1678,6 +1678,31 @@ class AtrioNavigationPreviewEmulatorUiTest {
             waitForCard(otherTitle)
             assertQuestionNotInFeed()
             feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
+            val unread = compose.onNodeWithTag("atrio-mural-unread", useUnmergedTree = true)
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag("atrio-feed-mural") and
+                    SemanticsMatcher.expectValue(MuralAlertReadyKey, true)).fetchSemanticsNodes().isNotEmpty()
+            }
+            unread.assertDoesNotExist()
+            val alertQuestionTitle = "Nova pergunta fictícia de outro autor $nonce?"
+            patchEmulatorDocument("feed_posts/navigation-mural-alert-$nonce", """{
+                "authorUid":{"stringValue":"$publicAuthor"},
+                "destination":{"stringValue":"channel"},
+                "format":{"stringValue":"question"},
+                "title":{"stringValue":"$alertQuestionTitle"},
+                "body":{"stringValue":"Pergunta criada para o alerta visual no QA"},
+                "published":{"booleanValue":true},
+                "hasImage":{"booleanValue":false},
+                "createdAt":{"timestampValue":"${java.time.Instant.now()}"}
+            }""")
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-mural-unread", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("atrio-feed-mural").assert(
+                SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+                    "Nova pergunta no Mural"))
+            capture("08-mural-alerta")
             compose.onNodeWithTag("atrio-feed-mural").performClick()
             waitFor("atrio-mural")
             val mural = compose.onNodeWithTag("atrio-mural")
@@ -1734,6 +1759,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             capture("07-mural")
             compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
             waitFor("atrio-community-feed")
+            feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
+            unread.assertDoesNotExist()
 
             val discoveryAuthor = "navigation-discovery-channel-$nonce"
             val discoveryPost = "navigation-discovery-post-$nonce"
