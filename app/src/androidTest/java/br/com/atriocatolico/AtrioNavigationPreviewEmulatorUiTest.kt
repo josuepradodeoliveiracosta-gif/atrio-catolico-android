@@ -1422,7 +1422,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.waitForIdle()
             auth.signOut()
             Tasks.await(db.terminate(), 15, TimeUnit.SECONDS)
-            app.delete()
+            // Auth ainda pode concluir callbacks no processo compartilhado da instrumentação.
+            // A instância Firebase nomeada e fictícia dura só até o processo de teste terminar.
         }
     }
 
