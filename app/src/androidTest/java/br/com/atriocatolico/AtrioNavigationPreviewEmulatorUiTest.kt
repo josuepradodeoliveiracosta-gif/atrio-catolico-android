@@ -153,6 +153,56 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-inbox-requests-filter").assertIsNotSelected()
     }
 
+    @Test fun chatInboxAndComposerExposeTalkBackFocusAndActions() {
+        val filter = mutableStateOf(false to false)
+        val draft = mutableStateOf("")
+        var sent = ""
+        compose.setContent {
+            val pixelsPerDp = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(pixelsPerDp, 2f)) {
+                MaterialTheme(colorScheme = androidx.compose.material3.lightColorScheme()) {
+                    Column(Modifier.width(288.dp).semantics { testTagsAsResourceId = true }) {
+                        ChatInboxFilters(filter.value.first, filter.value.second) { requests, archived ->
+                            filter.value = requests to archived
+                        }
+                        ChatThreadComposer(
+                            stackAction = true,
+                            field = { modifier ->
+                                androidx.compose.material3.OutlinedTextField(draft.value,
+                                    { draft.value = it }, modifier.testTag("talkback-chat-field"),
+                                    label = { Text("Mensagem") })
+                            },
+                            action = { modifier ->
+                                androidx.compose.material3.Button(onClick = { sent = draft.value },
+                                    modifier.testTag("talkback-chat-send")) { Text("Enviar") }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        withTalkBackEnabled { automation, talkBackActive ->
+            fun focus(tag: String, label: String, activate: Boolean) {
+                fun visible() = automation.rootInActiveWindow
+                    ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }?.findVisibleTag(tag)
+                compose.waitUntil(15_000) { visible()?.isEnabled == true }
+                val node = requireNotNull(visible())
+                assertTrue("Nome acessível: $label", node.exposesLabel(label))
+                assertTrue(talkBackActive())
+                assertTrue(node.isAccessibilityFocused ||
+                    node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+                compose.waitUntil(15_000) { visible()?.isAccessibilityFocused == true }
+                if (activate) assertTrue(requireNotNull(visible()).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+            }
+            focus("atrio-inbox-archived-filter", "Arquivadas", activate = true)
+            compose.onNodeWithTag("atrio-inbox-archived-filter").assertIsSelected()
+            focus("talkback-chat-field", "Mensagem", activate = false)
+            compose.runOnIdle { draft.value = "Mensagem de teste com TalkBack" }
+            focus("talkback-chat-send", "Enviar", activate = true)
+            compose.runOnIdle { assertEquals("Mensagem de teste com TalkBack", sent) }
+        }
+    }
+
     @Test fun chatInboxRowSeparatesOpeningFromTheOptionsMenu() {
         val actions = mutableListOf<String>()
         compose.setContent {
@@ -466,6 +516,38 @@ class AtrioNavigationPreviewEmulatorUiTest {
             assertEquals(if (removeBeforeRetry) "[Mensagem removida]" else text,
                 finalRoom.getString("lastPreview"))
             assertEquals(1L, finalRoom.getLong("unreadRecipient"))
+            if (!removeBeforeRetry) {
+                compose.onNodeWithTag("atrio-thread-back").performClick()
+                val roomTag = "atrio-chat-$chat"
+                waitFor(roomTag)
+                compose.onNodeWithTag("atrio-chats-search").assertIsDisplayed()
+                compose.onNodeWithTag("atrio-inbox-archived-filter").performClick().assertIsSelected()
+                compose.onNodeWithText("Nenhuma conversa arquivada confirmada para este contato.").assertIsDisplayed()
+                compose.onNodeWithTag(roomTag).assertDoesNotExist()
+                compose.onNodeWithTag("atrio-inbox-messages-filter").performClick().assertIsSelected()
+                compose.onNodeWithTag(roomTag).assertIsDisplayed()
+                await(db.disableNetwork())
+                try {
+                    compose.waitUntil(25_000) {
+                        compose.onAllNodesWithText("Não foi possível confirmar suas conversas no servidor.",
+                            substring = true).fetchSemanticsNodes().isNotEmpty()
+                    }
+                    compose.onNodeWithTag(roomTag).assertDoesNotExist()
+                    compose.onNodeWithTag("atrio-chats-search").assertDoesNotExist()
+                    compose.onNodeWithText("Nenhuma conversa confirmada para este contato.").assertDoesNotExist()
+                } finally {
+                    await(db.enableNetwork())
+                }
+                // A primeira confirmação válida pode chegar antes de o botão ser acionado.
+                val retry = compose.onAllNodesWithText("Tentar novamente")
+                if (retry.fetchSemanticsNodes().size == 1) {
+                    runCatching { retry[0].performClick() }.getOrElse {
+                        if (compose.onAllNodesWithTag(roomTag).fetchSemanticsNodes().isEmpty()) throw it
+                    }
+                }
+                waitFor(roomTag)
+                compose.onNodeWithTag("atrio-chats-search").assertIsDisplayed()
+            }
         } finally {
             auth.signOut()
         }
