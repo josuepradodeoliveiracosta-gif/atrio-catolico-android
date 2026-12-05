@@ -390,6 +390,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             waitEnabled("atrio-chat-composer")
             compose.onNodeWithTag("atrio-thread-name").assertIsDisplayed()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Mensagem anterior").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("atrio-chat-message-list").performScrollToIndex(0)
             compose.onNodeWithTag("atrio-thread-day").assertIsDisplayed()
             val text = "Mensagem fictícia com confirmação perdida."
             val composer = compose.onNodeWithTag("atrio-chat-composer")
