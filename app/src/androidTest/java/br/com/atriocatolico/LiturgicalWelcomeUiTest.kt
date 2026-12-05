@@ -30,6 +30,25 @@ class LiturgicalWelcomeUiTest {
         }
     }
 
+    @Test fun calendarOpensFromAppearanceAndShowsTheSelectedDate() {
+        compose.setContent {
+            AtrioTheme {
+                CompositionLocalProvider(LocalLiturgicalDate provides java.time.LocalDate.of(2027, 8, 13)) {
+                    AppearanceSettings("")
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-liturgical-calendar-open").performClick()
+        compose.onNodeWithText("Agosto de 2027").assertIsDisplayed()
+        compose.onNodeWithText("Santa Dulce Lopes Pontes, virgem").assertIsDisplayed()
+        compose.onNodeWithText("Próximo").performClick()
+        compose.onNodeWithText("Setembro de 2027").assertIsDisplayed()
+        compose.onNodeWithText("Hoje").performClick()
+        compose.onNodeWithText("Santa Dulce Lopes Pontes, virgem").assertIsDisplayed()
+        compose.onNodeWithText("Fechar").performClick()
+        compose.onNodeWithTag("atrio-liturgical-month").assertDoesNotExist()
+    }
+
     @Test fun hidingRemovesBannerOnlyForThatAccount() {
         val a = UUID.randomUUID().toString(); val b = UUID.randomUUID().toString()
         var account by mutableStateOf(a)

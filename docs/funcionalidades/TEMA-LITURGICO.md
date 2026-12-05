@@ -6,6 +6,8 @@ O aplicativo calcula offline os tempos do rito romano brasileiro para cada ano c
 
 A Páscoa segue o cômputo gregoriano. O cálculo inclui as transferências brasileiras da Epifania e da Ascensão e a transferência da Anunciação quando coincide com a Semana Santa ou a Oitava da Páscoa. A aparência segue o calendário geral adotado nesta PR. A Quinta-feira Santa mantém a paleta quaresmal e a mudança para a paleta pascal ocorre à meia-noite local de domingo. As seis ilustrações continuam disponíveis offline.
 
+Para consultar os santos e as demais celebrações, veja [Calendário litúrgico e santos do Brasil](SANTORAL-BRASIL.md).
+
 ## Inventário da integração
 
 Antes: `AtrioTheme` oferecia apenas `lightColorScheme`, as cores vinho/papel eram fixas e o feed continha uma saudação estática. Agora as rotas mantêm a mesma árvore Compose. Nenhuma chave de navegação, consulta Firebase, permissão, assinatura ou identidade de pacote foi criada para o tema.

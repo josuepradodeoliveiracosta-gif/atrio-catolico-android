@@ -29,6 +29,7 @@ private tailrec fun Context.activity(): ComponentActivity? = when (this) {
     else -> null
 }
 
+internal val LocalLiturgicalDate = compositionLocalOf { java.time.LocalDate.now() }
 internal val LocalLiturgicalDay = compositionLocalOf { LiturgicalCalendarBR.day(java.time.LocalDate.now()) }
 internal val LocalGreeting = compositionLocalOf { "Paz e bem" }
 
@@ -120,7 +121,11 @@ internal fun LiturgicalTheme(content: @Composable () -> Unit) {
             }
         }
     }
-    CompositionLocalProvider(LocalLiturgicalDay provides day, LocalGreeting provides LiturgicalCalendarBR.greeting(now.hour)) {
+    CompositionLocalProvider(
+        LocalLiturgicalDate provides now.toLocalDate(),
+        LocalLiturgicalDay provides day,
+        LocalGreeting provides LiturgicalCalendarBR.greeting(now.hour),
+    ) {
         MaterialTheme(colorScheme = scheme, typography = AtrioMaterialTypography) {
             Surface(Modifier.fillMaxSize(), color = scheme.background, contentColor = scheme.onBackground, content = content)
         }
