@@ -1,0 +1,77 @@
+name: QA69 - diagnóstico somente leitura
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+    paths: ['.github/workflows/qa69-preflight-readonly.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  readonly:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa69-preflight-readonly' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Inspecionar somente evidências públicas com a identidade do runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, http.client, json, os, shutil
+          repo = "josuepradodeoliveiracosta-gif/atrio-catolico-android"
+          sha = "43308156054ab6c154013553dec0a43a9cdf8bcd"
+          endpoints = (
+              ("run", "/actions/runs/47561033986"),
+              ("commit", "/git/commits/" + sha),
+              ("creation", "/rulesets/28674462"),
+              ("immutable", "/rulesets/28674516"),
+              ("marker", "/git/ref/tags/atrio-qa-consumed-69"),
+              ("tag", "/git/tags/d60c2887ff80bbfd6f540753e2f499fa6d48dff3"),
+          )
+          print("OPENSSL_PRESENT", bool(shutil.which("openssl")))
+          policy = {}
+          errors = 0
+          for label, path in endpoints:
+              conn = http.client.HTTPSConnection("api.github.com", timeout=8)
+              try:
+                  conn.request("GET", "/repos/" + repo + path, headers={
+                      "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                      "Accept": "application/vnd.github+json",
+                      "User-Agent": "atrio-qa-presign-readonly", "Cache-Control": "no-cache",
+                  })
+                  res = conn.getresponse()
+                  print(label, res.status, flush=True)
+                  if res.status != 200:
+                      errors += 1
+                      continue
+                  raw = res.read(1048577)
+                  if len(raw) > 1048576:
+                      errors += 1
+                      continue
+                  data = json.loads(raw)
+                  if label in ("creation", "immutable"):
+                      keys = ("id", "source_type", "source", "target", "enforcement", "conditions", "updated_at")
+                      public = {k: data[k] for k in keys}
+                      public["rules"] = sorted(r["type"] for r in data["rules"])
+                      expected = [{"actor_id":347622360,"actor_type":"User","bypass_mode":"always"}] if label == "creation" else []
+                      if "bypass_actors" in data and data["bypass_actors"] != expected:
+                          errors += 1
+                          print(label, "ACTORS_MISMATCH")
+                      public["bypass_actors"] = expected
+                      policy[str(data["id"])] = public
+                  elif label == "tag":
+                      checkpoint = {"round":69,"route_sha":sha,"run_id":47561033986,"source_sha":sha,"source_tree":"23a975192663fe92648168d3114be86e901d0e7f","workflow_id":439963805}
+                      exact = data.get("message") == json.dumps(checkpoint, separators=(",", ":"), sort_keys=True)
+                      print("TAG_MESSAGE_EXACT",exact)
+                      errors += not exact
+              except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
+                  print(label, "READ_ERROR")
+                  errors += 1
+              finally:
+                  conn.close()
+          if len(policy) == 2:
+              raw = json.dumps(policy, sort_keys=True, separators=(",", ":")).encode("ascii")
+              print("RULESET_PUBLIC_FINGERPRINT",hashlib.sha256(b"atrio-qa-rules-v1\x00" + raw).hexdigest())
+          raise SystemExit(1 if errors else 0)
+          PY
