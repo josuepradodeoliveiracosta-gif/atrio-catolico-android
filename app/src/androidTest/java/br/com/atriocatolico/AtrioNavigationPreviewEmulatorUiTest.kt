@@ -1292,6 +1292,104 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-feed-channel").assertDoesNotExist()
     }
 
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test fun channelsDarkAtTwoHundredPercentHasTalkBackAndDoesNotCarryDataAcrossAccounts() {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val nonce = System.nanoTime()
+        val app = FirebaseApp.initializeApp(ApplicationProvider.getApplicationContext<Context>(),
+            FirebaseOptions.Builder().setApplicationId("1:1234567890:android:atrioqa")
+                .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(),
+            "channels-accessibility-$nonce")
+        val auth = FirebaseAuth.getInstance(app)
+        val db = FirebaseFirestore.getInstance(app)
+        auth.useEmulator("127.0.0.1", 9099)
+        db.useEmulator("127.0.0.1", 8089)
+        check(!db.firestoreSettings.isSslEnabled)
+        setFeedEnabled()
+        val owner = "channels-a11y-fixture-$nonce"
+        val channelTitle = "Canal fictício acessível"
+        val viewer = mutableStateOf<String?>(null)
+        val palette = liturgicalColors(LiturgicalCalendarBR.Day(
+            LiturgicalCalendarBR.Season.ADVENT, "", false, 4), dark = true)
+        fun createViewer(label: String): String = requireNotNull(Tasks.await(
+            auth.createUserWithEmailAndPassword("channels-$label.$nonce@qa.invalid", "QaEmulator2026!"),
+            25, TimeUnit.SECONDS).user).uid
+        try {
+            val first = createViewer("first")
+            patchEmulatorDocument("feed_channels/$owner",
+                """{"name":{"stringValue":"$channelTitle"},"description":{"stringValue":"Descrição fictícia"}}""")
+            patchEmulatorDocument("feed_following/$first/channels/$owner",
+                """{"createdAt":{"timestampValue":"${java.time.Instant.now()}"}}""")
+            viewer.value = first
+            compose.setContent {
+                val scale = LocalDensity.current.density
+                CompositionLocalProvider(LocalDensity provides Density(scale, 2f)) {
+                    MaterialTheme(colorScheme = palette) {
+                        androidx.compose.material3.Surface {
+                            Box(Modifier.width(288.dp).semantics { testTagsAsResourceId = true }) {
+                                viewer.value?.let { AtrioChannelsDestination(db, it, "QA fictício", emptySet()) }
+                            }
+                        }
+                    }
+                }
+            }
+            val list = "atrio-channels"
+            val card = "atrio-followed-channel-card"
+            waitFor(card)
+            compose.onNodeWithTag(list).performScrollToNode(hasTestTag(card))
+            compose.onNodeWithText(channelTitle).assertIsDisplayed()
+            withTalkBackEnabled { automation, talkBackActive ->
+                fun focusAndActivate(tag: String, label: String) {
+                    compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag))
+                    fun visible() = automation.rootInActiveWindow
+                        ?.takeIf { it.packageName?.toString() == BuildConfig.APPLICATION_ID }?.findVisibleTag(tag)
+                    compose.waitUntil(15_000) { visible()?.isEnabled == true }
+                    val node = requireNotNull(visible())
+                    assertTrue(talkBackActive())
+                    assertTrue("Nome acessível: $label", node.exposesLabel(label))
+                    assertTrue(node.isAccessibilityFocused ||
+                        node.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS))
+                    compose.waitUntil(15_000) { visible()?.isAccessibilityFocused == true }
+                    assertTrue(requireNotNull(visible()).performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                }
+                focusAndActivate(card, channelTitle)
+                waitFor("atrio-channel-detail")
+                focusAndActivate("atrio-channel-back", "Voltar aos canais")
+                waitFor(card)
+            }
+            capture("08-canais-escuro")
+            Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+            compose.waitUntil(20_000) { compose.onAllNodesWithTag(card).fetchSemanticsNodes().isEmpty() }
+            compose.onNodeWithText(channelTitle).assertDoesNotExist()
+            Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+            waitFor(card)
+
+            compose.runOnIdle { viewer.value = null }
+            compose.waitForIdle()
+            auth.signOut()
+            val second = createViewer("second")
+            assertNotEquals(first, second)
+            val forbidden = runCatching {
+                Tasks.await(db.collection("feed_following").document(first).collection("channels").get(Source.SERVER),
+                    15, TimeUnit.SECONDS)
+            }.exceptionOrNull()
+            assertEquals(FirebaseFirestoreException.Code.PERMISSION_DENIED,
+                (forbidden?.cause as? FirebaseFirestoreException)?.code)
+            compose.runOnIdle { viewer.value = second }
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Você ainda não segue nenhum canal.").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag(card).assertDoesNotExist()
+            compose.onNodeWithText(channelTitle).assertDoesNotExist()
+        } finally {
+            compose.runOnIdle { viewer.value = null }
+            compose.waitForIdle()
+            auth.signOut()
+            Tasks.await(db.terminate(), 15, TimeUnit.SECONDS)
+        }
+    }
+
     @Test fun channelsStatesStayDistinctAndRetryAtLargeText() {
         val state = mutableStateOf(ChannelsLoadState.Loading)
         var ownOpened = false
