@@ -138,9 +138,15 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val layouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(label, useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-            assertTrue("Rótulo inteiro: $label", layouts.single().let {
-                it.lineCount == 1 && !it.hasVisualOverflow
-            })
+            val layout = layouts.single()
+            val last = layout.getBoundingBox(label.lastIndex)
+            val pixels = layout.size
+            val details = "Rótulo inteiro: $label, linhas=${layout.lineCount}, tamanho=$pixels, " +
+                "último glifo=$last, restrições=${layout.layoutInput.constraints}"
+            assertEquals(details, 1, layout.lineCount)
+            assertEquals(details, label.length, layout.getLineEnd(0, visibleEnd = true))
+            assertTrue(details, last.width > 0f && last.right <= pixels.width + 1f &&
+                last.bottom <= pixels.height + 1f)
             chip.performClick().assertIsSelected()
         }
         compose.onNodeWithTag("atrio-inbox-messages-filter").assertIsNotSelected()
