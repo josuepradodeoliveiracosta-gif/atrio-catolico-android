@@ -65,12 +65,17 @@ private fun FeedTitleAndMural(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SectionTitle("Início", Modifier.weight(1f, fill = false).testTag("atrio-feed-heading"))
-        FilledTonalIconButton(
+        IconButton(
             onClick = onMural,
             modifier = Modifier.size(48.dp).testTag("atrio-feed-mural"),
-            shape = CircleShape,
         ) {
-            Icon(Icons.Outlined.ContactSupport, contentDescription = "Abrir Mural de perguntas")
+            Box(
+                Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.ContactSupport, contentDescription = "Abrir Mural de perguntas",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
         }
     }
 }

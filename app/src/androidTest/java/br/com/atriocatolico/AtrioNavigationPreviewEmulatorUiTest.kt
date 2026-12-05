@@ -1148,7 +1148,11 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 root()?.let(::visit)
                 return result
             }
-            compose.waitUntil(15_000) { observedOrder().containsAll(tags) }
+            try {
+                compose.waitUntil(15_000) { observedOrder().containsAll(tags) }
+            } catch (error: ComposeTimeoutException) {
+                throw AssertionError("Alvos acessíveis ausentes: ${tags - observedOrder().toSet()}", error)
+            }
             assertEquals("Destinos únicos na árvore acessível", tags.size, observedOrder().size)
             // Raw child indices reflect drawing order, not the native traversal relationship.
             fun assertSegmentOrder() {
