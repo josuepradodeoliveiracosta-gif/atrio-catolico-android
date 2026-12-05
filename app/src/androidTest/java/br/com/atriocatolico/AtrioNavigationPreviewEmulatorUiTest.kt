@@ -719,6 +719,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
         fun scrollTo(key: String) { catalog.performScrollToKey(key) }
         waitFor("atrio-qa-shop-search")
         scrollTo("catalog-product-demo-missing")
+        val catalogWidth = catalog.fetchSemanticsNode().boundsInRoot.width
+        val singleCard = compose.onNodeWithTag("atrio-qa-shop-product-demo-missing")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot.width
+        assertTrue("Fonte a 200% usa uma coluna", singleCard >= catalogWidth * 0.8f)
         compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true)
             .assertIsDisplayed()
         scrollTo("shop-catalog-controls")
@@ -1359,7 +1363,27 @@ class AtrioNavigationPreviewEmulatorUiTest {
             capture("02-chat")
             select("shop")
             waitFor("atrio-qa-shop-catalog")
-            select("shop")
+            waitFor("atrio-qa-shop-product-terco")
+            val shopGrid = compose.onNodeWithTag("atrio-qa-shop-catalog").fetchSemanticsNode().boundsInRoot
+            fun shopBounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val rosary = shopBounds("atrio-qa-shop-product-terco")
+            val medal = shopBounds("atrio-qa-shop-product-medalha")
+            assertTrue("Dois produtos lado a lado sem rolar", rosary.right <= medal.left &&
+                kotlin.math.abs(rosary.top - medal.top) <= 1.0f)
+            shopBounds("atrio-qa-shop-product-name-terco")
+            assertTrue("Preço e estoque visíveis antes de rolar",
+                shopBounds("atrio-qa-shop-product-price-terco").bottom <= shopGrid.bottom &&
+                shopBounds("atrio-qa-shop-product-status-terco").bottom <= shopGrid.bottom &&
+                shopBounds("atrio-qa-shop-product-price-medalha").bottom <= shopGrid.bottom)
+            compose.waitUntil(15_000) {
+                compose.onAllNodes(hasTestTag("atrio-qa-shop-photo-loaded") and
+                    hasAnyAncestor(hasTestTag("atrio-qa-shop-product-terco")), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Catálogo simulado").assertIsDisplayed()
+            compose.onNodeWithText("Voltar ao Início").assertDoesNotExist()
+            compose.onNodeWithTag("qa-shop-open-cart").assertIsDisplayed()
             capture("03-loja")
             select("channels")
             waitFor("atrio-channels")
