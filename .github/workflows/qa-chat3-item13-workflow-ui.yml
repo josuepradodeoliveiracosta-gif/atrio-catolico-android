@@ -34,7 +34,7 @@ jobs:
       SOURCE_SHA: 6975e9d34fe45b480b25b9929e1fc7fce29795c3
       SOURCE_TREE: 03db35a47d1297d3b82a334a66360aea6c053136
       # PR #599: requalificação exata de Conversas em 1449059, execução 47384375854.
-      CONVERSATIONS_AUDITED_BLOB: 8ae9eb32e21e713add58f22de093dcf3d490aba5
+      CONVERSATIONS_AUDITED_BLOB: a002c08133840f7594b388793afe147ea9aebec2
       # Perfil V5: blobs históricos preservados; evidência independente na execução 47321641422.
       CONTRIBUTION_AUDITED_BLOB: f76dd289ced802d908fd1fd810f270bfd3c332e6
     steps:

@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
@@ -417,10 +419,11 @@ private fun AtrioConversationsForSession(
                     directTextSubmit = directTextSubmit, sameSession = { authentication.currentUser === user })
             }
         } else {
-            Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),
+            val modern = chatReading != null
+            Row(Modifier.fillMaxWidth().padding(horizontal = if (modern) 16.dp else 12.dp),
                 verticalAlignment=Alignment.CenterVertically) {
-                val modern = chatReading != null
-                Text(if (modern) "Conversas diretas" else "Átrio Conversas",
+                Text(if (modern) "Conversas" else "Átrio Conversas",
+                    style = if (modern) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
                     color = if (modern) MaterialTheme.colorScheme.onSurface else Wine,
                     fontWeight = FontWeight.SemiBold,
                     modifier = if (modern) Modifier.weight(1f).semantics { heading() }
@@ -436,7 +439,10 @@ private fun AtrioConversationsForSession(
                     Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
                     color = Wine, fontSize = 14.sp)
             }
-            if (!knownPeer && !useDiscovery) {
+            val unavailableInbox = !knownPeer && !useDiscovery
+            if (modern && unavailableInbox) {
+                ChatInboxUnavailable()
+            } else if (unavailableInbox) {
                 Text("Caixa de entrada completa indisponível nesta etapa. " +
                     "Por segurança, abra uma conversa pelo perfil de um participante. " +
                     "Seus contatos e solicitações anteriores não são listados até " +
@@ -450,14 +456,24 @@ private fun AtrioConversationsForSession(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.onSurface)
             }
-            OutlinedTextField(search, { search = it.take(80) },
+            val searchable = error.isBlank() && (if (useDiscovery) page != null else knownPeer && loaded) &&
+                visibleRooms.any { it.peer(uid) !in hiddenByPendingBlock }
+            if (!modern || searchable) OutlinedTextField(search, { search = it.take(80) },
                 modifier = Modifier.fillMaxWidth().padding(12.dp)
                     .testTag("atrio-chats-search"),
                 enabled = knownPeer || page != null,
                 singleLine = true, label = {
                     Text(if (useDiscovery) "Buscar nesta página" else "Buscar neste contato")
                 })
-            Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (modern) {
+                if (!unavailableInbox) ChatInboxFilters(
+                    requests = requestsTab, archived = archivesTab,
+                    onSelect = { requests, archived ->
+                        requestsTab = requests
+                        archivesTab = archived
+                    }
+                )
+            } else Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!requestsTab && !archivesTab,
                     onClick = { requestsTab = false; archivesTab = false },
                     label = { Text("Mensagens") })
@@ -473,7 +489,7 @@ private fun AtrioConversationsForSession(
                 (if (requestsTab) room.status == "pending"
                  else if (archivesTab) prefs[room.id]?.archived == true
                  else room.status != "pending" && prefs[room.id]?.archived != true) &&
-                (search.isBlank() || room.preview.contains(search, true))
+                ((modern && !searchable) || search.isBlank() || room.preview.contains(search, true))
             }.sortedWith(compareByDescending<ChatRoom> { prefs[it.id]?.pinned == true }
                 .thenByDescending { it.lastAt })
             if (prefsError.isNotBlank()) Text(prefsError, Modifier.padding(horizontal = 12.dp))
@@ -517,12 +533,32 @@ private fun AtrioConversationsForSession(
                     val peer = room.peer(uid)
                     val name = chatPeerName(db, peer)
                     val minePrefs = prefs[room.id] ?: ChatPrefs()
-                    Card(onClick = {
+                    val openRoom: () -> Unit = {
                         if (authentication.currentUser === user && error.isBlank()) {
                             if (useDiscovery) selectedDiscoveryRoom = room.copy(preview = "")
                             selected = room.id
                         }
-                    },
+                    }
+                    if (modern) {
+                        ChatInboxRow(
+                            name = name, preview = room.preview, time = chatTime(room.lastAt),
+                            unread = room.unread(uid), pending = room.status == "pending",
+                            avatar = { MemberAvatar(name, peer, Modifier.size(42.dp)) },
+                            modifier = Modifier.testTag("atrio-chat-" + room.id),
+                            onOpen = openRoom,
+                            actions = listOf(
+                                (if (minePrefs.pinned) "Desafixar" else "Fixar") to {
+                                    changePrefs(room.id, minePrefs.copy(pinned = !minePrefs.pinned))
+                                },
+                                (if (minePrefs.muted) "Reativar" else "Silenciar") to {
+                                    changePrefs(room.id, minePrefs.copy(muted = !minePrefs.muted))
+                                },
+                                (if (minePrefs.archived) "Restaurar" else "Arquivar") to {
+                                    changePrefs(room.id, minePrefs.copy(archived = !minePrefs.archived))
+                                }
+                            )
+                        )
+                    } else Card(onClick = openRoom,
                         modifier = Modifier.fillMaxWidth().testTag("atrio-chat-" + room.id),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, Line), shape = RoundedCornerShape(16.dp)) {
@@ -573,12 +609,13 @@ private fun AtrioConversationsForSession(
                         modifier = Modifier.testTag("atrio-inbox-next")) { Text("Próxima página") }
                 }
             }
-            HorizontalDivider(color = Line)
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider(color = if (modern) MaterialTheme.colorScheme.outlineVariant else Line)
+            Row(Modifier.fillMaxWidth().padding(horizontal = if (modern) 16.dp else 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Permitir solicitações", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Text(if (requestPolicy == "all") "De todos" else "De ninguém",
-                        fontSize = 13.sp, color = Muted)
+                        fontSize = 13.sp, color = if (modern) MaterialTheme.colorScheme.onSurfaceVariant else Muted)
                 }
                 Switch(requestPolicy == "all", onCheckedChange = { allowed ->
                     db.collection("users").document(uid).collection("chatSettings")
@@ -587,7 +624,9 @@ private fun AtrioConversationsForSession(
                             "readReceipts" to false, "showPushPreview" to false,
                             "updatedAt" to FieldValue.serverTimestamp()))
                         .addOnFailureListener { prefsError = "Não foi possível salvar sua preferência." }
-                }, modifier = Modifier.testTag("atrio-chat-privacy"))
+                }, modifier = (if (modern) Modifier.semantics {
+                    contentDescription = "Permitir solicitações"
+                } else Modifier).testTag("atrio-chat-privacy"))
             }
         }
     }
@@ -1012,7 +1051,9 @@ private fun AtrioChatThread(
     }
     val thread = if (modern) Modifier.imePadding() else Modifier
     Column(Modifier.fillMaxSize().then(thread).testTag("atrio-chat-thread")) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (modern) ChatThreadHeader(peerName, onBack) {
+            if (peerUid.isNotBlank()) MemberBadgeRow(peerUid, Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("Voltar") }
             Column(Modifier.weight(1f)) {
                 Text(peerName, color = Wine, fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -1023,7 +1064,7 @@ private fun AtrioChatThread(
             ScopedCaseAppealPanel(uid, rememberGuardianAuthUid(), "direct", lastReportedCaseId,
                 remember { QaScopedCaseWorkflowHttpGateway(BuildConfig.ATRIO_QA_SCOPED_CASE_ORIGIN) })
         }
-        HorizontalDivider(color = Line)
+        HorizontalDivider(color = if (modern) MaterialTheme.colorScheme.outlineVariant else Line)
         if (!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (!hiddenByManagedBlock && managedDraft != null) {
             val writeFeedback = when (val result = managedDraft.result) {
@@ -1115,7 +1156,12 @@ private fun AtrioChatThread(
                         })
                     }
                 }
-                items(visibleMessages, key = { it.id }) { msg ->
+                itemsIndexed(visibleMessages, key = { _, message -> message.id }) { index, msg ->
+                    if (modern && atrioChatStartsDay(msg.whenSent,
+                        visibleMessages.getOrNull(index - 1)?.whenSent)
+                    ) {
+                        ChatThreadDayLabel(msg.whenSent)
+                    }
                     val isHidden = msg.id in hiddenMessageIds
                     Column(Modifier.fillMaxWidth(),
                         horizontalAlignment = if (msg.uid == uid) Alignment.End else Alignment.Start) {
@@ -1142,9 +1188,7 @@ private fun AtrioChatThread(
                                     if (modern) {
                                         Surface(color = palette.surface.copy(alpha = 0.72f),
                                             contentColor = palette.onSurface, shape = RoundedCornerShape(8.dp)) {
-                                            Text("Resposta a: " + quote, Modifier.padding(8.dp),
-                                                style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis)
+                                            ChatThreadQuote(quote)
                                         }
                                     } else Text("↪ " + quote, fontSize = 13.sp, color = noteColor,
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1191,7 +1235,7 @@ private fun AtrioChatThread(
                                 Text("Restaurar para mim", fontSize = 13.sp)
                             }
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            ChatThreadMessageActions(modern) {
                                 if (chat?.status == "accepted" && !msg.deletedForAll) {
                                     TextButton(enabled = !composerLocked, onClick = {
                                         if (directDraft != null) directSend?.quote(chatId,
@@ -1271,7 +1315,17 @@ private fun AtrioChatThread(
                 AtrioDirectSend.Status.Sent -> "Mensagem enviada."
                 else -> null
             }
-            if (directFeedback != null) Text(directFeedback, Modifier.padding(12.dp)
+            if (modern && directFeedback != null) {
+                val prefix = when (directDraft?.status) {
+                    AtrioDirectSend.Status.Sending -> "Enviando"
+                    AtrioDirectSend.Status.Sent -> "Enviada"
+                    AtrioDirectSend.Status.Unconfirmed -> "Envio não confirmado"
+                    AtrioDirectSend.Status.Rejected -> "Não enviada"
+                    else -> ""
+                }
+                ChatThreadFeedback(prefix, directFeedback,
+                    warning = directRetry || directDraft?.status == AtrioDirectSend.Status.Rejected)
+            } else if (directFeedback != null) Text(directFeedback, Modifier.padding(12.dp)
                 .testTag("atrio-direct-send-status")
                 .semantics { liveRegion = LiveRegionMode.Polite },
                 color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
@@ -1315,30 +1369,39 @@ private fun AtrioChatThread(
                 }
                 val canWrite = (legacyWrites || managedMessages != null) &&
                     !saving && blockedByMe == false
-                OutlinedTextField(textDraft, {
+                val input: @Composable (Modifier) -> Unit = { layout ->
+                    OutlinedTextField(textDraft, {
                     if (it.length <= AtrioChatPolicy.MAX_TEXT) {
                         if (directDraft != null) directSend?.edit(chatId, it)
                         else if (legacyWrites) draft = it else managedMessages?.edit(draftKey, it)
                     }
                 }, enabled = canWrite && !composerLocked,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-                        .testTag("atrio-chat-composer"),
+                    modifier = layout.testTag("atrio-chat-composer"),
                     label = { Text(if (chat == null) "Primeira mensagem" else "Mensagem") },
                     maxLines = if (modern) 3 else 5,
                     shape = if (modern) RoundedCornerShape(20.dp) else OutlinedTextFieldDefaults.shape,
                     supportingText = { Text(textDraft.length.toString() + "/1500 • somente texto") })
+                }
                 val validDraft = when {
                     directDraft != null -> AtrioChatPolicy.validText(textDraft.trim())
                     !legacyWrites && firstContact -> AtrioChatPolicy.validRequest(textDraft.trim())
                     else -> textDraft.isNotBlank()
                 }
-                Button(onClick = { send() }, enabled = canWrite && !waitingForWrite && !directInFlight &&
+                val action: @Composable (Modifier) -> Unit = { layout ->
+                    Button(onClick = { send() }, enabled = canWrite && !waitingForWrite && !directInFlight &&
                     !coolingDown && !revalidateWriteConflict && (retryingWrite || validDraft),
-                    modifier = Modifier.fillMaxWidth().padding(12.dp)
-                        .heightIn(min = 48.dp).testTag("atrio-chat-send")) {
-                    Text(if (retryingWrite || directRetry) "Tentar novamente"
-                        else if (directInFlight) "Enviando…"
-                        else if (chat == null) "Solicitar conversa" else "Enviar")
+                    modifier = layout.heightIn(min = 48.dp).testTag("atrio-chat-send")) {
+                        Text(if (retryingWrite || directRetry) "Tentar novamente"
+                            else if (directInFlight) "Enviando…"
+                            else if (chat == null) "Solicitar conversa" else "Enviar")
+                    }
+                }
+                if (modern) ChatThreadComposer(
+                    stackAction = retryingWrite || directRetry || directInFlight || chat == null,
+                    field = input, action = action
+                ) else {
+                    input(Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                    action(Modifier.fillMaxWidth().padding(12.dp))
                 }
             }
             if (legacyWrites && chat != null && peerUid.isNotBlank() && blockedByMe != null) {
