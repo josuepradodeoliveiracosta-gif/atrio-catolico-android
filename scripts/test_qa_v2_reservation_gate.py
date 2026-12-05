@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from scripts.qa_actions_oidc import reservation_identity
 from scripts.qa_presign_guard import Deny
-from scripts.qa_v2_reservation_gate import reserve_once
+from scripts.qa_v2_reservation_gate import diagnostic_code, post_reservation, reserve_once
 from scripts.qa_v2_signing_gate import HOST
 
 FIXTURE = "cloudflare/qa-emission-ledger-operacional/reservation-bridge-fixture.mjs"
@@ -66,7 +66,7 @@ class ReservationBridgeTest(unittest.TestCase):
 
         accepted = exercise("valid")
         self.assertEqual(json.loads(base64.b64decode(accepted["payload"]))["run_id"], "591")
-        with self.assertRaisesRegex(Deny, "^RESERVATION_NOT_CREATED$"):
+        with self.assertRaisesRegex(Deny, "^RESERVATION_REMOTE_BAD_REQUEST$"):
             exercise("valid", bad_wire=True)
         with self.assertRaisesRegex(Deny, "^BAD_SIGNATURE$"):
             exercise("bad_signature")
@@ -116,12 +116,12 @@ class ReservationBridgeTest(unittest.TestCase):
                     reserve_once(env, identity=lambda _: TOKEN, clock=lambda: now)
                 api.assert_not_called()
 
-    def test_qa66_to_qa68_never_post_with_stale_preparation_or_short_window(self):
+    def test_qa66_to_qa69_never_post_with_stale_preparation_or_short_window(self):
         now = 1735689620
         for ready, end, error in (("", now + 100, "SIGNER_READINESS_EXPIRED"),
                                   (str(now), now + 100, "SIGNER_READINESS_EXPIRED"),
                                   (str(now + 20), now + 12, "RESERVATION_WINDOW_TOO_SHORT")):
-            for round_number in ("66", "67", "68"):
+            for round_number in ("66", "67", "68", "69"):
                 env = dict(QA_RESERVATION_MODE="qa-v2-approved", QA_ROUND=round_number, QA_READY_UNTIL=ready)
                 with self.subTest(round_number=round_number, error=error), patch(
                     "scripts.qa_v2_reservation_gate.verified_authorization", return_value={"expires": end}
@@ -129,6 +129,28 @@ class ReservationBridgeTest(unittest.TestCase):
                     with self.assertRaisesRegex(Deny, error):
                         reserve_once(env, identity=lambda _: TOKEN, clock=lambda: now)
                     api.assert_not_called()
+
+    def test_remote_diagnostics_never_decode_an_error_body_or_retry(self):
+        for status, code in ((403, "RESERVATION_REMOTE_FORBIDDEN"),
+                             (503, "RESERVATION_REMOTE_UNAVAILABLE"),
+                             (302, "RESERVATION_NOT_CREATED")):
+            with self.subTest(status=status), patch(
+                "scripts.qa_v2_reservation_gate.http.client.HTTPSConnection"
+            ) as api:
+                http = api.return_value
+                response = http.getresponse.return_value
+                response.status = status
+                with self.assertRaisesRegex(Deny, "^" + code + "$") as cm:
+                    post_reservation(TOKEN, "e" * 64)
+                self.assertEqual(diagnostic_code(cm.exception), code)
+                response.read.assert_not_called()
+                self.assertEqual(http.request.call_count, 1)
+                http.close.assert_called_once()
+
+    def test_untrusted_exception_text_is_not_a_diagnostic(self):
+        for exc in (Deny("fake-secret\nRESERVATION_REMOTE_FORBIDDEN"),
+                    ValueError("RESERVATION_REMOTE_FORBIDDEN")):
+            self.assertEqual(diagnostic_code(exc), "UNCLASSIFIED")
 
     def test_identity_is_minted_in_memory_for_the_reservation_audience(self):
         env = {"ACTIONS_ID_TOKEN_REQUEST_URL":"https://pipelines.actions.githubusercontent.com/token?api-version=2.0",
