@@ -1,7 +1,8 @@
 """Bind the owner's read of protected tag rules to the current QA permit."""
 import hashlib
 import json
-from datetime import datetime
+import re
+from datetime import datetime, timezone
 
 from scripts.qa_presign_guard import Deny, OP_PREFIX, REPO
 
@@ -10,6 +11,11 @@ CREATION_RULESET = 28674462
 IMMUTABLE_RULESET = 28674516
 ATTESTATION_FIELD = "rules_snapshot_sha256"
 PERMIT_SECONDS = 300
+# Limit precision to what datetime preserves exactly. Unsupported revisions fail closed.
+_REVISION = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])\Z"
+)
 _OWNER_ONLY = [{"actor_id": OWNER_ID, "actor_type": "User", "bypass_mode": "always"}]
 
 
@@ -38,7 +44,9 @@ def rule_view(rule, rule_id, *, owner_read, now):
         raise Deny(code)
     timestamp = rule.get("updated_at")
     try:
-        update = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        if type(timestamp) is not str or not _REVISION.fullmatch(timestamp):
+            raise ValueError
+        update = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)
         if update.utcoffset() is None or not 0 < update.timestamp() <= now:
             raise ValueError
         # Do not attest while the last revision's clock tick may still be in progress.
@@ -52,11 +60,11 @@ def rule_view(rule, rule_id, *, owner_read, now):
     # The same digest is useful only when signed by the pinned owner key after
     # an owner_read validated the actual actors. Visible conflicts always fail.
     return dict(expected, rules=expected_types, bypass_actors=expected_actors,
-                updated_at=timestamp)
+                updated_at=update.isoformat(timespec="microseconds"))
 
 
 def snapshot_digest(creation, immutable, *, owner_read, now):
     policy = {str(i): rule_view(r, i, owner_read=owner_read, now=now)
               for i, r in ((CREATION_RULESET, creation), (IMMUTABLE_RULESET, immutable))}
     payload = json.dumps(policy, sort_keys=True, separators=(",", ":")).encode("ascii")
-    return hashlib.sha256(b"atrio-qa-rules-v1\x00" + payload).hexdigest()
+    return hashlib.sha256(b"atrio-qa-rules-v2\x00" + payload).hexdigest()
