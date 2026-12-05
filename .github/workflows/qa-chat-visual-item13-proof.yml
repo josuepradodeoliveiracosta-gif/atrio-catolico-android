@@ -55,7 +55,12 @@ jobs:
           git rev-parse HEAD HEAD^{tree}
           expected_main=e8bea51adc307b79a50660edc74863785838b8ea
           test "$(git rev-parse "$expected_main:.github/workflows/qa-chat3-item13-workflow-ui.yml")" = "0f2a70fd15a7dccbc23ad6a8a19c2b2629ec1513"
-          test "$(git rev-parse "HEAD:.github/workflows/qa-chat3-item13-workflow-ui.yml")" = "0f2a70fd15a7dccbc23ad6a8a19c2b2629ec1513"
+          official=.github/workflows/qa-chat3-item13-workflow-ui.yml
+          # A regra oficial deve ser idêntica à da main exceto pela referência do candidato.
+          test "$(git show "$expected_main:$official" | grep -Fc 'CONVERSATIONS_AUDITED_BLOB: 8ae9eb32e21e713add58f22de093dcf3d490aba5')" = 1
+          git show "$expected_main:$official" |
+            sed "s/CONVERSATIONS_AUDITED_BLOB: 8ae9eb32e21e713add58f22de093dcf3d490aba5/CONVERSATIONS_AUDITED_BLOB: $CONVERSATIONS_CANDIDATE_BLOB/" |
+            cmp - <(git show "HEAD:$official")
           test "$(git merge-base HEAD "$expected_main")" = "$expected_main"
           test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
           git diff --check "$expected_main" HEAD
