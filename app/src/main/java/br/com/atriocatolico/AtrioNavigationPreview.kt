@@ -281,8 +281,12 @@ internal fun ChannelsFollowingMessage(state: ChannelsLoadState, onRetry: () -> U
             Text("Carregando canais seguidos…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             repeat(2) { ChannelCardPlaceholder() }
         }
-        ChannelsLoadState.Empty -> Text("Você ainda não segue nenhum canal.",
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        ChannelsLoadState.Empty -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Você ainda não segue nenhum canal.",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Text("No Início, toque no nome do canal em uma publicação para conhecê-lo.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         ChannelsLoadState.Error -> Column {
             Text("Não foi possível carregar os canais seguidos.",
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

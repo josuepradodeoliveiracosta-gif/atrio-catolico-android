@@ -94,8 +94,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
             """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false}}""")
     }
 
-    private fun patchEmulatorDocument(document: String, fields: String) {
-        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$document"
+    private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
+        require(updateField == null || updateField == "published")
+        val mask = if (updateField == null) "" else "?updateMask.fieldPaths=$updateField"
+        val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$document$mask"
         val conn = URL(endpoint).openConnection() as HttpURLConnection
         try {
             conn.instanceFollowRedirects = false
@@ -1549,6 +1551,39 @@ class AtrioNavigationPreviewEmulatorUiTest {
             waitFor("atrio-community-feed")
             feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
             compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
+            val discoveryAuthor = "navigation-discovery-channel-$nonce"
+            val discoveryPost = "navigation-discovery-post-$nonce"
+            val discoveryTitle = "Pergunta de canal não seguido $nonce"
+            patchEmulatorDocument("feed_channels/$discoveryAuthor",
+                """{"name":{"stringValue":"Canal de descoberta fictício"}}""")
+            patchEmulatorDocument("feed_posts/$discoveryPost", """{
+                "authorUid":{"stringValue":"$discoveryAuthor"},
+                "destination":{"stringValue":"channel"},
+                "format":{"stringValue":"question"},
+                "title":{"stringValue":"$discoveryTitle"},
+                "body":{"stringValue":"Publicação pública fictícia para abrir o canal"},
+                "published":{"booleanValue":true},
+                "hasImage":{"booleanValue":false},
+                "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce + 2000)}"}
+            }""")
+            waitForCard(discoveryTitle)
+            compose.onNode(hasTestTag("atrio-feed-channel") and hasAnyAncestor(cardWith(discoveryTitle)),
+                useUnmergedTree = true).performClick()
+            waitFor("atrio-feed-channel-route")
+            waitFor("atrio-channel-follow")
+            compose.onNodeWithText("Canal de descoberta fictício").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-channel-follow").assertTextContains("Seguir canal")
+            // Preserva os campos da publicação e retira apenas a permissão de leitura do conteúdo.
+            patchEmulatorDocument("feed_posts/$discoveryPost",
+                """{"published":{"booleanValue":false}}""", updateField = "published")
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Canal indisponível por esta publicação.")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("atrio-channel-follow").assertDoesNotExist()
+            compose.onNodeWithText("Canal de descoberta fictício").assertDoesNotExist()
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitFor("atrio-community-feed")
             feed.performScrollToIndex(0)
             capture("01-inicio")
             select("chat")
