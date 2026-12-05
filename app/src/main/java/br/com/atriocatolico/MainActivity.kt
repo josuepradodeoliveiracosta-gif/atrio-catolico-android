@@ -589,7 +589,7 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
 ) {
     var shopOpen by rememberSaveable { mutableStateOf(false) }
     if (BuildConfig.BUILD_TYPE == "qaGeral" && !BuildConfig.ATRIO_QA_GERAL_REMOTE && shopOpen) {
-        QaShopScreen(onClose = { shopOpen = false })
+        QaShopScreen(showCatalogBack = true, onClose = { shopOpen = false })
         return
     }
     val shown = posts.filter { (filter == "Todos" || it.category == filter) &&

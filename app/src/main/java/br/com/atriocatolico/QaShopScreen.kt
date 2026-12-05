@@ -2,13 +2,21 @@ package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -115,6 +124,7 @@ private enum class QaShopOrderStage(val label: String) {
 @Composable
 internal fun QaShopScreen(
     loadCatalog: (suspend () -> List<QaShopProduct>)? = null,
+    showCatalogBack: Boolean = false,
     onClose: () -> Unit
 ) {
     var orderId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -153,7 +163,7 @@ internal fun QaShopScreen(
         else variants.firstOrNull { it.id == selectedVariantId }
     }
     val quote = selectedVariant?.testQuote()
-    val catalogState = rememberLazyListState()
+    val catalogState = rememberLazyGridState()
     val goBack: () -> Unit = {
         confirmation?.cancel()
         checkoutMessage = null
@@ -273,8 +283,11 @@ internal fun QaShopScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            item { TextButton(onClick = goBack) { Text("Voltar ao catálogo") } }
-            item { QaShopCartLink(cart.sumOf { it.quantity }, openCart) }
+            item(key = "product-header") {
+                QaShopDetailHeader(product, goBack) {
+                    QaShopCartLink(cart.sumOf { it.quantity }, openCart)
+                }
+            }
             item(key = "product-gallery") {
                 QaShopDetailGallery(product, selectedVariant)
             }
@@ -287,87 +300,104 @@ internal fun QaShopScreen(
                     }
                 }
             }
-            item(key = "product-offer") { QaShopDetailOffer(selectedVariant, quote) }
-            addedMessage?.let { message ->
-                item(key = "product-cart-message") { QaShopDetailFeedback(message) }
-            }
-            item {
-                val existing = cart.firstOrNull { it.productId == product.id && it.variantId == selectedVariant?.id }
-                val limit = if (quote != null && selectedVariant != null) {
-                    selectedVariant.availableQuantity.coerceIn(0, QA_CART_MAX_QUANTITY)
-                } else 0
-                TextButton(
-                    enabled = limit > (existing?.quantity ?: 0),
-                    modifier = Modifier.testTag("atrio-qa-shop-checkout"),
-                    onClick = {
-                        val variant = selectedVariant ?: return@TextButton
-                        val line = cart.firstOrNull { it.productId == product.id && it.variantId == variant.id }
-                        val currentOffer = qaCartOffer(product, variant, 1)
-                        if ((line?.quantity ?: 0) >= currentOffer.availableQuantity) return@TextButton
-                        selectedVariantId = variant.id
-                        cart = if (line == null) ArrayList(cart + currentOffer)
-                        else cart.mapTo(ArrayList()) { if (it == line) it.copy(quantity = it.quantity + 1) else it }
-                        addedMessage = "Adicionado ao carrinho."
-                    }
-                ) { Text("Adicionar ao carrinho") }
-                if (limit > 0 && (existing?.quantity ?: 0) >= limit) Text("Limite disponível no carrinho.")
+            item(key = "product-offer") {
+                QaShopDetailOffer(selectedVariant, quote) {
+                    val existing = cart.firstOrNull { it.productId == product.id && it.variantId == selectedVariant?.id }
+                    val limit = if (quote != null && selectedVariant != null) {
+                        selectedVariant.availableQuantity.coerceIn(0, QA_CART_MAX_QUANTITY)
+                    } else 0
+                    Button(
+                        enabled = limit > (existing?.quantity ?: 0),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .testTag("atrio-qa-shop-checkout"),
+                        onClick = {
+                            val variant = selectedVariant ?: return@Button
+                            val line = cart.firstOrNull { it.productId == product.id && it.variantId == variant.id }
+                            val currentOffer = qaCartOffer(product, variant, 1)
+                            if ((line?.quantity ?: 0) >= currentOffer.availableQuantity) return@Button
+                            selectedVariantId = variant.id
+                            cart = if (line == null) ArrayList(cart + currentOffer)
+                            else cart.mapTo(ArrayList()) { if (it == line) it.copy(quantity = it.quantity + 1) else it }
+                            addedMessage = "Adicionado ao carrinho."
+                        }
+                    ) { Text("Adicionar ao carrinho") }
+                    if (limit > 0 && (existing?.quantity ?: 0) >= limit) Text("Limite disponível no carrinho.")
+                    addedMessage?.let { QaShopDetailFeedback(it) }
+                }
             }
             if (currentOrderId != null) item {
                 TextButton(onClick = { showOrder = true }) { Text("Ver pedido simulado") }
             }
         }
     } else {
-        LazyColumn(
-            Modifier.fillMaxSize().testTag("atrio-qa-shop-catalog"),
-            state = catalogState,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item { TextButton(onClick = goBack) { Text("Voltar ao Início") } }
-            item { SectionTitle("Átrio Loja") }
-            item { Text("Catálogo fictício para QA") }
-            item { QaShopCartLink(cart.sumOf { it.quantity }, openCart) }
-            if (currentOrderId != null) item {
-                TextButton(onClick = { showOrder = true }) { Text("Ver pedido simulado") }
-            }
-            val currentCatalog = catalog
-            when {
-                currentCatalog == null -> item {
-                    CircularProgressIndicator(Modifier.testTag("atrio-qa-shop-loading"))
-                    Text("Carregando catálogo")
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val twoColumns = maxWidth >= 344.dp && LocalDensity.current.fontScale < 1.35f
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(if (twoColumns) 2 else 1),
+                modifier = Modifier.fillMaxSize().testTag("atrio-qa-shop-catalog"),
+                state = catalogState,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                val currentCatalog = catalog
+                // A rota avulsa do demo não tem a barra de navegação.
+                if (showCatalogBack) item(key = "shop-catalog-back", span = { GridItemSpan(maxLineSpan) }) {
+                    TextButton(onClick = goBack) { Text("Voltar ao Início") }
                 }
-                currentCatalog.isFailure -> item {
-                    Text("Não foi possível carregar o catálogo.")
-                    TextButton(onClick = { attempt++ }) { Text("Tentar novamente") }
+                item(key = "shop-catalog-header", span = { GridItemSpan(maxLineSpan) }) {
+                    QaShopCatalogHeader(cart.sumOf { it.quantity }, openCart,
+                        onRefresh = if (currentCatalog?.isSuccess == true && products.isNotEmpty()) {
+                            { attempt++ }
+                        } else null)
                 }
-                products.isEmpty() -> item { Text("Nenhum produto disponível.") }
-                else -> {
-                    val categories = products.distinctBy { it.categoryId }
-                    val selectedCategory = category?.takeIf { id -> categories.any { it.categoryId == id } }
-                    val matches = qaShopCatalogMatches(products, search, selectedCategory)
-                    item { TextButton(onClick = { attempt++ }) { Text("Atualizar catálogo") } }
-                    item(key = "shop-catalog-controls") {
-                        QaShopCatalogControls(search, selectedCategory, categories,
-                            // The editor belongs to a lazy item. Do not scroll it out
-                            // of composition on each keystroke while the IME is visible.
-                            onSearchChange = { updated -> search = updated },
-                            onCategoryChange = { updated ->
-                                category = updated
-                                catalogState.requestScrollToItem(0)
-                            })
-                    }
-                    if (matches.isEmpty()) {
-                        item(key = "shop-catalog-no-results") {
-                            Text("Nenhum produto encontrado.", Modifier.testTag("atrio-qa-shop-no-results"))
-                            TextButton(onClick = {
-                                search = ""
-                                category = null
-                                catalogState.requestScrollToItem(0)
-                            }) { Text("Limpar filtros") }
+                if (currentOrderId != null) item(span = { GridItemSpan(maxLineSpan) }) {
+                    TextButton(onClick = { showOrder = true }) { Text("Ver pedido simulado") }
+                }
+                when {
+                    currentCatalog == null -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column {
+                            CircularProgressIndicator(Modifier.testTag("atrio-qa-shop-loading"))
+                            Text("Carregando catálogo")
                         }
                     }
-                    items(matches, key = { "catalog-product-${it.id}" }) { item ->
-                        QaShopCatalogCard(item, onOpen = { productId = item.id })
+                    currentCatalog.isFailure -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Column {
+                            Text("Não foi possível carregar o catálogo.")
+                            TextButton(onClick = { attempt++ }) { Text("Tentar novamente") }
+                        }
+                    }
+                    products.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text("Nenhum produto disponível.")
+                    }
+                    else -> {
+                        val categories = products.distinctBy { it.categoryId }
+                        val selectedCategory = category?.takeIf { id -> categories.any { it.categoryId == id } }
+                        val matches = qaShopCatalogMatches(products, search, selectedCategory)
+                        item(key = "shop-catalog-controls", span = { GridItemSpan(maxLineSpan) }) {
+                            QaShopCatalogControls(search, selectedCategory, categories,
+                                // Não deslocar o campo enquanto o teclado está aberto.
+                                onSearchChange = { updated -> search = updated },
+                                onCategoryChange = { updated ->
+                                    category = updated
+                                    catalogState.requestScrollToItem(0)
+                                })
+                        }
+                        if (matches.isEmpty()) {
+                            item(key = "shop-catalog-no-results", span = { GridItemSpan(maxLineSpan) }) {
+                                Column {
+                                    Text("Nenhum produto encontrado.", Modifier.testTag("atrio-qa-shop-no-results"))
+                                    TextButton(onClick = {
+                                        search = ""
+                                        category = null
+                                        catalogState.requestScrollToItem(0)
+                                    }) { Text("Limpar filtros") }
+                                }
+                            }
+                        }
+                        gridItems(matches, key = { "catalog-product-${it.id}" }) { item ->
+                            QaShopCatalogCard(item, twoColumns, onOpen = { productId = item.id })
+                        }
                     }
                 }
             }

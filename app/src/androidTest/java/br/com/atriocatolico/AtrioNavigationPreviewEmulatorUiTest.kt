@@ -695,6 +695,49 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { compose.runOnIdle { displayed.value.stop() } }
     }
 
+    @Test fun shopDarkNarrowAtTwoHundredPercentKeepsProductAndCartReadable() {
+        val variant = QaShopVariant("madeira", "M", "Madeira natural", 2990,
+            QaShopAvailability.IN_STOCK)
+        val product = QaShopProduct("dark-compact", "tercos", "Terços",
+            "Terço de madeira para oração", "Produto fictício de teste.", listOf(variant))
+        val palette = liturgicalColors(LiturgicalCalendarBR.Day(
+            LiturgicalCalendarBR.Season.ADVENT, "", false, 4), dark = true)
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                MaterialTheme(colorScheme = palette) {
+                    androidx.compose.material3.Surface {
+                        Box(Modifier.width(288.dp)) {
+                            QaShopScreen(loadCatalog = { listOf(product) }, onClose = {})
+                        }
+                    }
+                }
+            }
+        }
+        fun reveal(screen: String, tag: String): SemanticsNodeInteraction {
+            compose.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag))
+            return compose.onNodeWithTag(tag).assertIsDisplayed()
+        }
+        val catalog = "atrio-qa-shop-catalog"
+        val detail = "atrio-qa-shop-product"
+        val cart = "atrio-qa-shop-cart"
+        waitFor("atrio-qa-shop-search")
+        reveal(catalog, "atrio-qa-shop-product-dark-compact")
+        val price = "atrio-qa-shop-product-price-dark-compact"
+        compose.onNodeWithTag(price, useUnmergedTree = true).assertIsDisplayed()
+            .assertTextContains(formatQaShopPrice(2990, "BRL"))
+        compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true).assertIsDisplayed()
+        reveal(catalog, "atrio-qa-shop-product-dark-compact").performClick()
+        reveal(detail, "atrio-qa-shop-detail-title").assertTextContains(product.name)
+        reveal(detail, "atrio-qa-shop-checkout").assertIsEnabled().performClick()
+        reveal(detail, "qa-shop-open-cart").performClick()
+        reveal(cart, "qa-cart-plus-0").assertContentDescriptionEquals("Aumentar quantidade de Madeira natural")
+            .performClick()
+        reveal(cart, "qa-cart-quantity-0").assertTextContains("Quantidade: 2")
+        reveal(cart, "qa-cart-total").assertTextContains(formatQaShopPrice(6870, "BRL"), substring = true)
+        reveal(cart, "qa-cart-confirm").assertIsEnabled()
+    }
+
     @Test fun shopCatalogSearchFiltersImagesAndReturnsToSamePosition() {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
@@ -719,6 +762,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
         fun scrollTo(key: String) { catalog.performScrollToKey(key) }
         waitFor("atrio-qa-shop-search")
         scrollTo("catalog-product-demo-missing")
+        val catalogWidth = catalog.fetchSemanticsNode().boundsInRoot.width
+        val singleCard = compose.onNodeWithTag("atrio-qa-shop-product-demo-missing")
+            .assertIsDisplayed().fetchSemanticsNode().boundsInRoot.width
+        assertTrue("Fonte a 200% usa uma coluna", singleCard >= catalogWidth * 0.8f)
         compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true)
             .assertIsDisplayed()
         scrollTo("shop-catalog-controls")
@@ -784,6 +831,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             detail.performScrollToNode(hasTestTag(tag))
             return compose.onNodeWithTag(tag)
         }
+        reveal("atrio-qa-shop-detail-title").assertTextContains("Produto de teste")
         reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa 1 de 2")
         reveal("atrio-qa-shop-gallery-prev").assertIsNotEnabled()
         reveal("atrio-qa-shop-gallery-next").performClick()
@@ -796,11 +844,22 @@ class AtrioNavigationPreviewEmulatorUiTest {
         reveal("atrio-qa-shop-delivery").assertTextContains("5 dias úteis", substring = true)
         reveal("atrio-qa-shop-variant-outra").performClick().assertIsSelected()
         reveal("atrio-qa-shop-gallery-caption").assertTextContains("Foto ilustrativa")
+        compose.onNodeWithTag("atrio-qa-shop-gallery-next").assertDoesNotExist()
+        detail.performScrollToNode(hasTestTag("atrio-qa-shop-gallery-frame"))
+        val variantPhoto = hasContentDescription("Produto de teste · Especial") and
+            hasTestTag("atrio-qa-shop-photo-loaded")
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(variantPhoto, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(variantPhoto, useUnmergedTree = true).assertIsDisplayed()
         reveal("atrio-qa-shop-price").assertTextContains(formatQaShopPrice(5490, "BRL"))
         reveal("atrio-qa-shop-shipping").assertTextContains(formatQaShopPrice(1590, "BRL"), substring = true)
         reveal("atrio-qa-shop-delivery").assertTextContains("8 dias úteis", substring = true)
         reveal("atrio-qa-shop-quote-total").assertTextContains(formatQaShopPrice(7080, "BRL"), substring = true)
         reveal("atrio-qa-shop-checkout").assertIsEnabled()
+        val offer = hasTestTag("atrio-qa-shop-detail-offer")
+        compose.onNode(hasTestTag("atrio-qa-shop-checkout") and hasAnyAncestor(offer),
+            useUnmergedTree = true).assertIsDisplayed()
 
         reveal("atrio-qa-shop-variant-esgotada").performClick().assertIsSelected()
         reveal("atrio-qa-shop-stock").assertTextContains("Esgotado")
@@ -900,16 +959,24 @@ class AtrioNavigationPreviewEmulatorUiTest {
         reveal(detail, "atrio-qa-shop-variant-ouro").performClick()
         reveal(detail, "atrio-qa-shop-checkout").performClick()
         reveal(detail, "qa-shop-open-cart").performClick()
-        reveal(cart, "qa-cart-plus-0").performClick()
+        reveal(cart, "qa-cart-plus-0").assertContentDescriptionEquals("Aumentar quantidade de Prateada")
+            .performClick()
         reveal(cart, "qa-cart-plus-0").assertIsNotEnabled()
+        reveal(cart, "qa-cart-minus-0").assertContentDescriptionEquals("Diminuir quantidade de Prateada")
         reveal(cart, "qa-cart-quantity-0").assertTextContains("Quantidade: 2")
         reveal(cart, "qa-cart-quantity-1").assertTextContains("Quantidade: 1")
         reveal(cart, "qa-cart-subtotal").assertTextContains(formatQaShopPrice(6470, "BRL"), substring = true)
         reveal(cart, "qa-cart-shipping").assertTextContains(formatQaShopPrice(1190, "BRL"), substring = true)
         reveal(cart, "qa-cart-total").assertTextContains(formatQaShopPrice(7660, "BRL"), substring = true)
-        reveal(cart, "qa-cart-confirm").performClick()
+        val summary = hasTestTag("qa-cart-summary")
+        reveal(cart, "qa-cart-confirm").assertIsEnabled()
+        compose.onNode(hasTestTag("qa-cart-confirm") and hasAnyAncestor(summary),
+            useUnmergedTree = true).assertIsDisplayed().performClick()
         reveal(cart, "qa-cart-stock-0").assertTextContains("Somente 1 un.", substring = true)
         reveal(cart, "qa-cart-confirm").assertIsNotEnabled()
+        val unavailableTotal = "O total será exibido quando todos os itens estiverem disponíveis."
+        compose.onNodeWithTag(cart).performScrollToNode(hasText(unavailableTotal))
+        compose.onNodeWithText(unavailableTotal).assertIsDisplayed()
         reveal(cart, "qa-cart-minus-0").performClick()
         reveal(cart, "qa-cart-remove-1").performClick()
         reveal(cart, "qa-cart-total").assertTextContains(formatQaShopPrice(2880, "BRL"), substring = true)
@@ -1359,7 +1426,27 @@ class AtrioNavigationPreviewEmulatorUiTest {
             capture("02-chat")
             select("shop")
             waitFor("atrio-qa-shop-catalog")
-            select("shop")
+            waitFor("atrio-qa-shop-product-terco")
+            val shopGrid = compose.onNodeWithTag("atrio-qa-shop-catalog").fetchSemanticsNode().boundsInRoot
+            fun shopBounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+                .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val rosary = shopBounds("atrio-qa-shop-product-terco")
+            val medal = shopBounds("atrio-qa-shop-product-medalha")
+            assertTrue("Dois produtos lado a lado sem rolar", rosary.right <= medal.left &&
+                kotlin.math.abs(rosary.top - medal.top) <= 1.0f)
+            shopBounds("atrio-qa-shop-product-name-terco")
+            assertTrue("Preço e estoque visíveis antes de rolar",
+                shopBounds("atrio-qa-shop-product-price-terco").bottom <= shopGrid.bottom &&
+                shopBounds("atrio-qa-shop-product-status-terco").bottom <= shopGrid.bottom &&
+                shopBounds("atrio-qa-shop-product-price-medalha").bottom <= shopGrid.bottom)
+            compose.waitUntil(15_000) {
+                compose.onAllNodes(hasTestTag("atrio-qa-shop-photo-loaded") and
+                    hasAnyAncestor(hasTestTag("atrio-qa-shop-product-terco")), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Catálogo simulado").assertIsDisplayed()
+            compose.onNodeWithText("Voltar ao Início").assertDoesNotExist()
+            compose.onNodeWithTag("qa-shop-open-cart").assertIsDisplayed()
             capture("03-loja")
             select("channels")
             waitFor("atrio-channels")
