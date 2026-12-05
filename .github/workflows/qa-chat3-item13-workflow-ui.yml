@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           git rev-parse HEAD HEAD^{tree}
-          expected_main=58eed18e68be9e261f1286e88d7c62795b4aa31b
+          expected_main=e8bea51adc307b79a50660edc74863785838b8ea
           test "$(git merge-base HEAD "$expected_main")" = "$expected_main"
           test "$(git rev-parse "$SOURCE_SHA^{tree}")" = "$SOURCE_TREE"
           git diff --check "$expected_main" HEAD
