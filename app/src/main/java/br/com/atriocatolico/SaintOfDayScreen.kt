@@ -1,0 +1,133 @@
+package br.com.atriocatolico
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import java.io.IOException
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+private val saintDayDate = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
+
+@Composable
+internal fun SaintHaloIcon(modifier: Modifier = Modifier) {
+    val color = MaterialTheme.colorScheme.onSecondaryContainer
+    Canvas(modifier.size(24.dp)) {
+        val u = size.width / 24f
+        val edge = Stroke(width = 1.7f * u, cap = StrokeCap.Round)
+        drawOval(color, Offset(7f * u, 2.5f * u), Size(10f * u, 4f * u), style = edge)
+        drawCircle(color, 4f * u, Offset(12f * u, 12f * u), style = edge)
+        drawArc(color, 190f, 160f, false, Offset(4f * u, 17f * u), Size(16f * u, 12f * u), style = edge)
+    }
+}
+
+@Composable
+internal fun SaintOfDayDialog(onClose: () -> Unit) {
+    val today = LocalLiturgicalDate.current
+    val year = rememberBrazilCalendarYear(today.year)
+    val resources = LocalContext.current.resources
+    val notes = remember(resources) {
+        try {
+            resources.openRawResource(R.raw.santo_do_dia_conteudo).reader(Charsets.UTF_8).use(SaintOfDayContent::read)
+        } catch (_: IOException) {
+            emptyMap()
+        } catch (_: IllegalArgumentException) {
+            emptyMap()
+        }
+    }
+    val day = year?.getOrNull(today.dayOfYear - 1)
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            Modifier.fillMaxSize().testTag("atrio-saint-screen"),
+            color = MaterialTheme.colorScheme.surface,
+        ) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                Surface(color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClose, Modifier.testTag("atrio-saint-back")) {
+                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar para Início")
+                        }
+                        Text("Santo do Dia", Modifier.weight(1f).semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge)
+                    }
+                }
+                key(today) {
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(today.format(saintDayDate), style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.testTag("atrio-saint-date"))
+                        if (day == null) {
+                            Text("Ainda não há uma edição do calendário disponível para esta data.")
+                        } else {
+                            val art = when (LiturgicalCalendarBR.day(today).season) {
+                                LiturgicalCalendarBR.Season.ADVENT -> R.drawable.inicio_vitral_advento
+                                LiturgicalCalendarBR.Season.CHRISTMAS -> R.drawable.inicio_vitral_natal
+                                LiturgicalCalendarBR.Season.LENT -> R.drawable.inicio_vitral_quaresma
+                                LiturgicalCalendarBR.Season.TRIDUUM -> R.drawable.inicio_vitral_triduo
+                                LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
+                                else -> R.drawable.inicio_vitral_comum
+                            }
+                            Image(painterResource(art), null, Modifier.fillMaxWidth().height(120.dp)
+                                .clip(MaterialTheme.shapes.large), contentScale = ContentScale.Crop)
+                            SaintDayEntry(day.primary, notes, optional = false)
+                            day.alternatives.forEach { entry ->
+                                HorizontalDivider()
+                                SaintDayEntry(entry, notes, optional = true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaintDayEntry(
+    entry: BrazilianLiturgicalObservances.Observance,
+    notes: Map<String, SaintOfDayContent.Note>,
+    optional: Boolean,
+) {
+    val note = SaintOfDayContent.forTitle(notes, entry.title)
+    Text(if (optional) entry.rank.label else "Celebração principal · ${entry.rank.label}",
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Text(entry.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+    if (note != null) {
+        Text("História", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Text(note.history, style = MaterialTheme.typography.bodyLarge)
+    }
+    val reflection = note?.reflection ?: if (entry.rank == BrazilianLiturgicalObservances.Rank.SUNDAY)
+        "Como a alegria do Domingo pode se transformar em cuidado concreto por alguém nesta semana?"
+    else "Que pequeno gesto de serviço, oração ou reconciliação posso escolher hoje?"
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Para refletir", style = MaterialTheme.typography.titleMedium)
+            Text(reflection, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+}

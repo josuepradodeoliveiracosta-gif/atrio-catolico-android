@@ -1127,6 +1127,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
                         FeedVisualHeader(
                             onPublish = { actions += "Publicar" },
                             onMural = { actions += "Abrir Mural de perguntas" },
+                            onSaintOfDay = { actions += "Abrir Santo do Dia" },
                         )
                         FeedVisualFilters(
                             following = following.value,
@@ -1148,6 +1149,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         withTalkBackEnabled { automation, talkBackActive ->
             val ordered = listOf(
                 "atrio-feed-heading" to "Início",
+                "atrio-feed-saint" to "Abrir Santo do Dia",
                 "atrio-feed-mural" to "Abrir Mural de perguntas",
                 "atrio-home-publish" to "Publicar",
                 "atrio-feed-recentes" to "Recentes",
@@ -1175,11 +1177,32 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 throw AssertionError("Alvos acessíveis ausentes: ${tags - observedOrder().toSet()}", error)
             }
             assertEquals("Destinos únicos na árvore acessível", tags.size, observedOrder().size)
-            // Raw child indices reflect drawing order, not the native traversal relationship.
+            // Android may omit the virtual before/after edge in snapshots. Verify the
+            // explicit Compose order and the LTR geometry used by the platform fallback;
+            // when Android exposes an edge it must not contradict that order.
             fun assertSegmentOrder() {
-                val recent = requireNotNull(root()?.findVisibleTag("atrio-feed-recentes"))
-                assertEquals("Recentes é lido antes de Seguindo", "atrio-feed-seguindo",
-                    recent.traversalBefore?.viewIdResourceName)
+                val recentTag = "atrio-feed-recentes"
+                val followingTag = "atrio-feed-seguindo"
+                val native = requireNotNull(root())
+                val recent = requireNotNull(native.findVisibleTag(recentTag))
+                val followingNode = requireNotNull(native.findVisibleTag(followingTag))
+                val group = compose.onNodeWithTag("atrio-feed-source", useUnmergedTree = true)
+                group.assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.IsTraversalGroup, true))
+                val recentCompose = compose.onNodeWithTag(recentTag, useUnmergedTree = true)
+                val followingCompose = compose.onNodeWithTag(followingTag, useUnmergedTree = true)
+                recentCompose.assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.TraversalIndex, 0f))
+                followingCompose.assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.TraversalIndex, 1f))
+                val left = recentCompose.fetchSemanticsNode().boundsInRoot
+                val right = followingCompose.fetchSemanticsNode().boundsInRoot
+                assertTrue("Fallback Android LTR: Recentes e Seguindo na mesma linha",
+                    left.center.x < right.center.x && left.center.y in right.top..right.bottom)
+                assertNotEquals("Android não pode inverter a ordem", followingTag,
+                    recent.traversalAfter?.viewIdResourceName)
+                assertNotEquals("Android não pode inverter a ordem", recentTag,
+                    followingNode.traversalBefore?.viewIdResourceName)
             }
             assertSegmentOrder()
             for ((tag, label) in ordered) {
@@ -1202,6 +1225,38 @@ class AtrioNavigationPreviewEmulatorUiTest {
             assertTrue(talkBackActive())
             android.util.Log.i("AtrioFeedTalkBack", "ordem_filtros=ok foco_e_ativacao=ok fonte=200% largura_dp=288")
         }
+    }
+
+    @Test fun saintShortcutUsesCivilDateAndDoesNotMovePublish() {
+        val date = mutableStateOf(java.time.LocalDate.of(2027, 10, 4))
+        val open = mutableStateOf(false)
+        compose.setContent {
+            AtrioTheme {
+                CompositionLocalProvider(LocalLiturgicalDate provides date.value) {
+                    FeedVisualHeader(onPublish = {}, onMural = {}, onSaintOfDay = { open.value = true })
+                    if (open.value) SaintOfDayDialog { open.value = false }
+                }
+            }
+        }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val shortcut = bounds("atrio-feed-saint")
+        val mural = bounds("atrio-feed-mural")
+        val publish = bounds("atrio-home-publish")
+        assertTrue(shortcut.right <= mural.left && shortcut.center.y == mural.center.y)
+        assertTrue(publish.top > mural.bottom && publish.right == mural.right)
+        compose.onNodeWithContentDescription("Abrir Santo do Dia").performClick()
+        compose.onNodeWithText("São Francisco de Assis, religioso").assertExists()
+        compose.onNodeWithText("História").assertExists()
+        compose.onNodeWithText("Para refletir").assertExists()
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 2, 10) }
+        compose.onNodeWithText("10 de fevereiro de 2027").assertExists()
+        compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
+        compose.onNodeWithText("São Francisco de Assis, religioso").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-saint-back").performClick()
+        compose.onNodeWithTag("atrio-saint-screen").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
+        assertEquals(publish, bounds("atrio-home-publish"))
     }
 
     @Test fun feedControlsStackWithoutOverlapAtTwoHundredPercent() {
@@ -1645,6 +1700,18 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 .fetchSemanticsNode().boundsInRoot
             assertTrue(publishBounds.top > muralBounds.bottom && publishBounds.left == feedHeadingBounds.left &&
                 publishBounds.right == feedHeadingBounds.right)
+            val saint = compose.onNodeWithTag("atrio-feed-saint")
+            val saintBounds = saint.fetchSemanticsNode().boundsInRoot
+            assertTrue(saintBounds.right <= muralBounds.left)
+            saint.performClick()
+            waitFor("atrio-saint-screen")
+            compose.onNodeWithTag("atrio-saint-date").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-saint-back").performClick()
+            compose.onNodeWithTag("atrio-saint-screen").assertDoesNotExist()
+            assertEquals("Voltar do Santo do Dia preserva a ancoragem do feed",
+                saintBounds, saint.fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
             compose.onNodeWithTag("atrio-feed-refresh").assertDoesNotExist()
             feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
             compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()

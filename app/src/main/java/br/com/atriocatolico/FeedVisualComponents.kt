@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -41,12 +42,13 @@ internal fun FeedVisualHeader(
     muralUnread: Boolean = false,
     muralMotionProgress: () -> Float = { 1f },
     muralAlertReady: Boolean = false,
+    onSaintOfDay: (() -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxWidth().testTag("atrio-feed-header"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady)
+        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady, onSaintOfDay)
         AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
     }
 }
@@ -57,6 +59,7 @@ private fun FeedTitleAndMural(
     muralUnread: Boolean,
     motionProgress: () -> Float,
     muralAlertReady: Boolean,
+    onSaintOfDay: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -65,6 +68,15 @@ private fun FeedTitleAndMural(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SectionTitle("Início", Modifier.weight(1f).testTag("atrio-feed-heading"))
+        if (onSaintOfDay != null) IconButton(
+            onClick = onSaintOfDay,
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-saint").semantics {
+                contentDescription = "Abrir Santo do Dia"
+            },
+        ) {
+            Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center) { SaintHaloIcon() }
+        }
         IconButton(
             onClick = onMural,
             modifier = Modifier.size(48.dp).testTag("atrio-feed-mural").semantics {
