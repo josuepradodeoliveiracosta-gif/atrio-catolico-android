@@ -1419,9 +1419,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithText("São Francisco de Assis, religioso").assertExists()
         waitFor("atrio-saint-art-205-sao-francisco-de-assis")
         compose.onNodeWithTag("atrio-saint-art-205-sao-francisco-de-assis").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("História").assertExists()
         compose.onNodeWithText("Para refletir").assertExists()
         compose.onNodeWithTag("atrio-saint-introduction").performScrollTo().assertIsDisplayed()
+            .assertTextEquals("Deixou seus bens para viver o Evangelho na simplicidade. De sua fraternidade nasceu a Ordem dos Frades Menores.")
         capture("13-painel-santo")
         compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 2, 10) }
         compose.onNodeWithText("10 de fevereiro de 2027").assertExists()
@@ -1476,14 +1476,16 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
         }
         compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Fevereiro de 2028")
-        // O alvo deste cenário é a cobertura do santoral, não a posição inicial da lista virtual.
-        compose.onNodeWithTag("atrio-liturgical-days").performScrollToIndex(28)
-        compose.onNodeWithTag("atrio-liturgical-date-2028-02-29").assertIsDisplayed()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Santo em destaque · Santo Augusto Chapdelaine")
-                .fetchSemanticsNodes().isNotEmpty()
+        val days = compose.onNodeWithTag("atrio-liturgical-days")
+        val leapDay = hasTestTag("atrio-liturgical-date-2028-02-29")
+        val highlight = hasText("Santo em destaque · Santo Augusto Chapdelaine") and hasAnyAncestor(leapDay)
+        // O carregamento do santoral pode aumentar a altura dos cartões e deslocar a
+        // última data para fora da lista virtual. Reancore a data até aparecer o conteúdo.
+        compose.waitUntil(30_000) {
+            days.performScrollToIndex(28)
+            compose.onAllNodes(highlight).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Santo em destaque · Santo Augusto Chapdelaine").assertIsDisplayed()
+        compose.onNode(highlight).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Próximo").performClick()
         compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Março de 2028")
         compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
