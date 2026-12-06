@@ -1128,6 +1128,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
                             onPublish = { actions += "Publicar" },
                             onMural = { actions += "Abrir Mural de perguntas" },
                             onSaintOfDay = { actions += "Abrir Santo do Dia" },
+                            onDailyLiturgy = { actions += "Abrir Liturgia do Dia" },
                         )
                         FeedVisualFilters(
                             following = following.value,
@@ -1149,6 +1150,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         withTalkBackEnabled { automation, talkBackActive ->
             val ordered = listOf(
                 "atrio-feed-heading" to "Início",
+                "atrio-feed-liturgy" to "Abrir Liturgia do Dia",
                 "atrio-feed-saint" to "Abrir Santo do Dia",
                 "atrio-feed-mural" to "Abrir Mural de perguntas",
                 "atrio-home-publish" to "Publicar",
@@ -1268,6 +1270,43 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithContentDescription("Voltar para Início").performClick()
         compose.onNodeWithTag("atrio-liturgy-screen").assertDoesNotExist()
         compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
+    }
+
+    @Test fun liturgyReferencesAndDateLoadInAirplaneMode() {
+        val instrument = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val firebase = com.google.firebase.FirebaseApp.getInstance()
+        check(BuildConfig.DEBUG && BuildConfig.BUILD_TYPE == "qaGeral" &&
+            android.os.Build.HARDWARE in setOf("ranchu", "goldfish") &&
+            firebase.options.projectId == "demo-atrio-v11") { "Somente no emulador de QA isolado" }
+        val net = instrument.targetContext.getSystemService(android.net.ConnectivityManager::class.java)
+            ?: error("ConnectivityManager indisponível")
+        fun shell(command: String) = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            instrument.uiAutomation.executeShellCommand(command)
+        ).use { it.bufferedReader().readText().trim() }
+        val wifi = shell("settings get global wifi_on")
+        val mobile = shell("settings get global mobile_data")
+        val airplane = shell("settings get global airplane_mode_on")
+        check(listOf(wifi, mobile, airplane).all { it in setOf("0", "1") })
+        try {
+            shell("cmd connectivity airplane-mode enable")
+            shell("svc wifi disable")
+            shell("svc data disable")
+            compose.waitUntil(15_000) { net.activeNetwork == null }
+            compose.setContent {
+                AtrioTheme {
+                    CompositionLocalProvider(LocalLiturgicalDate provides java.time.LocalDate.of(2026, 12, 6)) {
+                        DailyLiturgyDialog {}
+                    }
+                }
+            }
+            compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Domingo II do Advento")
+            compose.onNodeWithText("Mc 1,1–8").assertExists()
+            assertTrue(net.activeNetwork == null)
+        } finally {
+            shell("cmd connectivity airplane-mode " + if (airplane == "1") "enable" else "disable")
+            shell("svc wifi " + if (wifi == "1") "enable" else "disable")
+            shell("svc data " + if (mobile == "1") "enable" else "disable")
+        }
     }
 
     @Test fun liturgyReferencesUseTheSelectedMassAndWorkWithLargeText() {
