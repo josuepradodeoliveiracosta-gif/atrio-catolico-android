@@ -1408,10 +1408,14 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
         }
         compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Fevereiro de 2028")
-        compose.waitUntil(10_000) {
+        // O alvo deste cenário é a cobertura do santoral, não a posição inicial da lista virtual.
+        compose.onNodeWithTag("atrio-liturgical-days").performScrollToIndex(28)
+        compose.onNodeWithTag("atrio-liturgical-date-2028-02-29").assertIsDisplayed()
+        compose.waitUntil(15_000) {
             compose.onAllNodesWithText("Santo em destaque · Santo Augusto Chapdelaine")
                 .fetchSemanticsNodes().isNotEmpty()
         }
+        compose.onNodeWithText("Santo em destaque · Santo Augusto Chapdelaine").assertIsDisplayed()
         compose.onNodeWithText("Próximo").performClick()
         compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Março de 2028")
         compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
