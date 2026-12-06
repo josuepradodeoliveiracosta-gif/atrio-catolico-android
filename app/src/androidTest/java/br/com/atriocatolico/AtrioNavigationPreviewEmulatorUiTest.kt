@@ -1227,6 +1227,49 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
     }
 
+    @Test fun liturgyShortcutKeepsFeedControlsAndFollowsTheCivilCalendar() {
+        val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
+        val open = mutableStateOf(false)
+        compose.setContent {
+            AtrioTheme {
+                CompositionLocalProvider(LocalLiturgicalDate provides date.value) {
+                    FeedVisualHeader(onPublish = {}, onMural = {}, onSaintOfDay = {},
+                        onDailyLiturgy = { open.value = true })
+                    if (open.value) DailyLiturgyDialog { open.value = false }
+                }
+            }
+        }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag, useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val book = bounds("atrio-feed-liturgy")
+        val halo = bounds("atrio-feed-saint")
+        val mural = bounds("atrio-feed-mural")
+        val publish = bounds("atrio-home-publish")
+        assertTrue(book.right <= halo.left && halo.right <= mural.left)
+        assertTrue(book.center.y == halo.center.y && halo.center.y == mural.center.y)
+        assertTrue(publish.top > mural.bottom && publish.right == mural.right)
+        compose.onNodeWithContentDescription("Abrir Liturgia do Dia").performClick()
+        compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Domingo II do Advento")
+        compose.onNodeWithTag("atrio-liturgy-previous").performClick()
+        compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("5 de dezembro de 2026")
+        compose.onNodeWithTag("atrio-liturgy-next").performClick()
+        compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("6 de dezembro de 2026")
+        compose.onNodeWithTag("atrio-liturgy-today").performClick()
+        for (ash in listOf(java.time.LocalDate.of(2026, 2, 18), java.time.LocalDate.of(2027, 2, 10))) {
+            compose.runOnIdle { date.value = ash }
+            compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Quarta-feira de Cinzas")
+            compose.onNodeWithText("Santa Escolástica").assertDoesNotExist()
+        }
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 2, 28) }
+        compose.onNodeWithTag("atrio-liturgy-next").performClick()
+        compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("29 de fevereiro de 2028")
+        compose.onNodeWithTag("atrio-liturgy-thematic").assertExists()
+        compose.onNodeWithTag("atrio-liturgy-readings-unavailable").assertExists()
+        compose.onNodeWithContentDescription("Voltar para Início").performClick()
+        compose.onNodeWithTag("atrio-liturgy-screen").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
+    }
+
     @Test fun saintShortcutUsesCivilDateAndDoesNotMovePublish() {
         val date = mutableStateOf(java.time.LocalDate.of(2027, 10, 4))
         val open = mutableStateOf(false)

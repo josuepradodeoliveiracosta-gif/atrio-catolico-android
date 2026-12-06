@@ -43,12 +43,13 @@ internal fun FeedVisualHeader(
     muralMotionProgress: () -> Float = { 1f },
     muralAlertReady: Boolean = false,
     onSaintOfDay: (() -> Unit)? = null,
+    onDailyLiturgy: (() -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxWidth().testTag("atrio-feed-header"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady, onSaintOfDay)
+        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady, onSaintOfDay, onDailyLiturgy)
         AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
     }
 }
@@ -60,6 +61,7 @@ private fun FeedTitleAndMural(
     motionProgress: () -> Float,
     muralAlertReady: Boolean,
     onSaintOfDay: (() -> Unit)?,
+    onDailyLiturgy: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -68,6 +70,15 @@ private fun FeedTitleAndMural(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SectionTitle("Início", Modifier.weight(1f).testTag("atrio-feed-heading"))
+        if (onDailyLiturgy != null) IconButton(
+            onClick = onDailyLiturgy,
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-liturgy").semantics {
+                contentDescription = "Abrir Liturgia do Dia"
+            },
+        ) {
+            Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center) { DailyLiturgyBookIcon() }
+        }
         if (onSaintOfDay != null) IconButton(
             onClick = onSaintOfDay,
             modifier = Modifier.size(48.dp).testTag("atrio-feed-saint").semantics {
