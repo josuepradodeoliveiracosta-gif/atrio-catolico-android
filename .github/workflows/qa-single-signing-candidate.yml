@@ -1,4 +1,4 @@
-name: QA63/64/65/66/67/68/69/70/71/72 - rota protegida de assinatura privada
+name: QA63/64/65/66/67/68/69/70/71/72/73 - rota protegida de assinatura privada
 on:
   workflow_call:
     # The PR schema fixture omits secrets; the protected caller maps all five.
@@ -49,7 +49,9 @@ jobs:
       (inputs.qa_round == '71' && vars.ATRIO_QA71_ROUTE_SHA == github.sha &&
       vars.ATRIO_QA71_SOURCE_SHA != '' && vars.ATRIO_QA71_SOURCE_SHA == inputs.source_sha) ||
       (inputs.qa_round == '72' && vars.ATRIO_QA72_ROUTE_SHA == github.sha &&
-      vars.ATRIO_QA72_SOURCE_SHA != '' && vars.ATRIO_QA72_SOURCE_SHA == inputs.source_sha)) &&
+      vars.ATRIO_QA72_SOURCE_SHA != '' && vars.ATRIO_QA72_SOURCE_SHA == inputs.source_sha) ||
+      (inputs.qa_round == '73' && vars.ATRIO_QA73_ROUTE_SHA == github.sha &&
+      vars.ATRIO_QA73_SOURCE_SHA != '' && vars.ATRIO_QA73_SOURCE_SHA == inputs.source_sha)) &&
       github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
@@ -127,7 +129,9 @@ jobs:
       (inputs.qa_round == '71' && vars.ATRIO_QA71_ROUTE_SHA == github.sha &&
       vars.ATRIO_QA71_SOURCE_SHA != '' && vars.ATRIO_QA71_SOURCE_SHA == inputs.source_sha) ||
       (inputs.qa_round == '72' && vars.ATRIO_QA72_ROUTE_SHA == github.sha &&
-      vars.ATRIO_QA72_SOURCE_SHA != '' && vars.ATRIO_QA72_SOURCE_SHA == inputs.source_sha)) &&
+      vars.ATRIO_QA72_SOURCE_SHA != '' && vars.ATRIO_QA72_SOURCE_SHA == inputs.source_sha) ||
+      (inputs.qa_round == '73' && vars.ATRIO_QA73_ROUTE_SHA == github.sha &&
+      vars.ATRIO_QA73_SOURCE_SHA != '' && vars.ATRIO_QA73_SOURCE_SHA == inputs.source_sha)) &&
       github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 &&
