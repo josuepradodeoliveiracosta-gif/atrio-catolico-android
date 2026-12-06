@@ -1375,11 +1375,23 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val mobile = shell("settings get global mobile_data")
         val airplane = shell("settings get global airplane_mode_on")
         check(listOf(wifi, mobile, airplane).all { it in setOf("0", "1") })
+        // Durante a troca de Wi-Fi para dados móveis, activeNetwork pode ficar
+        // nula por um instante embora a rede celular ainda esteja disponível.
+        @Suppress("DEPRECATION") // Verifique também redes que ainda não são a padrão.
+        fun isOffline(): Boolean = net.activeNetwork == null && net.allNetworks.none { network ->
+            net.getNetworkCapabilities(network)?.run {
+                hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) ||
+                    hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+                    hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+            } == true
+        }
         try {
-            shell("cmd connectivity airplane-mode enable")
-            shell("svc wifi disable")
             shell("svc data disable")
-            compose.waitUntil(15_000) { net.activeNetwork == null }
+            shell("svc wifi disable")
+            shell("cmd connectivity airplane-mode enable")
+            compose.waitUntil(15_000) { isOffline() }
+            assertEquals("O modo avião não foi ativado no emulador",
+                "1", shell("settings get global airplane_mode_on"))
             compose.setContent {
                 AtrioTheme {
                     CompositionLocalProvider(LocalLiturgicalDate provides java.time.LocalDate.of(2026, 12, 6)) {
@@ -1389,7 +1401,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Domingo II do Advento")
             compose.onNodeWithText("Mc 1,1–8").assertExists()
-            assertTrue(net.activeNetwork == null)
+            assertTrue("A conectividade voltou enquanto a Liturgia era exibida", isOffline())
         } finally {
             shell("cmd connectivity airplane-mode " + if (airplane == "1") "enable" else "disable")
             shell("svc wifi " + if (wifi == "1") "enable" else "disable")
