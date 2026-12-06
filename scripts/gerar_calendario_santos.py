@@ -9,11 +9,38 @@ YEARS = (2026, 2027)
 RANKS = {"solemnity", "feast", "memorial", "optional-memorial", "weekday", "sunday"}
 
 
+PT_BR_NAMES = {
+    "São Anthony Zaccaria": "São Antônio Maria Zacaria",
+    "São Blaise": "São Brás",
+    "São Boniface": "São Bonifácio",
+    "São Hildegard of Bingen, abadessa e doutor": "Santa Hildegarda de Bingen, abadessa e doutora",
+    "São Rita of Cascia, religioso": "Santa Rita de Cássia, religiosa",
+    "São Teresa Benedicta of the Cross Stein": "Santa Teresa Benedita da Cruz (Edith Stein)",
+    "São Turibius of Mogrovejo": "São Toríbio de Mogrovejo",
+    "Santos Pontian, papa, e Hippolytus": "Santos Ponciano, papa, e Hipólito",
+    "Santos Sixto II": "Santos Sisto II",
+    "Compañeros": "companheiros",
+    "Santo Atanasio": "Santo Atanásio",
+    "Santos Basilio": "Santos Basílio",
+    "Santa Isabel da Hungría": "Santa Isabel da Hungria",
+    "Santa Mónica": "Santa Mônica",
+    "São Norberto, obispo": "São Norberto, bispo",
+    "Sagrada Familia": "Sagrada Família",
+    "São Gregorio Magno": "São Gregório Magno",
+    "São Luis de França": "São Luís de França",
+    "São Jerónimo Emiliano": "São Jerônimo Emiliano",
+    "São Faustina Kowalska": "Santa Faustina Kowalska",
+    "Baptismo do Senhor": "Batismo do Senhor",
+}
+
+
 def field(event):
     rank = event["rank"]["code"]
     title = event["title"]["pt-BR"].strip()
     if rank not in RANKS or not title or any(c in title for c in "\t\r\n"):
         raise ValueError(f"Evento inválido: {event!r}")
+    for original, localized in PT_BR_NAMES.items():
+        title = title.replace(original, localized)
     # The national list names Mateus Moreira explicitly in this collective celebration.
     if title.startswith("Santos André de Soveral e Ambrósio Francisco Ferro"):
         title = "Santos André de Soveral, Ambrósio Francisco Ferro, Mateus Moreira e companheiros mártires"

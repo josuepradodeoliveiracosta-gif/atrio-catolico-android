@@ -1,5 +1,5 @@
 2027-01-01	solemnity	Bem-aventurada Virgem Maria, Mãe de Deus
-2027-01-02	memorial	Santos Basilio Magno e Gregório de Nazianzo, bispos e doutores da Igreja
+2027-01-02	memorial	Santos Basílio Magno e Gregório de Nazianzo, bispos e doutores da Igreja
 2027-01-03	solemnity	Epifania do Senhor
 2027-01-04	weekday	Segunda-feira depois da Epifania
 2027-01-05	weekday	Terça-feira depois da Epifania
@@ -7,7 +7,7 @@
 2027-01-07	weekday	Quinta-feira depois da Epifania	optional-memorial	São Raimundo de Peñafort, presbítero
 2027-01-08	weekday	Sexta-feira depois da Epifania
 2027-01-09	weekday	Sábado depois da Epifania
-2027-01-10	feast	Baptismo do Senhor
+2027-01-10	feast	Batismo do Senhor
 2027-01-11	weekday	Segunda-feira da 1ª semana do Tempo Comum
 2027-01-12	weekday	Terça-feira da 1ª semana do Tempo Comum
 2027-01-13	weekday	Quarta-feira da 1ª semana do Tempo Comum	optional-memorial	Santo Hilário, bispo e doutor da Igreja
@@ -31,12 +31,12 @@
 2027-01-31	sunday	Domingo IV do Tempo Comum
 2027-02-01	weekday	Segunda-feira da 4ª semana do Tempo Comum
 2027-02-02	feast	Apresentação do Senhor
-2027-02-03	weekday	Quarta-feira da 4ª semana do Tempo Comum	optional-memorial	São Blaise, bispo e mártir	optional-memorial	Santo Anscário, bispo
+2027-02-03	weekday	Quarta-feira da 4ª semana do Tempo Comum	optional-memorial	São Brás, bispo e mártir	optional-memorial	Santo Anscário, bispo
 2027-02-04	weekday	Quinta-feira da 4ª semana do Tempo Comum
 2027-02-05	memorial	Santa Águeda, virgem e mártir
 2027-02-06	memorial	Santos Paulo Miki e Companheiros, mártires
 2027-02-07	sunday	Domingo V do Tempo Comum
-2027-02-08	weekday	Segunda-feira da 5ª semana do Tempo Comum	optional-memorial	São Jerónimo Emiliano	optional-memorial	Santa Josefina Bakhita, virgem
+2027-02-08	weekday	Segunda-feira da 5ª semana do Tempo Comum	optional-memorial	São Jerônimo Emiliano	optional-memorial	Santa Josefina Bakhita, virgem
 2027-02-09	weekday	Terça-feira da 5ª semana do Tempo Comum
 2027-02-10	weekday	Quarta-feira de Cinzas
 2027-02-11	weekday	Quinta-feira depois das Cinzas	optional-memorial	Nossa Senhora de Lurdes
@@ -139,7 +139,7 @@
 2027-05-19	weekday	Quarta-feira da 7ª semana do Tempo Comum
 2027-05-20	weekday	Quinta-feira da 7ª semana do Tempo Comum	optional-memorial	São Bernardino de Siena, presbítero
 2027-05-21	weekday	Sexta-feira da 7ª semana do Tempo Comum	optional-memorial	Santos Cristóvão de Magalhães, presbítero, e Companheiros, mártires
-2027-05-22	weekday	Sábado da 7ª semana do Tempo Comum	optional-memorial	São Rita of Cascia, religioso
+2027-05-22	weekday	Sábado da 7ª semana do Tempo Comum	optional-memorial	Santa Rita de Cássia, religiosa
 2027-05-23	solemnity	Santíssima Trindade
 2027-05-24	weekday	Segunda-feira da 8ª semana do Tempo Comum
 2027-05-25	weekday	Terça-feira da 8ª semana do Tempo Comum	optional-memorial	São Beda Venerável, presbítero e doutor da Igreja	optional-memorial	São Gregório VII, papa	optional-memorial	Santa Maria Madalena de Pazzi, virgem
@@ -153,7 +153,7 @@
 2027-06-02	weekday	Quarta-feira da 9ª semana do Tempo Comum	optional-memorial	Santos Marcelino e Pedro, mártires
 2027-06-03	memorial	Santos Carlos Lwanga e Companheiros, mártires
 2027-06-04	solemnity	Sagrado Coração de Jesus
-2027-06-05	weekday	Sábado da 9ª semana do Tempo Comum	optional-memorial	Imaculado Coração da Bem-aventurada Virgem Maria	optional-memorial	São Boniface, bispo e mártir
+2027-06-05	weekday	Sábado da 9ª semana do Tempo Comum	optional-memorial	Imaculado Coração da Bem-aventurada Virgem Maria	optional-memorial	São Bonifácio, bispo e mártir
 2027-06-06	sunday	Domingo X do Tempo Comum
 2027-06-07	weekday	Segunda-feira da 10ª semana do Tempo Comum
 2027-06-08	weekday	Terça-feira da 10ª semana do Tempo Comum	optional-memorial	Santo Efrém, diácono e doutor da Igreja
@@ -183,7 +183,7 @@
 2027-07-02	weekday	Sexta-feira da 13ª semana do Tempo Comum
 2027-07-03	feast	São Tomé, apóstolo
 2027-07-04	solemnity	São Pedro e São Paulo, apóstolos
-2027-07-05	weekday	Segunda-feira da 14ª semana do Tempo Comum	optional-memorial	São Anthony Zaccaria, presbítero
+2027-07-05	weekday	Segunda-feira da 14ª semana do Tempo Comum	optional-memorial	São Antônio Maria Zacaria, presbítero
 2027-07-06	weekday	Terça-feira da 14ª semana do Tempo Comum	optional-memorial	Santa Maria Goretti, virgem e mártir
 2027-07-07	weekday	Quarta-feira da 14ª semana do Tempo Comum
 2027-07-08	weekday	Quinta-feira da 14ª semana do Tempo Comum	optional-memorial	Santos Agostinho Zao Rong, presbítero, e Companheiros, mártires
@@ -216,9 +216,9 @@
 2027-08-04	memorial	São João Maria Vianney, presbítero
 2027-08-05	weekday	Quinta-feira da 18ª semana do Tempo Comum	optional-memorial	Dedicação da Basílica de Santa Maria Maior
 2027-08-06	feast	Transfiguração do Senhor
-2027-08-07	weekday	Sábado da 18ª semana do Tempo Comum	optional-memorial	Santos Sisto II, papa, e Compañeros, mártires	optional-memorial	São Caetano, presbítero
+2027-08-07	weekday	Sábado da 18ª semana do Tempo Comum	optional-memorial	Santos Sisto II, papa, e companheiros, mártires	optional-memorial	São Caetano, presbítero
 2027-08-08	sunday	Domingo XIX do Tempo Comum
-2027-08-09	weekday	Segunda-feira da 19ª semana do Tempo Comum	optional-memorial	São Teresa Benedicta of the Cross Stein, virgem e mártir
+2027-08-09	weekday	Segunda-feira da 19ª semana do Tempo Comum	optional-memorial	Santa Teresa Benedita da Cruz (Edith Stein), virgem e mártir
 2027-08-10	feast	São Lourenço, diácono e mártir
 2027-08-11	memorial	Santa Clara, virgem
 2027-08-12	weekday	Quinta-feira da 19ª semana do Tempo Comum	optional-memorial	Santa Joana Francisca de Chantal, religiosa	optional-memorial	Santos Ponciano, papa, e Hipólito, presbítero, mártires
@@ -234,16 +234,16 @@
 2027-08-22	sunday	Domingo XXI do Tempo Comum
 2027-08-23	feast	Santa Rosa de Lima, virgem
 2027-08-24	feast	São Bartolomeu, apóstolo
-2027-08-25	weekday	Quarta-feira da 21ª semana do Tempo Comum	optional-memorial	São Luis de França	optional-memorial	São José de Calasanz, presbítero
+2027-08-25	weekday	Quarta-feira da 21ª semana do Tempo Comum	optional-memorial	São Luís de França	optional-memorial	São José de Calasanz, presbítero
 2027-08-26	weekday	Quinta-feira da 21ª semana do Tempo Comum
-2027-08-27	memorial	Santa Mónica
+2027-08-27	memorial	Santa Mônica
 2027-08-28	memorial	Santo Agostinho, bispo e doutor da Igreja
 2027-08-29	sunday	Domingo XXII do Tempo Comum
 2027-08-30	weekday	Segunda-feira da 22ª semana do Tempo Comum
 2027-08-31	weekday	Terça-feira da 22ª semana do Tempo Comum
 2027-09-01	weekday	Quarta-feira da 22ª semana do Tempo Comum
 2027-09-02	weekday	Quinta-feira da 22ª semana do Tempo Comum
-2027-09-03	memorial	São Gregorio Magno, papa e doutor da Igreja
+2027-09-03	memorial	São Gregório Magno, papa e doutor da Igreja
 2027-09-04	weekday	Sábado da 22ª semana do Tempo Comum
 2027-09-05	sunday	Domingo XXIII do Tempo Comum
 2027-09-06	weekday	Segunda-feira da 23ª semana do Tempo Comum
@@ -257,7 +257,7 @@
 2027-09-14	feast	Exaltação da Santa Cruz
 2027-09-15	memorial	Nossa Senhora das Dores
 2027-09-16	memorial	Santos Cornélio, papa, e Cipriano, bispo, mártires
-2027-09-17	weekday	Sexta-feira da 24ª semana do Tempo Comum	optional-memorial	São Hildegard of Bingen, abadessa e doutor da Igreja	optional-memorial	São Roberto Belarmino, bispo e doutor da Igreja
+2027-09-17	weekday	Sexta-feira da 24ª semana do Tempo Comum	optional-memorial	Santa Hildegarda de Bingen, abadessa e doutora da Igreja	optional-memorial	São Roberto Belarmino, bispo e doutor da Igreja
 2027-09-18	weekday	Sábado da 24ª semana do Tempo Comum
 2027-09-19	sunday	Domingo XXV do Tempo Comum
 2027-09-20	memorial	Santos André Kim Taegon, presbítero, Paulo Chong Hasang e Companheiros, mártires
@@ -318,7 +318,7 @@
 2027-11-14	sunday	Domingo XXXIII do Tempo Comum
 2027-11-15	weekday	Segunda-feira da 33ª semana do Tempo Comum	optional-memorial	Santo Alberto Magno, bispo e doutor da Igreja
 2027-11-16	weekday	Terça-feira da 33ª semana do Tempo Comum	optional-memorial	Santa Margarida da Escócia	optional-memorial	Santa Gertrudes, virgem
-2027-11-17	memorial	Santa Isabel da Hungría, religiosa
+2027-11-17	memorial	Santa Isabel da Hungria, religiosa
 2027-11-18	weekday	Quinta-feira da 33ª semana do Tempo Comum	optional-memorial	Dedicação das Basílicas de São Pedro e São Paulo, apóstolos
 2027-11-19	memorial	Santos Roque González, Afonso Rodríguez e João del Castillo, presbíteros e mártires
 2027-11-20	weekday	Sábado da 33ª semana do Tempo Comum
@@ -357,7 +357,7 @@
 2027-12-23	weekday	Féria do Advento (Dezembro 23)	optional-memorial	São João de Quenty, presbítero
 2027-12-24	weekday	Féria do Advento (Dezembro 24)
 2027-12-25	solemnity	Natal do Senhor
-2027-12-26	feast	Sagrada Familia de Jesus, Maria e José
+2027-12-26	feast	Sagrada Família de Jesus, Maria e José
 2027-12-27	feast	São João, apóstolo e evangelista
 2027-12-28	feast	Santos Inocentes, mártires
 2027-12-29	weekday	5º dia da Oitava do Natal	optional-memorial	São Tomás Becket, bispo e mártir
