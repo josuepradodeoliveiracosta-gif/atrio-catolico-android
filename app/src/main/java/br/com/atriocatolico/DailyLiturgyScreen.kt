@@ -56,6 +56,7 @@ internal fun DailyLiturgyDialog(onClose: () -> Unit) {
     var selectedEpoch by rememberSaveable { mutableStateOf<Long?>(null) }
     val date = selectedEpoch?.let(LocalDate::ofEpochDay) ?: today
     val entry = rememberBrazilCalendarYear(date.year)?.getOrNull(date.dayOfYear - 1)
+    val references = remember(date, entry) { DailyMassReferences.lookup(date, entry?.primary?.title) }
     val themeDay = remember(date) { LiturgicalCalendarBR.day(date) }
     val liturgicalPalette = liturgicalColors(themeDay, isSystemInDarkTheme())
     val uri = LocalUriHandler.current
@@ -102,8 +103,19 @@ internal fun DailyLiturgyDialog(onClose: () -> Unit) {
                                 .testTag("atrio-liturgy-next"), contentPadding = PaddingValues(2.dp)) { Text("Próximo dia") }
                         }
                         Text("Leituras da Missa", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                        Text("Referências ainda não disponíveis para esta data no Átrio.",
-                            Modifier.testTag("atrio-liturgy-readings-unavailable"))
+                        if (references == null) {
+                            Text("Referências ainda não disponíveis para esta data no Átrio.",
+                                Modifier.testTag("atrio-liturgy-readings-unavailable"))
+                        } else {
+                            LiturgyReference("Primeira leitura", references.first, "first")
+                            LiturgyReference("Salmo", references.psalm, "psalm")
+                            references.second?.let { LiturgyReference("Segunda leitura", it, "second") }
+                            LiturgyReference("Evangelho", references.gospel, "gospel")
+                            TextButton(onClick = {
+                                linkFailed = try { uri.openUri(references.source); false }
+                                catch (_: IllegalArgumentException) { true }
+                            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Fonte das referências") }
+                        }
                         OutlinedButton(onClick = {
                             linkFailed = try { uri.openUri(cnbbLiturgyUrl); false } catch (_: IllegalArgumentException) { true }
                         }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-liturgy-cnbb")) {
@@ -114,6 +126,17 @@ internal fun DailyLiturgyDialog(onClose: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun LiturgyReference(label: String, reference: String, key: String) {
+    OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-liturgy-reading-$key")) {
+        Column(Modifier.padding(12.dp)) {
+            Text(label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            Text(reference, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

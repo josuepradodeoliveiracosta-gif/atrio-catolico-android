@@ -1270,6 +1270,28 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
     }
 
+    @Test fun liturgyReferencesUseTheSelectedMassAndWorkWithLargeText() {
+        val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
+        compose.setContent {
+            AtrioTheme {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalLiturgicalDate provides date.value,
+                    LocalDensity provides Density(density.density, 2f)) {
+                    DailyLiturgyDialog {}
+                }
+            }
+        }
+        val labels = listOf("Primeira leitura", "Salmo", "Segunda leitura", "Evangelho")
+        for (label in labels) compose.onNodeWithText(label).assertExists()
+        compose.onNodeWithText("Mc 1,1–8").assertExists()
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 2) }
+        compose.onNodeWithText("Mt 15,29–37").assertExists()
+        compose.onNodeWithText("Segunda leitura").assertDoesNotExist()
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 3) }
+        compose.onNodeWithTag("atrio-liturgy-readings-unavailable").assertExists()
+        compose.onNodeWithText("Mt 15,29–37").assertDoesNotExist()
+    }
+
     @Test fun saintShortcutUsesCivilDateAndDoesNotMovePublish() {
         val date = mutableStateOf(java.time.LocalDate.of(2027, 10, 4))
         val open = mutableStateOf(false)
