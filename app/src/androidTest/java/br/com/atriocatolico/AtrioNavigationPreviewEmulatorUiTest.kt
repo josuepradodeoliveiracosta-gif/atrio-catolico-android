@@ -1330,7 +1330,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         assertEquals(initialPosition, compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset })
         book.performClick()
         compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("6 de dezembro de 2026")
-        androidx.test.espresso.Espresso.pressBack()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         compose.onNodeWithTag("atrio-liturgy-screen").assertDoesNotExist()
         assertEquals(initialPosition, compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset })
         compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 7) }
