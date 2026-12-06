@@ -39,6 +39,12 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
@@ -1252,24 +1258,84 @@ class AtrioNavigationPreviewEmulatorUiTest {
         assertTrue(publish.top > mural.bottom && publish.right == mural.right)
         compose.onNodeWithContentDescription("Abrir Liturgia do Dia").performClick()
         compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Domingo II do Advento")
-        compose.onNodeWithTag("atrio-liturgy-previous").performClick()
+        compose.onNodeWithTag("atrio-liturgy-previous").performScrollTo().performClick()
         compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("5 de dezembro de 2026")
-        compose.onNodeWithTag("atrio-liturgy-next").performClick()
+        compose.onNodeWithTag("atrio-liturgy-next").performScrollTo().performClick()
         compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("6 de dezembro de 2026")
-        compose.onNodeWithTag("atrio-liturgy-today").performClick()
+        compose.onNodeWithTag("atrio-liturgy-today").performScrollTo().performClick()
         for (ash in listOf(java.time.LocalDate.of(2026, 2, 18), java.time.LocalDate.of(2027, 2, 10))) {
             compose.runOnIdle { date.value = ash }
             compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Quarta-feira de Cinzas")
             compose.onNodeWithText("Santa Escolástica").assertDoesNotExist()
         }
         compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 2, 28) }
-        compose.onNodeWithTag("atrio-liturgy-next").performClick()
+        compose.onNodeWithTag("atrio-liturgy-next").performScrollTo().performClick()
         compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("29 de fevereiro de 2028")
         compose.onNodeWithTag("atrio-liturgy-thematic").assertExists()
         compose.onNodeWithTag("atrio-liturgy-readings-unavailable").assertExists()
         compose.onNodeWithContentDescription("Voltar para Início").performClick()
         compose.onNodeWithTag("atrio-liturgy-screen").assertDoesNotExist()
         compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
+    }
+
+    @Test fun dailyPreviewLeadsToSameTextAndPanelKeepsFeedPosition() {
+        val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
+        val reading = LazyListState(0, 12)
+        val liturgyParagraph = requireNotNull(DailyHomePreview.liturgyIntro(date.value, "Domingo II do Advento"))
+        val saintParagraph = "São Francisco aprendeu a viver com simplicidade. Sua história inspira gestos de cuidado e fraternidade."
+        val liturgyTeaser = requireNotNull(DailyHomePreview.teaser(liturgyParagraph))
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            AtrioTheme {
+                val density = LocalDensity.current.density
+                CompositionLocalProvider(LocalLiturgicalDate provides date.value, LocalDensity provides Density(density, 1f)) {
+                    val saint = rememberSaintHomeContent()
+                    var open by rememberSaveable { mutableStateOf(false) }
+                    LazyColumn(Modifier.fillMaxSize(), state = reading) {
+                        item {
+                            FeedVisualHeader(onPublish = {}, onMural = {}, onSaintOfDay = {},
+                                onDailyLiturgy = { open = true },
+                                saintPreview = DailyHomePreview.teaser(saint.history ?: saintParagraph),
+                                liturgyPreview = DailyHomePreview.teaser(
+                                    DailyHomePreview.liturgyIntro(date.value, saint.day?.primary?.title)),
+                            )
+                        }
+                        items(20) { Text("Publicação de teste $it", Modifier.height(72.dp)) }
+                    }
+                    if (open) DailyLiturgyDialog { open = false }
+                }
+            }
+        }
+        val book = compose.onNodeWithTag("atrio-feed-liturgy")
+        book.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, liturgyTeaser))
+        val bubble = compose.onNodeWithTag("atrio-liturgy-preview", useUnmergedTree = true)
+        assertTrue(bubble.fetchSemanticsNode().boundsInRoot.bottom <= book.fetchSemanticsNode().boundsInRoot.top)
+        val initialPosition = compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset }
+        capture("10-previas-paineis")
+        book.performClick()
+        compose.onNodeWithTag("atrio-liturgy-introduction").assertTextEquals(liturgyParagraph)
+        val panel = compose.onNodeWithTag("atrio-liturgy-screen").fetchSemanticsNode().boundsInWindow
+        val windowHeight = compose.activity.window.decorView.height
+        assertTrue("O painel é alto, mas deixa parte do feed exposta",
+            panel.height > windowHeight * 0.5f && panel.height < windowHeight * 0.94f)
+        capture("11-painel-liturgia")
+        compose.onNodeWithTag("atrio-liturgy-next").performScrollTo().performClick()
+        compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("7 de dezembro de 2026")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("7 de dezembro de 2026")
+        compose.onNodeWithTag("atrio-liturgy-readings-unavailable").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("atrio-liturgy-cnbb").assertExists()
+        capture("12-painel-sem-referencias")
+        compose.onNodeWithTag("atrio-liturgy-back").performClick()
+        assertEquals(initialPosition, compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset })
+        book.performClick()
+        compose.onNodeWithTag("atrio-liturgy-date").assertTextEquals("6 de dezembro de 2026")
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithTag("atrio-liturgy-screen").assertDoesNotExist()
+        assertEquals(initialPosition, compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset })
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 7) }
+        bubble.assertDoesNotExist()
+        book.assertIsDisplayed()
     }
 
     @Test fun liturgyReferencesAndDateLoadInAirplaneMode() {
@@ -1352,9 +1418,11 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithContentDescription("Abrir Santo do Dia").performClick()
         compose.onNodeWithText("São Francisco de Assis, religioso").assertExists()
         waitFor("atrio-saint-art-205-sao-francisco-de-assis")
-        compose.onNodeWithTag("atrio-saint-art-205-sao-francisco-de-assis").assertIsDisplayed()
-        compose.onNodeWithText("História").assertExists()
+        compose.onNodeWithTag("atrio-saint-art-205-sao-francisco-de-assis").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Para refletir").assertExists()
+        compose.onNodeWithTag("atrio-saint-introduction").performScrollTo().assertIsDisplayed()
+            .assertTextEquals("Deixou seus bens para viver o Evangelho na simplicidade. De sua fraternidade nasceu a Ordem dos Frades Menores.")
+        capture("13-painel-santo")
         compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 2, 10) }
         compose.onNodeWithText("10 de fevereiro de 2027").assertExists()
         compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
@@ -1408,14 +1476,16 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
         }
         compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Fevereiro de 2028")
-        // O alvo deste cenário é a cobertura do santoral, não a posição inicial da lista virtual.
-        compose.onNodeWithTag("atrio-liturgical-days").performScrollToIndex(28)
-        compose.onNodeWithTag("atrio-liturgical-date-2028-02-29").assertIsDisplayed()
-        compose.waitUntil(15_000) {
-            compose.onAllNodesWithText("Santo em destaque · Santo Augusto Chapdelaine")
-                .fetchSemanticsNodes().isNotEmpty()
+        val days = compose.onNodeWithTag("atrio-liturgical-days")
+        val leapDay = hasTestTag("atrio-liturgical-date-2028-02-29")
+        val highlight = hasText("Santo em destaque · Santo Augusto Chapdelaine") and hasAnyAncestor(leapDay)
+        // O carregamento do santoral pode aumentar a altura dos cartões e deslocar a
+        // última data para fora da lista virtual. Reancore a data até aparecer o conteúdo.
+        compose.waitUntil(30_000) {
+            days.performScrollToIndex(28)
+            compose.onAllNodes(highlight).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Santo em destaque · Santo Augusto Chapdelaine").assertIsDisplayed()
+        compose.onNode(highlight).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Próximo").performClick()
         compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Março de 2028")
         compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()

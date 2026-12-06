@@ -33,6 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.Lifecycle
@@ -42,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,10 +69,10 @@ internal fun CommunityNewsFeedV2(
     var following by rememberSaveable(uid) { mutableStateOf(false) }
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
     val muralState = rememberSaveableStateHolder()
-    var liturgyOpen by rememberSaveable(uid) { mutableStateOf(false) }
-    if (liturgyOpen) DailyLiturgyDialog(onClose = { liturgyOpen = false })
-    var saintOpen by rememberSaveable(uid) { mutableStateOf(false) }
-    if (saintOpen) SaintOfDayDialog(onClose = { saintOpen = false })
+    var dailyReader by rememberSaveable(uid) { mutableStateOf<DailyHomeReader?>(null) }
+    var returnToDaily by remember(uid) { mutableStateOf<DailyHomeReader?>(null) }
+    val liturgyFocus = remember { FocusRequester() }
+    val saintFocus = remember { FocusRequester() }
     var muralOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var muralUnread by rememberSaveable(uid) { mutableStateOf(false) }
     var muralSignal by remember(db, uid) { mutableStateOf(0) }
@@ -156,6 +162,50 @@ internal fun CommunityNewsFeedV2(
         visibleCount = 20
         reading.requestScrollToItem(if (showWelcome) 1 else 0)
     }
+    val saintContent = rememberSaintHomeContent()
+    val today = LocalLiturgicalDate.current
+    val primaryTitle = saintContent.day?.primary?.title
+    val liturgyPreview = remember(today, primaryTitle) {
+        DailyHomePreview.teaser(DailyHomePreview.liturgyIntro(today, primaryTitle))
+    }
+    val saintPreview = remember(saintContent) { DailyHomePreview.teaser(saintContent.history) }
+    var heldDailyPreviews by remember(uid, today) { mutableStateOf<Pair<String?, String?>?>(null) }
+    val visibleDailyPreviews = heldDailyPreviews ?: (liturgyPreview to saintPreview)
+    val inputMode = LocalInputModeManager.current
+    var restoreDailyKeyboardFocus by rememberSaveable(uid) { mutableStateOf(false) }
+    val openDaily = { reader: DailyHomeReader ->
+        // If the local santoral is still loading, don't insert its balloon above the
+        // anchor during this read or upon close. Let the next feed scroll refresh it.
+        if (saintContent.artwork == null) heldDailyPreviews = visibleDailyPreviews
+        restoreDailyKeyboardFocus = inputMode.inputMode == InputMode.Keyboard
+        dailyReader = reader
+    }
+    LaunchedEffect(reading, dailyReader, heldDailyPreviews) {
+        if (dailyReader == null && heldDailyPreviews != null) {
+            snapshotFlow { reading.isScrollInProgress }.first { it }
+            heldDailyPreviews = null
+        }
+    }
+    val closeDaily = {
+        // A touch did not move keyboard focus. Requesting it now can scroll the feed.
+        returnToDaily = dailyReader.takeIf { restoreDailyKeyboardFocus }
+        restoreDailyKeyboardFocus = false
+        dailyReader = null
+    }
+    when (dailyReader) {
+        DailyHomeReader.LITURGY -> DailyLiturgyDialog(onClose = closeDaily)
+        DailyHomeReader.SAINT -> SaintOfDayDialog(saintContent, onClose = closeDaily)
+        null -> Unit
+    }
+    LaunchedEffect(returnToDaily) {
+        val target = returnToDaily ?: return@LaunchedEffect
+        // Wait for the modal window to detach before restoring keyboard focus.
+        repeat(2) { withFrameNanos { } }
+        val requester = if (target == DailyHomeReader.LITURGY) liturgyFocus else saintFocus
+        // The LazyColumn can remove the header if the underlying feed changed externally.
+        try { requester.requestFocus() } catch (_: IllegalStateException) { }
+        returnToDaily = null
+    }
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("atrio-community-feed"),
@@ -176,8 +226,12 @@ internal fun CommunityNewsFeedV2(
                         muralUnread = muralUnread,
                         muralMotionProgress = { muralProgress.value },
                         muralAlertReady = muralAlertReady,
-                        onSaintOfDay = { saintOpen = true },
-                        onDailyLiturgy = { liturgyOpen = true },
+                        onSaintOfDay = { openDaily(DailyHomeReader.SAINT) },
+                        onDailyLiturgy = { openDaily(DailyHomeReader.LITURGY) },
+                        liturgyPreview = visibleDailyPreviews.first,
+                        saintPreview = visibleDailyPreviews.second,
+                        liturgyFocus = liturgyFocus,
+                        saintFocus = saintFocus,
                     )
                     if (onLegacyForums != null || onLegacySaved != null) Row {
                         if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }

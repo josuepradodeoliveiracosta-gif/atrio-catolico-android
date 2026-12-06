@@ -5,12 +5,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
@@ -20,8 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -65,66 +60,56 @@ internal fun DailyLiturgyDialog(onClose: () -> Unit) {
         selectedEpoch = if (next == today) null else next.toEpochDay()
         linkFailed = false
     }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize().testTag("atrio-liturgy-screen")) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    IconButton(onClose, Modifier.testTag("atrio-liturgy-back")) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar para Início")
-                    }
-                    Text("Liturgia do Dia", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    DailyHomePanel("Liturgia do Dia", "atrio-liturgy-screen", "atrio-liturgy-back", onClose) {
+        key(date) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(date.format(liturgyDateFormat), Modifier.testTag("atrio-liturgy-date"),
+                    style = MaterialTheme.typography.labelLarge)
+                Text(entry?.primary?.title ?: themeDay.feast.ifBlank { themeDay.season.title },
+                    Modifier.testTag("atrio-liturgy-title").semantics { heading() },
+                    style = MaterialTheme.typography.headlineSmall)
+                Surface(color = liturgicalPalette.primaryContainer,
+                    contentColor = liturgicalPalette.onPrimaryContainer, shape = MaterialTheme.shapes.small) {
+                    Text(themeDay.season.title, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                 }
-                HorizontalDivider()
-                key(date) {
-                    Column(
-                        Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(date.format(liturgyDateFormat), Modifier.testTag("atrio-liturgy-date"),
-                            style = MaterialTheme.typography.labelLarge)
-                        Text(entry?.primary?.title ?: themeDay.feast.ifBlank { themeDay.season.title },
-                            Modifier.testTag("atrio-liturgy-title").semantics { heading() },
-                            style = MaterialTheme.typography.headlineSmall)
-                        Surface(color = liturgicalPalette.primaryContainer,
-                            contentColor = liturgicalPalette.onPrimaryContainer, shape = MaterialTheme.shapes.small) {
-                            Text(themeDay.season.title, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                        }
-                        if (entry == null) Text("Calendário temático. Edição litúrgica detalhada indisponível para esta data.",
-                            Modifier.testTag("atrio-liturgy-thematic"))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            TextButton({ select(date.minusDays(1)) }, Modifier.weight(1f).heightIn(min = 48.dp)
-                                .testTag("atrio-liturgy-previous"), contentPadding = PaddingValues(2.dp)) { Text("Dia anterior") }
-                            TextButton({ select(today) }, Modifier.weight(0.7f).heightIn(min = 48.dp)
-                                .testTag("atrio-liturgy-today"), contentPadding = PaddingValues(2.dp)) { Text("Hoje") }
-                            TextButton({ select(date.plusDays(1)) }, Modifier.weight(1f).heightIn(min = 48.dp)
-                                .testTag("atrio-liturgy-next"), contentPadding = PaddingValues(2.dp)) { Text("Próximo dia") }
-                        }
-                        Text("Leituras da Missa", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                        if (references == null) {
-                            Text("Referências ainda não disponíveis para esta data no Átrio.",
-                                Modifier.testTag("atrio-liturgy-readings-unavailable"))
-                        } else {
-                            LiturgyReference("Primeira leitura", references.first, "first")
-                            LiturgyReference("Salmo", references.psalm, "psalm")
-                            references.second?.let { LiturgyReference("Segunda leitura", it, "second") }
-                            LiturgyReference("Evangelho", references.gospel, "gospel")
-                            TextButton(onClick = {
-                                linkFailed = try { uri.openUri(references.source); false }
-                                catch (_: IllegalArgumentException) { true }
-                            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Fonte das referências") }
-                        }
-                        OutlinedButton(onClick = {
-                            linkFailed = try { uri.openUri(cnbbLiturgyUrl); false } catch (_: IllegalArgumentException) { true }
-                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-liturgy-cnbb")) {
-                            Text("Consultar na CNBB")
-                        }
-                        Text("Site externo. Requer internet; confirme a data no portal.")
-                        if (linkFailed) Text("Não foi possível abrir a CNBB. Tente novamente.")
-                    }
+                if (entry == null) Text("Calendário temático. Edição litúrgica detalhada indisponível para esta data.",
+                    Modifier.testTag("atrio-liturgy-thematic"))
+                DailyHomePreview.liturgyIntro(date, entry?.primary?.title)?.let { introduction ->
+                    Text(introduction, Modifier.testTag("atrio-liturgy-introduction"),
+                        style = MaterialTheme.typography.bodyLarge)
                 }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton({ select(date.minusDays(1)) }, Modifier.weight(1f).heightIn(min = 48.dp)
+                        .testTag("atrio-liturgy-previous"), contentPadding = PaddingValues(2.dp)) { Text("Dia anterior") }
+                    TextButton({ select(today) }, Modifier.weight(0.7f).heightIn(min = 48.dp)
+                        .testTag("atrio-liturgy-today"), contentPadding = PaddingValues(2.dp)) { Text("Hoje") }
+                    TextButton({ select(date.plusDays(1)) }, Modifier.weight(1f).heightIn(min = 48.dp)
+                        .testTag("atrio-liturgy-next"), contentPadding = PaddingValues(2.dp)) { Text("Próximo dia") }
+                }
+                Text("Leituras da Missa", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                if (references == null) {
+                    Text("Referências ainda não disponíveis para esta data no Átrio.",
+                        Modifier.testTag("atrio-liturgy-readings-unavailable"))
+                } else {
+                    LiturgyReference("Primeira leitura", references.first, "first")
+                    LiturgyReference("Salmo", references.psalm, "psalm")
+                    references.second?.let { LiturgyReference("Segunda leitura", it, "second") }
+                    LiturgyReference("Evangelho", references.gospel, "gospel")
+                    TextButton(onClick = {
+                        linkFailed = try { uri.openUri(references.source); false }
+                        catch (_: IllegalArgumentException) { true }
+                    }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Fonte das referências") }
+                }
+                OutlinedButton(onClick = {
+                    linkFailed = try { uri.openUri(cnbbLiturgyUrl); false } catch (_: IllegalArgumentException) { true }
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-liturgy-cnbb")) {
+                    Text("Consultar na CNBB")
+                }
+                Text("Site externo. Requer internet; confirme a data no portal.")
+                if (linkFailed) Text("Não foi possível abrir a CNBB. Tente novamente.")
             }
         }
     }
