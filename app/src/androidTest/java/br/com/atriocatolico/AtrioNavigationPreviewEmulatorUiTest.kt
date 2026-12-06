@@ -1684,6 +1684,18 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 .fetchSemanticsNode().boundsInRoot
             assertTrue(publishBounds.top > muralBounds.bottom && publishBounds.left == feedHeadingBounds.left &&
                 publishBounds.right == feedHeadingBounds.right)
+            val saint = compose.onNodeWithTag("atrio-feed-saint")
+            val saintBounds = saint.fetchSemanticsNode().boundsInRoot
+            assertTrue(saintBounds.right <= muralBounds.left)
+            saint.performClick()
+            waitFor("atrio-saint-screen")
+            compose.onNodeWithTag("atrio-saint-date").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-saint-back").performClick()
+            compose.onNodeWithTag("atrio-saint-screen").assertDoesNotExist()
+            assertEquals("Voltar do Santo do Dia preserva a ancoragem do feed",
+                saintBounds, saint.fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
             compose.onNodeWithTag("atrio-feed-refresh").assertDoesNotExist()
             feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
             compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
