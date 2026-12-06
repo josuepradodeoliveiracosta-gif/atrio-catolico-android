@@ -23,6 +23,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import org.junit.After
@@ -234,25 +235,31 @@ class ThreeBotsAuthenticatedAndroidUiTest {
         // Primeira prova: o toque e a operação Firestore concluíram.
         // Só depois testamos o retorno ao feed; caso falhe, registramos
         // a árvore de interface para saber exatamente qual tela ficou aberta.
+        val query = db.collection("posts").whereEqualTo("uid", claraUid)
+        var published: DocumentSnapshot? = null
         compose.waitUntil(35_000) {
-            runCatching {
-                Tasks.await(db.collection("posts").whereEqualTo("uid", claraUid)
-                    .get(Source.SERVER), 4, TimeUnit.SECONDS).documents
-                    .any { it.getString("title") == title }
-            }.getOrDefault(false)
+            val snapshot = runCatching {
+                Tasks.await(query.get(Source.SERVER), 4, TimeUnit.SECONDS)
+            }.getOrNull() ?: return@waitUntil false
+            if (snapshot.metadata.isFromCache) return@waitUntil false
+            val matching = snapshot.documents.filter { it.getString("title") == title }
+            assertTrue("O envio de Clara criou posts duplicados", matching.size <= 1)
+            // Source.SERVER pode mesclar escritas locais pendentes. Guarde
+            // somente o resultado confirmado, sem uma segunda leitura assíncrona.
+            published = matching.singleOrNull()?.takeUnless { it.metadata.hasPendingWrites() }
+            published != null
         }
-        val posts = Tasks.await(db.collection("posts").whereEqualTo("uid", claraUid)
-            .get(Source.SERVER), 8, TimeUnit.SECONDS)
-        val postId = posts.documents.single { it.getString("title") == title }.id
+        val post = requireNotNull(published)
+        val postId = post.id
         // O cadastro já verificou o perfil pelo servidor; e o Firestore
         // recusaria criar este post se authorName não coincidisse com
         // profiles/{uid}. Repetir polls de perfil aqui trava a instrumentação
         // Android em algumas versões do emulador apesar do commit concluído.
         assertEquals("A sessão de Clara mudou durante o envio", claraUid,
             auth.currentUser?.uid)
+        assertEquals("UID do post deve ser o de Clara", claraUid, post.getString("uid"))
         assertEquals("Autor do post deve ser Clara (BOT DE TESTE)",
-            "Clara (BOT DE TESTE)",
-            posts.documents.single { it.id == postId }.getString("authorName"))
+            "Clara (BOT DE TESTE)", post.getString("authorName"))
 
         try {
             waitFor("atrio-home-feed", 15_000)
