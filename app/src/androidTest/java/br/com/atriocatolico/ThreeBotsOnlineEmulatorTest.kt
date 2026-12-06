@@ -104,7 +104,7 @@ class ThreeBotsOnlineEmulatorTest {
         }
     }
 
-    private fun createAccount(email: String, name: String) {
+    private fun createAccount(email: String, name: String): String {
         val result = Tasks.await(auth.createUserWithEmailAndPassword(email, "QaEmulator2026!"),
             25, TimeUnit.SECONDS)
         val uid = requireNotNull(result.user?.uid)
@@ -113,15 +113,34 @@ class ThreeBotsOnlineEmulatorTest {
             "createdAt" to FieldValue.serverTimestamp(),
         )),25,TimeUnit.SECONDS)
         auth.signOut()
+        return uid
     }
 
-    private fun enter(email: String, expectedName: String) {
+    private fun enter(email: String, expectedName: String, expectedUid: String) {
         awaitScreen("Entrar na comunidade")
-        compose.onNodeWithText("E-mail").performTextInput(email)
-        // O login mudou de rotulo; a tag e estavel entre versoes.
-        compose.onNodeWithTag("atrio-auth-password")
-            .performTextInput("QaEmulator2026!")
-        compose.onNodeWithText("Entrar").performClick()
+        compose.onNodeWithTag("atrio-auth-email").performTextInput(email)
+        compose.onNodeWithTag("atrio-auth-password").performTextInput("QaEmulator2026!")
+        val submit = compose.onNodeWithTag("atrio-auth-submit")
+        fun awaitLoginOutcome() {
+            compose.waitUntil(30_000) {
+                auth.currentUser != null ||
+                    compose.onAllNodesWithTag("atrio-auth-error")
+                        .fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        submit.performScrollTo().assertIsEnabled().performClick()
+        awaitLoginOutcome()
+        if (auth.currentUser == null) {
+            // O Auth emulado pode encerrar a conexão HTTP após trocar de conta.
+            // Credenciais são de uma conta recém-criada neste mesmo emulador.
+            // Só repita uma vez depois de a UI reportar erro, nunca em produção.
+            check(BuildConfig.DEBUG && FirebaseApp.getInstance().options.projectId == project)
+            android.util.Log.w("AtrioQaAuth", "emulated_login_ui_error_retry_once")
+            submit.performScrollTo().assertIsEnabled().performClick()
+            awaitLoginOutcome()
+        }
+        assertEquals("O formulário não autenticou a conta esperada no emulador",
+            expectedUid, auth.currentUser?.uid)
         awaitScreen(", ${expectedName.substringBefore(' ')}!")
     }
 
@@ -155,15 +174,15 @@ class ThreeBotsOnlineEmulatorTest {
         val miguelEmail = "miguel.${nonce}@bots.example.test"
         val luciaEmail = "lucia.${nonce}@bots.example.test"
 
-        createAccount(claraEmail, "Clara BOT DE TESTE")
-        createAccount(miguelEmail, "Miguel BOT DE TESTE")
-        createAccount(luciaEmail, "Lúcia BOT DE TESTE")
+        val expectedClaraUid = createAccount(claraEmail, "Clara BOT DE TESTE")
+        val expectedMiguelUid = createAccount(miguelEmail, "Miguel BOT DE TESTE")
+        val expectedLuciaUid = createAccount(luciaEmail, "Lúcia BOT DE TESTE")
 
         val batchState = AtomicReference<QaReplyBatchState>()
         compose.setContent { OnlineAtrioApp(compose.activity, onQaReplyBatch = { batchState.set(it) }) }
 
         // Clara entra pelo formulário real do Átrio e publica tocando na tela.
-        enter(claraEmail,"Clara")
+        enter(claraEmail, "Clara", expectedClaraUid)
         val claraId=requireNotNull(auth.currentUser?.uid)
         // Controle: comprova que a mesma conta pode gravar um POST válido
         // diretamente nas regras Firestore do laboratório. Se falhar, a
@@ -217,7 +236,7 @@ class ThreeBotsOnlineEmulatorTest {
         leave()
 
         // Miguel entra como OUTRO usuário autenticado e responde.
-        enter(miguelEmail,"Miguel")
+        enter(miguelEmail, "Miguel", expectedMiguelUid)
         scrollToPost(postId)
         compose.onNodeWithTag("atrio-post-${postId}",useUnmergedTree=true)
             .performClick()
@@ -262,7 +281,7 @@ class ThreeBotsOnlineEmulatorTest {
         leave()
 
         // Lúcia autentica sua própria conta, curte e salva a discussão.
-        enter(luciaEmail,"Lúcia")
+        enter(luciaEmail, "Lúcia", expectedLuciaUid)
         scrollToPost(postId)
         compose.onNodeWithTag("atrio-like-${postId}",useUnmergedTree=true)
             .performScrollTo()
@@ -292,7 +311,7 @@ class ThreeBotsOnlineEmulatorTest {
         leave()
 
         // Clara retorna e lê seu aviso interno real no Firestore emulado.
-        enter(claraEmail,"Clara")
+        enter(claraEmail, "Clara", expectedClaraUid)
         assertEquals("A sessão de Clara deve ser restaurada corretamente",
             claraId,auth.currentUser?.uid)
         val notices = db.collection("users").document(claraId).collection("notifications")
