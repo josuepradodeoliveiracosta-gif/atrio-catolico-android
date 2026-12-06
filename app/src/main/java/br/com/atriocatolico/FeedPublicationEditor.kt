@@ -45,10 +45,11 @@ internal fun ProfilePublicationComposer(
     onExit: (() -> Unit)? = null,
     retainedImage: MutableState<Blob?>? = null,
     retainedBusy: MutableState<Boolean>? = null,
+    questionOnly: Boolean = false,
 ) {
     var open by rememberSaveable(uid, destination) { mutableStateOf(initiallyOpen) }
     var target by rememberSaveable(uid, destination) { mutableStateOf(destination) }
-    var question by rememberSaveable(uid, destination) { mutableStateOf(false) }
+    var question by rememberSaveable(uid, destination, questionOnly) { mutableStateOf(questionOnly) }
     var title by rememberSaveable(uid, destination) { mutableStateOf("") }
     var body by rememberSaveable(uid, destination) { mutableStateOf("") }
     val localImage = remember(uid, destination) { mutableStateOf<Blob?>(null) }
@@ -123,15 +124,17 @@ internal fun ProfilePublicationComposer(
             }
         }
 
-        Text("Formato", style = MaterialTheme.typography.titleMedium)
-        FilterChip(selected = !question, onClick = { question = false },
-            enabled = !busy, label = { Text("Publicação") })
-        FilterChip(selected = question, onClick = { question = true },
-            enabled = !busy, label = { Text("Pergunta") })
+        if (!questionOnly) {
+            Text("Formato", style = MaterialTheme.typography.titleMedium)
+            FilterChip(selected = !question, onClick = { question = false },
+                enabled = !busy, label = { Text("Publicação") })
+            FilterChip(selected = question, onClick = { question = true },
+                enabled = !busy, label = { Text("Pergunta") })
+        }
 
         OutlinedTextField(title, { title = it.take(140) },
             label = { Text(if (question) "Pergunta" else "Título opcional") },
-            enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
+            enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("atrio-feed-composer-title"))
         OutlinedTextField(body, { body = it.take(8000) },
             label = { Text(if (question) "Contexto opcional" else "Texto") },
             enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-feed-composer-body"))

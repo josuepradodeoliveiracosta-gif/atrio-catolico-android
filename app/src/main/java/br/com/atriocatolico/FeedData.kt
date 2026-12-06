@@ -11,17 +11,23 @@ import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
 
 @Composable
-private fun observeFeedPage(query: Query, uid: String, retry: Int): FeedPage<DocumentSnapshot> {
+private fun observeFeedPage(
+    query: Query,
+    uid: String,
+    retry: Int,
+    confirmedOnly: Boolean = false,
+): FeedPage<DocumentSnapshot> {
     // Mesmo uma query pública idêntica não reaproveita o estado de outra conta.
-    val state = remember(query, uid, retry) { mutableStateOf(FeedPage<DocumentSnapshot>()) }
-    DisposableEffect(query, uid, retry) {
+    val state = remember(query, uid, retry, confirmedOnly) { mutableStateOf(FeedPage<DocumentSnapshot>()) }
+    DisposableEffect(query, uid, retry, confirmedOnly) {
         val subscription = FeedSubscription<FeedPage<DocumentSnapshot>>(
             onValue = { state.value = it },
             register = { deliver ->
                 val registration = query.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                     deliver(confirmedFeedPage(
                         documents = snapshot?.documents,
-                        fromCache = snapshot?.metadata?.isFromCache == true,
+                        fromCache = snapshot?.metadata?.isFromCache == true ||
+                            (confirmedOnly && snapshot?.metadata?.hasPendingWrites() == true),
                         failed = error != null,
                     ))
                 }
@@ -62,10 +68,10 @@ internal fun observeCommunityFeed(
     } else emptySet()
 
     fun posts(destination: String): Query {
-        var query = db.collection("feed_posts")
+        val query = db.collection("feed_posts")
             .whereEqualTo("destination", destination)
             .whereEqualTo("published", true)
-        if (questions) query = query.whereEqualTo("format", "question")
+            .whereEqualTo("format", if (questions) "question" else "post")
         return query.orderBy("createdAt", Query.Direction.DESCENDING).limit(visibleCount.toLong())
     }
 
@@ -90,7 +96,7 @@ internal fun observeCommunityFeed(
                 val invalid = docs.any {
                     it.getString("authorUid") !in group ||
                         it.getString("destination") != "channel" || it.getBoolean("published") != true ||
-                        (questions && it.getString("format") != "question")
+                        (it.getString("format") != (if (questions) "question" else "post"))
                 }
                 val tied = docs.size > visibleCount &&
                     docs[visibleCount - 1].getTimestamp("createdAt") == docs[visibleCount].getTimestamp("createdAt")
@@ -112,7 +118,7 @@ internal fun observeCommunityFeed(
         }
     } else {
         publications += observeFeedPage(posts("channel"), uid, retry)
-        for (friend in friends.sorted()) {
+        for (friend in (if (questions) friends + uid else friends).sorted()) {
             key(friend) {
                 publications += observeFeedPage(posts("timeline").whereEqualTo("authorUid", friend), uid, retry)
             }
@@ -125,5 +131,41 @@ internal fun observeCommunityFeed(
         idOf = { it.id }, authorOf = { it.getString("authorUid") },
         titleOf = { it.getString("title") }, bodyOf = { it.getString("body") },
         timestampOf = { it.getTimestamp("createdAt") },
+    )
+}
+
+
+// Observação leve apenas com o Início em primeiro plano. Reutiliza o
+// escopo já permitido no Mural, sem acompanhar conversas ou seus contadores.
+@Composable
+internal fun observeMuralArrivals(
+    db: FirebaseFirestore,
+    uid: String,
+    blocked: Set<String>,
+): MuralArrivalBatch? = key(db, uid) {
+    val edges = remember(db) { db.collectionGroup("feed_friendship_edges") }
+    val outgoing = observeFeedPage(edges.whereEqualTo("senderUid", uid), uid, 0, confirmedOnly = true)
+    val incoming = observeFeedPage(edges.whereEqualTo("recipientUid", uid), uid, 0, confirmedOnly = true)
+    val friends = acceptedFeedFriends(outgoing.documents.map { it.feedFriendship() },
+        incoming.documents.map { it.feedFriendship() }, blocked)
+    fun questions(destination: String) = db.collection("feed_posts")
+        .whereEqualTo("destination", destination).whereEqualTo("published", true)
+        .whereEqualTo("format", "question").orderBy("createdAt", Query.Direction.DESCENDING)
+        .limit(12L)
+    val pages = mutableMapOf("channel" to observeFeedPage(questions("channel"), uid, 0, confirmedOnly = true))
+    // A própria linha do tempo não pode gerar alerta; não abre consulta para ela.
+    for (friend in friends.sorted()) key(friend) {
+        pages["timeline:$friend"] = observeFeedPage(questions("timeline").whereEqualTo("authorUid", friend), uid, 0,
+            confirmedOnly = true)
+    }
+    if ((pages.values + outgoing + incoming).any { it.loading || it.failed }) null else MuralArrivalBatch(
+        audience = MuralAudience(friends, blocked.toSet()),
+        bySource = pages.mapValues { (_, page) ->
+            page.documents.mapNotNull { post ->
+                val author = post.getString("authorUid") ?: return@mapNotNull null
+                val time = post.getTimestamp("createdAt") ?: return@mapNotNull null
+                MuralIncomingQuestion(post.id, author, time.seconds * 1_000_000_000L + time.nanoseconds)
+            }
+        },
     )
 }

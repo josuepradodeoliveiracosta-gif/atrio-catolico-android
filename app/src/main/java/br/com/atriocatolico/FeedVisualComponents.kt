@@ -7,13 +7,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterAlt
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ContactSupport
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -21,7 +20,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -30,36 +31,32 @@ import androidx.compose.ui.unit.dp
 
 // Componentes de apresentação exclusivos do feed. Sem consultas, estado de sessão
 // ou ações sociais inventadas. Identidade e contraste vêm do tema litúrgico atual.
+// Marcador não anunciado, para confirmar o bootstrap no ensaio QA.
+internal val MuralAlertReadyKey = SemanticsPropertyKey<Boolean>("MuralAlertReady")
+
 @Composable
 internal fun FeedVisualHeader(
     onPublish: () -> Unit,
-    onRefresh: () -> Unit,
-    refreshEnabled: Boolean,
+    onMural: () -> Unit,
+    muralUnread: Boolean = false,
+    muralMotionProgress: () -> Float = { 1f },
+    muralAlertReady: Boolean = false,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-header")) {
-        val stacked = maxWidth < 344.dp || LocalDensity.current.fontScale > 1.3f
-        if (stacked) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FeedTitleAndRefresh(onRefresh, refreshEnabled)
-                AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
-            }
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FeedTitleAndRefresh(onRefresh, refreshEnabled, Modifier.weight(1f))
-                AtrioPreviewPublishButton(onPublish)
-            }
-        }
+    Column(
+        Modifier.fillMaxWidth().testTag("atrio-feed-header"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady)
+        AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun FeedTitleAndRefresh(
-    onRefresh: () -> Unit,
-    refreshEnabled: Boolean,
+private fun FeedTitleAndMural(
+    onMural: () -> Unit,
+    muralUnread: Boolean,
+    motionProgress: () -> Float,
+    muralAlertReady: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -67,13 +64,35 @@ private fun FeedTitleAndRefresh(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SectionTitle("Início", Modifier.weight(1f, fill = false).testTag("atrio-feed-heading"))
+        SectionTitle("Início", Modifier.weight(1f).testTag("atrio-feed-heading"))
         IconButton(
-            enabled = refreshEnabled,
-            onClick = onRefresh,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-refresh"),
+            onClick = onMural,
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-mural").semantics {
+                this[MuralAlertReadyKey] = muralAlertReady
+                if (muralUnread) {
+                    stateDescription = "Nova pergunta no Mural"
+                    liveRegion = LiveRegionMode.Polite
+                }
+            },
         ) {
-            Icon(Icons.Outlined.Refresh, contentDescription = "Atualizar feed")
+            // O botão conserva a geometria e o foco; só o desenho interno vibra.
+            Box(
+                Modifier.size(36.dp).graphicsLayer {
+                    val progress = motionProgress()
+                    translationX = muralAlertOffsetDp(progress).dp.toPx()
+                    rotationZ = muralAlertAngle(progress)
+                }.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Outlined.ContactSupport, contentDescription = "Abrir Mural de perguntas",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                if (muralUnread) Box(
+                    Modifier.align(Alignment.TopEnd).size(10.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape).padding(2.dp)
+                        .background(MaterialTheme.colorScheme.error, CircleShape)
+                        .testTag("atrio-mural-unread"),
+                )
+            }
         }
     }
 }
@@ -82,15 +101,12 @@ private fun FeedTitleAndRefresh(
 @Composable
 internal fun FeedVisualFilters(
     following: Boolean,
-    questions: Boolean,
     onRecent: () -> Unit,
     onFollowing: () -> Unit,
-    onQuestions: () -> Unit,
 ) {
-    val sorting: @Composable (Modifier) -> Unit = { modifier ->
-        // The selected Material segment draws above its neighbour; keep spoken order stable.
+    Box(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
         SingleChoiceSegmentedButtonRow(
-            modifier.testTag("atrio-feed-source").semantics { isTraversalGroup = true },
+            Modifier.fillMaxWidth().testTag("atrio-feed-source").semantics { isTraversalGroup = true },
         ) {
             SegmentedButton(
                 selected = !following,
@@ -110,32 +126,6 @@ internal fun FeedVisualFilters(
                 icon = {},
                 label = { Text("Seguindo", style = MaterialTheme.typography.labelLarge) },
             )
-        }
-    }
-    val onlyQuestions: @Composable () -> Unit = {
-        FilterChip(
-            selected = questions,
-            onClick = onQuestions,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-perguntas"),
-            leadingIcon = { Icon(Icons.Outlined.FilterAlt, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            label = { Text("Só perguntas", style = MaterialTheme.typography.labelLarge) },
-        )
-    }
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
-        if (maxWidth < 344.dp || LocalDensity.current.fontScale > 1.3f) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                sorting(Modifier.fillMaxWidth())
-                onlyQuestions()
-            }
-        } else {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                sorting(Modifier.weight(1f))
-                onlyQuestions()
-            }
         }
     }
 }
@@ -243,15 +233,14 @@ internal fun FeedVisualCard(
 
 @Composable
 internal fun FeedVisualState(
-    status: FeedVisualStatus, onlyQuestions: Boolean = false, onAction: () -> Unit = {},
+    status: FeedVisualStatus, onAction: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val message = when (status) {
         FeedVisualStatus.LOADING -> "Carregando publicações…"
-        FeedVisualStatus.EMPTY -> if (onlyQuestions) "Nenhuma pergunta encontrada." else "Nenhuma publicação encontrada."
-        FeedVisualStatus.EMPTY_FOLLOWING -> if (onlyQuestions) "Nenhuma pergunta dos canais que você segue."
-            else "Ainda não há publicações de canais que você segue."
-        FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações."
+        FeedVisualStatus.EMPTY -> "Nenhuma publicação encontrada."
+        FeedVisualStatus.EMPTY_FOLLOWING -> "Ainda não há publicações de canais que você segue."
+        FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações. Puxe para baixo para tentar novamente."
     }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth().testTag("atrio-feed-state"),
@@ -272,8 +261,7 @@ internal fun FeedVisualState(
                 }
             }
             val action = when (status) {
-                FeedVisualStatus.ERROR -> "Tentar novamente"
-                FeedVisualStatus.EMPTY_FOLLOWING -> if (onlyQuestions) "Ver outros formatos" else "Explorar publicações"
+                FeedVisualStatus.EMPTY_FOLLOWING -> "Explorar publicações"
                 else -> null
             }
             if (action != null) TextButton(onClick = onAction,

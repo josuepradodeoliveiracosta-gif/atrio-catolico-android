@@ -71,10 +71,29 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag(tag).assertIsDisplayed().performClick().assertIsSelected()
     }
 
+    // O Launcher do sistema pode exibir um ANR por trás do app em runners
+    // sobrecarregados. Só fechar a janela desse processo no emulador fictício;
+    // ANRs do Átrio continuam visíveis e não são ignorados.
+    private fun clearPixelLauncherAnr(automation: UiAutomation) {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank() &&
+            Build.HARDWARE in setOf("ranchu", "goldfish"))
+        val root = automation.rootInActiveWindow ?: return
+        if (root.packageName?.toString() != "android") return
+        if (root.findAccessibilityNodeInfosByText("Pixel Launcher isn't responding").isEmpty()) return
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(
+            "am force-stop --user 0 com.google.android.apps.nexuslauncher")).use { it.readBytes() }
+        compose.waitUntil(5_000) {
+            automation.rootInActiveWindow
+                ?.findAccessibilityNodeInfosByText("Pixel Launcher isn't responding").orEmpty().isEmpty()
+        }
+    }
+
     private fun capture(name: String) {
         require(name.matches(Regex("[a-z0-9-]+")))
         compose.waitForIdle()
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        clearPixelLauncherAnr(automation)
         val dir = "/data/local/tmp/atrio-navigation-preview"
         ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand("mkdir -p $dir")).use { it.readBytes() }
         val bitmap = automation.takeScreenshot() ?: error("Captura do QA indisponível")
@@ -452,6 +471,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val sendButton = compose.onNodeWithTag("atrio-chat-send")
             if (!removeBeforeRetry) {
                 val ime = android.view.WindowInsets.Type.ime()
+                clearPixelLauncherAnr(InstrumentationRegistry.getInstrumentation().uiAutomation)
                 composer.performClick()
                 compose.runOnUiThread { compose.activity.window.decorView.windowInsetsController?.show(ime) }
                 compose.waitUntil(12_000) {
@@ -1041,6 +1061,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             Build.HARDWARE in setOf("ranchu", "goldfish")) { "Somente emulador local de QA" }
         val automation = InstrumentationRegistry.getInstrumentation()
             .getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        clearPixelLauncherAnr(automation)
         fun shell(command: String): String =
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command))
                 .bufferedReader().use { it.readText().trim() }
@@ -1095,7 +1116,6 @@ class AtrioNavigationPreviewEmulatorUiTest {
     @Test fun feedControlsAndCardExposeOrderedTargetsWithTalkBackAtTwoHundredPercent() {
         val actions = mutableListOf<String>()
         val following = mutableStateOf(false)
-        val questions = mutableStateOf(false)
         compose.setContent {
             val density = LocalDensity.current.density
             CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
@@ -1106,14 +1126,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
                     ) {
                         FeedVisualHeader(
                             onPublish = { actions += "Publicar" },
-                            onRefresh = { actions += "Atualizar feed" },
-                            refreshEnabled = true,
+                            onMural = { actions += "Abrir Mural de perguntas" },
                         )
                         FeedVisualFilters(
-                            following = following.value, questions = questions.value,
+                            following = following.value,
                             onRecent = { following.value = false },
                             onFollowing = { following.value = true; actions += "Seguindo" },
-                            onQuestions = { questions.value = !questions.value; actions += "Só perguntas" },
                         )
                         FeedVisualCard(
                             author = "Alice QA", authorEnabled = true,
@@ -1130,11 +1148,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
         withTalkBackEnabled { automation, talkBackActive ->
             val ordered = listOf(
                 "atrio-feed-heading" to "Início",
-                "atrio-feed-refresh" to "Atualizar feed",
+                "atrio-feed-mural" to "Abrir Mural de perguntas",
                 "atrio-home-publish" to "Publicar",
                 "atrio-feed-recentes" to "Recentes",
                 "atrio-feed-seguindo" to "Seguindo",
-                "atrio-feed-perguntas" to "Só perguntas",
                 "atrio-feed-author" to "Alice QA",
                 "atrio-feed-channel" to "Canal: Comunidade de teste",
                 "atrio-feed-open" to "Como começar?",
@@ -1152,7 +1169,11 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 root()?.let(::visit)
                 return result
             }
-            compose.waitUntil(15_000) { observedOrder().containsAll(tags) }
+            try {
+                compose.waitUntil(15_000) { observedOrder().containsAll(tags) }
+            } catch (error: ComposeTimeoutException) {
+                throw AssertionError("Alvos acessíveis ausentes: ${tags - observedOrder().toSet()}", error)
+            }
             assertEquals("Destinos únicos na árvore acessível", tags.size, observedOrder().size)
             // Raw child indices reflect drawing order, not the native traversal relationship.
             fun assertSegmentOrder() {
@@ -1185,8 +1206,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
 
     @Test fun feedControlsStackWithoutOverlapAtTwoHundredPercent() {
         val following = mutableStateOf(false)
-        val questions = mutableStateOf(false)
-        val refreshing = mutableStateOf(false)
+        var muralOpened = false
         var published = false
         compose.setContent {
             val density = LocalDensity.current.density
@@ -1195,15 +1215,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
                     Column(Modifier.width(288.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         FeedVisualHeader(
                             onPublish = { published = true },
-                            onRefresh = { refreshing.value = true },
-                            refreshEnabled = !refreshing.value,
+                            onMural = { muralOpened = true },
                         )
                         FeedVisualFilters(
                             following = following.value,
-                            questions = questions.value,
                             onRecent = { following.value = false },
                             onFollowing = { following.value = true },
-                            onQuestions = { questions.value = !questions.value },
                         )
                     }
                 }
@@ -1213,29 +1230,51 @@ class AtrioNavigationPreviewEmulatorUiTest {
         fun bounds(tag: String) =
             compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val title = bounds("atrio-feed-heading")
-        val refresh = bounds("atrio-feed-refresh")
+        val mural = bounds("atrio-feed-mural")
         val publish = bounds("atrio-home-publish")
         val source = bounds("atrio-feed-source")
-        val questionsFilter = bounds("atrio-feed-perguntas")
-        assertTrue("Atualizar fica na linha do título", refresh.left >= title.right &&
-            refresh.center.y in title.top..title.bottom)
-        assertTrue("Publicar ganha linha própria", publish.top > maxOf(title.bottom, refresh.bottom))
+        assertTrue("Ícone à direita, no mesmo cabeçalho e separado de Publicar",
+            mural.left >= title.right && mural.right == publish.right &&
+                mural.center.y in title.top..title.bottom)
+        assertTrue("Publicar mantém sua linha sem sobreposição", publish.top > maxOf(title.bottom, mural.bottom))
         assertTrue("Os filtros não encostam no cabeçalho", source.top > publish.bottom)
-        assertTrue("Só perguntas é independente e quebra para outra linha", questionsFilter.top > source.bottom)
 
-        compose.onNodeWithContentDescription("Atualizar feed", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("atrio-feed-refresh").performClick().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Abrir Mural de perguntas", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("atrio-feed-refresh").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-feed-perguntas").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-feed-mural").performClick()
+        compose.runOnIdle { assertTrue(muralOpened && !published) }
         compose.onNodeWithTag("atrio-home-publish").performClick()
         compose.runOnIdle { assertTrue(published) }
 
         compose.onNodeWithTag("atrio-feed-recentes").assertIsSelected()
-        compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
         compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
         compose.onNodeWithTag("atrio-feed-recentes").assertIsNotSelected()
-        compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
         compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
         compose.onNodeWithTag("atrio-feed-seguindo").assertIsNotSelected()
-        compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
+    }
+
+    @Test fun feedPublishKeepsItsOwnFullWidthRowOnWideScreens() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            AtrioTheme {
+                Box(Modifier.fillMaxWidth().testTag("atrio-feed-wide-fixture")) {
+                    FeedVisualHeader(onPublish = { actions += "Publicar" }, onMural = { actions += "Mural" })
+                }
+            }
+        }
+        fun bounds(tag: String) =
+            compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val header = bounds("atrio-feed-header")
+        val mural = bounds("atrio-feed-mural")
+        val publish = bounds("atrio-home-publish")
+        assertTrue("Publicar permanece em linha própria", publish.top > mural.bottom)
+        assertTrue("Publicar mantém a largura da área de conteúdo",
+            publish.left == header.left && publish.right == header.right)
+        assertTrue("Mural alinhado à direita sem ocupar a linha de Publicar", mural.right == publish.right)
+        compose.onNodeWithTag("atrio-feed-mural").performClick()
+        compose.onNodeWithTag("atrio-home-publish").performClick()
+        compose.runOnIdle { assertEquals(listOf("Mural", "Publicar"), actions) }
     }
 
     @Test fun feedCardKeepsReadingOrderAndSeparateTargetsAtTwoHundredPercent() {
@@ -1596,8 +1635,17 @@ class AtrioNavigationPreviewEmulatorUiTest {
             select("home")
             waitFor("atrio-community-feed")
             val feed = compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
-            feed.performScrollToNode(hasTestTag("atrio-feed-refresh"))
-            compose.onNodeWithTag("atrio-feed-refresh").assertIsDisplayed()
+            feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
+            compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
+            val feedHeadingBounds = compose.onNodeWithTag("atrio-feed-header", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val publishBounds = compose.onNodeWithTag("atrio-home-publish", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val muralBounds = compose.onNodeWithTag("atrio-feed-mural", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(publishBounds.top > muralBounds.bottom && publishBounds.left == feedHeadingBounds.left &&
+                publishBounds.right == feedHeadingBounds.right)
+            compose.onNodeWithTag("atrio-feed-refresh").assertDoesNotExist()
             feed.performScrollToNode(hasTestTag("atrio-feed-seguindo"))
             compose.onNodeWithTag("atrio-feed-seguindo").performClick().assertIsSelected()
             fun cardWith(title: String) = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(title))
@@ -1617,47 +1665,112 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 }
             }
             waitForCard(otherTitle)
-            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
-            compose.onNodeWithTag("atrio-feed-perguntas").performClick().assertIsSelected()
-            waitForCard(postTitle)
-            // A busca no LazyColumn percorre a lista; não confunde item fora da tela com item filtrado.
-            val absent = runCatching { feed.performScrollToNode(cardWith(otherTitle)) }.exceptionOrNull()
-            check(absent is AssertionError) { "O filtro Seguindo + Só perguntas mostrou uma publicação comum." }
+            fun assertQuestionNotInFeed() {
+                val absent = runCatching { feed.performScrollToNode(cardWith(postTitle)) }.exceptionOrNull()
+                check(absent is AssertionError) { "Uma pergunta apareceu no feed comum." }
+            }
+            assertQuestionNotInFeed()
             feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
             compose.onNodeWithTag("atrio-feed-recentes").performClick().assertIsSelected()
-            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
-            compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
-            val targetCard = hasTestTag("atrio-feed-card") and hasAnyDescendant(hasText(postTitle))
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-            while (true) {
-                try {
-                    feed.performScrollToNode(targetCard)
-                    break
-                } catch (notReady: AssertionError) {
-                    if (System.nanoTime() >= deadline) throw notReady
-                    Thread.sleep(100)
-                }
-            }
-            compose.onNode(hasTestTag("atrio-feed-open") and hasAnyAncestor(targetCard),
-                useUnmergedTree = true).performClick()
+            waitForCard(otherTitle)
+            feed.performScrollToIndex(0)
+            feed.performTouchInput { swipeDown() }
+            waitForCard(otherTitle)
+            assertQuestionNotInFeed()
+            feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
+            val unread = compose.onNodeWithTag("atrio-mural-unread", useUnmergedTree = true)
             compose.waitUntil(30_000) {
-                compose.onAllNodesWithTag("atrio-community-feed").fetchSemanticsNodes().isEmpty() &&
-                    compose.onAllNodesWithText(postTitle).fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodes(hasTestTag("atrio-feed-mural") and
+                    SemanticsMatcher.expectValue(MuralAlertReadyKey, true)).fetchSemanticsNodes().isNotEmpty()
             }
+            unread.assertDoesNotExist()
+            val alertQuestionTitle = "Nova pergunta fictícia de outro autor $nonce?"
+            patchEmulatorDocument("feed_posts/navigation-mural-alert-$nonce", """{
+                "authorUid":{"stringValue":"$publicAuthor"},
+                "destination":{"stringValue":"channel"},
+                "format":{"stringValue":"question"},
+                "title":{"stringValue":"$alertQuestionTitle"},
+                "body":{"stringValue":"Pergunta criada para o alerta visual no QA"},
+                "published":{"booleanValue":true},
+                "hasImage":{"booleanValue":false},
+                "createdAt":{"timestampValue":"${java.time.Instant.now()}"}
+            }""")
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-mural-unread", useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("atrio-feed-mural").assert(
+                SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+                    "Nova pergunta no Mural"))
+            capture("08-mural-alerta")
+            compose.onNodeWithTag("atrio-feed-mural").performClick()
+            waitFor("atrio-mural")
+            val mural = compose.onNodeWithTag("atrio-mural")
+            fun showMuralNode(tag: String) = mural.performScrollToNode(hasTestTag(tag))
+            fun waitForText(label: String) = compose.waitUntil(30_000) {
+                compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+            }
+            waitForText(postTitle)
+            compose.onNodeWithText(otherTitle).assertDoesNotExist()
+            showMuralNode("atrio-mural-filter-UNANSWERED")
+            compose.onNodeWithTag("atrio-mural-filter-UNANSWERED").performClick().assertIsSelected()
+            waitForText(postTitle)
+            mural.performScrollToNode(hasText(postTitle))
+            compose.onNodeWithText(postTitle).performClick()
+            waitForText("Escreva uma resposta")
+            val answer = "Resposta fictícia do mural $nonce"
+            compose.onNodeWithTag("atrio-feed-answer-body").performScrollTo().performTextInput(answer)
+            compose.onNodeWithTag("atrio-feed-answer-submit").performScrollTo().performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasText(answer) and !hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Voltar ao Mural").performScrollTo().performClick()
+            waitFor("atrio-mural")
+            showMuralNode("atrio-mural-filter-ANSWERED")
+            compose.onNodeWithTag("atrio-mural-filter-ANSWERED").performClick().assertIsSelected()
+            waitForText(postTitle)
+            mural.performScrollToNode(hasText(postTitle))
             compose.onNodeWithText(postTitle).assertIsDisplayed()
-            compose.onNodeWithText("Voltar ao feed").performClick()
+            showMuralNode("atrio-mural-ask")
+            compose.onNodeWithTag("atrio-mural-ask").performClick()
+            waitFor("atrio-mural-editor")
+            val newQuestion = "Pergunta feita no Mural $nonce?"
+            compose.onNodeWithTag("atrio-feed-composer-title").performScrollTo().performTextInput(newQuestion)
+            compose.onNodeWithTag("atrio-feed-composer-submit").performScrollTo().performClick()
+            waitFor("atrio-mural")
+            showMuralNode("atrio-mural-filter-RECENT")
+            compose.onNodeWithTag("atrio-mural-filter-RECENT").performClick()
+            waitForText(newQuestion)
+            val qRef = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
+                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid).get(Source.SERVER),
+                15, TimeUnit.SECONDS).documents.single { it.getString("title") == newQuestion }.reference
+            fun newQuestionShows(label: String) =
+                compose.onAllNodes(hasTestTag("atrio-mural-question") and hasText(newQuestion) and hasText(label))
+                    .fetchSemanticsNodes().isNotEmpty()
+            compose.waitUntil(30_000) { newQuestionShows("Sem respostas") }
+            patchEmulatorDocument("${qRef.path}/comments/live-$nonce", """{
+                "authorUid":{"stringValue":"qa-other-$nonce"},
+                "parentId":{"stringValue":""},
+                "body":{"stringValue":"Resposta externa fictícia"},
+                "createdAt":{"timestampValue":"${java.time.Instant.now()}"}
+            }""")
+            compose.waitUntil(30_000) { newQuestionShows("1 resposta") }
+            mural.performScrollToIndex(0)
+            capture("07-mural")
+            compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
             waitFor("atrio-community-feed")
-            feed.performScrollToNode(hasTestTag("atrio-feed-perguntas"))
-            compose.onNodeWithTag("atrio-feed-perguntas").assertIsSelected()
+            feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
+            unread.assertDoesNotExist()
+
             val discoveryAuthor = "navigation-discovery-channel-$nonce"
             val discoveryPost = "navigation-discovery-post-$nonce"
-            val discoveryTitle = "Pergunta de canal não seguido $nonce"
+            val discoveryTitle = "Publicação de canal não seguido $nonce"
             patchEmulatorDocument("feed_channels/$discoveryAuthor",
                 """{"name":{"stringValue":"Canal de descoberta fictício"}}""")
             patchEmulatorDocument("feed_posts/$discoveryPost", """{
                 "authorUid":{"stringValue":"$discoveryAuthor"},
                 "destination":{"stringValue":"channel"},
-                "format":{"stringValue":"question"},
+                "format":{"stringValue":"post"},
                 "title":{"stringValue":"$discoveryTitle"},
                 "body":{"stringValue":"Publicação pública fictícia para abrir o canal"},
                 "published":{"booleanValue":true},
