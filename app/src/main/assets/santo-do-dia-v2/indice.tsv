@@ -1,0 +1,559 @@
+# V2 — índice por título da celebração, sem datas.
+A	001-santa-maria-mae-de-deus	00	0	38544	Santa Maria, Mãe de Deus
+A	002-santos-basilio-magno-e-gregorio-de-nazianzo	00	38544	43062	Santos Basílio Magno e Gregório de Nazianzo
+A	003-sao-basilio-magno	00	81606	39884	São Basílio Magno
+A	004-sao-gregorio-de-nazianzo	00	121490	37402	São Gregório de Nazianzo
+A	005-sao-raimundo-de-penafort	00	158892	38334	São Raimundo de Peñafort
+A	006-santo-hilario	00	197226	43742	Santo Hilário
+A	007-santo-antao	01	0	37712	Santo Antão
+A	008-sao-fabiao	01	37712	43822	São Fabião
+A	009-sao-sebastiao	01	81534	38056	São Sebastião
+A	010-santa-ines	01	119590	39126	Santa Inês
+A	011-sao-vicente	01	158716	40514	São Vicente
+A	012-sao-francisco-de-sales	01	199230	37634	São Francisco de Sales
+A	013-conversao-de-sao-paulo	02	0	38366	Conversão de São Paulo
+A	014-santos-timoteo-e-tito	02	38366	43994	Santos Timóteo e Tito
+A	015-sao-timoteo	02	82360	41798	São Timóteo
+A	016-sao-tito	02	124158	42742	São Tito
+A	017-santa-angela-merici	02	166900	37312	Santa Ângela Merici
+A	018-sao-tomas-de-aquino	02	204212	37582	São Tomás de Aquino
+A	019-sao-joao-bosco	03	0	36152	São João Bosco
+A	020-santo-anscario	03	36152	37810	Santo Anscário
+A	021-sao-bras	03	73962	43968	São Brás
+A	022-santa-agueda	03	117930	44732	Santa Águeda
+A	023-santos-paulo-miki-e-companheiros	03	162662	41750	Santos Paulo Miki e Companheiros
+A	024-sao-paulo-miki	03	204412	39826	São Paulo Miki
+A	025-santa-josefina-bakhita	04	0	41296	Santa Josefina Bakhita
+A	026-sao-jeronimo-emiliano	04	41296	38816	São Jerônimo Emiliano
+A	027-santa-escolastica	04	80112	41240	Santa Escolástica
+A	028-nossa-senhora-de-lurdes	04	121352	41828	Nossa Senhora de Lurdes
+A	029-santos-cirilo-e-metodio	04	163180	42502	Santos Cirilo e Metódio
+A	030-sao-cirilo-monge	05	0	40694	São Cirilo, monge
+A	031-sao-metodio	05	40694	45530	São Metódio
+A	032-sete-santos-fundadores-da-ordem-dos-servitas	05	86224	37518	Sete Santos Fundadores da Ordem dos Servitas
+A	033-sao-pedro-damiao	05	123742	44848	São Pedro Damião
+A	034-cadeira-de-sao-pedro	05	168590	42952	Cadeira de São Pedro
+A	035-sao-policarpo	06	0	45488	São Policarpo
+A	036-sao-gregorio-de-narek	06	45488	43150	São Gregório de Narek
+A	037-sao-casimiro	06	88638	43182	São Casimiro
+A	038-santas-perpetua-e-felicidade	06	131820	42608	Santas Perpétua e Felicidade
+A	039-santa-felicidade	06	174428	44884	Santa Felicidade
+A	040-santa-perpetua	07	0	39942	Santa Perpétua
+A	041-sao-joao-de-deus	07	39942	38066	São João de Deus
+A	042-santa-francisca-romana	07	78008	39752	Santa Francisca Romana
+A	043-sao-patricio	07	117760	46994	São Patrício
+A	044-sao-cirilo-de-jerusalem	07	164754	42672	São Cirilo de Jerusalém
+A	045-sao-jose	08	0	43294	São José
+A	046-sao-toribio-de-mogrovejo	08	43294	42328	São Toríbio de Mogrovejo
+A	047-sao-joao-batista-de-la-salle	08	85622	36400	São João Batista de La Salle
+A	048-sao-martinho-i	08	122022	44084	São Martinho I
+A	049-santo-anselmo	08	166106	44460	Santo Anselmo
+A	050-santo-adalberto	09	0	43532	Santo Adalberto
+A	051-sao-jorge	09	43532	41912	São Jorge
+A	052-sao-fiel-de-sigmaringa	09	85444	42556	São Fiel de Sigmaringa
+A	053-sao-marcos	09	128000	41058	São Marcos
+A	054-sao-luis-maria-grignion-de-montfort	09	169058	37328	São Luís Maria Grignion de Montfort
+A	055-sao-pedro-chanel	10	0	40554	São Pedro Chanel
+A	056-santa-catarina-de-siena	10	40554	40856	Santa Catarina de Siena
+A	057-sao-pio-v	10	81410	42820	São Pio V
+A	058-sao-jose-operario	10	124230	40218	São José Operário
+A	059-santo-atanasio	10	164448	44158	Santo Atanásio
+A	060-sao-filipe-e-sao-tiago	11	0	42566	São Filipe e São Tiago
+A	061-sao-filipe-apostolo	11	42566	38558	São Filipe Apóstolo
+A	062-sao-tiago-menor	11	81124	42798	São Tiago Menor
+A	063-sao-joao-de-avila	11	123922	40266	São João de Ávila
+A	064-santos-nereu-e-aquileu	11	164188	40010	Santos Nereu e Aquileu
+A	065-sao-pancracio	11	204198	41338	São Pancrácio
+A	066-santo-aquileu	12	0	40124	Santo Aquileu
+A	067-sao-nereu	12	40124	43420	São Nereu
+A	068-nossa-senhora-de-fatima	12	83544	43092	Nossa Senhora de Fátima
+A	069-sao-matias	12	126636	38882	São Matias
+A	070-sao-joao-i	12	165518	44792	São João I
+A	071-sao-bernardino-de-siena	13	0	42620	São Bernardino de Siena
+A	072-santos-cristovao-de-magalhaes-e-companheiros	13	42620	41654	Santos Cristóvão de Magalhães e companheiros
+A	073-sao-cristovao-de-magalhaes	13	84274	43216	São Cristóvão de Magalhães
+A	074-santa-rita-de-cassia	13	127490	37850	Santa Rita de Cássia
+A	075-bem-aventurada-virgem-maria-mae-da-igreja	13	165340	41244	Bem-aventurada Virgem Maria, Mãe da Igreja
+A	076-santa-maria-madalena-de-pazzi	13	206584	37982	Santa Maria Madalena de Pazzi
+A	077-sao-beda-veneravel	14	0	37394	São Beda Venerável
+A	078-sao-gregorio-vii	14	37394	44862	São Gregório VII
+A	079-sao-filipe-neri	14	82256	39392	São Filipe Néri
+A	080-santo-agostinho-de-cantuaria	14	121648	44940	Santo Agostinho de Cantuária
+A	081-sao-paulo-vi	14	166588	43238	São Paulo VI
+A	082-visitacao-da-nossa-senhora	15	0	42960	Visitação da Nossa Senhora
+A	083-sao-justino	15	42960	42948	São Justino
+A	084-santos-marcelino-e-pedro	15	85908	41388	Santos Marcelino e Pedro
+A	085-sao-marcelino-de-roma	15	127296	41412	São Marcelino de Roma
+A	086-sao-pedro-exorcista	15	168708	41582	São Pedro Exorcista
+A	087-santos-carlos-lwanga-e-companheiros	16	0	42496	Santos Carlos Lwanga e Companheiros
+A	088-sao-carlos-lwanga	16	42496	45132	São Carlos Lwanga
+A	089-sao-bonifacio	16	87628	44012	São Bonifácio
+A	090-sao-norberto	16	131640	44172	São Norberto
+A	091-santo-efrem	16	175812	44614	Santo Efrém
+A	092-sao-jose-de-anchieta	17	0	38046	São José de Anchieta
+A	093-sao-barnabe	17	38046	41164	São Barnabé
+A	094-imaculado-coracao-da-bem-aventurada-virgem-maria	17	79210	42846	Imaculado Coração da Bem-aventurada Virgem Maria
+A	095-santo-antonio-de-padua	17	122056	40914	Santo Antônio de Pádua
+A	096-sao-romualdo	17	162970	46188	São Romualdo
+A	097-sao-luis-gonzaga	18	0	43626	São Luís Gonzaga
+A	098-santos-joao-fisher-e-tomas-moro	18	43626	42912	Santos João Fisher e Tomás Moro
+A	099-sao-paulino-de-nola	18	86538	47004	São Paulino de Nola
+A	100-sao-joao-fisher	18	133542	40410	São João Fisher
+A	101-sao-tomas-moro	18	173952	38396	São Tomás Moro
+A	102-natividade-de-sao-joao-batista	19	0	41898	Natividade de São João Batista
+A	103-sao-cirilo-de-alexandria	19	41898	47868	São Cirilo de Alexandria
+A	104-santo-ireneu	19	89766	46060	Santo Ireneu
+A	105-santos-protomartires-da-igreja-de-roma	19	135826	42348	Santos Protomártires da Igreja de Roma
+A	106-sao-tome	19	178174	42064	São Tomé
+A	107-santa-isabel-de-portugal	20	0	46428	Santa Isabel de Portugal
+A	108-sao-antonio-maria-zacaria	20	46428	38878	São Antônio Maria Zacaria
+A	109-sao-pedro-e-sao-paulo	20	85306	41096	São Pedro e São Paulo
+A	110-sao-paulo-apostolo	20	126402	40970	São Paulo Apóstolo
+A	111-sao-pedro-apostolo	20	167372	43834	São Pedro Apóstolo
+A	112-santa-maria-goretti	21	0	45056	Santa Maria Goretti
+A	113-santos-agostinho-zao-rong-e-companheiros	21	45056	41764	Santos Agostinho Zao Rong e companheiros
+A	114-santo-agostinho-zao-rong	21	86820	44188	Santo Agostinho Zao Rong
+A	115-santa-paulina-do-coracao-agonizante-de-jesus	21	131008	38382	Santa Paulina do Coração Agonizante de Jesus
+A	116-sao-bento	21	169390	40918	São Bento
+A	117-santo-henrique	22	0	44930	Santo Henrique
+A	118-sao-camilo-de-lellis	22	44930	36176	São Camilo de Lellis
+A	119-sao-boaventura	22	81106	37478	São Boaventura
+A	120-nossa-senhora-do-carmo	22	118584	45382	Nossa Senhora do Carmo
+A	121-beato-inacio-de-azevedo-e-companheiros	22	163966	39630	Beato Inácio de Azevedo e companheiros
+A	122-beato-inacio-de-azevedo	22	203596	40096	Beato Inácio de Azevedo
+A	123-santo-apolinario	23	0	45324	Santo Apolinário
+A	124-sao-lourenco-de-brindes	23	45324	40952	São Lourenço de Brindes
+A	125-santa-maria-madalena	23	86276	42232	Santa Maria Madalena
+A	126-santa-brigida	23	128508	42360	Santa Brígida
+A	127-sao-charbel-makhluf	23	170868	40890	São Charbel Makhluf
+A	128-sao-tiago	24	0	44246	São Tiago
+A	129-santos-joaquim-e-ana	24	44246	41882	Santos Joaquim e Ana
+A	130-santa-ana	24	86128	42542	Santa Ana
+A	131-sao-joaquim	24	128670	41614	São Joaquim
+A	132-santos-marta-maria-e-lazaro	24	170284	42560	Santos Marta, Maria e Lázaro
+A	133-santa-maria-de-betania	25	0	41552	Santa Maria de Betânia
+A	134-santa-marta	25	41552	40840	Santa Marta
+A	135-sao-lazaro	25	82392	43824	São Lázaro
+A	136-sao-pedro-crisologo	25	126216	47236	São Pedro Crisólogo
+A	137-santo-inacio-de-loiola	25	173452	36034	Santo Inácio de Loiola
+A	138-santo-afonso-de-ligorio	26	0	42704	Santo Afonso de Ligório
+A	139-santo-eusebio-de-vercelas	26	42704	40958	Santo Eusébio de Vercelas
+A	140-sao-pedro-juliano-eymard	26	83662	43854	São Pedro Juliano Eymard
+A	141-sao-joao-maria-vianney	26	127516	39610	São João Maria Vianney
+A	142-dedicacao-da-basilica-de-santa-maria-maior	26	167126	43860	Dedicação da Basílica de Santa Maria Maior
+A	143-santos-sisto-ii-e-companheiros	27	0	46352	Santos Sisto II e companheiros
+A	144-sao-caetano	27	46352	39022	São Caetano
+A	145-sao-sisto-ii	27	85374	41918	São Sisto II
+A	146-sao-domingos	27	127292	38056	São Domingos
+A	147-santa-teresa-benedita-da-cruz-edith-stein	27	165348	36764	Santa Teresa Benedita da Cruz (Edith Stein)
+A	148-sao-lourenco	28	0	44306	São Lourenço
+A	149-santa-clara	28	44306	39496	Santa Clara
+A	150-santa-joana-francisca-de-chantal	28	83802	34532	Santa Joana Francisca de Chantal
+A	151-santos-ponciano-e-hipolito	28	118334	45436	Santos Ponciano e Hipólito
+A	152-santo-hipolito	28	163770	41806	Santo Hipólito
+A	153-sao-ponciano	29	0	49010	São Ponciano
+A	154-santa-dulce-lopes-pontes	29	49010	38974	Santa Dulce Lopes Pontes
+A	155-sao-maximiliano-maria-kolbe	29	87984	38436	São Maximiliano Maria Kolbe
+A	156-assuncao-da-bem-aventurada-virgem-maria	29	126420	43700	Assunção da Bem-aventurada Virgem Maria
+A	157-santo-estevao-da-hungria	29	170120	44976	Santo Estêvão da Hungria
+A	158-sao-joao-eudes	30	0	33588	São João Eudes
+A	159-sao-bernardo	30	33588	41854	São Bernardo
+A	160-sao-pio-x	30	75442	41864	São Pio X
+A	161-realeza-da-bem-aventurada-virgem-maria	30	117306	45254	Realeza da Bem-aventurada Virgem Maria
+A	162-santa-rosa-de-lima	30	162560	41392	Santa Rosa de Lima
+A	163-sao-bartolomeu	30	203952	41204	São Bartolomeu
+A	164-sao-jose-de-calasanz	31	0	37260	São José de Calasanz
+A	165-sao-luis-de-franca	31	37260	43552	São Luís de França
+A	166-santa-monica	31	80812	40816	Santa Mônica
+A	167-santo-agostinho	31	121628	41648	Santo Agostinho
+A	168-martirio-de-sao-joao-batista	31	163276	40768	Martírio de São João Batista
+A	169-sao-gregorio-magno	32	0	47066	São Gregório Magno
+A	170-santa-teresa-de-calcuta	32	47066	41122	Santa Teresa de Calcutá
+A	171-natividade-da-bem-aventurada-virgem-maria	32	88188	42734	Natividade da Bem-aventurada Virgem Maria
+A	172-sao-pedro-claver	32	130922	39396	São Pedro Claver
+A	173-santissimo-nome-de-maria	32	170318	42400	Santíssimo Nome de Maria
+A	174-sao-joao-crisostomo	33	0	42676	São João Crisóstomo
+A	175-nossa-senhora-das-dores	33	42676	38258	Nossa Senhora das Dores
+A	176-santos-cornelio-e-cipriano	33	80934	45822	Santos Cornélio e Cipriano
+A	177-sao-cipriano	33	126756	44102	São Cipriano
+A	178-sao-cornelio	33	170858	43950	São Cornélio
+A	179-santa-hildegarda-de-bingen	34	0	43002	Santa Hildegarda de Bingen
+A	180-sao-roberto-belarmino	34	43002	43640	São Roberto Belarmino
+A	181-sao-januario	34	86642	43216	São Januário
+A	182-santos-andre-kim-taegon-paulo-chong-hasang-e-companheiros	34	129858	38020	Santos André Kim Taegon, Paulo Chong Hasang e companheiros
+A	183-santo-andre-kim-taegon	34	167878	40620	Santo André Kim Taegon
+A	184-sao-paulo-chong-hasang	35	0	40372	São Paulo Chong Hasang
+A	185-sao-mateus	35	40372	43314	São Mateus
+A	186-sao-pio-de-pietrelcina	35	83686	37508	São Pio de Pietrelcina
+A	187-santos-cosme-e-damiao	35	121194	44176	Santos Cosme e Damião
+A	188-sao-cosme	35	165370	43734	São Cosme
+A	189-sao-damiao	36	0	43400	São Damião
+A	190-sao-vicente-de-paulo	36	43400	29896	São Vicente de Paulo
+A	191-santos-lourenco-ruiz-e-companheiros	36	73296	40202	Santos Lourenço Ruiz e Companheiros
+A	192-sao-venceslau	36	113498	41394	São Venceslau
+A	193-sao-lourenco-ruiz	36	154892	41062	São Lourenço Ruiz
+A	194-santos-miguel-gabriel-e-rafael-arcanjos	36	195954	44440	Santos Miguel, Gabriel e Rafael, arcanjos
+A	195-sao-gabriel-arcanjo	37	0	41706	São Gabriel Arcanjo
+A	196-sao-miguel-arcanjo	37	41706	41808	São Miguel Arcanjo
+A	197-sao-rafael-arcanjo	37	83514	41364	São Rafael Arcanjo
+A	198-sao-jeronimo	37	124878	37230	São Jerônimo
+A	199-santa-teresa-do-menino-jesus	37	162108	40118	Santa Teresa do Menino Jesus
+A	200-santos-anjos-da-guarda	37	202226	43454	Santos Anjos da Guarda
+A	201-santos-andre-de-soveral-ambrosio-francisco-ferro-mateus-moreira-e-companheiros	38	0	43082	Santos André de Soveral, Ambrósio Francisco Ferro, Mateus Moreira e companheiros
+A	202-santo-ambrosio-francisco-ferro	38	43082	38834	Santo Ambrósio Francisco Ferro
+A	203-santo-andre-de-soveral	38	81916	42286	Santo André de Soveral
+A	204-sao-mateus-moreira	38	124202	37026	São Mateus Moreira
+A	205-sao-francisco-de-assis	38	161228	40724	São Francisco de Assis
+A	206-sao-benedito	38	201952	38338	São Benedito
+A	207-santa-faustina-kowalska	39	0	34150	Santa Faustina Kowalska
+A	208-sao-bruno	39	34150	40632	São Bruno
+A	209-nossa-senhora-do-rosario	39	74782	42086	Nossa Senhora do Rosário
+A	210-santos-dionisio-e-companheiros	39	116868	43098	Santos Dionísio e companheiros
+A	211-sao-joao-henrique-newman	39	159966	38578	São João Henrique Newman
+A	212-sao-joao-leonardo	39	198544	38576	São João Leonardo
+A	213-sao-dionisio-de-paris	40	0	45004	São Dionísio de Paris
+A	214-sao-joao-xxiii	40	45004	43090	São João XXIII
+A	215-nossa-senhora-aparecida	40	88094	43186	Nossa Senhora Aparecida
+A	216-sao-calisto-i	40	131280	41240	São Calisto I
+A	217-santa-teresa-de-jesus	40	172520	39740	Santa Teresa de Jesus
+A	218-santa-edviges	41	0	42378	Santa Edviges
+A	219-santa-margarida-maria-alacoque	41	42378	37700	Santa Margarida Maria Alacoque
+A	220-santo-inacio-de-antioquia	41	80078	42688	Santo Inácio de Antioquia
+A	221-sao-lucas	41	122766	40490	São Lucas
+A	222-santos-joao-de-brebeuf-isaac-jogues-e-companheiros	41	163256	36928	Santos João de Brébeuf, Isaac Jogues e companheiros
+A	223-sao-paulo-da-cruz	41	200184	34306	São Paulo da Cruz
+A	224-sao-pedro-de-alcantara	42	0	39506	São Pedro de Alcântara
+A	225-santo-isaac-jogues	42	39506	37686	Santo Isaac Jogues
+A	226-sao-joao-de-brebeuf	42	77192	39742	São João de Brébeuf
+A	227-sao-joao-paulo-ii	42	116934	40774	São João Paulo II
+A	228-sao-joao-de-capistrano	42	157708	38996	São João de Capistrano
+A	229-santo-antonio-maria-claret	42	196704	39186	Santo Antônio Maria Claret
+A	230-santo-antonio-de-sant-ana-galvao	43	0	38956	Santo Antônio de Sant’Ana Galvão
+A	231-santos-simao-e-judas-tadeu	43	38956	38794	Santos Simão e Judas Tadeu
+A	232-sao-judas-tadeu	43	77750	39884	São Judas Tadeu
+A	233-sao-simao-apostolo	43	117634	40876	São Simão Apóstolo
+A	234-todos-os-santos	43	158510	45602	Todos os Santos
+A	235-sao-martinho-de-porres	43	204112	37910	São Martinho de Porres
+A	236-sao-carlos-borromeu	44	0	41282	São Carlos Borromeu
+A	237-sao-leao-magno	44	41282	46680	São Leão Magno
+A	238-sao-martinho-de-tours	44	87962	42252	São Martinho de Tours
+A	239-sao-josafa	44	130214	43974	São Josafá
+A	240-santo-alberto-magno	44	174188	41488	Santo Alberto Magno
+A	241-santa-gertrudes	45	0	39940	Santa Gertrudes
+A	242-santa-margarida-da-escocia	45	39940	46398	Santa Margarida da Escócia
+A	243-santa-isabel-da-hungria	45	86338	45032	Santa Isabel da Hungria
+A	244-dedicacao-das-basilicas-de-sao-pedro-e-sao-paulo	45	131370	42388	Dedicação das Basílicas de São Pedro e São Paulo
+A	245-santos-roque-gonzalez-afonso-rodriguez-e-joao-del-castillo	45	173758	37622	Santos Roque González, Afonso Rodríguez e João del Castillo
+A	246-santo-afonso-rodriguez	46	0	35984	Santo Afonso Rodríguez
+A	247-sao-joao-del-castillo	46	35984	37882	São João del Castillo
+A	248-sao-roque-gonzalez	46	73866	38772	São Roque González
+A	249-apresentacao-da-bem-aventurada-virgem-maria	46	112638	42290	Apresentação da Bem-aventurada Virgem Maria
+A	250-santa-cecilia	46	154928	44402	Santa Cecília
+A	251-sao-clemente-i	46	199330	43984	São Clemente I
+A	252-sao-columbano	47	0	40898	São Columbano
+A	253-santos-andre-dung-lac-e-companheiros	47	40898	43206	Santos André Dũng Lạc e companheiros
+A	254-santo-andre-dung-lac	47	84104	39908	Santo André Dũng Lạc
+A	255-santa-catarina-de-alexandria	47	124012	40608	Santa Catarina de Alexandria
+A	256-santo-andre	47	164620	43374	Santo André
+A	257-sao-francisco-xavier	48	0	40124	São Francisco Xavier
+A	258-sao-joao-damasceno	48	40124	44712	São João Damasceno
+A	259-sao-nicolau	48	84836	46504	São Nicolau
+A	260-santo-ambrosio	48	131340	46088	Santo Ambrósio
+A	261-imaculada-conceicao-da-bem-aventurada-virgem-maria	48	177428	43130	Imaculada Conceição da Bem-aventurada Virgem Maria
+A	262-sao-joao-diego-cuauhtlatoatzin	49	0	40538	São João Diego Cuauhtlatoatzin
+A	263-nossa-senhora-de-loreto	49	40538	40074	Nossa Senhora de Loreto
+A	264-sao-damaso-i	49	80612	43310	São Dâmaso I
+A	265-nossa-senhora-de-guadalupe	49	123922	46776	Nossa Senhora de Guadalupe
+A	266-santa-luzia	49	170698	45568	Santa Luzia
+A	267-sao-joao-da-cruz	50	0	38220	São João da Cruz
+A	268-sao-pedro-canisio	50	38220	38850	São Pedro Canísio
+A	269-sao-joao-de-quenty	50	77070	38942	São João de Quenty
+A	270-santo-estevao	50	116012	42670	Santo Estêvão
+A	271-sagrada-familia-de-jesus-maria-e-jose	50	158682	40156	Sagrada Família de Jesus, Maria e José
+A	272-sao-joao	50	198838	40438	São João
+A	273-virgem-maria	51	0	41454	Virgem Maria
+A	274-santos-inocentes	51	41454	45028	Santos Inocentes
+A	275-sao-tomas-becket	51	86482	44036	São Tomás Becket
+A	276-sao-silvestre-i	51	130518	44968	São Silvestre I
+T	Apresentação da Bem-aventurada Virgem Maria	249-apresentacao-da-bem-aventurada-virgem-maria
+T	Assunção da Bem-aventurada Virgem Maria	156-assuncao-da-bem-aventurada-virgem-maria
+T	Beato Inácio de Azevedo, presbítero, e companheiros, mártires	121-beato-inacio-de-azevedo-e-companheiros
+T	Bem-aventurada Virgem Maria, Mãe da Igreja	075-bem-aventurada-virgem-maria-mae-da-igreja
+T	Bem-aventurada Virgem Maria, Mãe de Deus	001-santa-maria-mae-de-deus
+T	Cadeira de São Pedro, apóstolo	034-cadeira-de-sao-pedro
+T	Conversão de São Paulo, apóstolo	013-conversao-de-sao-paulo
+T	Dedicação da Basílica de Santa Maria Maior	142-dedicacao-da-basilica-de-santa-maria-maior
+T	Dedicação das Basílicas de São Pedro e São Paulo, apóstolos	244-dedicacao-das-basilicas-de-sao-pedro-e-sao-paulo
+T	Imaculada Conceição da Bem-aventurada Virgem Maria	261-imaculada-conceicao-da-bem-aventurada-virgem-maria
+T	Imaculado Coração da Bem-aventurada Virgem Maria	094-imaculado-coracao-da-bem-aventurada-virgem-maria
+T	Martírio de São João Batista	168-martirio-de-sao-joao-batista
+T	Natividade da Bem-aventurada Virgem Maria	171-natividade-da-bem-aventurada-virgem-maria
+T	Natividade de São João Batista	102-natividade-de-sao-joao-batista
+T	Nossa Senhora da Conceição Aparecida, Padroeira do Brasil	215-nossa-senhora-aparecida
+T	Nossa Senhora das Dores	175-nossa-senhora-das-dores
+T	Nossa Senhora de Fátima	068-nossa-senhora-de-fatima
+T	Nossa Senhora de Guadalupe	265-nossa-senhora-de-guadalupe
+T	Nossa Senhora de Loreto	263-nossa-senhora-de-loreto
+T	Nossa Senhora de Lurdes	028-nossa-senhora-de-lurdes
+T	Nossa Senhora do Carmo	120-nossa-senhora-do-carmo
+T	Nossa Senhora do Rosário	209-nossa-senhora-do-rosario
+T	Realeza da Bem-aventurada Virgem Maria	161-realeza-da-bem-aventurada-virgem-maria
+T	Sagrada Família de Jesus, Maria e José	271-sagrada-familia-de-jesus-maria-e-jose
+T	Santa Brígida, religiosa	126-santa-brigida
+T	Santa Catarina de Alexandria, virgem e mártir	255-santa-catarina-de-alexandria
+T	Santa Catarina de Siena, virgem e doutor da Igreja	056-santa-catarina-de-siena
+T	Santa Cecília, virgem e mártir	250-santa-cecilia
+T	Santa Clara, virgem	149-santa-clara
+T	Santa Dulce Lopes Pontes, virgem	154-santa-dulce-lopes-pontes
+T	Santa Edviges, religiosa	218-santa-edviges
+T	Santa Escolástica, virgem	027-santa-escolastica
+T	Santa Faustina Kowalska, virgem	207-santa-faustina-kowalska
+T	Santa Francisca Romana, religiosa	042-santa-francisca-romana
+T	Santa Gertrudes, virgem	241-santa-gertrudes
+T	Santa Hedwiges, religiosa	218-santa-edviges
+T	Santa Hildegarda de Bingen, abadessa e doutora da Igreja	179-santa-hildegarda-de-bingen
+T	Santa Inês, virgem e mártir	010-santa-ines
+T	Santa Isabel da Hungria, religiosa	243-santa-isabel-da-hungria
+T	Santa Isabel de Portugal	107-santa-isabel-de-portugal
+T	Santa Joana Francisca de Chantal, religiosa	150-santa-joana-francisca-de-chantal
+T	Santa Josefina Bakhita, virgem	025-santa-josefina-bakhita
+T	Santa Luzia, virgem e mártir	266-santa-luzia
+T	Santa Margarida Maria Alacoque, virgem	219-santa-margarida-maria-alacoque
+T	Santa Margarida da Escócia	242-santa-margarida-da-escocia
+T	Santa Maria Goretti, virgem e mártir	112-santa-maria-goretti
+T	Santa Maria Madalena	125-santa-maria-madalena
+T	Santa Maria Madalena de Pazzi, virgem	076-santa-maria-madalena-de-pazzi
+T	Santa Mônica	166-santa-monica
+T	Santa Paulina do Coração Agonizante de Jesus, virgem	115-santa-paulina-do-coracao-agonizante-de-jesus
+T	Santa Rita de Cássia, religiosa	074-santa-rita-de-cassia
+T	Santa Rosa de Lima, virgem	162-santa-rosa-de-lima
+T	Santa Teresa Benedita da Cruz (Edith Stein), virgem e mártir	147-santa-teresa-benedita-da-cruz-edith-stein
+T	Santa Teresa de Calcutá, virgem	170-santa-teresa-de-calcuta
+T	Santa Teresa de Jesus, virgem e doutor da Igreja	217-santa-teresa-de-jesus
+T	Santa Teresa do Menino Jesus, virgem e doutor da Igreja	199-santa-teresa-do-menino-jesus
+T	Santa Águeda, virgem e mártir	022-santa-agueda
+T	Santa Ângela Merici, virgem	017-santa-angela-merici
+T	Santas Perpétua e Felicidade, mártires	038-santas-perpetua-e-felicidade
+T	Santo Adalberto, bispo e mártir	050-santo-adalberto
+T	Santo Afonso de Ligório, bispo e doutor da Igreja	138-santo-afonso-de-ligorio
+T	Santo Agostinho de Cantuária, bispo	080-santo-agostinho-de-cantuaria
+T	Santo Agostinho, bispo e doutor da Igreja	167-santo-agostinho
+T	Santo Alberto Magno, bispo e doutor da Igreja	240-santo-alberto-magno
+T	Santo Ambrósio, bispo e doutor da Igreja	260-santo-ambrosio
+T	Santo André, apóstolo	256-santo-andre
+T	Santo Anscário, bispo	020-santo-anscario
+T	Santo Anselmo, bispo e doutor da Igreja	049-santo-anselmo
+T	Santo Antão, abade	007-santo-antao
+T	Santo Antônio Maria Claret, bispo	229-santo-antonio-maria-claret
+T	Santo Antônio de Pádua, presbítero e doutor da Igreja	095-santo-antonio-de-padua
+T	Santo Antônio de Sant’Ana Galvão, presbítero	230-santo-antonio-de-sant-ana-galvao
+T	Santo Apolinário, bispo e mártir	123-santo-apolinario
+T	Santo Atanásio, bispo e doutor da Igreja	059-santo-atanasio
+T	Santo Efrém, diácono e doutor da Igreja	091-santo-efrem
+T	Santo Estêvão da Hungria	157-santo-estevao-da-hungria
+T	Santo Estêvão, primeiro mártir	270-santo-estevao
+T	Santo Eusébio de Vercelas, bispo	139-santo-eusebio-de-vercelas
+T	Santo Henrique	117-santo-henrique
+T	Santo Hilário, bispo e doutor da Igreja	006-santo-hilario
+T	Santo Inácio de Antioquia, bispo e mártir	220-santo-inacio-de-antioquia
+T	Santo Inácio de Loiola, presbítero	137-santo-inacio-de-loiola
+T	Santo Ireneu, bispo, mártir e doutor da Igreja	104-santo-ireneu
+T	Santos Agostinho Zao Rong, presbítero, e Companheiros, mártires	113-santos-agostinho-zao-rong-e-companheiros
+T	Santos André Dũng Lạc, presbítero, e Companheiros, mártires	253-santos-andre-dung-lac-e-companheiros
+T	Santos André Kim Taegon, presbítero, Paulo Chong Hasang e Companheiros, mártires	182-santos-andre-kim-taegon-paulo-chong-hasang-e-companheiros
+T	Santos André de Soveral, Ambrósio Francisco Ferro, Mateus Moreira e companheiros mártires	201-santos-andre-de-soveral-ambrosio-francisco-ferro-mateus-moreira-e-companheiros
+T	Santos Anjos da Guarda	200-santos-anjos-da-guarda
+T	Santos Basílio Magno e Gregório de Nazianzo, bispos e doutores da Igreja	002-santos-basilio-magno-e-gregorio-de-nazianzo
+T	Santos Carlos Lwanga e Companheiros, mártires	087-santos-carlos-lwanga-e-companheiros
+T	Santos Cirilo, monge, e Metódio, bispo	029-santos-cirilo-e-metodio
+T	Santos Cornélio, papa, e Cipriano, bispo, mártires	176-santos-cornelio-e-cipriano
+T	Santos Cosme e Damião, mártires	187-santos-cosme-e-damiao
+T	Santos Cristóvão de Magalhães, presbítero, e Companheiros, mártires	072-santos-cristovao-de-magalhaes-e-companheiros
+T	Santos Dionísio, bispo, e Companheiros, mártires	210-santos-dionisio-e-companheiros
+T	Santos Inocentes, mártires	274-santos-inocentes
+T	Santos Joaquim e Ana, pais da Virgem Santa Maria	129-santos-joaquim-e-ana
+T	Santos João Fisher, bispo, e Tomás Moro, mártires	098-santos-joao-fisher-e-tomas-moro
+T	Santos João de Brébeuf, Isaac Jogues, presbíteros, e companheiros, mártires	222-santos-joao-de-brebeuf-isaac-jogues-e-companheiros
+T	Santos Lourenço Ruiz e Companheiros, mártires	191-santos-lourenco-ruiz-e-companheiros
+T	Santos Marcelino e Pedro, mártires	084-santos-marcelino-e-pedro
+T	Santos Marta, Maria e Lázaro	132-santos-marta-maria-e-lazaro
+T	Santos Miguel, Gabriel e Rafael, Arcanjos	194-santos-miguel-gabriel-e-rafael-arcanjos
+T	Santos Nereu e Aquileu, mártires	064-santos-nereu-e-aquileu
+T	Santos Paulo Miki e Companheiros, mártires	023-santos-paulo-miki-e-companheiros
+T	Santos Ponciano, papa, e Hipólito, presbítero, mártires	151-santos-ponciano-e-hipolito
+T	Santos Protomártires da Igreja de Roma	105-santos-protomartires-da-igreja-de-roma
+T	Santos Roque González, Afonso Rodríguez e João del Castillo, presbíteros e mártires	245-santos-roque-gonzalez-afonso-rodriguez-e-joao-del-castillo
+T	Santos Simão e Judas Tadeu, apóstolos	231-santos-simao-e-judas-tadeu
+T	Santos Simão e Judas, apóstolos	231-santos-simao-e-judas-tadeu
+T	Santos Sisto II, papa, e companheiros, mártires	143-santos-sisto-ii-e-companheiros
+T	Santos Timóteo e Tito, bispos	014-santos-timoteo-e-tito
+T	Santíssimo Nome de Maria	173-santissimo-nome-de-maria
+T	Sete Santos Fundadores da Ordem dos Servitas	032-sete-santos-fundadores-da-ordem-dos-servitas
+T	São Antônio Maria Zacaria, presbítero	108-sao-antonio-maria-zacaria
+T	São Barnabé, apóstolo	093-sao-barnabe
+T	São Bartolomeu, apóstolo	163-sao-bartolomeu
+T	São Beda Venerável, presbítero e doutor da Igreja	077-sao-beda-veneravel
+T	São Benedito, religioso	206-sao-benedito
+T	São Bento, abade	116-sao-bento
+T	São Bernardino de Siena, presbítero	071-sao-bernardino-de-siena
+T	São Bernardo, abade e doutor da Igreja	159-sao-bernardo
+T	São Boaventura, bispo e doutor da Igreja	119-sao-boaventura
+T	São Bonifácio, bispo e mártir	089-sao-bonifacio
+T	São Bruno, presbítero	208-sao-bruno
+T	São Brás, bispo e mártir	021-sao-bras
+T	São Caetano, presbítero	144-sao-caetano
+T	São Calisto I, papa e mártir	216-sao-calisto-i
+T	São Calixto I, papa e mártir	216-sao-calisto-i
+T	São Camilo de Lellis, presbítero	118-sao-camilo-de-lellis
+T	São Carlos Borromeu, bispo	236-sao-carlos-borromeu
+T	São Casimiro	037-sao-casimiro
+T	São Charbel Makhluf, presbítero	127-sao-charbel-makhluf
+T	São Cirilo de Alexandria, bispo e doutor da Igreja	103-sao-cirilo-de-alexandria
+T	São Cirilo de Jerusalém, bispo e doutor da Igreja	044-sao-cirilo-de-jerusalem
+T	São Clemente I, papa e mártir	251-sao-clemente-i
+T	São Columbano, abade	252-sao-columbano
+T	São Domingos, presbítero	146-sao-domingos
+T	São Dâmaso I, papa	264-sao-damaso-i
+T	São Fabião, papa e mártir	008-sao-fabiao
+T	São Fiel de Sigmaringa, presbítero e mártir	052-sao-fiel-de-sigmaringa
+T	São Filipe Néri, presbítero	079-sao-filipe-neri
+T	São Filipe e São Tiago, apóstolos	060-sao-filipe-e-sao-tiago
+T	São Francisco Xavier, presbítero	257-sao-francisco-xavier
+T	São Francisco de Assis, religioso	205-sao-francisco-de-assis
+T	São Francisco de Sales, bispo e doutor da Igreja	012-sao-francisco-de-sales
+T	São Gregório Magno, papa e doutor da Igreja	169-sao-gregorio-magno
+T	São Gregório VII, papa	078-sao-gregorio-vii
+T	São Gregório de Narek, abade e doutor da Igreja	036-sao-gregorio-de-narek
+T	São Januário, bispo e mártir	181-sao-januario
+T	São Jerônimo Emiliano	026-sao-jeronimo-emiliano
+T	São Jerônimo, presbítero e doutor da Igreja	198-sao-jeronimo
+T	São Jorge, mártir	051-sao-jorge
+T	São Josafá, bispo e mártir	239-sao-josafa
+T	São José Operário	058-sao-jose-operario
+T	São José de Anchieta, presbítero	092-sao-jose-de-anchieta
+T	São José de Calasanz, presbítero	164-sao-jose-de-calasanz
+T	São José, esposo da Virgem Santa Maria	045-sao-jose
+T	São João Batista de La Salle, presbítero	047-sao-joao-batista-de-la-salle
+T	São João Bosco, presbítero	019-sao-joao-bosco
+T	São João Crisóstomo, bispo e doutor da Igreja	174-sao-joao-crisostomo
+T	São João Damasceno, presbítero e doutor da Igreja	258-sao-joao-damasceno
+T	São João Diego	262-sao-joao-diego-cuauhtlatoatzin
+T	São João Diogo Cuauhtlatoatzin	262-sao-joao-diego-cuauhtlatoatzin
+T	São João Eudes, presbítero	158-sao-joao-eudes
+T	São João Henrique Newman	211-sao-joao-henrique-newman
+T	São João I, papa e mártir	070-sao-joao-i
+T	São João Leonardo, presbítero	212-sao-joao-leonardo
+T	São João Maria Vianney, presbítero	141-sao-joao-maria-vianney
+T	São João Paulo II, papa	227-sao-joao-paulo-ii
+T	São João XXIII, papa	214-sao-joao-xxiii
+T	São João da Cruz, presbítero e doutor da Igreja	267-sao-joao-da-cruz
+T	São João de Capistrano, presbítero	228-sao-joao-de-capistrano
+T	São João de Deus, religiosos	041-sao-joao-de-deus
+T	São João de Quenty, presbítero	269-sao-joao-de-quenty
+T	São João de Ávila, presbítero e doutor da Igreja	063-sao-joao-de-avila
+T	São João, apóstolo e evangelista	272-sao-joao
+T	São Justino, mártir	083-sao-justino
+T	São Leão Magno, papa e doutor da Igreja	237-sao-leao-magno
+T	São Lourenço de Brindes, presbítero e doutor da Igreja	124-sao-lourenco-de-brindes
+T	São Lourenço, diácono e mártir	148-sao-lourenco
+T	São Lucas, evangelista	221-sao-lucas
+T	São Luís Gonzaga, religioso	097-sao-luis-gonzaga
+T	São Luís Maria Grignion de Montfort, presbítero	054-sao-luis-maria-grignion-de-montfort
+T	São Luís de França	165-sao-luis-de-franca
+T	São Marcos, evangelista	053-sao-marcos
+T	São Martinho I, papa e mártir	048-sao-martinho-i
+T	São Martinho de Lima, religioso	235-sao-martinho-de-porres
+T	São Martinho de Porres, religioso	235-sao-martinho-de-porres
+T	São Martinho de Tours, bispo	238-sao-martinho-de-tours
+T	São Mateus, apóstolo e evangelista	185-sao-mateus
+T	São Matias, apóstolo	069-sao-matias
+T	São Maximiliano Maria Kolbe, presbitero e mártir	155-sao-maximiliano-maria-kolbe
+T	São Nicolau, bispo	259-sao-nicolau
+T	São Norberto, bispo	090-sao-norberto
+T	São Pancrácio, mártir	065-sao-pancracio
+T	São Patrício, bispo	043-sao-patricio
+T	São Paulino de Nola, bispo	099-sao-paulino-de-nola
+T	São Paulo VI, papa	081-sao-paulo-vi
+T	São Paulo da Cruz, presbítero	223-sao-paulo-da-cruz
+T	São Pedro Canísio, presbítero e doutor da Igreja	268-sao-pedro-canisio
+T	São Pedro Chanel, presbítero e mártir	055-sao-pedro-chanel
+T	São Pedro Claver, presbítero	172-sao-pedro-claver
+T	São Pedro Crisólogo, bispo e doutor da Igreja	136-sao-pedro-crisologo
+T	São Pedro Damião, bispo e doutor da Igreja	033-sao-pedro-damiao
+T	São Pedro Juliano Eymard, presbítero	140-sao-pedro-juliano-eymard
+T	São Pedro de Alcântara, presbítero	224-sao-pedro-de-alcantara
+T	São Pedro e São Paulo, apóstolos	109-sao-pedro-e-sao-paulo
+T	São Pio V, papa	057-sao-pio-v
+T	São Pio X, papa	160-sao-pio-x
+T	São Pio de Pietrelcina, presbítero	186-sao-pio-de-pietrelcina
+T	São Policarpo, bispo e mártir	035-sao-policarpo
+T	São Raimundo de Peñafort, presbítero	005-sao-raimundo-de-penafort
+T	São Roberto Belarmino, bispo e doutor da Igreja	180-sao-roberto-belarmino
+T	São Romualdo, abade	096-sao-romualdo
+T	São Sarbélio Makhluf, eremita	127-sao-charbel-makhluf
+T	São Sebastião, mártir	009-sao-sebastiao
+T	São Silvestre I, papa	276-sao-silvestre-i
+T	São Tiago, apóstolo	128-sao-tiago
+T	São Tomás Becket, bispo e mártir	275-sao-tomas-becket
+T	São Tomás de Aquino, presbítero e doutor da Igreja	018-sao-tomas-de-aquino
+T	São Tomé, apóstolo	106-sao-tome
+T	São Toríbio de Mogrovejo, bispo	046-sao-toribio-de-mogrovejo
+T	São Venceslau, mártir	192-sao-venceslau
+T	São Vicente de Paulo, presbítero	190-sao-vicente-de-paulo
+T	São Vicente, diácono e mártir	011-sao-vicente
+T	Todos os Santos	234-todos-os-santos
+T	Visitação da Nossa Senhora	082-visitacao-da-nossa-senhora
+G	002-santos-basilio-magno-e-gregorio-de-nazianzo	003-sao-basilio-magno
+G	002-santos-basilio-magno-e-gregorio-de-nazianzo	004-sao-gregorio-de-nazianzo
+G	014-santos-timoteo-e-tito	015-sao-timoteo
+G	014-santos-timoteo-e-tito	016-sao-tito
+G	023-santos-paulo-miki-e-companheiros	024-sao-paulo-miki
+G	029-santos-cirilo-e-metodio	030-sao-cirilo-monge
+G	029-santos-cirilo-e-metodio	031-sao-metodio
+G	038-santas-perpetua-e-felicidade	039-santa-felicidade
+G	038-santas-perpetua-e-felicidade	040-santa-perpetua
+G	060-sao-filipe-e-sao-tiago	061-sao-filipe-apostolo
+G	060-sao-filipe-e-sao-tiago	062-sao-tiago-menor
+G	064-santos-nereu-e-aquileu	066-santo-aquileu
+G	064-santos-nereu-e-aquileu	067-sao-nereu
+G	072-santos-cristovao-de-magalhaes-e-companheiros	073-sao-cristovao-de-magalhaes
+G	084-santos-marcelino-e-pedro	085-sao-marcelino-de-roma
+G	084-santos-marcelino-e-pedro	086-sao-pedro-exorcista
+G	087-santos-carlos-lwanga-e-companheiros	088-sao-carlos-lwanga
+G	098-santos-joao-fisher-e-tomas-moro	100-sao-joao-fisher
+G	098-santos-joao-fisher-e-tomas-moro	101-sao-tomas-moro
+G	109-sao-pedro-e-sao-paulo	110-sao-paulo-apostolo
+G	109-sao-pedro-e-sao-paulo	111-sao-pedro-apostolo
+G	113-santos-agostinho-zao-rong-e-companheiros	114-santo-agostinho-zao-rong
+G	121-beato-inacio-de-azevedo-e-companheiros	122-beato-inacio-de-azevedo
+G	129-santos-joaquim-e-ana	130-santa-ana
+G	129-santos-joaquim-e-ana	131-sao-joaquim
+G	132-santos-marta-maria-e-lazaro	133-santa-maria-de-betania
+G	132-santos-marta-maria-e-lazaro	134-santa-marta
+G	132-santos-marta-maria-e-lazaro	135-sao-lazaro
+G	143-santos-sisto-ii-e-companheiros	145-sao-sisto-ii
+G	151-santos-ponciano-e-hipolito	152-santo-hipolito
+G	151-santos-ponciano-e-hipolito	153-sao-ponciano
+G	176-santos-cornelio-e-cipriano	177-sao-cipriano
+G	176-santos-cornelio-e-cipriano	178-sao-cornelio
+G	182-santos-andre-kim-taegon-paulo-chong-hasang-e-companheiros	183-santo-andre-kim-taegon
+G	182-santos-andre-kim-taegon-paulo-chong-hasang-e-companheiros	184-sao-paulo-chong-hasang
+G	187-santos-cosme-e-damiao	188-sao-cosme
+G	187-santos-cosme-e-damiao	189-sao-damiao
+G	191-santos-lourenco-ruiz-e-companheiros	193-sao-lourenco-ruiz
+G	194-santos-miguel-gabriel-e-rafael-arcanjos	195-sao-gabriel-arcanjo
+G	194-santos-miguel-gabriel-e-rafael-arcanjos	196-sao-miguel-arcanjo
+G	194-santos-miguel-gabriel-e-rafael-arcanjos	197-sao-rafael-arcanjo
+G	201-santos-andre-de-soveral-ambrosio-francisco-ferro-mateus-moreira-e-companheiros	202-santo-ambrosio-francisco-ferro
+G	201-santos-andre-de-soveral-ambrosio-francisco-ferro-mateus-moreira-e-companheiros	203-santo-andre-de-soveral
+G	201-santos-andre-de-soveral-ambrosio-francisco-ferro-mateus-moreira-e-companheiros	204-sao-mateus-moreira
+G	210-santos-dionisio-e-companheiros	213-sao-dionisio-de-paris
+G	222-santos-joao-de-brebeuf-isaac-jogues-e-companheiros	225-santo-isaac-jogues
+G	222-santos-joao-de-brebeuf-isaac-jogues-e-companheiros	226-sao-joao-de-brebeuf
+G	231-santos-simao-e-judas-tadeu	232-sao-judas-tadeu
+G	231-santos-simao-e-judas-tadeu	233-sao-simao-apostolo
+G	245-santos-roque-gonzalez-afonso-rodriguez-e-joao-del-castillo	246-santo-afonso-rodriguez
+G	245-santos-roque-gonzalez-afonso-rodriguez-e-joao-del-castillo	247-sao-joao-del-castillo
+G	245-santos-roque-gonzalez-afonso-rodriguez-e-joao-del-castillo	248-sao-roque-gonzalez
+G	253-santos-andre-dung-lac-e-companheiros	254-santo-andre-dung-lac
+G	271-sagrada-familia-de-jesus-maria-e-jose	273-virgem-maria

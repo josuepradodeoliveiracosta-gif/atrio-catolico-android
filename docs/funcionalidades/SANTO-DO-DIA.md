@@ -1,6 +1,6 @@
 # Santo do Dia
 
-Em Início (feed V2), o atalho circular com auréola fica imediatamente à esquerda do Mural. A região de toque tem 48 dp e é anunciada como “Abrir Santo do Dia”. A tela abre sobre o feed e preserva seu estado, o banner e a linha do botão Publicar. O Mural mantém o próprio indicador. A arte sazonal reaproveita os vitrais do app, sem atribuir um retrato genérico a um santo.
+Em Início (feed V2), o atalho circular com auréola fica imediatamente à esquerda do Mural. A região de toque tem 48 dp e é anunciada como “Abrir Santo do Dia”. A tela abre sobre o feed e preserva seu estado, o banner e a linha do botão Publicar. O Mural mantém o próprio indicador. Em dias sem ilustração específica, o vitral sazonal indica o tempo litúrgico sem atribuir um retrato genérico a um santo.
 
 O calendário brasileiro do Átrio fornece a data, a celebração principal e as memórias facultativas. O dia acompanha o relógio civil do tema ao virar a data, voltar ao app ou mudar de fuso. O arquivo editorial não tem datas; contém notas e reflexões originais ligadas aos títulos do calendário. Cobre as solenidades, festas e memórias presentes nas edições 2026 e 2027. Dias comuns trazem a celebração principal e uma reflexão, sem inventar santos. Não há consulta à internet, push, backend ou dependência nova.
 
@@ -10,3 +10,11 @@ O calendário brasileiro do Átrio fornece a data, a celebração principal e as
 - O [Santo do Dia da Vatican News](https://www.vaticannews.va/pt/santo-do-dia.html) é referência biográfica, não fonte de datas para o app. A tradição é indicada quando os detalhes históricos são incertos. Nenhuma biografia ou imagem de terceiros é reproduzida. Exemplos: [São Francisco de Assis](https://www.vaticannews.va/pt/santo-do-dia/10/04.html) e [Santa Clara](https://www.vaticannews.va/pt/santo-do-dia/08/11.html).
 - Em 5/6/2027, o gerador corrige o rótulo do dado Ambo: o sábado do Tempo Comum é a celebração principal enquanto as duas opções continuam facultativas; não se promove nenhuma das duas.
 - A validação automatizada exige nota para cada solenidade, festa e memória dos dois anos, preserva a ordem do calendário e cobre a abertura, a troca de data e o retorno ao Início. Validação em aparelho físico e emissão de APK QA assinado não fazem parte deste PR.
+
+## Vitrais V2
+
+A tela usa as 276 artes da coleção V2 criada para o Átrio a partir do conceito visual de São Francisco de Assis. A arte principal e cada memória facultativa usam o mesmo título exato que o calendário local já devolve. Não existe um segundo calendário de imagens: uma celebração móvel ou transferida leva a sua arte junto, no dia que a edição local indicar. Dias sem arte correspondente mantêm o vitral do tempo litúrgico. Quando a coleção possui peças complementares de membros nomeados numa celebração coletiva, “Ver artes individuais do grupo” mostra essas peças sem modificar o calendário ou a precedência.
+
+A arte é decorativa para o TalkBack, que anuncia o título de cada celebração e de cada membro individual. Nada é baixado durante o uso. O app carrega em segundo plano apenas as imagens da data e as do grupo quando aberto, e descarta a seleção visual anterior ao trocar de data. O APK não contém o ZIP ou o PDF do catálogo.
+
+Para reproduzir o empacotamento, use `python3 scripts/gerar_vitrais_santo_dia.py /caminho/da-colecao-v2.zip` com Pillow 13.0.0 e libwebp 1.6.0. O gerador valida o SHA-256 da edição, o vínculo de cada ocorrência com o calendário publicado e o acesso às 276 peças. Usa WebP em 448 × 290 e pacotes pequenos com um índice de intervalos.

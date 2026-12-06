@@ -1,5 +1,9 @@
 package br.com.atriocatolico
 
+import android.content.res.AssetManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -9,12 +13,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +35,8 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val saintDayDate = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
 
@@ -48,7 +56,12 @@ internal fun SaintHaloIcon(modifier: Modifier = Modifier) {
 internal fun SaintOfDayDialog(onClose: () -> Unit) {
     val today = LocalLiturgicalDate.current
     val year = rememberBrazilCalendarYear(today.year)
-    val resources = LocalContext.current.resources
+    val context = LocalContext.current
+    val assets = context.assets
+    val artwork by produceState<SaintArtworkIndex?>(null, assets) {
+        value = withContext(Dispatchers.IO) { readSaintArtwork(assets) }
+    }
+    val resources = context.resources
     val notes = remember(resources) {
         try {
             resources.openRawResource(R.raw.santo_do_dia_conteudo).reader(Charsets.UTF_8).use(SaintOfDayContent::read)
@@ -92,12 +105,23 @@ internal fun SaintOfDayDialog(onClose: () -> Unit) {
                                 LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
                                 else -> R.drawable.inicio_vitral_comum
                             }
-                            Image(painterResource(art), null, Modifier.fillMaxWidth().height(120.dp)
-                                .clip(MaterialTheme.shapes.large), contentScale = ContentScale.Crop)
-                            SaintDayEntry(day.primary, notes, optional = false)
+                            val index = artwork
+                            val primary = index?.forTitle(day.primary.title)
+                            val hasOptionalArt = day.alternatives.any { index?.forTitle(it.title) != null }
+                            SaintDayEntry(
+                                day.primary, notes, optional = false, assets = assets,
+                                illustration = primary, members = primary?.let { index?.members(it) }.orEmpty(),
+                                fallback = art.takeUnless { hasOptionalArt && primary == null },
+                            )
                             day.alternatives.forEach { entry ->
                                 HorizontalDivider()
-                                SaintDayEntry(entry, notes, optional = true)
+                                val illustration = index?.forTitle(entry.title)
+                                SaintDayEntry(
+                                    entry, notes, optional = true, assets = assets,
+                                    illustration = illustration,
+                                    members = illustration?.let { index?.members(it) }.orEmpty(),
+                                    fallback = null,
+                                )
                             }
                         }
                     }
@@ -112,7 +136,12 @@ private fun SaintDayEntry(
     entry: BrazilianLiturgicalObservances.Observance,
     notes: Map<String, SaintOfDayContent.Note>,
     optional: Boolean,
+    assets: AssetManager,
+    illustration: SaintArtworkIndex.Art?,
+    members: List<SaintArtworkIndex.Art>,
+    fallback: Int?,
 ) {
+    SaintArtwork(assets, illustration, fallback)
     val note = SaintOfDayContent.forTitle(notes, entry.title)
     Text(if (optional) entry.rank.label else "Celebração principal · ${entry.rank.label}",
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -128,6 +157,53 @@ private fun SaintDayEntry(
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Para refletir", style = MaterialTheme.typography.titleMedium)
             Text(reflection, style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    if (members.isNotEmpty()) {
+        var expanded by rememberSaveable(entry.title) { mutableStateOf(false) }
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("atrio-saint-group")) {
+            Text(if (expanded) "Ocultar artes individuais" else "Ver artes individuais do grupo")
+        }
+        if (expanded) {
+            for (member in members) {
+                Text(member.name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                SaintArtwork(assets, member, fallback = null)
+            }
+        }
+    }
+}
+
+private fun readSaintArtwork(assets: AssetManager): SaintArtworkIndex? = try {
+    assets.open(SaintArtworkIndex.ROOT + "indice.tsv").reader(Charsets.UTF_8)
+        .use(SaintArtworkIndex::read)
+} catch (_: IOException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+@Composable
+private fun SaintArtwork(assets: AssetManager, art: SaintArtworkIndex.Art?, fallback: Int?) {
+    // A chave evita manter o bitmap anterior ao mudar a data ou o membro em exibição.
+    key(art?.id) {
+        val bitmap by produceState<Bitmap?>(null, assets) {
+            if (art != null) value = withContext(Dispatchers.IO) {
+                try {
+                    val bytes = art.readBytes(assets.open(SaintArtworkIndex.ROOT + art.file))
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                } catch (_: IOException) {
+                    null
+                }
+            }
+        }
+        val loaded = bitmap
+        val frame = Modifier.fillMaxWidth().aspectRatio(448f / 290f).clip(MaterialTheme.shapes.large)
+        if (loaded != null && art != null) {
+            val pixels = remember(loaded) { loaded.asImageBitmap() }
+            // O nome da celebração ou do membro já é anunciado pelo título adjacente.
+            Image(pixels, null, frame.testTag("atrio-saint-art-${art.id}"), contentScale = ContentScale.Crop)
+        } else if (fallback != null) {
+            Image(painterResource(fallback), null, frame.testTag("atrio-saint-season-art"), contentScale = ContentScale.Crop)
         }
     }
 }
