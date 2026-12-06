@@ -1247,16 +1247,70 @@ class AtrioNavigationPreviewEmulatorUiTest {
         assertTrue(publish.top > mural.bottom && publish.right == mural.right)
         compose.onNodeWithContentDescription("Abrir Santo do Dia").performClick()
         compose.onNodeWithText("São Francisco de Assis, religioso").assertExists()
+        waitFor("atrio-saint-art-205-sao-francisco-de-assis")
+        compose.onNodeWithTag("atrio-saint-art-205-sao-francisco-de-assis").assertIsDisplayed()
         compose.onNodeWithText("História").assertExists()
         compose.onNodeWithText("Para refletir").assertExists()
         compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 2, 10) }
         compose.onNodeWithText("10 de fevereiro de 2027").assertExists()
         compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
         compose.onNodeWithText("São Francisco de Assis, religioso").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-saint-art-205-sao-francisco-de-assis").assertDoesNotExist()
+        waitFor("atrio-saint-devotional")
+        compose.onNodeWithTag("atrio-saint-liturgical-title").assertTextEquals("Quarta-feira de Cinzas")
+        compose.onNodeWithText("Santa Escolástica").assertExists()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 25) }
+        waitFor("atrio-saint-devotional")
+        compose.onNodeWithTag("atrio-saint-liturgical-title").assertTextEquals("Natal do Senhor")
+        compose.onNodeWithText("Santa Anastásia de Sírmio").assertExists()
+        waitFor("atrio-saint-art-167-santa-anastasia-de-sirmio")
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 6, 5) }
+        waitFor("atrio-saint-art-094-imaculado-coracao-da-bem-aventurada-virgem-maria")
+        waitFor("atrio-saint-art-089-sao-bonifacio")
+        compose.onNodeWithText("Celebração principal · Dia de semana").assertExists()
+        compose.onNodeWithTag("atrio-saint-devotional").assertDoesNotExist()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 7, 29) }
+        waitFor("atrio-saint-art-132-santos-marta-maria-e-lazaro")
+        compose.onNodeWithTag("atrio-saint-art-135-sao-lazaro").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-saint-group").performScrollTo().performClick()
+        waitFor("atrio-saint-art-135-sao-lazaro")
+        compose.onNodeWithTag("atrio-saint-art-135-sao-lazaro").performScrollTo().assertIsDisplayed()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 2, 29) }
+        waitFor("atrio-saint-art-169-santo-augusto-chapdelaine")
+        compose.onNodeWithText("Santo Augusto Chapdelaine").assertExists()
+        compose.onNodeWithTag("atrio-saint-tempo-liturgico").assertExists()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 3, 1) }
+        compose.onNodeWithTag("atrio-saint-celebracao-tematica").assertTextEquals("Quarta-feira de Cinzas")
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 10, 4) }
+        waitFor("atrio-saint-art-205-sao-francisco-de-assis")
+        compose.onNodeWithText("São Francisco de Assis").assertExists()
+
         compose.onNodeWithTag("atrio-saint-back").performClick()
         compose.onNodeWithTag("atrio-saint-screen").assertDoesNotExist()
         compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
         assertEquals(publish, bounds("atrio-home-publish"))
+    }
+
+    @Test fun calendarShowsRecurringHighlightsAfterLastDetailedEdition() {
+        compose.setContent {
+            AtrioTheme {
+                BrazilianLiturgicalCalendarDialog(onClose = {}, today = java.time.LocalDate.of(2028, 2, 29))
+            }
+        }
+        compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Fevereiro de 2028")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Santo em destaque · Santo Augusto Chapdelaine")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Próximo").performClick()
+        compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Março de 2028")
+        compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
     }
 
     @Test fun feedControlsStackWithoutOverlapAtTwoHundredPercent() {
