@@ -79,7 +79,7 @@ def reserve_once(env, *, getter=None, post=post_reservation, clock=time.time, id
             "RESERVATION_IDENTITY_MISSING")
     started = int(clock())
     require(started < context["expires"], "RESERVATION_EXPIRED")
-    if env.get("QA_ROUND") in ("61", "62", "63", "64", "65", "66", "67", "68", "69", "70"):
+    if env.get("QA_ROUND") in ("61", "62", "63", "64", "65", "66", "67", "68", "69", "70", "71"):
         ready_until = env.get("QA_READY_UNTIL", "")
         require(re.fullmatch(r"[1-9][0-9]{8,11}", ready_until) and started < int(ready_until),
                 "SIGNER_READINESS_EXPIRED")
