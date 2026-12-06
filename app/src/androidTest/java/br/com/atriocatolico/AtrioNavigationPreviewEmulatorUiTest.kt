@@ -1278,10 +1278,39 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-saint-group").performScrollTo().performClick()
         waitFor("atrio-saint-art-135-sao-lazaro")
         compose.onNodeWithTag("atrio-saint-art-135-sao-lazaro").performScrollTo().assertIsDisplayed()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 2, 29) }
+        waitFor("atrio-saint-art-169-santo-augusto-chapdelaine")
+        compose.onNodeWithText("Santo Augusto Chapdelaine").assertExists()
+        compose.onNodeWithTag("atrio-saint-tempo-liturgico").assertExists()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 3, 1) }
+        compose.onNodeWithTag("atrio-saint-celebracao-tematica").assertTextEquals("Quarta-feira de Cinzas")
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 10, 4) }
+        waitFor("atrio-saint-art-205-sao-francisco-de-assis")
+        compose.onNodeWithText("São Francisco de Assis").assertExists()
+
         compose.onNodeWithTag("atrio-saint-back").performClick()
         compose.onNodeWithTag("atrio-saint-screen").assertDoesNotExist()
         compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
         assertEquals(publish, bounds("atrio-home-publish"))
+    }
+
+    @Test fun calendarShowsRecurringHighlightsAfterLastDetailedEdition() {
+        compose.setContent {
+            AtrioTheme {
+                BrazilianLiturgicalCalendarDialog(onClose = {}, today = java.time.LocalDate.of(2028, 2, 29))
+            }
+        }
+        compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Fevereiro de 2028")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Santo em destaque · Santo Augusto Chapdelaine")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Próximo").performClick()
+        compose.onNodeWithTag("atrio-liturgical-month").assertTextEquals("Março de 2028")
+        compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
     }
 
     @Test fun feedControlsStackWithoutOverlapAtTwoHundredPercent() {

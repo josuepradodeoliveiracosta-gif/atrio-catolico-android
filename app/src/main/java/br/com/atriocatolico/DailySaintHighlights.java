@@ -49,12 +49,20 @@ final class DailySaintHighlights {
     }
 
     Entry forDay(LocalDate date, BrazilianLiturgicalObservances.DateEntry liturgy, SaintArtworkIndex v2) {
-        if (liturgy == null || v2 == null || !date.equals(liturgy.date) ||
-            (date.getYear() != 2026 && date.getYear() != 2027)) return null;
-        if (v2.forTitle(liturgy.primary.title) != null) return null;
+        Entry highlight = forDate(date);
+        if (liturgy == null) return highlight;
+        if (!date.equals(liturgy.date)) return null;
+        if (highlight == null || !highlight.reuse || v2 == null) return highlight;
+        var fixedArt = v2.forTitle(highlight.artworkTitle);
+        if (fixedArt == null) return highlight;
+        if (v2.forTitle(liturgy.primary.title) == fixedArt) return null;
         for (var option : liturgy.alternatives) {
-            if (v2.forTitle(option.title) != null) return null;
+            if (v2.forTitle(option.title) == fixedArt) return null;
         }
+        return highlight;
+    }
+
+    Entry forDate(LocalDate date) {
         return byDay.get(MonthDay.from(date));
     }
 

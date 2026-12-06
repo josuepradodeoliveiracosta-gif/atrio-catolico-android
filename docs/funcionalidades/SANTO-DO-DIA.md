@@ -19,10 +19,17 @@ A arte é decorativa para o TalkBack, que anuncia o título de cada celebração
 
 Para reproduzir o empacotamento, use `python3 scripts/gerar_vitrais_santo_dia.py /caminho/da-colecao-v2.zip` com Pillow 13.0.0 e libwebp 1.6.0. O gerador valida o SHA-256 da edição, o vínculo de cada ocorrência com o calendário publicado e o acesso às 276 peças. Usa WebP em 448 × 290 e pacotes pequenos com um índice de intervalos.
 
-## Destaque devocional todos os dias (2026–2027)
+## Cobertura inicial do destaque devocional (2026–2027, histórico)
 
 Nos 196 dias de 2026 e 198 dias de 2027 sem uma celebração com arte V2, o **Santo em destaque** aparece separado da **Liturgia do dia**. Ele não é uma memória obrigatória ou facultativa e não altera o calendário. Se já há uma celebração com imagem, inclusive facultativa, o destaque complementar não aparece.
 
 A seleção acompanha o dia/mês da mesma data civil local. Das 394 ocorrências complementares, 60 reaproveitam uma arte V2 e 334 usam 168 vitrais novos, criados a partir da referência visual do São Francisco da V2. Os novos textos são sínteses factuais com reflexões originais e fontes individuais, sobretudo a série [Santo do Dia do Vatican News](https://www.vaticannews.va/pt/santo-do-dia.html). São ilustrações devocionais, não retratos históricos. O conteúdo funciona offline; abrir uma fonte é opcional.
 
 Para empacotar os vitrais, use `python3 scripts/gerar_destaques_santo_dia.py /caminho/das/pranchas` com NumPy e Pillow. As 19 pranchas em grade 3 × 3 seguem a ordem das entradas N no índice, por dia/mês. O gerador rejeita grades ambíguas e arte repetida. Os testes verificam a cobertura dos 730 dias e preservação da liturgia.
+
+
+## Santoral permanente
+
+O Calendário Litúrgico e a tela Santo do Dia compartilham a mesma base. O arquivo `destaques.tsv` tem uma entrada por mês e dia (366 com 29/02). A história, a reflexão e o vitral são resolvidos sem depender do ano. As tabelas litúrgicas de 2026/2027 mantêm suas celebrações e datas; a tela evita duplicar uma memória já mostrada e distingue a devoção quando o destaque é diferente. Onde não há edição detalhada, o app usa o calendário temático calculado para o ano real, sem apresentar essa visão como edição oficial completa.
+
+As 168 artes devocionais anteriores conservam seus IDs e pacotes. Os novos vitrais de 29/02 (Santo Augusto Chapdelaine) e 17/05 (São Pascoal Bailão) ficam no pacote adicional. Para regenerar a coleção, use as pranchas anteriores e os recortes `extra-02-29.png` e `extra-05-17.png`.

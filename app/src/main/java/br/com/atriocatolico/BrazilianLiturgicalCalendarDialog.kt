@@ -23,9 +23,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val firstMonth = YearMonth.of(2026, 1)
-private val lastMonth = YearMonth.of(2027, 12)
+private val lastDetailedYear = 2027
+private val lastMonth = YearMonth.of(9999, 12)
 private val brazilLocale = Locale.forLanguageTag("pt-BR")
 private val calendarDateFormatter = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", brazilLocale)
 
@@ -42,8 +45,12 @@ internal fun BrazilianLiturgicalCalendarDialog(
     var todayJump by rememberSaveable { mutableIntStateOf(0) }
     val selected = YearMonth.of(year, month)
     val annualEntries = rememberBrazilCalendarYear(year)
-    val entries = remember(annualEntries, selected) {
-        annualEntries?.subList(selected.atDay(1).dayOfYear - 1, selected.atEndOfMonth().dayOfYear)
+    val days = remember(selected) { (1..selected.lengthOfMonth()).map(selected::atDay) }
+    val assets = LocalContext.current.assets
+    val santoral by produceState<Pair<DailySaintHighlights?, SaintArtworkIndex?>?>(null, assets) {
+        value = withContext(Dispatchers.IO) {
+            readHighlights(assets) to readSaintArtwork(assets, SaintArtworkIndex.ROOT)
+        }
     }
     fun select(value: YearMonth) {
         year = value.year
@@ -58,7 +65,8 @@ internal fun BrazilianLiturgicalCalendarDialog(
                 TextButton(onClick = onClose, modifier = Modifier.align(Alignment.End)) { Text("Fechar") }
                 Text("Calendário litúrgico", Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall)
-                Text("Santos e celebrações do rito romano no Brasil · 2026–2027",
+                Text(if (annualEntries != null) "Santos e celebrações do rito romano no Brasil"
+                    else "Santoral permanente e tempos litúrgicos · sem edição detalhada deste ano",
                     style = MaterialTheme.typography.bodyMedium)
                 Row(
                     Modifier.fillMaxWidth(),
@@ -82,9 +90,7 @@ internal fun BrazilianLiturgicalCalendarDialog(
                     Modifier.padding(vertical = 8.dp).semantics { heading() }.testTag("atrio-liturgical-month"),
                     style = MaterialTheme.typography.titleLarge,
                 )
-                if (entries == null) {
-                    Text("Não foi possível abrir os dados deste ano.", style = MaterialTheme.typography.bodyMedium)
-                } else key(selected, scrollToToday, todayJump) {
+                key(selected, scrollToToday, todayJump) {
                     val first = if (scrollToToday && selected == currentMonth) today.dayOfMonth - 1 else 0
                     LazyColumn(
                         modifier = Modifier.weight(1f).testTag("atrio-liturgical-days"),
@@ -92,8 +98,10 @@ internal fun BrazilianLiturgicalCalendarDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(bottom = 16.dp),
                     ) {
-                        items(entries, key = { it.date.toEpochDay() }) { entry ->
-                            LiturgicalCalendarDateCard(entry, today == entry.date)
+                        items(days, key = { it.toEpochDay() }) { date ->
+                            val entry = annualEntries?.getOrNull(date.dayOfYear - 1)
+                            val highlight = santoral?.first?.forDay(date, entry, santoral?.second)
+                            LiturgicalCalendarDateCard(date, entry, highlight, today == date)
                         }
                     }
                 }
@@ -103,11 +111,16 @@ internal fun BrazilianLiturgicalCalendarDialog(
 }
 
 @Composable
-private fun LiturgicalCalendarDateCard(entry: BrazilianLiturgicalObservances.DateEntry, today: Boolean) {
+private fun LiturgicalCalendarDateCard(
+    date: LocalDate,
+    entry: BrazilianLiturgicalObservances.DateEntry?,
+    highlight: DailySaintHighlights.Entry?,
+    today: Boolean,
+) {
     val colors = MaterialTheme.colorScheme
-    val dateLabel = entry.date.format(calendarDateFormatter).replaceFirstChar { it.titlecase(brazilLocale) }
+    val dateLabel = date.format(calendarDateFormatter).replaceFirstChar { it.titlecase(brazilLocale) }
     Card(
-        Modifier.fillMaxWidth().testTag("atrio-liturgical-date-${entry.date}"),
+        Modifier.fillMaxWidth().testTag("atrio-liturgical-date-${date}"),
         colors = CardDefaults.cardColors(
             containerColor = if (today) colors.primaryContainer else colors.surfaceVariant,
             contentColor = if (today) colors.onPrimaryContainer else colors.onSurfaceVariant,
@@ -116,16 +129,25 @@ private fun LiturgicalCalendarDateCard(entry: BrazilianLiturgicalObservances.Dat
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(if (today) "Hoje · $dateLabel" else dateLabel, Modifier.semantics { heading() },
                 style = MaterialTheme.typography.labelLarge)
-            Text(entry.primary.title, style = MaterialTheme.typography.titleMedium)
-            if (entry.primary.rank != BrazilianLiturgicalObservances.Rank.WEEKDAY &&
-                entry.primary.rank != BrazilianLiturgicalObservances.Rank.SUNDAY
-            ) {
-                Text(entry.primary.rank.label, style = MaterialTheme.typography.labelMedium)
+            if (entry != null) {
+                Text(entry.primary.title, style = MaterialTheme.typography.titleMedium)
+                if (entry.primary.rank != BrazilianLiturgicalObservances.Rank.WEEKDAY &&
+                    entry.primary.rank != BrazilianLiturgicalObservances.Rank.SUNDAY
+                ) {
+                    Text(entry.primary.rank.label, style = MaterialTheme.typography.labelMedium)
+                }
+                for (alternative in entry.alternatives) {
+                    HorizontalDivider(Modifier.padding(top = 4.dp))
+                    Text(alternative.title, style = MaterialTheme.typography.bodyMedium)
+                    Text(alternative.rank.label, style = MaterialTheme.typography.labelMedium)
+                }
+            } else {
+                val day = LiturgicalCalendarBR.day(date)
+                Text(day.feast.ifBlank { day.season.title }, style = MaterialTheme.typography.titleMedium)
             }
-            for (alternative in entry.alternatives) {
+            if (highlight != null) {
                 HorizontalDivider(Modifier.padding(top = 4.dp))
-                Text(alternative.title, style = MaterialTheme.typography.bodyMedium)
-                Text(alternative.rank.label, style = MaterialTheme.typography.labelMedium)
+                Text("Santo em destaque · ${highlight.title}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -133,7 +155,7 @@ private fun LiturgicalCalendarDateCard(entry: BrazilianLiturgicalObservances.Dat
 
 @Composable
 internal fun rememberBrazilCalendarYear(year: Int): List<BrazilianLiturgicalObservances.DateEntry>? {
-    if (year !in firstMonth.year..lastMonth.year) return null
+    if (year !in firstMonth.year..lastDetailedYear) return null
     val resources = LocalContext.current.resources
     return remember(resources, year) {
         val raw = if (year == 2026) R.raw.calendario_br_2026 else R.raw.calendario_br_2027

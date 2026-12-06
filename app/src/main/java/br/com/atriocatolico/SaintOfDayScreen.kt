@@ -63,7 +63,7 @@ internal fun SaintOfDayDialog(onClose: () -> Unit) {
     val artwork by produceState<DailyArtwork?>(null, assets) {
         value = withContext(Dispatchers.IO) {
             val v2 = readSaintArtwork(assets, SaintArtworkIndex.ROOT)
-            if (v2 == null) null else DailyArtwork(
+            DailyArtwork(
                 v2, readSaintArtwork(assets, DailySaintHighlights.ROOT), readHighlights(assets),
             )
         }
@@ -101,27 +101,45 @@ internal fun SaintOfDayDialog(onClose: () -> Unit) {
                     ) {
                         Text(today.format(saintDayDate), style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.testTag("atrio-saint-date"))
+                        val themeDay = LiturgicalCalendarBR.day(today)
+                        val art = when (themeDay.season) {
+                            LiturgicalCalendarBR.Season.ADVENT -> R.drawable.inicio_vitral_advento
+                            LiturgicalCalendarBR.Season.CHRISTMAS -> R.drawable.inicio_vitral_natal
+                            LiturgicalCalendarBR.Season.LENT -> R.drawable.inicio_vitral_quaresma
+                            LiturgicalCalendarBR.Season.TRIDUUM -> R.drawable.inicio_vitral_triduo
+                            LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
+                            else -> R.drawable.inicio_vitral_comum
+                        }
+                        val collection = artwork
+                        val index = collection?.v2
+                        val highlight = collection?.highlights?.forDay(today, day, index)
                         if (day == null) {
-                            Text("Ainda não há uma edição do calendário disponível para esta data.")
-                        } else {
-                            val art = when (LiturgicalCalendarBR.day(today).season) {
-                                LiturgicalCalendarBR.Season.ADVENT -> R.drawable.inicio_vitral_advento
-                                LiturgicalCalendarBR.Season.CHRISTMAS -> R.drawable.inicio_vitral_natal
-                                LiturgicalCalendarBR.Season.LENT -> R.drawable.inicio_vitral_quaresma
-                                LiturgicalCalendarBR.Season.TRIDUUM -> R.drawable.inicio_vitral_triduo
-                                LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
-                                else -> R.drawable.inicio_vitral_comum
+                            Text("Tempo litúrgico · ${themeDay.season.title}",
+                                Modifier.testTag("atrio-saint-tempo-liturgico"),
+                                style = MaterialTheme.typography.labelLarge)
+                            if (themeDay.feast.isNotBlank()) {
+                                Text(themeDay.feast, Modifier.testTag("atrio-saint-celebracao-tematica"),
+                                    style = MaterialTheme.typography.titleMedium)
                             }
-                            val collection = artwork
-                            val index = collection?.v2
-                            val highlight = collection?.highlights?.forDay(today, day, index)
+                            Text("A edição detalhada do calendário litúrgico não está disponível para este ano.",
+                                style = MaterialTheme.typography.bodyMedium)
+                            if (highlight != null) {
+                                HorizontalDivider()
+                                DailyHighlightCard(assets, collection, highlight, notes, art)
+                            }
+                        } else {
                             val primary = index?.forTitle(day.primary.title)
                             val hasOptionalArt = day.alternatives.any { index?.forTitle(it.title) != null }
                             if (highlight != null) {
-                                Text("Liturgia do dia · ${day.primary.rank.label}", Modifier.semantics { heading() },
-                                    style = MaterialTheme.typography.labelLarge)
-                                Text(day.primary.title, Modifier.testTag("atrio-saint-liturgical-title"),
-                                    style = MaterialTheme.typography.titleMedium)
+                                if (primary == null) {
+                                    Text("Liturgia do dia · ${day.primary.rank.label}", Modifier.semantics { heading() },
+                                        style = MaterialTheme.typography.labelLarge)
+                                    Text(day.primary.title, Modifier.testTag("atrio-saint-liturgical-title"),
+                                        style = MaterialTheme.typography.titleMedium)
+                                } else {
+                                    SaintDayEntry(day.primary, notes, optional = false, assets = assets,
+                                        illustration = primary, members = index?.members(primary).orEmpty(), fallback = null)
+                                }
                                 HorizontalDivider()
                                 DailyHighlightCard(assets, collection, highlight, notes, art)
                             } else SaintDayEntry(
@@ -190,12 +208,12 @@ private fun SaintDayEntry(
 }
 
 private data class DailyArtwork(
-    val v2: SaintArtworkIndex,
+    val v2: SaintArtworkIndex?,
     val highlightsArt: SaintArtworkIndex?,
     val highlights: DailySaintHighlights?,
 )
 
-private fun readHighlights(assets: AssetManager): DailySaintHighlights? = try {
+internal fun readHighlights(assets: AssetManager): DailySaintHighlights? = try {
     assets.open(DailySaintHighlights.ROOT + "destaques.tsv").reader(Charsets.UTF_8)
         .use(DailySaintHighlights::read)
 } catch (_: IOException) {
@@ -242,7 +260,7 @@ private fun DailyHighlightCard(
     }
 }
 
-private fun readSaintArtwork(assets: AssetManager, root: String): SaintArtworkIndex? = try {
+internal fun readSaintArtwork(assets: AssetManager, root: String): SaintArtworkIndex? = try {
     assets.open(root + "indice.tsv").reader(Charsets.UTF_8)
         .use(SaintArtworkIndex::read)
 } catch (_: IOException) {

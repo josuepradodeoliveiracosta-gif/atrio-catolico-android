@@ -40,38 +40,50 @@ public class DailySaintHighlightsTest {
         var editorial = artwork(DailySaintHighlights.ROOT);
         var highlights = highlights();
         var seen = new HashSet<String>();
-        int reused = 0;
         long total = 0;
-        for (int year : new int[] {2026, 2027}) {
-            var days = calendar(year);
-            assertEquals(365, days.size());
-            int filled = 0;
-            for (var day : days) {
-                var selection = highlights.forDay(day.date, day, v2);
-                boolean hasLiturgicalArt = v2.forTitle(day.primary.title) != null
-                    || day.alternatives.stream().anyMatch(e -> v2.forTitle(e.title) != null);
-                if (hasLiturgicalArt) {
-                    assertNull("Não acrescentar outro santo: " + day.date, selection);
-                    continue;
-                }
-                assertNotNull("Data sem destaque: " + day.date, selection);
-                filled++;
+        for (int year : new int[] {2026, 2027, 2028, 2031, 2100}) {
+            LocalDate start = LocalDate.of(year, 1, 1);
+            for (int i = 0; i < start.lengthOfYear(); i++) {
+                LocalDate date = start.plusDays(i);
+                var selection = highlights.forDay(date, null, v2);
+                assertNotNull("Data sem destaque: " + date, selection);
                 var art = (selection.reuse ? v2 : editorial).forTitle(selection.artworkTitle);
                 assertNotNull("Arte inexistente: " + selection.title, art);
-                if (selection.reuse) {
-                    reused++;
-                } else if (seen.add(art.id)) {
+                if (!selection.reuse && seen.add(art.id)) {
                     byte[] payload = art.readBytes(Files.newInputStream(path(DailySaintHighlights.ROOT, art.file)));
                     assertEquals("RIFF", new String(payload, 0, 4, StandardCharsets.US_ASCII));
                     assertEquals("WEBP", new String(payload, 8, 4, StandardCharsets.US_ASCII));
                     total += payload.length;
                 }
             }
-            assertEquals(year == 2026 ? 196 : 198, filled);
         }
-        assertEquals(60, reused);
-        assertEquals(168, seen.size());
+        assertEquals(170, seen.size());
         assertTrue("Limite de peso das imagens novas", total < 9L * 1024 * 1024);
+    }
+
+    @Test public void keepsFixedDatesAcrossYearsAndTreatsLeapDaySeparately() throws IOException {
+        var h = highlights();
+        assertSame(h.forDate(LocalDate.of(2026, 10, 4)), h.forDate(LocalDate.of(2031, 10, 4)));
+        assertEquals("São Francisco de Assis", h.forDate(LocalDate.of(2031, 10, 4)).title);
+        var leap = h.forDate(LocalDate.of(2028, 2, 29));
+        assertEquals("Santo Augusto Chapdelaine", leap.title);
+        assertSame(leap, h.forDate(LocalDate.of(2032, 2, 29)));
+        assertNotSame(leap, h.forDate(LocalDate.of(2029, 2, 28)));
+        assertSame(h.forDate(LocalDate.of(2028, 3, 1)), h.forDate(LocalDate.of(2029, 3, 1)));
+        assertEquals("Santo Antônio de Pádua", h.forDate(LocalDate.of(2031, 6, 13)).title);
+        assertEquals("São Pascoal Bailão", h.forDate(LocalDate.of(2031, 5, 17)).title);
+    }
+
+    @Test public void avoidsOnlyDuplicatesAndPreservesDifferentLiturgicalArt() throws IOException {
+        var h = highlights();
+        var v2 = artwork(SaintArtworkIndex.ROOT);
+        LocalDate date = LocalDate.of(2027, 6, 5);
+        var day = calendar(2027).get(date.getDayOfYear() - 1);
+        assertNull(h.forDay(date, day, v2)); // A memória facultativa já mostra São Bonifácio.
+        LocalDate dec = LocalDate.of(2026, 12, 27);
+        var family = calendar(2026).get(dec.getDayOfYear() - 1);
+        assertEquals("Sagrada Família de Jesus, Maria e José", family.primary.title);
+        assertSame(h.forDate(dec), h.forDay(dec, family, v2));
     }
 
     @Test public void christmasKeepsItsTitleAndHighlightsAnastasiaSeparately() throws IOException {

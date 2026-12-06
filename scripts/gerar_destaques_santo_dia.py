@@ -11,6 +11,7 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'app/src/main/assets/santo-do-dia-destaques'
 PACK_LIMIT = 246_000
+EXTRAS = ("02-29", "05-17")
 
 
 def grid_edges(score):
@@ -60,10 +61,30 @@ def main():
     args = p.parse_args()
     rows = [l.split("\t") for l in (ASSETS/"destaques.tsv").read_text(encoding="utf-8").splitlines()
             if l and not l.startswith("#")]
-    rows = sorted(row for row in rows if row[1] == 'N')
+    extras = {row[0]: row for row in rows if row[1] == "N" and row[0] in EXTRAS}
+    rows = sorted(row for row in rows if row[1] == "N" and row[0] not in EXTRAS)
     packs = [bytearray()]
     manifest = ['# Arte devocional por nome, não por data litúrgica.']
     seen = set()
+    def append_art(row, tile, ordinal):
+        md,kind,key,name,*_ = row
+        assert name == key
+        noaccent = unicodedata.normalize('NFKD',name).encode('ascii','ignore').decode().lower()
+        art_id = f'{ordinal:03}-' + re.sub(r"[^a-z0-9]+","-",noaccent).strip("-")
+        frame=ImageOps.fit(tile.convert("RGB"),(448,290),method=Image.Resampling.LANCZOS)
+        out=io.BytesIO()
+        frame.save(out,'WEBP',quality=74,method=6)
+        data=out.getvalue()
+        if data in seen or not 12<len(data)<=160_000:
+            raise ValueError(f"Foto inválida ou repetida: {md}")
+        seen.add(data)
+        if len(packs[-1])+len(data)>PACK_LIMIT:
+            packs.append(bytearray())
+        start=len(packs[-1])
+        packs[-1].extend(data)
+        manifest.append(f"A\t{art_id}\t{len(packs)-1:02}\t{start}\t{len(data)}\t{name}")
+        manifest.append(f"T\t{name}\t{art_id}")
+
     for i in range(0,len(rows),9):
         n = i//9
         f = args.pranchas/f'prancha-{n:02}.png'
@@ -76,27 +97,20 @@ def main():
             print(n, confidence)
             continue
         for pos, (row, tile) in enumerate(zip(rows[i:i+9],images)):
-            md,kind,key,name,*_ = row
-            assert name == key
-            noaccent = unicodedata.normalize('NFKD',name).encode('ascii','ignore').decode().lower()
-            art_id = f'{i + pos + 1:03}-' + re.sub(r"[^a-z0-9]+","-",noaccent).strip("-")
-            frame=ImageOps.fit(tile.convert("RGB"),(448,290),method=Image.Resampling.LANCZOS)
-            out=io.BytesIO()
-            frame.save(out,'WEBP',quality=74,method=6)
-            data=out.getvalue()
-            if data in seen or not 12<len(data)<=160_000:
-                raise ValueError(f"Foto inválida ou repetida: {md}")
-            seen.add(data)
-            if len(packs[-1])+len(data)>PACK_LIMIT:
-                packs.append(bytearray())
-            start=len(packs[-1])
-            packs[-1].extend(data)
-            manifest.append(f"A\t{art_id}\t{len(packs)-1:02}\t{start}\t{len(data)}\t{name}")
-            manifest.append(f"T\t{name}\t{art_id}")
+            append_art(row, tile, i + pos + 1)
+    if not args.verificar:
+        packs.append(bytearray())  # extensão isolada; evita reempacotar os 168 retratos anteriores
+    for ordinal, md in enumerate(EXTRAS, start=169):
+        f = args.pranchas / f"extra-{md}.png"
+        if args.verificar:
+            print(md, "disponível" if f.is_file() else "pendente")
+            continue
+        with Image.open(f) as tile:
+            append_art(extras[md], tile, ordinal)
     if args.verificar:
         return
-    if len(seen)!=len(rows) or len(rows)!=168:
-        raise ValueError("O conjunto completo precisa de 168 artes")
+    if len(seen) != 170 or len(rows) != 168 or len(extras) != len(EXTRAS):
+        raise ValueError("O conjunto completo precisa de 170 artes")
     args.dest.mkdir(parents=True,exist_ok=True)
     stale=set(args.dest.glob("v2-*.bin"))-{args.dest/f"v2-{i:02}.bin" for i in range(len(packs))}
     if stale:raise ValueError("Use uma pasta limpa para gerar a edição")
