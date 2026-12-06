@@ -33,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.InputMode
@@ -47,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,28 +161,11 @@ internal fun CommunityNewsFeedV2(
         reading.requestScrollToItem(if (showWelcome) 1 else 0)
     }
     val saintContent = rememberSaintHomeContent()
-    val today = LocalLiturgicalDate.current
-    val primaryTitle = saintContent.day?.primary?.title
-    val liturgyPreview = remember(today, primaryTitle) {
-        DailyHomePreview.teaser(DailyHomePreview.liturgyIntro(today, primaryTitle))
-    }
-    val saintPreview = remember(saintContent) { DailyHomePreview.teaser(saintContent.history) }
-    var heldDailyPreviews by remember(uid, today) { mutableStateOf<Pair<String?, String?>?>(null) }
-    val visibleDailyPreviews = heldDailyPreviews ?: (liturgyPreview to saintPreview)
     val inputMode = LocalInputModeManager.current
     var restoreDailyKeyboardFocus by rememberSaveable(uid) { mutableStateOf(false) }
     val openDaily = { reader: DailyHomeReader ->
-        // If the local santoral is still loading, don't insert its balloon above the
-        // anchor during this read or upon close. Let the next feed scroll refresh it.
-        if (saintContent.artwork == null) heldDailyPreviews = visibleDailyPreviews
         restoreDailyKeyboardFocus = inputMode.inputMode == InputMode.Keyboard
         dailyReader = reader
-    }
-    LaunchedEffect(reading, dailyReader, heldDailyPreviews) {
-        if (dailyReader == null && heldDailyPreviews != null) {
-            snapshotFlow { reading.isScrollInProgress }.first { it }
-            heldDailyPreviews = null
-        }
     }
     val closeDaily = {
         // A touch did not move keyboard focus. Requesting it now can scroll the feed.
@@ -228,8 +209,6 @@ internal fun CommunityNewsFeedV2(
                         muralAlertReady = muralAlertReady,
                         onSaintOfDay = { openDaily(DailyHomeReader.SAINT) },
                         onDailyLiturgy = { openDaily(DailyHomeReader.LITURGY) },
-                        liturgyPreview = visibleDailyPreviews.first,
-                        saintPreview = visibleDailyPreviews.second,
                         liturgyFocus = liturgyFocus,
                         saintFocus = saintFocus,
                     )

@@ -1278,40 +1278,53 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
     }
 
-    @Test fun dailyPreviewLeadsToSameTextAndPanelKeepsFeedPosition() {
+    @Test fun dailyShortcutsWithoutPreviewKeepFeedPosition() {
         val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
         val reading = LazyListState(0, 12)
+        val dark = mutableStateOf(false)
+        val fontScale = mutableStateOf(1f)
         val liturgyParagraph = requireNotNull(DailyHomePreview.liturgyIntro(date.value, "Domingo II do Advento"))
-        val saintParagraph = "São Francisco aprendeu a viver com simplicidade. Sua história inspira gestos de cuidado e fraternidade."
-        val liturgyTeaser = requireNotNull(DailyHomePreview.teaser(liturgyParagraph))
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            AtrioTheme {
-                val density = LocalDensity.current.density
-                CompositionLocalProvider(LocalLiturgicalDate provides date.value, LocalDensity provides Density(density, 1f)) {
-                    val saint = rememberSaintHomeContent()
-                    var open by rememberSaveable { mutableStateOf(false) }
-                    LazyColumn(Modifier.fillMaxSize(), state = reading) {
-                        item {
-                            FeedVisualHeader(onPublish = {}, onMural = {}, onSaintOfDay = {},
-                                onDailyLiturgy = { open = true },
-                                saintPreview = DailyHomePreview.teaser(saint.history ?: saintParagraph),
-                                liturgyPreview = DailyHomePreview.teaser(
-                                    DailyHomePreview.liturgyIntro(date.value, saint.day?.primary?.title)),
-                            )
+            val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+            val night = if (dark.value) android.content.res.Configuration.UI_MODE_NIGHT_YES
+                else android.content.res.Configuration.UI_MODE_NIGHT_NO
+            config.uiMode = (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalConfiguration provides config) {
+                AtrioTheme {
+                    val density = LocalDensity.current.density
+                    CompositionLocalProvider(LocalLiturgicalDate provides date.value,
+                        LocalDensity provides Density(density, fontScale.value)) {
+                        var open by rememberSaveable { mutableStateOf(false) }
+                        LazyColumn(Modifier.fillMaxSize(), state = reading) {
+                            item {
+                                FeedVisualHeader(onPublish = {}, onMural = {}, onSaintOfDay = {},
+                                    onDailyLiturgy = { open = true },
+                                )
+                            }
+                            items(20) { Text("Publicação de teste $it", Modifier.height(72.dp)) }
                         }
-                        items(20) { Text("Publicação de teste $it", Modifier.height(72.dp)) }
+                        if (open) DailyLiturgyDialog { open = false }
                     }
-                    if (open) DailyLiturgyDialog { open = false }
                 }
             }
         }
         val book = compose.onNodeWithTag("atrio-feed-liturgy")
-        book.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, liturgyTeaser))
-        val bubble = compose.onNodeWithTag("atrio-liturgy-preview", useUnmergedTree = true)
-        assertTrue(bubble.fetchSemanticsNode().boundsInRoot.bottom <= book.fetchSemanticsNode().boundsInRoot.top)
+        val halo = compose.onNodeWithTag("atrio-feed-saint")
+        fun assertNoPreviews() {
+            compose.onNodeWithTag("atrio-liturgy-preview", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithTag("atrio-saint-preview", useUnmergedTree = true).assertDoesNotExist()
+            book.assertContentDescriptionEquals("Abrir Liturgia do Dia")
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+            halo.assertContentDescriptionEquals("Abrir Santo do Dia")
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        }
+        assertNoPreviews()
+        val headerTop = compose.onNodeWithTag("atrio-feed-header").fetchSemanticsNode().boundsInRoot.top
+        assertTrue("O cabeçalho não reserva altura para os balões",
+            kotlin.math.abs(headerTop - book.fetchSemanticsNode().boundsInRoot.top) <= 1f)
         val initialPosition = compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset }
-        capture("10-previas-paineis")
+        capture("10-inicio-sem-baloes")
         book.performClick()
         compose.onNodeWithTag("atrio-liturgy-introduction").assertTextEquals(liturgyParagraph)
         val panel = compose.onNodeWithTag("atrio-liturgy-screen").fetchSemanticsNode().boundsInWindow
@@ -1334,8 +1347,17 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-liturgy-screen").assertDoesNotExist()
         assertEquals(initialPosition, compose.runOnIdle { reading.firstVisibleItemIndex to reading.firstVisibleItemScrollOffset })
         compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 7) }
-        bubble.assertDoesNotExist()
+        assertNoPreviews()
         book.assertIsDisplayed()
+        for ((nightMode, scale) in listOf(false to 2f, true to 1f, true to 2f)) {
+            compose.runOnIdle { dark.value = nightMode; fontScale.value = scale }
+            assertNoPreviews()
+            book.assertIsDisplayed()
+            halo.assertIsDisplayed()
+            compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
+        }
+        capture("10b-inicio-escuro-fonte-ampliada")
     }
 
     @Test fun liturgyReferencesAndDateLoadInAirplaneMode() {
