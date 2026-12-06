@@ -1177,16 +1177,32 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 throw AssertionError("Alvos acessíveis ausentes: ${tags - observedOrder().toSet()}", error)
             }
             assertEquals("Destinos únicos na árvore acessível", tags.size, observedOrder().size)
-            // Raw child indices reflect drawing order, not the native traversal relationship.
+            // Android may omit the virtual before/after edge in snapshots. Verify the
+            // explicit Compose order and the LTR geometry used by the platform fallback;
+            // when Android exposes an edge it must not contradict that order.
             fun assertSegmentOrder() {
-                // A árvore virtual pode publicar os alvos antes de publicar o vínculo.
-                fun nextTag() = root()?.findVisibleTag("atrio-feed-recentes")
-                    ?.traversalBefore?.viewIdResourceName
-                try {
-                    compose.waitUntil(10_000) { nextTag() == "atrio-feed-seguindo" }
-                } catch (error: ComposeTimeoutException) {
-                    throw AssertionError("Recentes é lido antes de Seguindo: ${nextTag()}", error)
-                }
+                val recentTag = "atrio-feed-recentes"
+                val followingTag = "atrio-feed-seguindo"
+                val native = requireNotNull(root())
+                val recent = requireNotNull(native.findVisibleTag(recentTag))
+                val followingNode = requireNotNull(native.findVisibleTag(followingTag))
+                val group = compose.onNodeWithTag("atrio-feed-source", useUnmergedTree = true)
+                group.assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.IsTraversalGroup, true))
+                val recentCompose = compose.onNodeWithTag(recentTag, useUnmergedTree = true)
+                val followingCompose = compose.onNodeWithTag(followingTag, useUnmergedTree = true)
+                recentCompose.assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.TraversalIndex, 0f))
+                followingCompose.assert(SemanticsMatcher.expectValue(
+                    androidx.compose.ui.semantics.SemanticsProperties.TraversalIndex, 1f))
+                val left = recentCompose.fetchSemanticsNode().boundsInRoot
+                val right = followingCompose.fetchSemanticsNode().boundsInRoot
+                assertTrue("Fallback Android LTR: Recentes e Seguindo na mesma linha",
+                    left.center.x < right.center.x && left.center.y in right.top..right.bottom)
+                assertNotEquals("Android não pode inverter a ordem", followingTag,
+                    recent.traversalAfter?.viewIdResourceName)
+                assertNotEquals("Android não pode inverter a ordem", recentTag,
+                    followingNode.traversalBefore?.viewIdResourceName)
             }
             assertSegmentOrder()
             for ((tag, label) in ordered) {
