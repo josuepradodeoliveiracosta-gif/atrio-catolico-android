@@ -54,7 +54,10 @@ internal const val MURAL_ALERT_MOTION_MS = 320
 private fun interpolateMuralStops(stops: FloatArray, progress: Float): Float {
     val position = progress.coerceIn(0f, 1f) * stops.lastIndex
     val index = position.toInt().coerceAtMost(stops.lastIndex - 1)
-    return stops[index] + (stops[index + 1] - stops[index]) * (position - index)
+    val fraction = position - index
+    val start = stops[index]
+    val delta = stops[index + 1] - start
+    return start + (delta * fraction)
 }
 
 internal fun muralAlertAngle(progress: Float) = interpolateMuralStops(muralAngleStops, progress)
