@@ -65,15 +65,16 @@ val atrioQaGeralCelularRound68 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA68"
 val atrioQaGeralCelularRound69 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA69") == "1"
 val atrioQaGeralCelularRound70 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA70") == "1"
 val atrioQaGeralCelularRound71 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA71") == "1"
+val atrioQaGeralCelularRound72 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA72") == "1"
 val atrioQaProfileV5Round =
     atrioQaGeralCelularRound64 || atrioQaGeralCelularRound65 ||
-        atrioQaGeralCelularRound66 || atrioQaGeralCelularRound67 || atrioQaGeralCelularRound68 || atrioQaGeralCelularRound69 || atrioQaGeralCelularRound70 || atrioQaGeralCelularRound71
-val atrioQaProfileV6Round = atrioQaGeralCelularRound66 || atrioQaGeralCelularRound67 || atrioQaGeralCelularRound68 || atrioQaGeralCelularRound69 || atrioQaGeralCelularRound70 || atrioQaGeralCelularRound71
-require(!atrioQaProfileV6Round || atrioQaProfileV6) { "QA66/67/68/69/70/71 exigem o Perfil V6." }
+        atrioQaGeralCelularRound66 || atrioQaGeralCelularRound67 || atrioQaGeralCelularRound68 || atrioQaGeralCelularRound69 || atrioQaGeralCelularRound70 || atrioQaGeralCelularRound71 || atrioQaGeralCelularRound72
+val atrioQaProfileV6Round = atrioQaGeralCelularRound66 || atrioQaGeralCelularRound67 || atrioQaGeralCelularRound68 || atrioQaGeralCelularRound69 || atrioQaGeralCelularRound70 || atrioQaGeralCelularRound71 || atrioQaGeralCelularRound72
+require(!atrioQaProfileV6Round || atrioQaProfileV6) { "QA66/67/68/69/70/71/72 exigem o Perfil V6." }
 require(!atrioQaProfileV6 || (atrioQaProfileV5 && atrioQaGeralBuild && !atrioQaGeralPush &&
     ((atrioQaGeralCelularPilot && !atrioQaGeralRemote && !atrioQaProfileV5Round) ||
      (atrioQaProfileV6Round && atrioQaGeralRemote && !atrioQaGeralCelularPilot)))) {
-    "Perfil V6: somente laboratório QA Geral local ou QA66/67/68/69/70/71 funcional, com V5 e sem push."
+    "Perfil V6: somente laboratório QA Geral local ou QA66/67/68/69/70/71/72 funcional, com V5 e sem push."
 }
 // O Perfil V5 funcional usa somente rodadas explicitamente admitidas e a identidade de QA.
 val atrioQaProfileV5Functional = atrioQaProfileV5Round && atrioQaProfileV5
@@ -89,23 +90,23 @@ require(!(atrioQaGeralCelularRound62 || atrioQaGeralCelularRound63 || atrioQaPro
         !atrioQaGeralCelularRoundFixture && !atrioQaGeralCelularRound43Fixture &&
         !atrioQaGeralCelularRound43NoticeLab &&
         System.getenv("ATRIO_QA_GERAL_CELULAR_APP_ID") == "1:835727158563:android:4258e81cc0ccc4df5cb096")) {
-    "QA62/63/64/65/66/67/68/69/70/71 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
+    "QA62/63/64/65/66/67/68/69/70/71/72 só aceitam o aplicativo Firebase de QA registrado e a variante funcional sem push."
 }
 require(listOf(atrioQaGeralCelularRound41, atrioQaGeralCelularRound42,
     atrioQaGeralCelularRound43, atrioQaGeralCelularRound62, atrioQaGeralCelularRound63,
     atrioQaGeralCelularRound64, atrioQaGeralCelularRound65, atrioQaGeralCelularRound66,
     atrioQaGeralCelularRound67, atrioQaGeralCelularRound68, atrioQaGeralCelularRound69,
-    atrioQaGeralCelularRound70, atrioQaGeralCelularRound71).count { it } <= 1) {
+    atrioQaGeralCelularRound70, atrioQaGeralCelularRound71, atrioQaGeralCelularRound72).count { it } <= 1) {
     "Escolha somente uma rodada de QA Geral Celular."
 }
 val atrioQaGeralCelularRound =
     atrioQaGeralCelularRound41 || atrioQaGeralCelularRound42 || atrioQaGeralCelularRound43
 val atrioQaCelularNavigation = System.getenv("ATRIO_QA_CELULAR_NAVIGATION") == "1"
 require(!(atrioQaGeralCelularRound63 || atrioQaProfileV5Round) || atrioQaCelularNavigation) {
-    "QA63/64/65/66/67/68/69/70/71 exigem a navegação de cinco abas e o Feed 2.0."
+    "QA63/64/65/66/67/68/69/70/71/72 exigem a navegação de cinco abas e o Feed 2.0."
 }
 require(!atrioQaProfileV5Round || atrioQaProfileV5Functional) {
-    "QA64/65/66/67/68/69/70/71 exigem o Perfil V5."
+    "QA64/65/66/67/68/69/70/71/72 exigem o Perfil V5."
 }
 require(!atrioQaCelularNavigation || (atrioQaGeralBuild && atrioQaGeralRemote &&
     atrioQaGeralCelularFunctional && (atrioQaGeralCelularRound || atrioQaGeralCelularRound62 ||
@@ -632,6 +633,7 @@ androidComponents {
                 atrioQaGeralCelularRound69 -> "-rodada-69"
                 atrioQaGeralCelularRound70 -> "-rodada-70"
                 atrioQaGeralCelularRound71 -> "-rodada-71"
+                atrioQaGeralCelularRound72 -> "-rodada-72"
                 atrioQaGeralCelularRound67 -> "-rodada-67"
                 atrioQaGeralCelularRound66 -> "-rodada-66"
                 atrioQaGeralCelularRound65 -> "-rodada-65"
@@ -651,6 +653,7 @@ androidComponents {
                 atrioQaGeralCelularRound69 -> 69
                 atrioQaGeralCelularRound70 -> 70
                 atrioQaGeralCelularRound71 -> 71
+                atrioQaGeralCelularRound72 -> 72
                 atrioQaGeralCelularRound67 -> 67
                 atrioQaGeralCelularRound66 -> 66
                 atrioQaGeralCelularRound65 -> 65
