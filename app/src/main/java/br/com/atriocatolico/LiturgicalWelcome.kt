@@ -49,12 +49,18 @@ internal fun welcomePreference(uid: String): MutableState<Boolean> {
 internal fun AppearanceSettings(uid: String) {
     val day = LocalLiturgicalDay.current
     var visible by welcomePreference(uid)
+    var calendarOpen by androidx.compose.runtime.saveable.rememberSaveable(uid) { mutableStateOf(false) }
+    if (calendarOpen) BrazilianLiturgicalCalendarDialog(onClose = { calendarOpen = false })
     Card(modifier = Modifier.fillMaxWidth().testTag("atrio-appearance")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Aparência", style = MaterialTheme.typography.titleLarge)
             Text("Tema litúrgico", style = MaterialTheme.typography.labelLarge)
             Text(if (day.season == Season.ATRIO) day.season.title else "${day.season.title} · automático")
             if (day.feast.isNotEmpty()) Text(day.feast)
+            TextButton(
+                onClick = { calendarOpen = true },
+                modifier = Modifier.testTag("atrio-liturgical-calendar-open"),
+            ) { Text("Calendário litúrgico e santos") }
             Text("Modo de exibição", style = MaterialTheme.typography.labelLarge)
             Text("Conforme o sistema · ${if (isSystemInDarkTheme()) "escuro" else "claro"}")
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = visible, role = Role.Switch,

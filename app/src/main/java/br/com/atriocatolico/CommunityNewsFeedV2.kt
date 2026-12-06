@@ -63,6 +63,8 @@ internal fun CommunityNewsFeedV2(
     var following by rememberSaveable(uid) { mutableStateOf(false) }
     var visibleCount by rememberSaveable(uid) { mutableStateOf(20) }
     val muralState = rememberSaveableStateHolder()
+    var saintOpen by rememberSaveable(uid) { mutableStateOf(false) }
+    if (saintOpen) SaintOfDayDialog(onClose = { saintOpen = false })
     var muralOpen by rememberSaveable(uid) { mutableStateOf(false) }
     var muralUnread by rememberSaveable(uid) { mutableStateOf(false) }
     var muralSignal by remember(db, uid) { mutableStateOf(0) }
@@ -172,6 +174,7 @@ internal fun CommunityNewsFeedV2(
                         muralUnread = muralUnread,
                         muralMotionProgress = { muralProgress.value },
                         muralAlertReady = muralAlertReady,
+                        onSaintOfDay = { saintOpen = true },
                     )
                     if (onLegacyForums != null || onLegacySaved != null) Row {
                         if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }

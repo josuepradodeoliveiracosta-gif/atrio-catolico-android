@@ -1,0 +1,365 @@
+2026-01-01	solemnity	Bem-aventurada Virgem Maria, Mãe de Deus
+2026-01-02	memorial	Santos Basilio Magno e Gregório de Nazianzo, bispos e doutores da Igreja
+2026-01-03	weekday	Sábado do Tempo do Natal	optional-memorial	Santíssimo Nome de Jesus
+2026-01-04	solemnity	Epifania do Senhor
+2026-01-05	weekday	Segunda-feira depois da Epifania
+2026-01-06	weekday	Terça-feira depois da Epifania
+2026-01-07	weekday	Quarta-feira depois da Epifania	optional-memorial	São Raimundo de Peñafort, presbítero
+2026-01-08	weekday	Quinta-feira depois da Epifania
+2026-01-09	weekday	Sexta-feira depois da Epifania
+2026-01-10	weekday	Sábado depois da Epifania
+2026-01-11	feast	Baptismo do Senhor
+2026-01-12	weekday	Segunda-feira da 1ª semana do Tempo Comum
+2026-01-13	weekday	Terça-feira da 1ª semana do Tempo Comum	optional-memorial	Santo Hilário, bispo e doutor da Igreja
+2026-01-14	weekday	Quarta-feira da 1ª semana do Tempo Comum
+2026-01-15	weekday	Quinta-feira da 1ª semana do Tempo Comum
+2026-01-16	weekday	Sexta-feira da 1ª semana do Tempo Comum
+2026-01-17	memorial	Santo Antão, abade
+2026-01-18	sunday	Domingo II do Tempo Comum
+2026-01-19	weekday	Segunda-feira da 2ª semana do Tempo Comum
+2026-01-20	weekday	Terça-feira da 2ª semana do Tempo Comum	optional-memorial	São Fabião, papa e mártir	optional-memorial	São Sebastião, mártir
+2026-01-21	memorial	Santa Inês, virgem e mártir
+2026-01-22	weekday	Quinta-feira da 2ª semana do Tempo Comum	optional-memorial	São Vicente, diácono e mártir
+2026-01-23	weekday	Sexta-feira da 2ª semana do Tempo Comum
+2026-01-24	memorial	São Francisco de Sales, bispo e doutor da Igreja
+2026-01-25	sunday	Domingo III do Tempo Comum, ou Domingo da Palavra de Deus
+2026-01-26	memorial	Santos Timóteo e Tito, bispos
+2026-01-27	weekday	Terça-feira da 3ª semana do Tempo Comum	optional-memorial	Santa Ângela Merici, virgem
+2026-01-28	memorial	São Tomás de Aquino, presbítero e doutor da Igreja
+2026-01-29	weekday	Quinta-feira da 3ª semana do Tempo Comum
+2026-01-30	weekday	Sexta-feira da 3ª semana do Tempo Comum
+2026-01-31	memorial	São João Bosco, presbítero
+2026-02-01	sunday	Domingo IV do Tempo Comum
+2026-02-02	feast	Apresentação do Senhor
+2026-02-03	weekday	Terça-feira da 4ª semana do Tempo Comum	optional-memorial	São Blaise, bispo e mártir	optional-memorial	Santo Anscário, bispo
+2026-02-04	weekday	Quarta-feira da 4ª semana do Tempo Comum
+2026-02-05	memorial	Santa Águeda, virgem e mártir
+2026-02-06	memorial	Santos Paulo Miki e Companheiros, mártires
+2026-02-07	weekday	Sábado da 4ª semana do Tempo Comum
+2026-02-08	sunday	Domingo V do Tempo Comum
+2026-02-09	weekday	Segunda-feira da 5ª semana do Tempo Comum
+2026-02-10	memorial	Santa Escolástica, virgem
+2026-02-11	weekday	Quarta-feira da 5ª semana do Tempo Comum	optional-memorial	Nossa Senhora de Lurdes
+2026-02-12	weekday	Quinta-feira da 5ª semana do Tempo Comum
+2026-02-13	weekday	Sexta-feira da 5ª semana do Tempo Comum
+2026-02-14	memorial	Santos Cirilo, monge, e Metódio, bispo
+2026-02-15	sunday	Domingo VI do Tempo Comum
+2026-02-16	weekday	Segunda-feira da 6ª semana do Tempo Comum
+2026-02-17	weekday	Terça-feira da 6ª semana do Tempo Comum	optional-memorial	Sete Santos Fundadores da Ordem dos Servitas
+2026-02-18	weekday	Quarta-feira de Cinzas
+2026-02-19	weekday	Quinta-feira depois das Cinzas
+2026-02-20	weekday	Sexta-feira depois das Cinzas
+2026-02-21	weekday	Sábado depois das Cinzas	optional-memorial	São Pedro Damião, bispo e doutor da Igreja
+2026-02-22	sunday	Domingo I da Quaresma
+2026-02-23	weekday	Segunda-feira da Semana I da Quaresma	memorial	São Policarpo, bispo e mártir
+2026-02-24	weekday	Terça-feira da Semana I da Quaresma
+2026-02-25	weekday	Quarta-feira da Semana I da Quaresma
+2026-02-26	weekday	Quinta-feira da Semana I da Quaresma
+2026-02-27	weekday	Sexta-feira da Semana I da Quaresma	optional-memorial	São Gregório de Narek, abade e doutor da Igreja
+2026-02-28	weekday	Sábado da Semana I da Quaresma
+2026-03-01	sunday	Domingo II da Quaresma
+2026-03-02	weekday	Segunda-feira da Semana II da Quaresma
+2026-03-03	weekday	Terça-feira da Semana II da Quaresma
+2026-03-04	weekday	Quarta-feira da Semana II da Quaresma	optional-memorial	São Casimiro
+2026-03-05	weekday	Quinta-feira da Semana II da Quaresma
+2026-03-06	weekday	Sexta-feira da Semana II da Quaresma
+2026-03-07	weekday	Sábado da Semana II da Quaresma	memorial	Santas Perpétua e Felicidade, mártires
+2026-03-08	sunday	Domingo III da Quaresma
+2026-03-09	weekday	Segunda-feira da Semana III da Quaresma	optional-memorial	Santa Francisca Romana, religiosa
+2026-03-10	weekday	Terça-feira da Semana III da Quaresma
+2026-03-11	weekday	Quarta-feira da Semana III da Quaresma
+2026-03-12	weekday	Quinta-feira da Semana III da Quaresma
+2026-03-13	weekday	Sexta-feira da Semana III da Quaresma
+2026-03-14	weekday	Sábado da Semana III da Quaresma
+2026-03-15	sunday	Domingo IV da Quaresma
+2026-03-16	weekday	Segunda-feira da Semana IV da Quaresma
+2026-03-17	weekday	Terça-feira da Semana IV da Quaresma	optional-memorial	São Patrício, bispo
+2026-03-18	weekday	Quarta-feira da Semana IV da Quaresma	optional-memorial	São Cirilo de Jerusalém, bispo e doutor da Igreja
+2026-03-19	solemnity	São José, esposo da Virgem Santa Maria
+2026-03-20	weekday	Sexta-feira da Semana IV da Quaresma
+2026-03-21	weekday	Sábado da Semana IV da Quaresma
+2026-03-22	sunday	Domingo V da Quaresma
+2026-03-23	weekday	Segunda-feira da Semana V da Quaresma	optional-memorial	São Turibius of Mogrovejo, bispo
+2026-03-24	weekday	Terça-feira da Semana V da Quaresma
+2026-03-25	solemnity	Anunciação do Senhor
+2026-03-26	weekday	Quinta-feira da Semana V da Quaresma
+2026-03-27	weekday	Sexta-feira da Semana V da Quaresma
+2026-03-28	weekday	Sábado da Semana V da Quaresma
+2026-03-29	sunday	Domingo de Ramos da Paixão do Senhor
+2026-03-30	weekday	Segunda-feira da Semana Santa
+2026-03-31	weekday	Terça-feira da Semana Santa
+2026-04-01	weekday	Quarta-feira da Semana Santa
+2026-04-02	weekday	Quinta-feira da Ceia do Senhor
+2026-04-03	weekday	Sexta-feira da Paixão do Senhor
+2026-04-04	weekday	Sábado Santo
+2026-04-05	solemnity	Domingo de Páscoa da Ressurreição do Senhor
+2026-04-06	solemnity	Segunda-feira na Oitava da Páscoa
+2026-04-07	solemnity	Terça-feira na Oitava da Páscoa
+2026-04-08	solemnity	Quarta-feira na Oitava da Páscoa
+2026-04-09	solemnity	Quinta-feira na Oitava da Páscoa
+2026-04-10	solemnity	Sexta-feira na Oitava da Páscoa
+2026-04-11	solemnity	Sábado na Oitava da Páscoa
+2026-04-12	sunday	Domingo II da Páscoa, ou Domingo da Divina Misericórdia
+2026-04-13	weekday	Segunda-feira da Semana II da Páscoa	optional-memorial	São Martinho I, papa e mártir
+2026-04-14	weekday	Terça-feira da Semana II da Páscoa
+2026-04-15	weekday	Quarta-feira da Semana II da Páscoa
+2026-04-16	weekday	Quinta-feira da Semana II da Páscoa
+2026-04-17	weekday	Sexta-feira da Semana II da Páscoa
+2026-04-18	weekday	Sábado da Semana II da Páscoa
+2026-04-19	sunday	Domingo III da Páscoa
+2026-04-20	weekday	Segunda-feira da Semana III da Páscoa
+2026-04-21	weekday	Terça-feira da Semana III da Páscoa	optional-memorial	Santo Anselmo, bispo e doutor da Igreja
+2026-04-22	weekday	Quarta-feira da Semana III da Páscoa
+2026-04-23	weekday	Quinta-feira da Semana III da Páscoa	optional-memorial	São Jorge, mártir	optional-memorial	Santo Adalberto, bispo e mártir
+2026-04-24	weekday	Sexta-feira da Semana III da Páscoa	optional-memorial	São Fiel de Sigmaringa, presbítero e mártir
+2026-04-25	feast	São Marcos, evangelista
+2026-04-26	sunday	Domingo IV da Páscoa
+2026-04-27	weekday	Segunda-feira da Semana IV da Páscoa
+2026-04-28	weekday	Terça-feira da Semana IV da Páscoa	optional-memorial	São Pedro Chanel, presbítero e mártir	optional-memorial	São Luís Maria Grignion de Montfort, presbítero
+2026-04-29	memorial	Santa Catarina de Siena, virgem e doutor da Igreja
+2026-04-30	weekday	Quinta-feira da Semana IV da Páscoa	optional-memorial	São Pio V, papa
+2026-05-01	weekday	Sexta-feira da Semana IV da Páscoa	optional-memorial	São José Operário
+2026-05-02	memorial	Santo Atanasio, bispo e doutor da Igreja
+2026-05-03	sunday	Domingo V da Páscoa
+2026-05-04	weekday	Segunda-feira da Semana V da Páscoa
+2026-05-05	weekday	Terça-feira da Semana V da Páscoa
+2026-05-06	weekday	Quarta-feira da Semana V da Páscoa
+2026-05-07	weekday	Quinta-feira da Semana V da Páscoa
+2026-05-08	weekday	Sexta-feira da Semana V da Páscoa
+2026-05-09	weekday	Sábado da Semana V da Páscoa
+2026-05-10	sunday	Domingo VI da Páscoa
+2026-05-11	weekday	Segunda-feira da Semana VI da Páscoa
+2026-05-12	weekday	Terça-feira da Semana VI da Páscoa	optional-memorial	Santos Nereu e Aquileu, mártires	optional-memorial	São Pancrácio, mártir
+2026-05-13	weekday	Quarta-feira da Semana VI da Páscoa	optional-memorial	Nossa Senhora de Fátima
+2026-05-14	feast	São Matias, apóstolo
+2026-05-15	weekday	Sexta-feira da Semana VI da Páscoa
+2026-05-16	weekday	Sábado da Semana VI da Páscoa
+2026-05-17	solemnity	Ascensão do Senhor
+2026-05-18	weekday	Segunda-feira da Semana VII da Páscoa	optional-memorial	São João I, papa e mártir
+2026-05-19	weekday	Terça-feira da Semana VII da Páscoa
+2026-05-20	weekday	Quarta-feira da Semana VII da Páscoa	optional-memorial	São Bernardino de Siena, presbítero
+2026-05-21	weekday	Quinta-feira da Semana VII da Páscoa	optional-memorial	Santos Cristóvão de Magalhães, presbítero, e Companheiros, mártires
+2026-05-22	weekday	Sexta-feira da Semana VII da Páscoa	optional-memorial	São Rita of Cascia, religioso
+2026-05-23	weekday	Sábado da Semana VII da Páscoa
+2026-05-24	solemnity	Domingo de Pentecostes
+2026-05-25	memorial	Bem-aventurada Virgem Maria, Mãe da Igreja
+2026-05-26	memorial	São Filipe Néri, presbítero
+2026-05-27	weekday	Quarta-feira da 8ª semana do Tempo Comum	optional-memorial	Santo Agostinho de Cantuária, bispo
+2026-05-28	weekday	Quinta-feira da 8ª semana do Tempo Comum
+2026-05-29	weekday	Sexta-feira da 8ª semana do Tempo Comum	optional-memorial	São Paulo VI, papa
+2026-05-30	weekday	Sábado da 8ª semana do Tempo Comum
+2026-05-31	solemnity	Santíssima Trindade
+2026-06-01	memorial	São Justino, mártir
+2026-06-02	weekday	Terça-feira da 9ª semana do Tempo Comum	optional-memorial	Santos Marcelino e Pedro, mártires
+2026-06-03	memorial	Santos Carlos Lwanga e Companheiros, mártires
+2026-06-04	solemnity	Santíssimo Corpo e Sangue de Cristo
+2026-06-05	memorial	São Bonifácio, bispo e mártir
+2026-06-06	weekday	Sábado da 9ª semana do Tempo Comum	optional-memorial	São Norberto, obispo
+2026-06-07	sunday	Domingo X do Tempo Comum
+2026-06-08	weekday	Segunda-feira da 10ª semana do Tempo Comum	optional-memorial	Santo Efrém, diácono e doutor da Igreja
+2026-06-09	memorial	São José de Anchieta, presbítero
+2026-06-10	weekday	Quarta-feira da 10ª semana do Tempo Comum
+2026-06-11	memorial	São Barnabé, apóstolo
+2026-06-12	solemnity	Sagrado Coração de Jesus
+2026-06-13	memorial	Imaculado Coração da Bem-aventurada Virgem Maria	memorial	Santo Antônio de Pádua, presbítero e doutor da Igreja
+2026-06-14	sunday	Domingo XI do Tempo Comum
+2026-06-15	weekday	Segunda-feira da 11ª semana do Tempo Comum
+2026-06-16	weekday	Terça-feira da 11ª semana do Tempo Comum
+2026-06-17	weekday	Quarta-feira da 11ª semana do Tempo Comum
+2026-06-18	weekday	Quinta-feira da 11ª semana do Tempo Comum
+2026-06-19	weekday	Sexta-feira da 11ª semana do Tempo Comum	optional-memorial	São Romualdo, abade
+2026-06-20	weekday	Sábado da 11ª semana do Tempo Comum
+2026-06-21	sunday	Domingo XII do Tempo Comum
+2026-06-22	weekday	Segunda-feira da 12ª semana do Tempo Comum	optional-memorial	São Paulino de Nola, bispo	optional-memorial	Santos João Fisher, bispo, e Tomás Moro, mártires
+2026-06-23	weekday	Terça-feira da 12ª semana do Tempo Comum
+2026-06-24	solemnity	Natividade de São João Batista
+2026-06-25	weekday	Quinta-feira da 12ª semana do Tempo Comum
+2026-06-26	weekday	Sexta-feira da 12ª semana do Tempo Comum
+2026-06-27	weekday	Sábado da 12ª semana do Tempo Comum	optional-memorial	São Cirilo de Alexandria, bispo e doutor da Igreja
+2026-06-28	sunday	Domingo XIII do Tempo Comum
+2026-06-29	weekday	Segunda-feira da 13ª semana do Tempo Comum
+2026-06-30	weekday	Terça-feira da 13ª semana do Tempo Comum	optional-memorial	Santos Protomártires da Igreja de Roma
+2026-07-01	weekday	Quarta-feira da 13ª semana do Tempo Comum
+2026-07-02	weekday	Quinta-feira da 13ª semana do Tempo Comum
+2026-07-03	feast	São Tomé, apóstolo
+2026-07-04	weekday	Sábado da 13ª semana do Tempo Comum	optional-memorial	Santa Isabel de Portugal
+2026-07-05	solemnity	São Pedro e São Paulo, apóstolos
+2026-07-06	weekday	Segunda-feira da 14ª semana do Tempo Comum	optional-memorial	Santa Maria Goretti, virgem e mártir
+2026-07-07	weekday	Terça-feira da 14ª semana do Tempo Comum
+2026-07-08	weekday	Quarta-feira da 14ª semana do Tempo Comum	optional-memorial	Santos Agostinho Zao Rong, presbítero, e Companheiros, mártires
+2026-07-09	memorial	Santa Paulina do Coração Agonizante de Jesus, virgem
+2026-07-10	weekday	Sexta-feira da 14ª semana do Tempo Comum
+2026-07-11	memorial	São Bento, abade
+2026-07-12	sunday	Domingo XV do Tempo Comum
+2026-07-13	weekday	Segunda-feira da 15ª semana do Tempo Comum	optional-memorial	Santo Henrique
+2026-07-14	weekday	Terça-feira da 15ª semana do Tempo Comum	optional-memorial	São Camilo de Lellis, presbítero
+2026-07-15	memorial	São Boaventura, bispo e doutor da Igreja
+2026-07-16	feast	Nossa Senhora do Carmo
+2026-07-17	memorial	Beato Inácio de Azevedo, presbítero, e companheiros, mártires
+2026-07-18	weekday	Sábado da 15ª semana do Tempo Comum
+2026-07-19	sunday	Domingo XVI do Tempo Comum
+2026-07-20	weekday	Segunda-feira da 16ª semana do Tempo Comum	optional-memorial	Santo Apolinário, bispo e mártir
+2026-07-21	weekday	Terça-feira da 16ª semana do Tempo Comum	optional-memorial	São Lourenço de Brindes, presbítero e doutor da Igreja
+2026-07-22	feast	Santa Maria Madalena
+2026-07-23	weekday	Quinta-feira da 16ª semana do Tempo Comum	optional-memorial	Santa Brígida, religiosa
+2026-07-24	weekday	Sexta-feira da 16ª semana do Tempo Comum	optional-memorial	São Charbel Makhluf, presbítero
+2026-07-25	feast	São Tiago, apóstolo
+2026-07-26	sunday	Domingo XVII do Tempo Comum
+2026-07-27	weekday	Segunda-feira da 17ª semana do Tempo Comum
+2026-07-28	weekday	Terça-feira da 17ª semana do Tempo Comum
+2026-07-29	memorial	Santos Marta, Maria e Lázaro
+2026-07-30	weekday	Quinta-feira da 17ª semana do Tempo Comum	optional-memorial	São Pedro Crisólogo, bispo e doutor da Igreja
+2026-07-31	memorial	Santo Inácio de Loiola, presbítero
+2026-08-01	memorial	Santo Afonso de Ligório, bispo e doutor da Igreja
+2026-08-02	sunday	Domingo XVIII do Tempo Comum
+2026-08-03	weekday	Segunda-feira da 18ª semana do Tempo Comum
+2026-08-04	memorial	São João Maria Vianney, presbítero
+2026-08-05	weekday	Quarta-feira da 18ª semana do Tempo Comum	optional-memorial	Dedicação da Basílica de Santa Maria Maior
+2026-08-06	feast	Transfiguração do Senhor
+2026-08-07	weekday	Sexta-feira da 18ª semana do Tempo Comum	optional-memorial	Santos Sixto II, papa, e Compañeros, mártires	optional-memorial	São Caetano, presbítero
+2026-08-08	memorial	São Domingos, presbítero
+2026-08-09	sunday	Domingo XIX do Tempo Comum
+2026-08-10	feast	São Lourenço, diácono e mártir
+2026-08-11	memorial	Santa Clara, virgem
+2026-08-12	weekday	Quarta-feira da 19ª semana do Tempo Comum	optional-memorial	Santa Joana Francisca de Chantal, religiosa	optional-memorial	Santos Pontian, papa, e Hippolytus, presbítero, mártires
+2026-08-13	memorial	Santa Dulce Lopes Pontes, virgem
+2026-08-14	memorial	São Maximiliano Maria Kolbe, presbitero e mártir
+2026-08-15	weekday	Sábado da 19ª semana do Tempo Comum
+2026-08-16	solemnity	Assunção da Bem-aventurada Virgem Maria
+2026-08-17	weekday	Segunda-feira da 20ª semana do Tempo Comum
+2026-08-18	weekday	Terça-feira da 20ª semana do Tempo Comum
+2026-08-19	weekday	Quarta-feira da 20ª semana do Tempo Comum	optional-memorial	São João Eudes, presbítero
+2026-08-20	memorial	São Bernardo, abade e doutor da Igreja
+2026-08-21	memorial	São Pio X, papa
+2026-08-22	memorial	Realeza da Bem-aventurada Virgem Maria
+2026-08-23	sunday	Domingo XXI do Tempo Comum
+2026-08-24	feast	São Bartolomeu, apóstolo
+2026-08-25	weekday	Terça-feira da 21ª semana do Tempo Comum	optional-memorial	São Luis de França	optional-memorial	São José de Calasanz, presbítero
+2026-08-26	weekday	Quarta-feira da 21ª semana do Tempo Comum
+2026-08-27	memorial	Santa Mónica
+2026-08-28	memorial	Santo Agostinho, bispo e doutor da Igreja
+2026-08-29	memorial	Martírio de São João Batista
+2026-08-30	sunday	Domingo XXII do Tempo Comum
+2026-08-31	weekday	Segunda-feira da 22ª semana do Tempo Comum
+2026-09-01	weekday	Terça-feira da 22ª semana do Tempo Comum
+2026-09-02	weekday	Quarta-feira da 22ª semana do Tempo Comum
+2026-09-03	memorial	São Gregorio Magno, papa e doutor da Igreja
+2026-09-04	weekday	Sexta-feira da 22ª semana do Tempo Comum
+2026-09-05	weekday	Sábado da 22ª semana do Tempo Comum	optional-memorial	Santa Teresa de Calcutá, virgem
+2026-09-06	sunday	Domingo XXIII do Tempo Comum
+2026-09-07	weekday	Segunda-feira da 23ª semana do Tempo Comum
+2026-09-08	feast	Natividade da Bem-aventurada Virgem Maria
+2026-09-09	weekday	Quarta-feira da 23ª semana do Tempo Comum	optional-memorial	São Pedro Claver, presbítero
+2026-09-10	weekday	Quinta-feira da 23ª semana do Tempo Comum
+2026-09-11	weekday	Sexta-feira da 23ª semana do Tempo Comum
+2026-09-12	weekday	Sábado da 23ª semana do Tempo Comum	optional-memorial	Santíssimo Nome de Maria
+2026-09-13	sunday	Domingo XXIV do Tempo Comum
+2026-09-14	feast	Exaltação da Santa Cruz
+2026-09-15	memorial	Nossa Senhora das Dores
+2026-09-16	memorial	Santos Cornélio, papa, e Cipriano, bispo, mártires
+2026-09-17	weekday	Quinta-feira da 24ª semana do Tempo Comum	optional-memorial	São Hildegard of Bingen, abadessa e doutor da Igreja	optional-memorial	São Roberto Belarmino, bispo e doutor da Igreja
+2026-09-18	weekday	Sexta-feira da 24ª semana do Tempo Comum
+2026-09-19	weekday	Sábado da 24ª semana do Tempo Comum	optional-memorial	São Januário, bispo e mártir
+2026-09-20	sunday	Domingo XXV do Tempo Comum
+2026-09-21	feast	São Mateus, apóstolo e evangelista
+2026-09-22	weekday	Terça-feira da 25ª semana do Tempo Comum
+2026-09-23	memorial	São Pio de Pietrelcina, presbítero
+2026-09-24	weekday	Quinta-feira da 25ª semana do Tempo Comum
+2026-09-25	weekday	Sexta-feira da 25ª semana do Tempo Comum
+2026-09-26	weekday	Sábado da 25ª semana do Tempo Comum	optional-memorial	Santos Cosme e Damião, mártires
+2026-09-27	sunday	Domingo XXVI do Tempo Comum
+2026-09-28	weekday	Segunda-feira da 26ª semana do Tempo Comum	optional-memorial	São Venceslau, mártir	optional-memorial	Santos Lourenço Ruiz e Companheiros, mártires
+2026-09-29	feast	Santos Miguel, Gabriel e Rafael, Arcanjos
+2026-09-30	memorial	São Jerônimo, presbítero e doutor da Igreja
+2026-10-01	memorial	Santa Teresa do Menino Jesus, virgem e doutor da Igreja
+2026-10-02	memorial	Santos Anjos da Guarda
+2026-10-03	memorial	Santos André de Soveral, Ambrósio Francisco Ferro, Mateus Moreira e companheiros mártires
+2026-10-04	sunday	Domingo XXVII do Tempo Comum
+2026-10-05	memorial	São Benedito, religioso
+2026-10-06	weekday	Terça-feira da 27ª semana do Tempo Comum	optional-memorial	São Faustina Kowalska, virgem	optional-memorial	São Bruno, presbítero
+2026-10-07	memorial	Nossa Senhora do Rosário
+2026-10-08	weekday	Quinta-feira da 27ª semana do Tempo Comum
+2026-10-09	weekday	Sexta-feira da 27ª semana do Tempo Comum	optional-memorial	Santos Dionísio, bispo, e Companheiros, mártires	optional-memorial	São João Leonardo, presbítero	optional-memorial	São João Henrique Newman
+2026-10-10	weekday	Sábado da 27ª semana do Tempo Comum
+2026-10-11	sunday	Domingo XXVIII do Tempo Comum
+2026-10-12	solemnity	Nossa Senhora da Conceição Aparecida, Padroeira do Brasil
+2026-10-13	weekday	Terça-feira da 28ª semana do Tempo Comum
+2026-10-14	weekday	Quarta-feira da 28ª semana do Tempo Comum	optional-memorial	São Calixto I, papa e mártir
+2026-10-15	memorial	Santa Teresa de Jesus, virgem e doutor da Igreja
+2026-10-16	weekday	Sexta-feira da 28ª semana do Tempo Comum	optional-memorial	Santa Edviges, religiosa	optional-memorial	Santa Margarida Maria Alacoque, virgem
+2026-10-17	memorial	Santo Inácio de Antioquia, bispo e mártir
+2026-10-18	sunday	Domingo XXIX do Tempo Comum
+2026-10-19	weekday	Segunda-feira da 29ª semana do Tempo Comum	optional-memorial	Santos João de Brébeuf, Isaac Jogues, presbíteros, e companheiros, mártires	optional-memorial	São Paulo da Cruz, presbítero	optional-memorial	São Pedro de Alcântara, presbítero
+2026-10-20	weekday	Terça-feira da 29ª semana do Tempo Comum
+2026-10-21	weekday	Quarta-feira da 29ª semana do Tempo Comum
+2026-10-22	weekday	Quinta-feira da 29ª semana do Tempo Comum	optional-memorial	São João Paulo II, papa
+2026-10-23	weekday	Sexta-feira da 29ª semana do Tempo Comum	optional-memorial	São João de Capistrano, presbítero
+2026-10-24	weekday	Sábado da 29ª semana do Tempo Comum	optional-memorial	Santo Antônio Maria Claret, bispo
+2026-10-25	sunday	Domingo XXX do Tempo Comum
+2026-10-26	weekday	Segunda-feira da 30ª semana do Tempo Comum
+2026-10-27	weekday	Terça-feira da 30ª semana do Tempo Comum
+2026-10-28	feast	Santos Simão e Judas Tadeu, apóstolos
+2026-10-29	weekday	Quinta-feira da 30ª semana do Tempo Comum
+2026-10-30	weekday	Sexta-feira da 30ª semana do Tempo Comum
+2026-10-31	weekday	Sábado da 30ª semana do Tempo Comum
+2026-11-01	solemnity	Todos os Santos
+2026-11-02	solemnity	Comemoração de Todos os Fiéis Defuntos
+2026-11-03	weekday	Terça-feira da 31ª semana do Tempo Comum	optional-memorial	São Martinho de Lima, religioso
+2026-11-04	memorial	São Carlos Borromeu, bispo
+2026-11-05	weekday	Quinta-feira da 31ª semana do Tempo Comum
+2026-11-06	weekday	Sexta-feira da 31ª semana do Tempo Comum
+2026-11-07	weekday	Sábado da 31ª semana do Tempo Comum
+2026-11-08	sunday	Domingo XXXII do Tempo Comum
+2026-11-09	feast	Dedicação da Basílica do Latrão
+2026-11-10	memorial	São Leão Magno, papa e doutor da Igreja
+2026-11-11	memorial	São Martinho de Tours, bispo
+2026-11-12	memorial	São Josafá, bispo e mártir
+2026-11-13	weekday	Sexta-feira da 32ª semana do Tempo Comum
+2026-11-14	weekday	Sábado da 32ª semana do Tempo Comum
+2026-11-15	sunday	Domingo XXXIII do Tempo Comum
+2026-11-16	weekday	Segunda-feira da 33ª semana do Tempo Comum	optional-memorial	Santa Margarida da Escócia	optional-memorial	Santa Gertrudes, virgem
+2026-11-17	memorial	Santa Isabel da Hungría, religiosa
+2026-11-18	weekday	Quarta-feira da 33ª semana do Tempo Comum	optional-memorial	Dedicação das Basílicas de São Pedro e São Paulo, apóstolos
+2026-11-19	memorial	Santos Roque González, Afonso Rodríguez e João del Castillo, presbíteros e mártires
+2026-11-20	weekday	Sexta-feira da 33ª semana do Tempo Comum
+2026-11-21	memorial	Apresentação da Bem-aventurada Virgem Maria
+2026-11-22	solemnity	Nosso Senhor Jesus Cristo, Rei do Universo
+2026-11-23	weekday	Segunda-feira da 34ª semana do Tempo Comum	optional-memorial	São Clemente I, papa e mártir	optional-memorial	São Columbano, abade
+2026-11-24	memorial	Santos André Dũng Lạc, presbítero, e Companheiros, mártires
+2026-11-25	weekday	Quarta-feira da 34ª semana do Tempo Comum	optional-memorial	Santa Catarina de Alexandria, virgem e mártir
+2026-11-26	weekday	Quinta-feira da 34ª semana do Tempo Comum
+2026-11-27	weekday	Sexta-feira da 34ª semana do Tempo Comum
+2026-11-28	weekday	Sábado da 34ª semana do Tempo Comum
+2026-11-29	sunday	Domingo I do Advento
+2026-11-30	feast	Santo André, apóstolo
+2026-12-01	weekday	Terça-feira da Semana I do Advento
+2026-12-02	weekday	Quarta-feira da Semana I do Advento
+2026-12-03	memorial	São Francisco Xavier, presbítero
+2026-12-04	weekday	Sexta-feira da Semana I do Advento	optional-memorial	São João Damasceno, presbítero e doutor da Igreja
+2026-12-05	weekday	Sábado da Semana I do Advento
+2026-12-06	sunday	Domingo II do Advento
+2026-12-07	memorial	Santo Ambrósio, bispo e doutor da Igreja
+2026-12-08	solemnity	Imaculada Conceição da Bem-aventurada Virgem Maria
+2026-12-09	weekday	Quarta-feira da Semana II do Advento	optional-memorial	São João Diego
+2026-12-10	weekday	Quinta-feira da Semana II do Advento	optional-memorial	Nossa Senhora de Loreto
+2026-12-11	weekday	Sexta-feira da Semana II do Advento	optional-memorial	São Dâmaso I, papa
+2026-12-12	feast	Nossa Senhora de Guadalupe
+2026-12-13	sunday	Domingo III do Advento
+2026-12-14	memorial	São João da Cruz, presbítero e doutor da Igreja
+2026-12-15	weekday	Terça-feira da Semana III do Advento
+2026-12-16	weekday	Quarta-feira da Semana III do Advento
+2026-12-17	weekday	Féria do Advento (Dezembro 17)
+2026-12-18	weekday	Féria do Advento (Dezembro 18)
+2026-12-19	weekday	Féria do Advento (Dezembro 19)
+2026-12-20	sunday	Domingo IV do Advento
+2026-12-21	weekday	Féria do Advento (Dezembro 21)	optional-memorial	São Pedro Canísio, presbítero e doutor da Igreja
+2026-12-22	weekday	Féria do Advento (Dezembro 22)
+2026-12-23	weekday	Féria do Advento (Dezembro 23)	optional-memorial	São João de Quenty, presbítero
+2026-12-24	weekday	Féria do Advento (Dezembro 24)
+2026-12-25	solemnity	Natal do Senhor
+2026-12-26	feast	Santo Estêvão, primeiro mártir
+2026-12-27	feast	Sagrada Familia de Jesus, Maria e José
+2026-12-28	feast	Santos Inocentes, mártires
+2026-12-29	weekday	5º dia da Oitava do Natal	optional-memorial	São Tomás Becket, bispo e mártir
+2026-12-30	weekday	6º dia da Oitava do Natal
+2026-12-31	weekday	7º dia da Oitava do Natal	optional-memorial	São Silvestre I, papa
