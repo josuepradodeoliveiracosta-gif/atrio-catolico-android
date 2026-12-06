@@ -12,7 +12,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -44,13 +49,62 @@ internal fun FeedVisualHeader(
     muralAlertReady: Boolean = false,
     onSaintOfDay: (() -> Unit)? = null,
     onDailyLiturgy: (() -> Unit)? = null,
+    liturgyPreview: String? = null,
+    saintPreview: String? = null,
+    liturgyFocus: FocusRequester? = null,
+    saintFocus: FocusRequester? = null,
 ) {
-    Column(
-        Modifier.fillMaxWidth().testTag("atrio-feed-header"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady, onSaintOfDay, onDailyLiturgy)
-        AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-header")) {
+        val showPreviews = maxWidth >= 268.dp && LocalDensity.current.fontScale <= 1.3f
+        val liturgy = liturgyPreview.takeIf { showPreviews && onDailyLiturgy != null }
+        val saint = saintPreview.takeIf { showPreviews && onSaintOfDay != null }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (liturgy != null || saint != null) {
+                Row(
+                    Modifier.align(Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    DailyPreviewBubble(liturgy, 144.dp, 132.dp, "atrio-liturgy-preview")
+                    DailyPreviewBubble(saint, 116.dp, 36.dp, "atrio-saint-preview")
+                }
+            }
+            FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady,
+                onSaintOfDay, onDailyLiturgy, liturgy, saint, liturgyFocus, saintFocus)
+            AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun DailyPreviewBubble(
+    preview: String?,
+    width: androidx.compose.ui.unit.Dp,
+    tailX: androidx.compose.ui.unit.Dp,
+    tag: String,
+) {
+    if (preview == null) {
+        Spacer(Modifier.width(width))
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.width(width).testTag(tag)) {
+        Text(
+            preview,
+            Modifier.fillMaxWidth().clearAndSetSemantics {}
+                .background(colors.secondaryContainer, RoundedCornerShape(12.dp)).padding(8.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSecondaryContainer,
+        )
+        Canvas(Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics {}) {
+            val x = tailX.toPx()
+            drawPath(Path().apply {
+                moveTo(x - 5.dp.toPx(), 0f)
+                lineTo(x + 5.dp.toPx(), 0f)
+                lineTo(x, size.height)
+                close()
+            }, colors.secondaryContainer)
+        }
     }
 }
 
@@ -62,6 +116,10 @@ private fun FeedTitleAndMural(
     muralAlertReady: Boolean,
     onSaintOfDay: (() -> Unit)?,
     onDailyLiturgy: (() -> Unit)?,
+    liturgyPreview: String?,
+    saintPreview: String?,
+    liturgyFocus: FocusRequester?,
+    saintFocus: FocusRequester?,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -72,18 +130,24 @@ private fun FeedTitleAndMural(
         SectionTitle("Início", Modifier.weight(1f).testTag("atrio-feed-heading"))
         if (onDailyLiturgy != null) IconButton(
             onClick = onDailyLiturgy,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-liturgy").semantics {
-                contentDescription = "Abrir Liturgia do Dia"
-            },
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-liturgy")
+                .then(liturgyFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .semantics {
+                    contentDescription = "Abrir Liturgia do Dia"
+                    liturgyPreview?.let { stateDescription = it }
+                },
         ) {
             Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center) { DailyLiturgyBookIcon() }
         }
         if (onSaintOfDay != null) IconButton(
             onClick = onSaintOfDay,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-saint").semantics {
-                contentDescription = "Abrir Santo do Dia"
-            },
+            modifier = Modifier.size(48.dp).testTag("atrio-feed-saint")
+                .then(saintFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
+                .semantics {
+                    contentDescription = "Abrir Santo do Dia"
+                    saintPreview?.let { stateDescription = it }
+                },
         ) {
             Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center) { SaintHaloIcon() }

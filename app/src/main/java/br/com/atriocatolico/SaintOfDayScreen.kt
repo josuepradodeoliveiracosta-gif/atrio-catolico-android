@@ -9,8 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,8 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -54,110 +50,129 @@ internal fun SaintHaloIcon(modifier: Modifier = Modifier) {
     }
 }
 
+internal data class SaintHomeContent(
+    val day: BrazilianLiturgicalObservances.DateEntry?,
+    val artwork: DailyArtwork?,
+    val notes: Map<String, SaintOfDayContent.Note>,
+    val highlight: DailySaintHighlights.Entry?,
+) {
+    val history: String?
+        get() {
+            val devotional = highlight
+            return if (devotional != null) {
+                highlightHistory(devotional, notes)
+            } else {
+                day?.primary?.title?.let { SaintOfDayContent.forTitle(notes, it)?.history }
+            }
+        }
+}
+
+private fun highlightHistory(entry: DailySaintHighlights.Entry, notes: Map<String, SaintOfDayContent.Note>) =
+    (if (entry.reuse) SaintOfDayContent.forTitle(notes, entry.artworkTitle)?.history else null) ?: entry.history
+
 @Composable
-internal fun SaintOfDayDialog(onClose: () -> Unit) {
+internal fun rememberSaintHomeContent(): SaintHomeContent {
     val today = LocalLiturgicalDate.current
-    val year = rememberBrazilCalendarYear(today.year)
+    val day = rememberBrazilCalendarYear(today.year)?.getOrNull(today.dayOfYear - 1)
     val context = LocalContext.current
-    val assets = context.assets
-    val artwork by produceState<DailyArtwork?>(null, assets) {
+    val loaded by produceState<Pair<DailyArtwork, Map<String, SaintOfDayContent.Note>>?>(null, context) {
         value = withContext(Dispatchers.IO) {
-            val v2 = readSaintArtwork(assets, SaintArtworkIndex.ROOT)
-            DailyArtwork(
-                v2, readSaintArtwork(assets, DailySaintHighlights.ROOT), readHighlights(assets),
+            val assets = context.assets
+            val art = DailyArtwork(
+                readSaintArtwork(assets, SaintArtworkIndex.ROOT),
+                readSaintArtwork(assets, DailySaintHighlights.ROOT), readHighlights(assets),
             )
+            val notes = try {
+                context.resources.openRawResource(R.raw.santo_do_dia_conteudo)
+                    .reader(Charsets.UTF_8).use(SaintOfDayContent::read)
+            } catch (_: IOException) {
+                emptyMap()
+            } catch (_: IllegalArgumentException) {
+                emptyMap()
+            }
+            art to notes
         }
     }
-    val resources = context.resources
-    val notes = remember(resources) {
-        try {
-            resources.openRawResource(R.raw.santo_do_dia_conteudo).reader(Charsets.UTF_8).use(SaintOfDayContent::read)
-        } catch (_: IOException) {
-            emptyMap()
-        } catch (_: IllegalArgumentException) {
-            emptyMap()
-        }
+    return remember(today, day, loaded) {
+        val art = loaded?.first
+        SaintHomeContent(day, art, loaded?.second.orEmpty(), art?.let { it.highlights?.forDay(today, day, it.v2) })
     }
-    val day = year?.getOrNull(today.dayOfYear - 1)
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(
-            Modifier.fillMaxSize().testTag("atrio-saint-screen"),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                Surface(color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClose, Modifier.testTag("atrio-saint-back")) {
-                            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar para Início")
-                        }
-                        Text("Santo do Dia", Modifier.weight(1f).semantics { heading() },
-                            style = MaterialTheme.typography.titleLarge)
-                    }
+}
+
+@Composable
+internal fun SaintOfDayDialog(homeContent: SaintHomeContent? = null, onClose: () -> Unit) {
+    val today = LocalLiturgicalDate.current
+    val assets = LocalContext.current.assets
+    val data = homeContent ?: rememberSaintHomeContent()
+    val day = data.day
+    val notes = data.notes
+    val opening = data.history?.takeIf { DailyHomePreview.teaser(it) != null }
+    DailyHomePanel("Santo do Dia", "atrio-saint-screen", "atrio-saint-back", onClose) {
+        key(today) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(today.format(saintDayDate), style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.testTag("atrio-saint-date"))
+                opening?.let {
+                Text(it, Modifier.testTag("atrio-saint-introduction"), style = MaterialTheme.typography.bodyLarge)
+            }
+            val themeDay = LiturgicalCalendarBR.day(today)
+                val art = when (themeDay.season) {
+                    LiturgicalCalendarBR.Season.ADVENT -> R.drawable.inicio_vitral_advento
+                    LiturgicalCalendarBR.Season.CHRISTMAS -> R.drawable.inicio_vitral_natal
+                    LiturgicalCalendarBR.Season.LENT -> R.drawable.inicio_vitral_quaresma
+                    LiturgicalCalendarBR.Season.TRIDUUM -> R.drawable.inicio_vitral_triduo
+                    LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
+                    else -> R.drawable.inicio_vitral_comum
                 }
-                key(today) {
-                    Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(today.format(saintDayDate), style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.testTag("atrio-saint-date"))
-                        val themeDay = LiturgicalCalendarBR.day(today)
-                        val art = when (themeDay.season) {
-                            LiturgicalCalendarBR.Season.ADVENT -> R.drawable.inicio_vitral_advento
-                            LiturgicalCalendarBR.Season.CHRISTMAS -> R.drawable.inicio_vitral_natal
-                            LiturgicalCalendarBR.Season.LENT -> R.drawable.inicio_vitral_quaresma
-                            LiturgicalCalendarBR.Season.TRIDUUM -> R.drawable.inicio_vitral_triduo
-                            LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
-                            else -> R.drawable.inicio_vitral_comum
-                        }
-                        val collection = artwork
-                        val index = collection?.v2
-                        val highlight = collection?.highlights?.forDay(today, day, index)
-                        if (day == null) {
-                            Text("Tempo litúrgico · ${themeDay.season.title}",
-                                Modifier.testTag("atrio-saint-tempo-liturgico"),
+                val collection = data.artwork
+                val index = collection?.v2
+                val highlight = data.highlight
+                if (day == null) {
+                    Text("Tempo litúrgico · ${themeDay.season.title}",
+                        Modifier.testTag("atrio-saint-tempo-liturgico"),
+                        style = MaterialTheme.typography.labelLarge)
+                    if (themeDay.feast.isNotBlank()) {
+                        Text(themeDay.feast, Modifier.testTag("atrio-saint-celebracao-tematica"),
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text("A edição detalhada do calendário litúrgico não está disponível para este ano.",
+                        style = MaterialTheme.typography.bodyMedium)
+                    if (highlight != null) {
+                        HorizontalDivider()
+                        DailyHighlightCard(assets, collection, highlight, notes, art, historyShown = opening != null)
+                    }
+                } else {
+                    val primary = index?.forTitle(day.primary.title)
+                    val hasOptionalArt = day.alternatives.any { index?.forTitle(it.title) != null }
+                    if (highlight != null) {
+                        if (primary == null) {
+                            Text("Liturgia do dia · ${day.primary.rank.label}", Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.labelLarge)
-                            if (themeDay.feast.isNotBlank()) {
-                                Text(themeDay.feast, Modifier.testTag("atrio-saint-celebracao-tematica"),
-                                    style = MaterialTheme.typography.titleMedium)
-                            }
-                            Text("A edição detalhada do calendário litúrgico não está disponível para este ano.",
-                                style = MaterialTheme.typography.bodyMedium)
-                            if (highlight != null) {
-                                HorizontalDivider()
-                                DailyHighlightCard(assets, collection, highlight, notes, art)
-                            }
+                            Text(day.primary.title, Modifier.testTag("atrio-saint-liturgical-title"),
+                                style = MaterialTheme.typography.titleMedium)
                         } else {
-                            val primary = index?.forTitle(day.primary.title)
-                            val hasOptionalArt = day.alternatives.any { index?.forTitle(it.title) != null }
-                            if (highlight != null) {
-                                if (primary == null) {
-                                    Text("Liturgia do dia · ${day.primary.rank.label}", Modifier.semantics { heading() },
-                                        style = MaterialTheme.typography.labelLarge)
-                                    Text(day.primary.title, Modifier.testTag("atrio-saint-liturgical-title"),
-                                        style = MaterialTheme.typography.titleMedium)
-                                } else {
-                                    SaintDayEntry(day.primary, notes, optional = false, assets = assets,
-                                        illustration = primary, members = index?.members(primary).orEmpty(), fallback = null)
-                                }
-                                HorizontalDivider()
-                                DailyHighlightCard(assets, collection, highlight, notes, art)
-                            } else SaintDayEntry(
-                                day.primary, notes, optional = false, assets = assets,
-                                illustration = primary, members = primary?.let { index?.members(it) }.orEmpty(),
-                                fallback = art.takeUnless { hasOptionalArt && primary == null },
-                            )
-                            day.alternatives.forEach { entry ->
-                                HorizontalDivider()
-                                val illustration = index?.forTitle(entry.title)
-                                SaintDayEntry(
-                                    entry, notes, optional = true, assets = assets,
-                                    illustration = illustration,
-                                    members = illustration?.let { index?.members(it) }.orEmpty(),
-                                    fallback = null,
-                                )
-                            }
+                            SaintDayEntry(day.primary, notes, optional = false, assets = assets,
+                                illustration = primary, members = index?.members(primary).orEmpty(), fallback = null)
                         }
+                        HorizontalDivider()
+                        DailyHighlightCard(assets, collection, highlight, notes, art, historyShown = opening != null)
+                    } else SaintDayEntry(
+                        day.primary, notes, optional = false, assets = assets,
+                        illustration = primary, members = primary?.let { index?.members(it) }.orEmpty(),
+                        fallback = art.takeUnless { hasOptionalArt && primary == null }, historyShown = opening != null,
+                    )
+                    day.alternatives.forEach { entry ->
+                        HorizontalDivider()
+                        val illustration = index?.forTitle(entry.title)
+                        SaintDayEntry(
+                            entry, notes, optional = true, assets = assets,
+                            illustration = illustration,
+                            members = illustration?.let { index?.members(it) }.orEmpty(),
+                            fallback = null,
+                        )
                     }
                 }
             }
@@ -174,13 +189,14 @@ private fun SaintDayEntry(
     illustration: SaintArtworkIndex.Art?,
     members: List<SaintArtworkIndex.Art>,
     fallback: Int?,
+    historyShown: Boolean = false,
 ) {
     SaintArtwork(assets, illustration, fallback)
     val note = SaintOfDayContent.forTitle(notes, entry.title)
     Text(if (optional) entry.rank.label else "Celebração principal · ${entry.rank.label}",
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     Text(entry.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-    if (note != null) {
+    if (note != null && !historyShown) {
         Text("História", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(note.history, style = MaterialTheme.typography.bodyLarge)
     }
@@ -207,7 +223,7 @@ private fun SaintDayEntry(
     }
 }
 
-private data class DailyArtwork(
+internal data class DailyArtwork(
     val v2: SaintArtworkIndex?,
     val highlightsArt: SaintArtworkIndex?,
     val highlights: DailySaintHighlights?,
@@ -227,12 +243,12 @@ internal fun readHighlights(assets: AssetManager): DailySaintHighlights? = try {
 @Composable
 private fun DailyHighlightCard(
     assets: AssetManager, collection: DailyArtwork?, entry: DailySaintHighlights.Entry,
-    notes: Map<String, SaintOfDayContent.Note>, fallback: Int,
+    notes: Map<String, SaintOfDayContent.Note>, fallback: Int, historyShown: Boolean,
 ) {
     val art = if (entry.reuse) collection?.v2?.forTitle(entry.artworkTitle)
         else collection?.highlightsArt?.forTitle(entry.artworkTitle)
     val note = if (entry.reuse) SaintOfDayContent.forTitle(notes, entry.artworkTitle) else null
-    val history = note?.history ?: entry.history
+    val history = highlightHistory(entry, notes)
     val reflection = note?.reflection ?: entry.reflection
     Text("Santo em destaque", Modifier.testTag("atrio-saint-devotional").semantics { heading() },
         style = MaterialTheme.typography.titleLarge)
@@ -241,7 +257,7 @@ private fun DailyHighlightCard(
     SaintArtwork(assets, art, fallback,
         if (entry.reuse) SaintArtworkIndex.ROOT else DailySaintHighlights.ROOT)
     Text(entry.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-    if (history.isNotBlank()) {
+    if (!historyShown && history.isNotBlank()) {
         Text("História", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         Text(history, style = MaterialTheme.typography.bodyLarge)
     }
