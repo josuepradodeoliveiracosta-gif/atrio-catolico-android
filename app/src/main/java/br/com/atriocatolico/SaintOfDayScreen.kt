@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
@@ -34,6 +35,7 @@ import androidx.compose.ui.window.DialogProperties
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -58,8 +60,13 @@ internal fun SaintOfDayDialog(onClose: () -> Unit) {
     val year = rememberBrazilCalendarYear(today.year)
     val context = LocalContext.current
     val assets = context.assets
-    val artwork by produceState<SaintArtworkIndex?>(null, assets) {
-        value = withContext(Dispatchers.IO) { readSaintArtwork(assets) }
+    val artwork by produceState<DailyArtwork?>(null, assets) {
+        value = withContext(Dispatchers.IO) {
+            val v2 = readSaintArtwork(assets, SaintArtworkIndex.ROOT)
+            if (v2 == null) null else DailyArtwork(
+                v2, readSaintArtwork(assets, DailySaintHighlights.ROOT), readHighlights(assets),
+            )
+        }
     }
     val resources = context.resources
     val notes = remember(resources) {
@@ -105,10 +112,19 @@ internal fun SaintOfDayDialog(onClose: () -> Unit) {
                                 LiturgicalCalendarBR.Season.EASTER -> R.drawable.inicio_vitral_pascal
                                 else -> R.drawable.inicio_vitral_comum
                             }
-                            val index = artwork
+                            val collection = artwork
+                            val index = collection?.v2
+                            val highlight = collection?.highlights?.forDay(today, day, index)
                             val primary = index?.forTitle(day.primary.title)
                             val hasOptionalArt = day.alternatives.any { index?.forTitle(it.title) != null }
-                            SaintDayEntry(
+                            if (highlight != null) {
+                                Text("Liturgia do dia · ${day.primary.rank.label}", Modifier.semantics { heading() },
+                                    style = MaterialTheme.typography.labelLarge)
+                                Text(day.primary.title, Modifier.testTag("atrio-saint-liturgical-title"),
+                                    style = MaterialTheme.typography.titleMedium)
+                                HorizontalDivider()
+                                DailyHighlightCard(assets, collection, highlight, notes, art)
+                            } else SaintDayEntry(
                                 day.primary, notes, optional = false, assets = assets,
                                 illustration = primary, members = primary?.let { index?.members(it) }.orEmpty(),
                                 fallback = art.takeUnless { hasOptionalArt && primary == null },
@@ -173,8 +189,61 @@ private fun SaintDayEntry(
     }
 }
 
-private fun readSaintArtwork(assets: AssetManager): SaintArtworkIndex? = try {
-    assets.open(SaintArtworkIndex.ROOT + "indice.tsv").reader(Charsets.UTF_8)
+private data class DailyArtwork(
+    val v2: SaintArtworkIndex,
+    val highlightsArt: SaintArtworkIndex?,
+    val highlights: DailySaintHighlights?,
+)
+
+private fun readHighlights(assets: AssetManager): DailySaintHighlights? = try {
+    assets.open(DailySaintHighlights.ROOT + "destaques.tsv").reader(Charsets.UTF_8)
+        .use(DailySaintHighlights::read)
+} catch (_: IOException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+} catch (_: DateTimeParseException) {
+    null
+}
+
+@Composable
+private fun DailyHighlightCard(
+    assets: AssetManager, collection: DailyArtwork?, entry: DailySaintHighlights.Entry,
+    notes: Map<String, SaintOfDayContent.Note>, fallback: Int,
+) {
+    val art = if (entry.reuse) collection?.v2?.forTitle(entry.artworkTitle)
+        else collection?.highlightsArt?.forTitle(entry.artworkTitle)
+    val note = if (entry.reuse) SaintOfDayContent.forTitle(notes, entry.artworkTitle) else null
+    val history = note?.history ?: entry.history
+    val reflection = note?.reflection ?: entry.reflection
+    Text("Santo em destaque", Modifier.testTag("atrio-saint-devotional").semantics { heading() },
+        style = MaterialTheme.typography.titleLarge)
+    Text("Recordação devocional · não substitui a liturgia do dia",
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SaintArtwork(assets, art, fallback,
+        if (entry.reuse) SaintArtworkIndex.ROOT else DailySaintHighlights.ROOT)
+    Text(entry.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+    if (history.isNotBlank()) {
+        Text("História", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+        Text(history, style = MaterialTheme.typography.bodyLarge)
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Para refletir", style = MaterialTheme.typography.titleMedium)
+            Text(reflection.ifBlank { "Que gesto de caridade posso praticar hoje?" },
+                style = MaterialTheme.typography.bodyLarge)
+        }
+    }
+    if (entry.source.isNotBlank()) {
+        val uri = LocalUriHandler.current
+        TextButton(onClick = {
+            try { uri.openUri(entry.source) } catch (_: IllegalArgumentException) { }
+        }) { Text("Fonte da recordação") }
+    }
+}
+
+private fun readSaintArtwork(assets: AssetManager, root: String): SaintArtworkIndex? = try {
+    assets.open(root + "indice.tsv").reader(Charsets.UTF_8)
         .use(SaintArtworkIndex::read)
 } catch (_: IOException) {
     null
@@ -183,13 +252,15 @@ private fun readSaintArtwork(assets: AssetManager): SaintArtworkIndex? = try {
 }
 
 @Composable
-private fun SaintArtwork(assets: AssetManager, art: SaintArtworkIndex.Art?, fallback: Int?) {
+private fun SaintArtwork(
+    assets: AssetManager, art: SaintArtworkIndex.Art?, fallback: Int?, root: String = SaintArtworkIndex.ROOT,
+) {
     // A chave evita manter o bitmap anterior ao mudar a data ou o membro em exibição.
-    key(art?.id) {
+    key(root, art?.id) {
         val bitmap by produceState<Bitmap?>(null, assets) {
             if (art != null) value = withContext(Dispatchers.IO) {
                 try {
-                    val bytes = art.readBytes(assets.open(SaintArtworkIndex.ROOT + art.file))
+                    val bytes = art.readBytes(assets.open(root + art.file))
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                 } catch (_: IOException) {
                     null

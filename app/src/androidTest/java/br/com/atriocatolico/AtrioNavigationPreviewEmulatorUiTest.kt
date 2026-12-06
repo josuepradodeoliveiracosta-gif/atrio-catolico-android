@@ -1256,12 +1256,21 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithText("Quarta-feira de Cinzas").assertExists()
         compose.onNodeWithText("São Francisco de Assis, religioso").assertDoesNotExist()
         compose.onNodeWithTag("atrio-saint-art-205-sao-francisco-de-assis").assertDoesNotExist()
-        waitFor("atrio-saint-season-art")
+        waitFor("atrio-saint-devotional")
+        compose.onNodeWithTag("atrio-saint-liturgical-title").assertTextEquals("Quarta-feira de Cinzas")
+        compose.onNodeWithText("Santa Escolástica").assertExists()
+
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 25) }
+        waitFor("atrio-saint-devotional")
+        compose.onNodeWithTag("atrio-saint-liturgical-title").assertTextEquals("Natal do Senhor")
+        compose.onNodeWithText("Santa Anastásia de Sírmio").assertExists()
+        waitFor("atrio-saint-art-167-santa-anastasia-de-sirmio")
 
         compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 6, 5) }
         waitFor("atrio-saint-art-094-imaculado-coracao-da-bem-aventurada-virgem-maria")
         waitFor("atrio-saint-art-089-sao-bonifacio")
         compose.onNodeWithText("Celebração principal · Dia de semana").assertExists()
+        compose.onNodeWithTag("atrio-saint-devotional").assertDoesNotExist()
 
         compose.runOnIdle { date.value = java.time.LocalDate.of(2027, 7, 29) }
         waitFor("atrio-saint-art-132-santos-marta-maria-e-lazaro")
