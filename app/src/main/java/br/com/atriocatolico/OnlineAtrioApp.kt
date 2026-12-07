@@ -918,6 +918,8 @@ private fun OnlineCommunity(
     }
     var communityFeedEnabled by remember(db, uid) { mutableStateOf(false) }
     var feedDepthEnabled by remember(db, uid) { mutableStateOf(false) }
+    var dailyLiturgyFeedEnabled by remember(db, uid) { mutableStateOf(false) }
+    val dailyLiturgyFeedSession = rememberDailyLiturgyFeedSession(uid)
     var qaShopEnabled by remember(db, uid) { mutableStateOf(false) }
     var forumRetired by rememberSaveable(uid) {
         mutableStateOf(ThreadPushSubscriptions.isRetired(context, uid))
@@ -929,10 +931,14 @@ private fun OnlineCommunity(
     DisposableEffect(db, uid) {
         val listener = db.document("app_config/community_feed")
             .addSnapshotListener(MetadataChanges.INCLUDE) { config, error ->
-                if (error != null) feedDepthEnabled = false
+                if (error != null) {
+                    feedDepthEnabled = false
+                    dailyLiturgyFeedEnabled = false
+                }
                 if (error == null && config != null && !config.metadata.isFromCache &&
                     !config.metadata.hasPendingWrites()) {
                     feedDepthEnabled = config.get("depthEnabled") == true
+                    dailyLiturgyFeedEnabled = config.getBoolean("dailyLiturgyEnabled") == true
                 }
                 qaShopEnabled = QaShopAccess.allowed(
                     buildType = BuildConfig.BUILD_TYPE,
@@ -1834,6 +1840,7 @@ private fun OnlineCommunity(
                                 onSearchToggle = searchFromTop, onNotifications = noticesFromTop,
                                 unreadNotifications = topUnread,
                                 depthEnabled = feedDepthEnabled,
+                                dailyReadings = dailyLiturgyFeedSession.takeIf { dailyLiturgyFeedEnabled },
                                 onLegacyForums = if (!forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
                                 onLegacySaved = if (!forumRetired) ({ navigate(Tab.SAVED) }) else null,
                             )

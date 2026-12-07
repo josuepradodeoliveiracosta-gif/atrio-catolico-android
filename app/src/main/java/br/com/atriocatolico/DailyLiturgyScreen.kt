@@ -148,9 +148,16 @@ private fun AnnualLiturgySections(day: AnnualLiturgyDay) {
             }
         }
     }
-    LiturgyReference("Primeira leitura", form.first.reference, "first", form.first.text, form.first.editorialCaption())
-    form.second?.let { LiturgyReference("Segunda leitura", it.reference, "second", it.text, it.editorialCaption()) }
-    Text(BPM_LITURGY_EDITION, Modifier.testTag("atrio-liturgy-edition"),
+    AnnualLiturgyReadingText(form)
+}
+
+@Composable
+internal fun AnnualLiturgyReadingText(form: AnnualLiturgyForm, tagPrefix: String = "atrio-liturgy") {
+    LiturgyReference("Primeira leitura", form.first.reference, "first", form.first.text,
+        form.first.editorialCaption(), tagPrefix)
+    form.second?.let { LiturgyReference("Segunda leitura", it.reference, "second", it.text,
+        it.editorialCaption(), tagPrefix) }
+    Text(BPM_LITURGY_EDITION, Modifier.testTag("$tagPrefix-edition"),
         style = MaterialTheme.typography.labelMedium)
 }
 
@@ -164,13 +171,14 @@ private fun LiturgyReference(
     key: String,
     body: String? = null,
     caption: String? = null,
+    tagPrefix: String = "atrio-liturgy",
 ) {
-    OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-liturgy-reading-$key")) {
+    OutlinedCard(Modifier.fillMaxWidth().testTag("$tagPrefix-reading-$key")) {
         Column(Modifier.padding(12.dp)) {
             Text(label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
             Text(reference, style = MaterialTheme.typography.bodyLarge)
             if (caption != null) Text(caption, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
-            if (body != null) Text(body, Modifier.padding(top = 8.dp).testTag("atrio-liturgy-text-$key"),
+            if (body != null) Text(body, Modifier.padding(top = 8.dp).testTag("$tagPrefix-text-$key"),
                 style = MaterialTheme.typography.bodyLarge)
         }
     }
