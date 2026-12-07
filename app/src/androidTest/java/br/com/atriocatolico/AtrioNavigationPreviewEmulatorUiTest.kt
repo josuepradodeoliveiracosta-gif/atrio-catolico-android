@@ -1378,7 +1378,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
                             }
                             items(20) { Text("Publicação de teste $it", Modifier.height(72.dp)) }
                         }
-                        if (open) DailyLiturgyDialog { open = false }
+                        // Este cenário verifica o fallback sem lote, mesmo com
+                        // o catálogo anual real empacotado para os demais testes.
+                        if (open) DailyLiturgyDialog(annualReading = { _, _ -> null }) { open = false }
                     }
                 }
             }
@@ -1434,7 +1436,65 @@ class AtrioNavigationPreviewEmulatorUiTest {
         capture("10b-inicio-escuro-fonte-ampliada")
     }
 
-    @Test fun liturgyReferencesAndDateLoadInAirplaneMode() {
+    @Test fun annualLiturgyAssetRejectsIncompleteYears() {
+        val bundle = org.json.JSONObject().put("schema", 2).put("ano", 2026)
+        val catalog = mutableMapOf<String, String>()
+        val days = org.json.JSONArray()
+        bundle.put("dias", days)
+        for (index in 1..365) {
+            val day = java.time.LocalDate.ofYearDay(2026, index)
+            val reading = org.json.JSONObject().put("referencia", "Ref. fictícia")
+                .put("recorte", "teste-$index")
+            catalog["teste-$index"] = "Texto fictício para o dia $index."
+            val form = org.json.JSONObject().put("id", "dia").put("nome", "Missa do dia")
+                .put("primeira", reading).put("segunda", org.json.JSONObject.NULL)
+            days.put(org.json.JSONObject().put("data", day.toString()).put("celebracao", "Fictícia")
+                .put("principal", "dia").put("formularios", org.json.JSONArray().put(form)))
+        }
+        val parsed = parseAnnualLiturgy(bundle.toString(), 2026, catalog)
+        assertEquals(365, parsed.size)
+        assertEquals("Texto fictício para o dia 365.", parsed.getValue("2026-12-31").forms.first().first.text)
+        days.remove(364)
+        assertTrue(runCatching { parseAnnualLiturgy(bundle.toString(), 2026, catalog) }
+            .exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test fun annualLiturgyShowsFullPassagesInTheSamePanelAndSwitchesDates() {
+        val date = java.time.LocalDate.of(2026, 12, 6)
+        val first = AnnualLiturgyExcerpt("Referência de teste A", "Passagem fictícia A. Texto de teste integral.")
+        val second = AnnualLiturgyExcerpt("Referência de teste B", "Passagem fictícia B. Texto de teste integral.")
+        val weekday = AnnualLiturgyExcerpt("Referência de teste C", "Passagem fictícia em outro dia.")
+        compose.setContent {
+            AtrioTheme {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalLiturgicalDate provides date,
+                    LocalDensity provides Density(density.density, 2f),
+                ) {
+                    DailyLiturgyDialog(annualReading = { requested, title ->
+                        if (title == null) null else AnnualLiturgyDay(
+                            title, "dia", listOf(
+                                AnnualLiturgyForm("dia", "Missa do dia",
+                                    if (requested == date) first else weekday,
+                                    if (requested == date) second else null),
+                            ),
+                        )
+                    }) { }
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertTextEquals(first.text)
+        compose.onNodeWithTag("atrio-liturgy-text-second").performScrollTo().assertTextEquals(second.text)
+        compose.onNodeWithTag("atrio-liturgy-edition").assertTextEquals(BPM_LITURGY_EDITION)
+        compose.onNodeWithTag("atrio-liturgy-reading-psalm").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-introduction").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-next").performScrollTo().performClick()
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertTextEquals(weekday.text)
+        compose.onNodeWithTag("atrio-liturgy-reading-second").assertDoesNotExist()
+    }
+
+    @Test fun liturgyFullReadingsAndDateLoadInAirplaneMode() {
         val instrument = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
         val firebase = com.google.firebase.FirebaseApp.getInstance()
         check(BuildConfig.DEBUG && BuildConfig.BUILD_TYPE == "qaGeral" &&
@@ -1474,7 +1534,13 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 }
             }
             compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Domingo II do Advento")
-            compose.onNodeWithText("Mc 1,1–8").assertExists()
+            waitFor("atrio-liturgy-text-first")
+            compose.onNodeWithText("Is 40,1–5.9–11").assertExists()
+            compose.onNodeWithTag("atrio-liturgy-text-second").assertExists()
+            compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
+            capture("14-liturgia-ano-primeira-leitura")
+            compose.onNodeWithTag("atrio-liturgy-reading-second").performScrollTo().assertIsDisplayed()
+            capture("15-liturgia-ano-segunda-leitura")
             assertTrue("A conectividade voltou enquanto a Liturgia era exibida", isOffline())
         } finally {
             shell("cmd connectivity airplane-mode " + if (airplane == "1") "enable" else "disable")
@@ -1483,7 +1549,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
     }
 
-    @Test fun liturgyReferencesUseTheSelectedMassAndWorkWithLargeText() {
+    @Test fun liturgyReadingsFollowTheSelectedDateWithLargeText() {
         val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
         compose.setContent {
             AtrioTheme {
@@ -1494,15 +1560,17 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 }
             }
         }
-        val labels = listOf("Primeira leitura", "Salmo", "Segunda leitura", "Evangelho")
-        for (label in labels) compose.onNodeWithText(label).assertExists()
-        compose.onNodeWithText("Mc 1,1–8").assertExists()
+        waitFor("atrio-liturgy-text-first")
+        compose.onNodeWithTag("atrio-liturgy-text-second").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("atrio-liturgy-reading-psalm").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
         compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 2) }
-        compose.onNodeWithText("Mt 15,29–37").assertExists()
-        compose.onNodeWithText("Segunda leitura").assertDoesNotExist()
-        compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 3) }
+        compose.onNodeWithText("Is 25,6–10a").assertExists()
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertExists()
+        compose.onNodeWithTag("atrio-liturgy-reading-second").assertDoesNotExist()
+        compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 12, 3) }
         compose.onNodeWithTag("atrio-liturgy-readings-unavailable").assertExists()
-        compose.onNodeWithText("Mt 15,29–37").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertDoesNotExist()
     }
 
     @Test fun saintShortcutUsesCivilDateAndDoesNotMovePublish() {
