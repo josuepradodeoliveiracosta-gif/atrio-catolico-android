@@ -37,6 +37,34 @@ VERSE = re.compile(r"([A-Z0-9]{3}) (\d+):(\d+) (.*)")
 PART = re.compile(r"(?:(\d+):)?(\d+)")
 FIRST, SECOND = "first-reading", "second-reading"
 
+# Regras pontuais, conferidas pelos limites textuais nas duas edições; não
+# são deslocamentos globais de capítulos nem autorizam frações de versículo.
+# A data, o papel e a etiqueta da fonte precisam coincidir exatamente.
+REVIEWED_FULL_VERSES = {
+    ("2026-01-25", FIRST, "Isa 8:23-9:3"): "Isa 9:1-4",
+    ("2026-02-18", FIRST, "Joel 2:12-18"): "Joel 2:12-18",
+    ("2027-02-10", FIRST, "Joel 2:12-18"): "Joel 2:12-18",
+    ("2026-03-13", FIRST, "Hosea 14:2-10"): "Hosea 14:1-9",
+    ("2026-07-10", FIRST, "Hosea 14:2-10"): "Hosea 14:1-9",
+    ("2027-03-05", FIRST, "Hosea 14:2-10"): "Hosea 14:1-9",
+    ("2026-11-04", FIRST, "Phiippians 2:12-18"): "Phil 2:12-18",
+    ("2026-12-12", FIRST, "Zechariah 2:14-17"): "Zechariah 2:10-13",
+    ("2026-12-20", SECOND, "Rom 16:25-27"): "Rom 14:24-26",
+    ("2027-07-06", FIRST, "Gen 32:23-33"): "Gen 32:22-32",
+    ("2027-07-16", FIRST, "Zechariah 2:14-17"): "Zechariah 2:10-13",
+    ("2027-10-04", FIRST, "Jonah 1:1-2:2, 11"): "Jonah 1:1-2:1, 10",
+}
+REVIEWED_ORDER = {("2026-07-17", FIRST, "Isa 38:1-6, 21-22, 7-8")}
+TITLE_EQUIVALENTS = {
+    ("2026-01-11", "Baptismo do Senhor", "Batismo do Senhor"),
+    ("2027-01-10", "Baptismo do Senhor", "Batismo do Senhor"),
+    ("2026-10-03", "Santos André de Soveral e Ambrósio Francisco Ferro, presbíteros, e companheiros, mártires",
+     "Santos André de Soveral, Ambrósio Francisco Ferro, Mateus Moreira e companheiros mártires"),
+}
+EASTER_VIGILS = {"2026-04-04", "2027-03-27"}
+VIGIL_SECTIONS = (("old-testament-reading-1", "Gen 1:1-2:2"),
+                  ("old-testament-reading-2", "Gen 22:1-18"))
+
 
 class NeedsReview(ValueError):
     pass
@@ -76,15 +104,16 @@ def location(raw, chapter):
     return int(match[1]) if match[1] else chapter, int(match[2])
 
 
-def expand(chapters, citation):
+def expand(chapters, citation, *, reviewed_numbering=False, reviewed_order=False):
     code, ref = reference_book(citation.strip())
     if re.search(r"\b(?:or|ou)\b|\bcf\.|\d[a-f]\b", ref, re.IGNORECASE):
         raise NeedsReview("versículo parcial ou leitura alternativa")
-    if code in REVIEW_BOOKS:
+    if code in REVIEW_BOOKS and not reviewed_numbering:
         raise NeedsReview("numeração da edição ainda não reconciliada")
     ref = re.sub(r"[–—]", "-", ref)
     chapter = 1 if code in SINGLE_CHAPTER else None
     end_before = (0, 0)
+    seen = set()
     blocks = []
     for block in re.split("[,;]", ref):
         bounds = block.split("-")
@@ -92,7 +121,7 @@ def expand(chapters, citation):
             raise NeedsReview("intervalo encadeado")
         start = location(bounds[0], chapter)
         end = location(bounds[1], start[0]) if len(bounds) == 2 else start
-        if start <= end_before or end < start:
+        if (not reviewed_order and start <= end_before) or end < start:
             raise NeedsReview("intervalos sobrepostos ou fora de ordem")
         paragraphs = []
         for ch in range(start[0], end[0] + 1):
@@ -104,8 +133,11 @@ def expand(chapters, citation):
             if low < 1 or high < low:
                 raise NeedsReview("limite de versículo inválido")
             for n in range(low, high + 1):
+                if (ch, n) in seen:
+                    raise NeedsReview("versículo repetido")
                 if not verses.get(n):
                     raise NeedsReview("versículo ausente ou vazio na BPM")
+                seen.add((ch, n))
                 paragraphs.append(verses[n])
         blocks.append(" ".join(paragraphs))
         chapter, end_before = end[0], end
@@ -128,13 +160,27 @@ def audit(year, calendar, ambo, chapters):
     for day in days:
         iso = day["date"]
         readings = day["readings"]
+        is_vigil = iso in EASTER_VIGILS and titles[iso] == "Sábado Santo"
+        if is_vigil:
+            actual = [(r["id"], r["citation"]) for r in readings if any(
+                r["id"] == name for name, _ in VIGIL_SECTIONS)]
+            if actual != list(VIGIL_SECTIONS):
+                pending.append({"data": iso, "motivo": "formulário da Vigília não corresponde"})
+                continue
+            readings = [
+                {"id": role, "citation": ref}
+                for role, (_, ref) in zip((FIRST, SECOND), VIGIL_SECTIONS)
+            ]
         roles = [r["id"] for r in readings]
         if roles.count(FIRST) != 1 or roles.count(SECOND) > 1:
             pending.append({"data": iso, "motivo": "formulário excepcional ou ausente"})
             continue
         result = {"data": iso, "celebracao": titles[iso], "primeira": None, "segunda": None}
         source_title = day["celebration"]["title"]["pt-BR"]
-        blocked = normalized_title(source_title) != normalized_title(titles[iso])
+        if is_vigil:
+            result["formulario"] = "Vigília Pascal · duas primeiras leituras da forma longa"
+        blocked = (normalized_title(source_title) != normalized_title(titles[iso]) and
+                   (iso, source_title, titles[iso]) not in TITLE_EQUIVALENTS)
         if blocked:
             pending.append({"data": iso, "motivo": "título da celebração exige conferência",
                             "titulo_atrio": titles[iso], "titulo_fonte": source_title})
@@ -143,10 +189,16 @@ def audit(year, calendar, ambo, chapters):
             if role not in (FIRST, SECOND):
                 continue
             citation = reading["citation"]
+            key = iso, role, citation
+            mapped = REVIEWED_FULL_VERSES.get(key)
             try:
-                result["primeira" if role == FIRST else "segunda"] = {
-                    "referencia": citation, "texto": expand(chapters, citation),
-                }
+                excerpt = {"referencia": citation, "texto": expand(
+                    chapters, mapped or citation, reviewed_numbering=mapped is not None,
+                    reviewed_order=key in REVIEWED_ORDER,
+                )}
+                if mapped and mapped != citation:
+                    excerpt["referencia_bpm"] = mapped
+                result["primeira" if role == FIRST else "segunda"] = excerpt
             except NeedsReview as exc:
                 blocked = True
                 pending.append({"data": iso, "secao": role, "referencia": citation, "motivo": str(exc)})

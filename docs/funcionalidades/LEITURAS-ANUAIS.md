@@ -78,3 +78,35 @@ O rascunho ainda não atesta o conteúdo integral. Antes de montar os lotes,
 reconciliar as variantes de numeração, limites de versículos parciais,
 formulários de Vigília, abreviações e discrepâncias com a celebração local;
 revisar também as datas candidatas e documentar a edição e a procedência.
+
+### Segunda conferência de referências
+
+Conferência pontual, sem substituir o texto da BPM por outro. Após as
+correspondências abaixo, a extração local contém **283 datas candidatas em
+2026** e **266 em 2027**. **82 e 99**, respectivamente, continuam em revisão.
+As datas candidatas ainda não constituem um lote pronto para o app.
+
+- Quarta-feira de Cinzas: [CNBB](https://www.cnbb.org.br/quarta-feira-de-cinzas-da-quaresma/)
+  confirma Jl 2,12–18 e 2Cor 5,20–6,2; a mesma numeração foi conferida na BPM.
+- Outros deslocamentos confirmados pelos limites do trecho na BPM e pelas
+  referências em [Isaías](https://bible.usccb.org/bible/readings/012526.cfm),
+  [Oseias](https://bible.usccb.org/bible/hosea/14),
+  [Zacarias](https://bible.usccb.org/bible/zechariah/2),
+  [Gênesis](https://bible.usccb.org/bible/readings/070715.cfm),
+  [Jonas](https://bible.usccb.org/bible/readings/100917.cfm) e
+  [Romanos](https://bible.usccb.org/bible/romans/16). No caso de Romanos,
+  o remapeamento cobre apenas a doxologia isolada, não 16,22–27.
+  [Isaías 38](https://bible.usccb.org/bible/readings/071726.cfm) conserva
+  a ordem litúrgica; [Filipenses 2](https://bible.usccb.org/bible/readings/110426.cfm)
+  confirma a correção de uma abreviação digitada incorretamente.
+- As variações de grafia de Batismo do Senhor são tratadas pelo par exato
+  de títulos nas duas datas. Os [Mártires do Brasil](https://www.cnbb.org.br/missal-romano-calendario-proprio-dos-santos-brasil/)
+  são reconciliados apenas em 03/10/2026; o título mostrado continua o do Átrio.
+- O [Sábado Santo](https://www.cnbb.org.br/cardeal-orani-vigilia-pascal/)
+  usa a **Vigília Pascal**, duas primeiras leituras da forma longa (Gn 1,1–2,2
+  e Gn 22,1–18). O painel não deve sugerir que essas são as únicas
+  proclamações da Vigília. A [Missa do Dia de Natal](https://www.cnbb.org.br/solenidade-do-natal-do-senhor-missa-do-dia-2/)
+  foi conferida (Is 52,7–10 e Hb 1,1–6).
+- [Nossa Senhora Aparecida](https://www.cnbb.org.br/solenidade-da-bem-aventurada-virgem-maria-da-conceicao-aparecida/)
+  continua em revisão: é preciso confirmar a correspondência de Ester na
+  edição escolhida e identificar exatamente as frações de Ap 12.

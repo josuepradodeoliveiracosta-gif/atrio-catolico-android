@@ -22,6 +22,33 @@ class BpmSlicesTest(unittest.TestCase):
             with self.subTest(ref=ref), self.assertRaises(NeedsReview):
                 expand(self.verses, ref)
 
+    def test_confirmed_out_of_order_ranges_keep_the_liturgical_order(self):
+        verses = {("ISA", 38): {i: str(i) for i in range(1, 23)}}
+        citation = "Isa 38:1-6, 21-22, 7-8"
+        with self.assertRaises(NeedsReview):
+            expand(verses, citation)
+        self.assertEqual("1 2 3 4 5 6\n\n21 22\n\n7 8",
+                         expand(verses, citation, reviewed_order=True))
+        with self.assertRaisesRegex(NeedsReview, "repetido"):
+            expand(verses, "Isa 38:1-6, 4-8", reviewed_order=True)
+
+    def test_point_mapping_checks_date_and_original_reference(self):
+        year = 2027
+        days = list(year_dates(year))
+        cal = "".join(f"{day}\tweekday\tCelebração teste\n" for day in days)
+        data = {"year": year, "calendar": "brazil", "form": "ordinary", "days": [
+            {"date": day, "celebration": {"title": {"pt-BR": "Celebração teste"}},
+             "readings": [{"id": "first-reading", "citation": "Joel 2:12-18"}]} for day in days]}
+        ready, pending = audit(year, cal, data, {("JOE", 2): {i: str(i) for i in range(12, 19)}})
+        self.assertEqual(["2027-02-10"], [d["data"] for d in ready])
+        self.assertEqual("12 13 14 15 16 17 18", ready[0]["primeira"]["texto"])
+        self.assertEqual(364, len(pending))
+        for day in data["days"]:
+            day["readings"][0]["citation"] = "Joel 2:12-18a"
+        ready, pending = audit(year, cal, data, {("JOE", 2): {i: str(i) for i in range(12, 19)}})
+        self.assertEqual([], ready)
+        self.assertEqual(365, len(pending))
+
     def test_new_year_cannot_borrow_another_dates_readings(self):
         days = list(year_dates(2027))
         fixture = {"year": 2027, "calendar": "brazil", "form": "ordinary", "days": [
