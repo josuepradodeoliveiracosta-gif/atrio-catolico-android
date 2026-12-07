@@ -429,3 +429,25 @@ material de revisão, não um lote publicado.
 | 24/08/2026 e 24/08/2027 | [São Bartolomeu](https://www.vaticannews.va/pt/palavra-do-dia/2026/08/24.html): usar a fala em Ap 21,9 e a visão até 21,14. A atribuição litúrgica resumida não existe com o mesmo recorte na BPM. |
 | 31/05/2027 e 12/12/2027 | [Visitação](https://carmosaodomingos.com.br/liturgia?data=2027-05-31&mes=2027-05) e [III Advento](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-12-12): usar Sf 3,14–17, que encerra no júbilo. A expressão de festa da proclamação não pode ser enxertada de 3,18, pois na BPM o v.18 inicia a frase sobre os aflitos. |
 | 03/06/2027 | [Tobias](https://padrepauloricardo.org/liturgia/03-06-2027): conservar a hospedagem anunciada por Rafael, a chegada, o casamento e a oração. Na BPM o acolhimento na casa tem personagens e falas diferentes; não transferir as falas da outra tradução ao texto da BPM. |
+
+### Lote integrado no rascunho
+
+O pacote cobre 365 datas em cada ano. São 878 usos nos formulários,
+682 recortes distintos e 196 repetições eliminadas. Em cada ano, o
+formulário principal tem 70 segundas leituras. As seis equivalências
+descritas acima têm nota e referência BPM dentro da própria leitura;
+o Átrio não as apresenta como transcrição do Lecionário.
+
+Para reproduzir a partir do Ambo fixado e do ZIP BPM em domínio público:
+
+```bash
+python3 scripts/gerar_catalogo_liturgico.py \
+    --calendarios app/src/main/res/raw --ambo /caminho/referencias-ambo \
+    --bpm /caminho/porbrbsl_vpl.zip --usar-equivalentes-documentados \
+    --saida /caminho/pasta-nova
+```
+
+O gerador não aceita os candidatos de trabalho: carrega as fontes fixadas,
+revalida todos os títulos e limites da auditoria, rejeita pendências,
+e testa a reversão do catálogo antes de escrever. O resultado é
+determinístico. Nada aqui altera assinatura, publicação ou versão do APK.

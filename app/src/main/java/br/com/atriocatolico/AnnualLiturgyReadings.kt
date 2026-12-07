@@ -17,7 +17,12 @@ import java.time.Year
 
 internal const val BPM_LITURGY_EDITION = "Bíblia Portuguesa Mundial"
 
-internal data class AnnualLiturgyExcerpt(val reference: String, val text: String)
+internal data class AnnualLiturgyExcerpt(
+    val reference: String,
+    val text: String,
+    val bpmReference: String? = null,
+    val equivalentNote: String? = null,
+)
 internal data class AnnualLiturgyForm(
     val id: String,
     val name: String,
@@ -88,7 +93,9 @@ private fun JSONObject.excerpt(catalog: Map<String, String>): AnnualLiturgyExcer
     require(!has("texto"))
     val text = requireNotNull(catalog[getString("recorte")])
     require(ref.isNotEmpty() && text.isNotBlank() && ref != text.trim())
-    return AnnualLiturgyExcerpt(ref, text)
+    val note = optString("nota_recorte").takeIf { it.isNotBlank() }
+    val bpm = if (note != null) getString("referencia_bpm").also { require(it.isNotBlank()) } else null
+    return AnnualLiturgyExcerpt(ref, text, bpm, note)
 }
 
 private fun AssetManager.readAnnualLiturgy(year: Int): Map<String, AnnualLiturgyDay>? {
