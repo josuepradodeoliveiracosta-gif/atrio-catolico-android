@@ -74,6 +74,31 @@ try {
   await assertSucceeds(setDoc(doc(alice, comment), {
     authorUid: 'feed-alice', parentId: '', body: 'Comentário', createdAt: serverTimestamp(),
   }));
+  // Marcadores V2 são privados e não usam as coleções do fórum antigo.
+  const channelActions = 'feed_post_actions/feed-carol/items/feed-channel';
+  const timelineActions = 'feed_post_actions/feed-carol/items/feed-timeline';
+  const action = {liked: true, updatedAt: serverTimestamp()};
+  await assertSucceeds(setDoc(doc(carol, channelActions), action));
+  await assertSucceeds(setDoc(doc(carol, channelActions),
+    {saved: true, updatedAt: serverTimestamp()}, {merge: true}));
+  const confirmedActions = (await assertSucceeds(read(carol, channelActions))).data();
+  assert.equal(confirmedActions.liked, true);
+  assert.equal(confirmedActions.saved, true);
+  await assertFails(read(bob, channelActions));
+  await assertFails(getDocsFromServer(collection(bob, 'feed_post_actions/feed-carol/items')));
+  await assertFails(setDoc(doc(bob, channelActions), action));
+  await assertFails(setDoc(doc(carol, timelineActions), action));
+  await assertFails(setDoc(doc(carol, 'feed_post_actions/feed-carol/items/feed-question'), action));
+  await assertFails(setDoc(doc(carol, 'feed_post_actions/feed-carol/items/publicacao-inexistente'), action));
+  await assertFails(setDoc(doc(carol, channelActions), {...action, total: 30}));
+  await assertFails(setDoc(doc(carol, channelActions), {...action, saved: 'sim'}));
+  await assertFails(setDoc(doc(guest, channelActions), action));
+  await env.withSecurityRulesDisabled(ctx =>
+    setDoc(doc(ctx.firestore(), 'users/feed-alice/blockedMembers/feed-carol'), {createdAt: serverTimestamp()}));
+  await assertFails(setDoc(doc(carol, channelActions), action));
+  await assertSucceeds(deleteDoc(doc(carol, channelActions)));
+  await env.withSecurityRulesDisabled(ctx => deleteDoc(doc(ctx.firestore(), 'users/feed-alice/blockedMembers/feed-carol')));
+
   await assertFails(read(guest, channel));
   assert.equal((await assertSucceeds(recent(carol, 'channel'))).size, 2);
   await assertFails(setDoc(doc(bob, follow), {createdAt: serverTimestamp()}));
