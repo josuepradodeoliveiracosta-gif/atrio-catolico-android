@@ -1402,6 +1402,64 @@ class AtrioNavigationPreviewEmulatorUiTest {
         capture("10b-inicio-escuro-fonte-ampliada")
     }
 
+    @Test fun annualLiturgyAssetRejectsIncompleteYears() {
+        val bundle = org.json.JSONObject()
+            .put("schema", 1).put("ano", 2026).put("edicao", BPM_LITURGY_EDITION)
+            .put("autorizacao", "Somente dados fictícios de teste")
+        val days = org.json.JSONArray()
+        bundle.put("dias", days)
+        for (index in 1..365) {
+            val day = java.time.LocalDate.ofYearDay(2026, index)
+            val reading = org.json.JSONObject().put("referencia", "Ref. fictícia")
+                .put("texto", "Texto fictício para o dia $index.")
+            val form = org.json.JSONObject().put("id", "dia").put("nome", "Missa do dia")
+                .put("primeira", reading).put("segunda", org.json.JSONObject.NULL)
+            days.put(org.json.JSONObject().put("data", day.toString()).put("celebracao", "Fictícia")
+                .put("principal", "dia").put("formularios", org.json.JSONArray().put(form)))
+        }
+        val parsed = parseAnnualLiturgy(bundle.toString(), 2026)
+        assertEquals(365, parsed.size)
+        assertEquals("Texto fictício para o dia 365.", parsed.getValue("2026-12-31").forms.first().first.text)
+        days.remove(364)
+        assertTrue(runCatching { parseAnnualLiturgy(bundle.toString(), 2026) }
+            .exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test fun annualLiturgyShowsFullPassagesInTheSamePanelAndSwitchesDates() {
+        val date = java.time.LocalDate.of(2026, 12, 6)
+        val first = AnnualLiturgyExcerpt("Referência de teste A", "Passagem fictícia A. Texto de teste integral.")
+        val second = AnnualLiturgyExcerpt("Referência de teste B", "Passagem fictícia B. Texto de teste integral.")
+        val weekday = AnnualLiturgyExcerpt("Referência de teste C", "Passagem fictícia em outro dia.")
+        compose.setContent {
+            AtrioTheme {
+                val density = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalLiturgicalDate provides date,
+                    LocalDensity provides Density(density.density, 2f),
+                ) {
+                    DailyLiturgyDialog(annualReading = { requested, title ->
+                        if (title == null) null else AnnualLiturgyDay(
+                            title, "dia", listOf(
+                                AnnualLiturgyForm("dia", "Missa do dia",
+                                    if (requested == date) first else weekday,
+                                    if (requested == date) second else null),
+                            ),
+                        )
+                    }) { }
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertTextEquals(first.text)
+        compose.onNodeWithTag("atrio-liturgy-text-second").performScrollTo().assertTextEquals(second.text)
+        compose.onNodeWithTag("atrio-liturgy-edition").assertTextEquals(BPM_LITURGY_EDITION)
+        compose.onNodeWithTag("atrio-liturgy-reading-psalm").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-introduction").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-next").performScrollTo().performClick()
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertTextEquals(weekday.text)
+        compose.onNodeWithTag("atrio-liturgy-reading-second").assertDoesNotExist()
+    }
+
     @Test fun liturgyReferencesAndDateLoadInAirplaneMode() {
         val instrument = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
         val firebase = com.google.firebase.FirebaseApp.getInstance()

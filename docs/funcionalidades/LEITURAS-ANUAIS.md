@@ -54,3 +54,27 @@ Antes de expor as leituras no painel:
 
 Não há textos redistribuídos neste rascunho. Antes da importação, definir
 qual tradução será apresentada e validar a edição escolhida e os recortes.
+
+## Preparação do painel e do corpus BPM
+
+O painel só ativa o texto integral quando encontra um lote anual em
+`app/src/main/assets/leituras/<ano>.json`, com a edição `Bíblia Portuguesa Mundial`.
+Confere o ano completo, o título da celebração principal, e escolhe o
+formulário do dia sem misturar variantes. Essa visualização mostra apenas
+Primeira e Segunda Leitura, quando houver, mais a identificação da edição.
+Sem lote, mantém o piloto anterior. Não há lote disponível no app nesta revisão.
+
+`scripts/auditar_recortes_bpm.py` prepara uma lista de candidatos e outra de
+revisão. Ele trabalha com o VPL do eBible.org, conferido pelo SHA-256 definido
+no código, e com JSON local da edição brasileira do Ambo (forma ordinária).
+O arquivo candidato é identificado como não publicável e não é um lote do app.
+Não substitui recortes por versículos inteiros e não adivinha variantes.
+
+Resultado da primeira extração:
+- **2026:** 273 datas candidatas, 92 em revisão.
+- **2027:** 259 datas candidatas, 106 em revisão.
+
+O rascunho ainda não atesta o conteúdo integral. Antes de montar os lotes,
+reconciliar as variantes de numeração, limites de versículos parciais,
+formulários de Vigília, abreviações e discrepâncias com a celebração local;
+revisar também as datas candidatas e documentar a edição e a procedência.
