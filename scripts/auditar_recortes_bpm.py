@@ -174,6 +174,32 @@ ISAIAH_NO_OTHER = (
     ("ISA", 45, 21, "Não fui eu", None), "Isa 45:22-25",
 )
 REVIEWED_SLICES = {
+    ("2027-01-17", FIRST, "1 Samuel 3:3b-10, 19"): (
+        ("1SA", 3, 3, "estando Samuel deitado", None), "1 Samuel 3:4-10, 19"),
+    ("2027-01-17", SECOND, "1 Cor 6:13c-15a, 17-20"): (
+        ("1CO", 6, 13, "o corpo não é", None), "1 Cor 6:14",
+        ("1CO", 6, 15, None, " Tomarei eu"), "1 Cor 6:17-20"),
+    ("2027-02-09", FIRST, "Gen 1:20-2:4a"): (
+        "Gen 1:20-2:3", ("GEN", 2, 4, None, ", no dia")),
+    ("2027-02-21", FIRST, "Gen 22:1-2, 9a, 10-13, 15-18"): (
+        ("GEN", 22, 1, "Deus provou", None), "Gen 22:2",
+        ("GEN", 22, 9, None, ", amarrou"), "Gen 22:10-13, 15-18"),
+    ("2027-02-21", SECOND, "Rom 8:31b-34"): (
+        ("ROM", 8, 31, "Se Deus é por nós", None), "Rom 8:32-34"),
+    ("2027-04-11", SECOND, "1 John 2:1-5a"): (
+        "1 John 2:1-4", ("1JO", 2, 5, None, " Nisto sabemos")),
+    ("2027-06-30", FIRST, "Gen 21:5, 8-20a"): ("Gen 21:5, 8-20",),
+    ("2027-07-01", FIRST, "Gen 22:1b-19"): (
+        ("GEN", 22, 1, "Deus provou", None), "Gen 22:2-19"),
+    ("2027-07-05", FIRST, "Gen 28:10-22a"): (
+        "Gen 28:10-21", ("GEN", 28, 22, None, " De tudo")),
+    ("2027-07-07", FIRST, "Gen 41:55-57; 42:5-7a, 17-24a"): (
+        "Gen 41:55-57; 42:5-6", ("GEN", 42, 7, None, " Ele lhes disse"),
+        "Gen 42:17-23", ("GEN", 42, 24, None, ", tomou a Simeão")),
+    ("2027-07-10", FIRST, "Gen 49:29-32; 50:15-26a"): (
+        "Gen 49:29-32; 50:15-25", ("GEN", 50, 26, None, ", e eles o embalsamaram")),
+    ("2027-07-13", FIRST, "Exod 2:1-15a"): (
+        "Exod 2:1-14", ("EXO", 2, 15, None, "; e sentou-se")),
     ("2026-07-06", FIRST, "Hosea 2:16, 17c-18, 21-22"): (
         "Hosea 2:14", ("HOS", 2, 15, "e ela responderá", None), "Hosea 2:16, 19-20"),
     ("2026-07-09", FIRST, "Hos 11:1-4, 8c-9"): ("Hos 11:1-4", HOS_COMPASSION, "Hos 11:9"),

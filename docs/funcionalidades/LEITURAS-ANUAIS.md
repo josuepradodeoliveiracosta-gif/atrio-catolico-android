@@ -372,3 +372,23 @@ soltas, texto na posição de uma chave e recortes órfãos. O Android carrega
 dois arquivos locais, confere a identidade do texto e recusa o lote inválido.
 O piloto de referências continua disponível quando não há lote anual.
 Não usar arquivos de candidatos nem fixtures como fonte dos assets.
+
+### Primeiras revisões de 2027
+
+**2027: 337 candidatas e 28 datas em revisão.** Em
+[17/01](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-1-17),
+1Sm começa com Samuel deitado no templo, e a segunda começa com o corpo
+para o Senhor e pula a pergunta seguinte de 1Cor 6,15. Em
+[09/02](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-2-9),
+o recorte termina na criação dos céus e da terra, sem a cláusula
+seguinte. No [II domingo da Quaresma](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-2-21),
+Gn 22 pula a amarração e Rm 8 começa na pergunta sobre Deus estar
+conosco. Em [11/04](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-4-11),
+1Jo termina no aperfeiçoamento do amor de Deus.
+
+Nos feriais de [30/06](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-6-30)
+a [13/07](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-7-13),
+os limites foram conferidos por ação narrativa: o filho de Agar chega
+a ser arqueiro; Jacó para na casa de Deus; José volta a falar com os
+irmãos sem incluir a prisão de Simeão em Gn 42,24; Gn 50 termina na
+morte de José e Êx 2 na chegada à terra de Midiã, antes do poço.
