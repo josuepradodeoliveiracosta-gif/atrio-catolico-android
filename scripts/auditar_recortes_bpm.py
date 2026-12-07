@@ -41,6 +41,7 @@ FIRST, SECOND = "first-reading", "second-reading"
 # são deslocamentos globais de capítulos nem autorizam frações de versículo.
 # A data, o papel e a etiqueta da fonte precisam coincidir exatamente.
 REVIEWED_FULL_VERSES = {
+    ("2027-08-22", SECOND, "Eph 5:21-32 or 5:2a, 25-32"): "Eph 5:21-32",
     ("2026-09-15", FIRST, "1 Cor 12:12-14, 27-31a"): "Heb 5:7-9",
     ("2027-09-15", FIRST, "1 Tim 3:14-16"): "Heb 5:7-9",
     ("2026-08-22", FIRST, "Ezek 43:1-7ab"): "Isa 9:2-7",
@@ -104,6 +105,9 @@ REVIEWED_FULL_VERSES = {
 # Formulário próprio brasileiro: a referência exibida não é a leitura ferial
 # original do Ambo. Não transferir esta escolha para outras memórias.
 REVIEWED_DISPLAY = {
+    ("2027-05-26", FIRST, "Sir 36:1, 4-5a, 10-17"): "Eclo 36,1–2a.5–6.13–19",
+    ("2027-08-22", SECOND, "Eph 5:21-32 or 5:2a, 25-32"): "Ef 5,21–32",
+    ("2027-08-23", FIRST, "2 Cor 10:17b-11:2"): "2Cor 10,17–11,2",
     ("2026-09-15", FIRST, "1 Cor 12:12-14, 27-31a"): "Hb 5,7–9",
     ("2027-09-15", FIRST, "1 Tim 3:14-16"): "Hb 5,7–9",
     ("2026-07-06", FIRST, "Hosea 2:16, 17c-18, 21-22"): "Os 2,16.17b–18.21–22",
@@ -174,6 +178,57 @@ ISAIAH_NO_OTHER = (
     ("ISA", 45, 21, "Não fui eu", None), "Isa 45:22-25",
 )
 REVIEWED_SLICES = {
+    ("2027-10-18", FIRST, "2 Tim 4:10-17b"): (
+        "2 Tim 4:10-16", ("2TI", 4, 17, None, " Assim, fui liberto")),
+    ("2027-05-26", FIRST, "Sir 36:1, 4-5a, 10-17"): ("Sir 36:1-2, 5-6, 11-17",),
+    ("2027-06-02", FIRST, "Tobit 3:1-11a, 16-17a"): (
+        "Tobit 3:1-10", ("TOB", 3, 11, None, ' “Bendito'), "Tobit 3:16",
+        ("TOB", 3, 17, None, ": para retirar")),
+    ("2027-07-08", FIRST, "Gen 44:18-21, 23b-29; 45:1-5"): (
+        "Gen 44:18-21", ("GEN", 44, 23, "A menos que", None), "Gen 44:24-29; 45:1-5"),
+    ("2027-07-27", FIRST, "Exod 33:7-11; 34:5b-9, 28"): (
+        "Exod 33:7-11", ("EXO", 34, 5, "e proclamou", None), "Exod 34:6-9, 28"),
+    ("2027-07-30", FIRST, "Lev 23:1, 4-11, 15-16, 27, 34b-37"): (
+        "Lev 23:1, 4-11, 15-16, 27", ("LEV", 23, 34, "No décimo", None), "Lev 23:35-37"),
+    ("2027-08-02", FIRST, "Num 11:4b-15"): (
+        ("NUM", 11, 4, "os filhos de Israel", None), "Num 11:5-15"),
+    ("2027-08-04", FIRST, "Num 13:1-2, 25-14:1, 26a-29a, 34-35"): (
+        "Num 13:1-2, 25-14:1, 26-29, 34-35",),
+    ("2027-08-12", FIRST, "Josh 3:7-10a, 11, 13-17"): (
+        "Josh 3:7-9", ("JOS", 3, 10, None, ", o heteu"), "Josh 3:11, 13-17"),
+    ("2027-08-17", FIRST, "Judg 6:11-24a"): (
+        "Judg 6:11-23", ("JDG", 6, 24, None, " Até o dia")),
+    ("2027-08-19", FIRST, "Judg 11:29-39a"): (
+        "Judg 11:29-38", ("JDG", 11, 39, None, " Ela era")),
+    ("2027-08-20", FIRST, "Ruth 1:1, 3-6, 14b-16, 22"): (
+        "Ruth 1:1, 3-6", ("RUT", 1, 14, "então Orfa", None), "Ruth 1:15-16, 22"),
+    ("2027-08-22", FIRST, "Josh 24:1-2a, 15-17, 18b"): (
+        "Josh 24:1", ("JOS", 24, 2, None, " “Assim diz"), "Josh 24:15-17",
+        ("JOS", 24, 18, "Portanto, nós", None)),
+    ("2027-08-23", FIRST, "2 Cor 10:17b-11:2"): (
+        ("2CO", 10, 17, "“aquele que", None), "2 Cor 10:18-11:2"),
+    ("2027-08-29", SECOND, "James 1:17-18, 21b-22, 27"): (
+        "James 1:17-18", ("JAM", 1, 21, "recebam com humildade", None), "James 1:22, 27"),
+    ("2027-09-05", FIRST, "Isa 35:4-7a"): (
+        "Isa 35:4-6", ("ISA", 35, 7, None, " Haverá erva")),
+    ("2027-09-17", FIRST, "1 Tim 6:2c-12"): (
+        ("1TI", 6, 2, "Ensine e exorte", None), "1 Tim 6:3-12"),
+    ("2027-09-25", FIRST, "Zechariah 2:5-9, 14-15a"): (
+        "Zechariah 2:1-5, 10", ("ZEC", 2, 11, None, ", e vocês saberão")),
+    ("2027-09-30", FIRST, "Nehemiah 8:1-4a, 5-6, 7b-12"): (
+        "Nehemiah 8:1-3", ("NEH", 8, 4, None, "; e ao seu lado"), "Nehemiah 8:5-6",
+        ("NEH", 8, 7, "os levitas", None), "Nehemiah 8:8-12"),
+    ("2027-10-07", FIRST, "Malachi 3:13-20b"): (
+        "Malachi 3:13-4:1", ("MAL", 4, 2, None, " Vocês sairão")),
+    ("2027-10-19", FIRST, "Rom 5:12, 15b, 17-19, 20b-21"): (
+        "Rom 5:12", ("ROM", 5, 15, "Pois se pela", None), "Rom 5:17-19",
+        ("ROM", 5, 20, "mas onde", None), "Rom 5:21"),
+    ("2027-10-22", FIRST, "Rom 7:18-25a"): (
+        "Rom 7:18-24", ("ROM", 7, 25, None, " Assim, pois")),
+    ("2027-10-30", FIRST, "Rom 11:1-2a, 11-12, 25-29"): (
+        "Rom 11:1", ("ROM", 11, 2, None, " Ou vocês"), "Rom 11:11-12, 25-29"),
+    ("2027-11-11", FIRST, "Wisdom 7:22b-8:1"): (
+        ("WIS", 7, 22, "Pois nela", None), "Wisdom 7:23-8:1"),
     ("2027-01-17", FIRST, "1 Samuel 3:3b-10, 19"): (
         ("1SA", 3, 3, "estando Samuel deitado", None), "1 Samuel 3:4-10, 19"),
     ("2027-01-17", SECOND, "1 Cor 6:13c-15a, 17-20"): (

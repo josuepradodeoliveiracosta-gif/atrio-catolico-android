@@ -392,3 +392,25 @@ os limites foram conferidos por ação narrativa: o filho de Agar chega
 a ser arqueiro; Jacó para na casa de Deus; José volta a falar com os
 irmãos sem incluir a prisão de Simeão em Gn 42,24; Gn 50 termina na
 morte de José e Êx 2 na chegada à terra de Midiã, antes do poço.
+
+### Conferência dos feriais e do Domingo XXI de 2027
+
+**2027: 361 candidatas e 4 datas em revisão.** As comparações usaram os
+limites de frase, não só a numeração. Nesse lote:
+- [Eclesiástico em 26/05](https://carmosaodomingos.com.br/liturgia?data=2027-05-26&mes=2027-05)
+  usa a oração equivalente de Eclo 36,1–2.5–6.11–17 na BPM. Em
+  [Tobias 3](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-6-2),
+  o recorte termina o primeiro bloco antes da oração de Sara e termina
+  o último no envio de Rafael; não inclui as instruções de cura.
+- [Js 24 e Ef 5](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-8-22)
+  seguem o Domingo XXI, que tem precedência sobre a memória de Nossa Senhora
+  Rainha em 2027. A segunda leitura segue [o texto integral proclamado no Brasil](https://www.liriocatolico.com.br/liturgia_diaria/dia/27/8/22/);
+  não se importa a alternativa abreviada de outro formulário nacional.
+- O formulário de [Santa Rosa de Lima](https://www.liriocatolico.com.br/liturgia_diaria/dia/27/8/23/)
+  é o brasileiro, não o ferial português. O de [São Lucas](https://www.vaticannews.va/pt/palavra-do-dia/2025/10/18.html)
+  termina no anúncio ouvido por todas as nações, antes da referência ao leão.
+- [Zacarias 2](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-9-25)
+  usa 2,1–5.10–11a da BPM. [Malaquias 3](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-10-7)
+  atravessa o capítulo 4 na BPM e termina na frase sobre a cura, antes dos
+  bezerros. [Neemias 8](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-9-30)
+  conserva a explicação dos levitas e omite a enumeração de nomes.
