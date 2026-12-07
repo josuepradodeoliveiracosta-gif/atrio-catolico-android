@@ -74,12 +74,18 @@ REVIEWED_FULL_VERSES = {
 # traduzido do lecionário. Cada regra exige a data e a referência exatas.
 # (livro, capítulo, versículo, início inclusivo, fim exclusivo)
 ISA_25_END = ("ISA", 25, 10, None, " Moabe será")
+ISA_58_A = ("ISA", 58, 9, None, " “Se você tirar")
+ISA_58_B = ("ISA", 58, 9, "“Se você tirar", None)
 ISA_61_END = ("ISA", 61, 2, None, " e o dia da vingança")
 SAMUEL_7_START = ("2SA", 7, 8, "Eu o tirei", None)
 SAMUEL_7_END = ("2SA", 7, 14, None, " Se ele cometer")
 ADVENT_PROMISE = ("2 Samuel 7:1-5", SAMUEL_7_START, "2 Samuel 7:9-12",
                   SAMUEL_7_END, "2 Samuel 7:16")
 REVIEWED_SLICES = {
+    ("2026-02-20", FIRST, "Isa 58:1-9a"): ("Isa 58:1-8", ISA_58_A),
+    ("2026-02-21", FIRST, "Isa 58:9b-14"): (ISA_58_B, "Isa 58:10-14"),
+    ("2027-02-12", FIRST, "Isa 58:1-9a"): ("Isa 58:1-8", ISA_58_A),
+    ("2027-02-13", FIRST, "Isa 58:9b-14"): (ISA_58_B, "Isa 58:10-14"),
     ("2026-10-11", FIRST, "Isa 25:6-10a"): ("Isa 25:6-9", ISA_25_END),
     ("2026-12-02", FIRST, "Isa 25:6-10a"): ("Isa 25:6-9", ISA_25_END),
     ("2027-12-01", FIRST, "Isa 25:6-10a"): ("Isa 25:6-9", ISA_25_END),
@@ -87,6 +93,15 @@ REVIEWED_SLICES = {
     ("2026-12-20", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
     ("2026-12-24", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
     ("2027-12-24", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
+}
+# Variantes confirmadas para datas específicas. Cada uma tem seu próprio texto.
+REVIEWED_FORMS = {
+    ("2026-02-22", SECOND, "Rom 5:12-19 or 5:12, 17-19"):
+        ("Rom 5:12-19", "Rom 5:12, 17-19"),
+    ("2027-07-11", SECOND, "Eph 1:3-14 or 1:3-10"):
+        ("Eph 1:3-14", "Eph 1:3-10"),
+    ("2027-12-26", SECOND, "Col 3:12-21 or 3:12-17"):
+        ("Col 3:12-21", "Col 3:12-17"),
 }
 REVIEWED_ORDER = {("2026-07-17", FIRST, "Isa 38:1-6, 21-22, 7-8")}
 TITLE_EQUIVALENTS = {
@@ -196,6 +211,18 @@ def reviewed_excerpt(chapters, slices):
     return "\n\n".join(output)
 
 
+def reviewed_forms(chapters, key):
+    alternate = REVIEWED_FORMS.get(key)
+    if alternate is None:
+        return None
+    primary, short = alternate
+    return {
+        "referencia": primary,
+        "texto": expand(chapters, primary),
+        "alternativa_breve": {"referencia": short, "texto": expand(chapters, short)},
+    }
+
+
 def normalized_title(value):
     ascii_title = unicodedata.normalize("NFKD", value.casefold()).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", " ", ascii_title).strip()
@@ -244,6 +271,10 @@ def audit(year, calendar, ambo, chapters):
             key = iso, role, citation
             mapped = REVIEWED_FULL_VERSES.get(key)
             try:
+                variant = reviewed_forms(chapters, key)
+                if variant is not None:
+                    result["primeira" if role == FIRST else "segunda"] = variant
+                    continue
                 cuts = REVIEWED_SLICES.get(key)
                 text = (reviewed_excerpt(chapters, cuts) if cuts else expand(
                     chapters, mapped or citation, reviewed_numbering=mapped is not None,

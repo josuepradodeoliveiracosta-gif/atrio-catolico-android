@@ -143,3 +143,24 @@ locais, não textos publicados nem cobertura completa.
   [Dn 3,14–20.91–92.95](https://bible.usccb.org/bible/readings/041019.cfm).
   O último trecho usa Daniel grego na BPM; isso não autoriza usar
   a mesma regra nos demais recortes de Daniel.
+
+### Quarta conferência: frações complementares e formas alternativas
+
+Extração local: **296 datas candidatas e 69 em revisão em 2026**;
+**280 candidatas e 85 em revisão em 2027**. Não instalar esses arquivos
+de trabalho como dados do app.
+
+- Nos dois dias depois das Cinzas, Is 58,9a termina na resposta ao
+  pedido de socorro; 9b começa na condição sobre remover a opressão.
+  O limite foi conferido na proclamação de
+  [sexta de 2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/02/20.html)
+  e [sábado de 2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/02/21.html),
+  e nas referências de [sexta de 2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-2-12)
+  e [sábado de 2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-2-13).
+  Os textos extraídos são exclusivamente da BPM.
+- Em [Rm 5,12–19](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2026-2-22),
+  [Ef 1,3–14](https://bible.usccb.org/es/bible/lecturas/071121.cfm) e
+  [Cl 3,12–21](https://www.cnbb.org.br/festa-da-sagrada-familia-5/),
+  a forma longa e a breve ficam separadas no resultado local. A
+  variante breve não é somada à longa nem contada como outra leitura.
+  O formato de publicação ainda não foi alterado.

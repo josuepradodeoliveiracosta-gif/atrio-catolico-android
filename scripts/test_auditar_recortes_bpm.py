@@ -2,7 +2,7 @@ import copy
 import unittest
 from datetime import date
 
-from auditar_recortes_bpm import NeedsReview, audit, expand, reviewed_excerpt
+from auditar_recortes_bpm import NeedsReview, audit, expand, reviewed_excerpt, reviewed_forms
 from validar_leituras_liturgicas import year_dates
 
 
@@ -57,6 +57,17 @@ class BpmSlicesTest(unittest.TestCase):
             reviewed_excerpt(verses, (("GEN", 1, 1, "Inexistente", None),))
         with self.assertRaisesRegex(NeedsReview, "fração"):
             reviewed_excerpt(verses, (("GEN", 1, 1, "Antes.", None),))
+
+    def test_confirmed_short_form_is_separate_and_fails_if_a_verse_is_missing(self):
+        verses = {("ROM", 5): {n: str(n) for n in range(12, 20)}}
+        key = ("2026-02-22", "second-reading", "Rom 5:12-19 or 5:12, 17-19")
+        result = reviewed_forms(verses, key)
+        self.assertEqual("12 13 14 15 16 17 18 19", result["texto"])
+        self.assertEqual("12\n\n17 18 19", result["alternativa_breve"]["texto"])
+        self.assertIsNone(reviewed_forms(verses, ("2027-02-22", *key[1:])))
+        del verses["ROM", 5][19]
+        with self.assertRaisesRegex(NeedsReview, "ausente"):
+            reviewed_forms(verses, key)
 
     def test_new_year_cannot_borrow_another_dates_readings(self):
         days = list(year_dates(2027))
