@@ -162,18 +162,20 @@ internal fun FeedReportButton(
     target: DocumentSnapshot,
     type: String,
     comment: DocumentSnapshot? = null,
+    depth: DocumentSnapshot? = null,
 ) {
+    if (type == "depth" && depth?.getString("revision").isNullOrBlank()) return
     val targetUid = when (type) {
         "channel" -> target.id
         "comment" -> comment?.getString("authorUid")
         else -> target.getString("authorUid")
     }
     if (targetUid == null || targetUid == uid) return
-    var open by remember(target.reference, comment?.reference, uid) { mutableStateOf(false) }
-    var reason by remember(target.reference, comment?.reference, uid) { mutableStateOf("") }
-    var busy by remember(target.reference, comment?.reference, uid) { mutableStateOf(false) }
-    var error by remember(target.reference, comment?.reference, uid) { mutableStateOf(false) }
-    var sent by remember(target.reference, comment?.reference, uid) { mutableStateOf(false) }
+    var open by remember(target.reference, comment?.reference, depth?.getString("revision"), uid) { mutableStateOf(false) }
+    var reason by remember(target.reference, comment?.reference, depth?.getString("revision"), uid) { mutableStateOf("") }
+    var busy by remember(target.reference, comment?.reference, depth?.getString("revision"), uid) { mutableStateOf(false) }
+    var error by remember(target.reference, comment?.reference, depth?.getString("revision"), uid) { mutableStateOf(false) }
+    var sent by remember(target.reference, comment?.reference, depth?.getString("revision"), uid) { mutableStateOf(false) }
 
     TextButton(enabled = !sent, onClick = { open = true }) {
         Text(if (sent) "Denúncia enviada" else "Denunciar")
@@ -197,18 +199,21 @@ internal fun FeedReportButton(
                     "reporterUid" to uid, "targetUid" to targetUid,
                     "targetId" to target.id, "targetType" to type, "commentId" to comment?.id.orEmpty(),
                     "title" to when (type) {
+                        "depth" -> depth?.getString("title").orEmpty()
                         "channel" -> target.getString("name").orEmpty()
                         "comment" -> ""
                         else -> target.getString("title").orEmpty()
                     },
                     "body" to when (type) {
+                        "depth" -> depth?.getString("body").orEmpty()
                         "channel" -> target.getString("description").orEmpty()
                         "comment" -> comment?.getString("body").orEmpty()
                         else -> target.getString("body").orEmpty()
                     },
                     "reason" to reason.trim(), "status" to "pending",
                     "createdAt" to FieldValue.serverTimestamp(),
-                )).addOnCompleteListener {
+                ) + (if (type == "depth") mapOf("depthRevision" to depth?.getString("revision").orEmpty())
+                    else emptyMap())).addOnCompleteListener {
                     busy = false
                     if (it.isSuccessful) { sent = true; open = false } else error = true
                 }
@@ -246,6 +251,7 @@ internal fun FeedReportsAdminPanel(db: FirebaseFirestore, uid: String) {
     for (report in page.documents) {
         Text(when (report.getString("targetType")) {
             "post" -> "Publicação"
+            "depth" -> "Aprofundamento"
             "comment" -> "Comentário"
             else -> "Canal"
         }, style = MaterialTheme.typography.titleMedium)
@@ -263,6 +269,35 @@ internal fun FeedReportsAdminPanel(db: FirebaseFirestore, uid: String) {
                 error = !it.isSuccessful
             }
         }) { Text("Marcar como analisada") }
+        if (report.getString("targetType") == "depth") {
+            var removing by remember(report.id, uid) { mutableStateOf(false) }
+            TextButton(enabled = !busy, onClick = { removing = true }) { Text("Remover aprofundamento") }
+            if (removing) AlertDialog(
+                onDismissRequest = { removing = false }, title = { Text("Remover aprofundamento denunciado?") },
+                text = { Text("O post e seus comentários permanecem. A retirada só vale para a revisão denunciada.") },
+                dismissButton = { TextButton({ removing = false }) { Text("Cancelar") } },
+                confirmButton = {
+                    TextButton({
+                        removing = false
+                        val postId = report.getString("targetId").orEmpty()
+                        if (postId.isNotBlank() && '/' !in postId) {
+                            val post = db.collection("feed_posts").document(postId)
+                            busy = true
+                            error = false
+                            db.batch()
+                                .update(post, feedDepthRemoval())
+                                .delete(post.feedDepthReference())
+                                .update(report.reference, mapOf("status" to "reviewed", "reviewedBy" to uid,
+                                    "reviewedAt" to FieldValue.serverTimestamp(), "resolution" to "depthRemoved"))
+                                .commit().addOnCompleteListener {
+                                    busy = false
+                                    error = !it.isSuccessful
+                                }
+                        }
+                    }) { Text("Remover") }
+                },
+            )
+        }
         if (error) Text("Não foi possível registrar a análise.", color = MaterialTheme.colorScheme.error)
     }
 }

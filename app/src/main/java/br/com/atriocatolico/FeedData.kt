@@ -55,6 +55,7 @@ internal fun observeCommunityFeed(
     detailOpen: Boolean,
     searchOpen: Boolean,
     search: String,
+    includeOwnTimeline: Boolean = false,
 ): FeedUiState<DocumentSnapshot> = key(db, uid) {
     val relationPages = mutableListOf<FeedPage<DocumentSnapshot>>()
     val friends = if (!following || detailOpen) {
@@ -118,9 +119,13 @@ internal fun observeCommunityFeed(
         }
     } else {
         publications += observeFeedPage(posts("channel"), uid, retry)
-        for (friend in (if (questions) friends + uid else friends).sorted()) {
-            key(friend) {
-                publications += observeFeedPage(posts("timeline").whereEqualTo("authorUid", friend), uid, retry)
+        // No Feed Editorial com Aprofundar, o autor precisa reencontrar seus
+        // posts em Recentes para adicionar, editar e retirar o complemento.
+        // O Mural e a rota sem a flag mantêm suas fontes anteriores.
+        val timelineAuthors = if (questions || includeOwnTimeline) friends + uid else friends
+        for (author in timelineAuthors.sorted()) {
+            key(author) {
+                publications += observeFeedPage(posts("timeline").whereEqualTo("authorUid", author), uid, retry)
             }
         }
     }

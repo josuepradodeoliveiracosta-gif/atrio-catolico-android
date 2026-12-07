@@ -1343,14 +1343,55 @@ service cloud.firestore {
     function feedPostPath(postId) {
       return /databases/$(database)/documents/feed_posts/$(postId);
     }
+    function feedDepthEnabled() {
+      return get(/databases/$(database)/documents/app_config/community_feed).data.get('depthEnabled', false) == true;
+    }
+    function feedDepthPath(postId) {
+      return /databases/$(database)/documents/feed_posts/$(postId)/extensions/depth;
+    }
+    function feedDepthReadable(post) {
+      return feedDepthEnabled() && feedPostReadable(post) && post.format == 'post'
+        && 'depthRevision' in post
+        && (me(post.authorUid) || feedPairUnblocked(post.authorUid, request.auth.uid));
+    }
+    function noFeedDepth(post) {
+      return !post.keys().hasAny(['depthRevision', 'depthMinutes']);
+    }
+    function feedDepthMatches(post, depth) {
+      return post.format == 'post' && post.published == true
+        && validId(post.depthRevision) && post.depthRevision == depth.revision
+        && post.depthMinutes is int && post.depthMinutes >= 1 && post.depthMinutes <= 30
+        && post.depthMinutes == depth.minutes;
+    }
+    function validFeedDepthLink(post, postId) {
+      return feedDepthEnabled() && feedDepthMatches(post, getAfter(feedDepthPath(postId)).data);
+    }
+    function removesFeedDepth(postId, before, after) {
+      return 'depthRevision' in before && noFeedDepth(after) && !existsAfter(feedDepthPath(postId));
+    }
+    function validFeedDepthChange(postId, before, after) {
+      return before.published == true
+        && after.diff(before).affectedKeys().hasOnly(['depthRevision', 'depthMinutes'])
+        && (
+          (feedDepthEnabled() && me(before.authorUid) && emailVerificationAllowsCommunityAccess()
+            && communityPublicationAllowed()
+            && (removesFeedDepth(postId, before, after)
+              || (before.get('depthRevision', '') != after.get('depthRevision', '')
+                && validFeedDepthLink(after, postId))))
+          || (removesFeedDepth(postId, before, after) && isAdmin())
+        );
+    }
+
     function validFeedPost(post, postId) {
       return post.keys().hasOnly([
-          'authorUid', 'destination', 'format', 'title', 'body', 'published', 'hasImage', 'createdAt'
+          'authorUid', 'destination', 'format', 'title', 'body', 'published', 'hasImage', 'createdAt',
+          'depthRevision', 'depthMinutes'
         ])
         && me(post.authorUid)
         && (post.destination == 'timeline' || (post.destination == 'channel'
           && exists(/databases/$(database)/documents/feed_channels/$(request.auth.uid))))
         && post.format in ['post', 'question']
+        && (noFeedDepth(post) || validFeedDepthLink(post, postId))
         && post.get('hasImage', false) is bool
         && (!post.get('hasImage', false)
           || existsAfter(/databases/$(database)/documents/feed_posts/$(postId)/media/image))
@@ -1395,6 +1436,21 @@ service cloud.firestore {
               && get(feedCommentPath(data.targetId, data.commentId)).data.authorUid == data.targetUid
               && get(feedCommentPath(data.targetId, data.commentId)).data.body == data.body);
       }
+      function matchesDepth(data) {
+        let post = get(feedPostPath(data.targetId)).data;
+        let depth = get(feedDepthPath(data.targetId)).data;
+        return data.targetType == 'depth' && data.commentId == ''
+          && feedDepthReadable(post) && feedDepthMatches(post, depth)
+          && data.targetUid == post.authorUid && data.depthRevision == depth.revision
+          && data.title == depth.title && data.body == depth.body;
+      }
+      function reviewRemovesReportedDepth(data) {
+        let depth = get(feedDepthPath(data.targetId)).data;
+        return data.targetType == 'depth' && data.depthRevision == depth.revision
+          && data.title == depth.title && data.body == depth.body
+          && !existsAfter(feedDepthPath(data.targetId))
+          && noFeedDepth(getAfter(feedPostPath(data.targetId)).data);
+      }
       function matchesChannel(data) {
         let channel = get(/databases/$(database)/documents/feed_channels/$(data.targetId)).data;
         return data.targetId == data.targetUid && data.commentId == ''
@@ -1405,7 +1461,7 @@ service cloud.firestore {
       allow create: if communityFeedOpen() && signedIn() && emailVerificationAllowsCommunityAccess()
         && request.resource.data.keys().hasOnly([
           'reporterUid', 'targetUid', 'targetId', 'targetType', 'commentId',
-          'title', 'body', 'reason', 'status', 'createdAt'
+          'title', 'body', 'reason', 'status', 'createdAt', 'depthRevision'
         ])
         && me(request.resource.data.reporterUid)
         && validId(request.resource.data.targetId) && validId(request.resource.data.targetUid)
@@ -1414,12 +1470,16 @@ service cloud.firestore {
         && validText(request.resource.data.body, 0, 8000)
         && validText(request.resource.data.reason, 5, 500)
         && request.resource.data.status == 'pending' && request.resource.data.createdAt == request.time
-        && (request.resource.data.targetType == 'channel' ? matchesChannel(request.resource.data)
-          : matchesPost(request.resource.data));
+        && (request.resource.data.targetType == 'depth' ? matchesDepth(request.resource.data)
+          : (!('depthRevision' in request.resource.data)
+            && (request.resource.data.targetType == 'channel' ? matchesChannel(request.resource.data)
+              : matchesPost(request.resource.data))));
       allow update: if communityFeedOpen() && isAdmin() && resource.data.status == 'pending'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy', 'resolution'])
         && request.resource.data.status == 'reviewed' && request.resource.data.reviewedAt == request.time
-        && me(request.resource.data.reviewedBy);
+        && me(request.resource.data.reviewedBy)
+        && (!('resolution' in request.resource.data)
+          || (request.resource.data.resolution == 'depthRemoved' && reviewRemovesReportedDepth(resource.data)));
       allow delete: if false;
     }
 
@@ -1451,10 +1511,36 @@ service cloud.firestore {
       allow create: if communityFeedOpen() && signedIn() && emailVerificationAllowsCommunityAccess()
         && communityPublicationAllowed() && validFeedPost(request.resource.data, postId);
       // Reter a referência impede reutilizar o ID com comentários ou imagem antigos.
-      allow update: if communityFeedOpen() && me(resource.data.authorUid)
-        && resource.data.published == true && request.resource.data.published == false
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published']);
+      allow update: if communityFeedOpen() && (
+        (me(resource.data.authorUid)
+          && resource.data.published == true && request.resource.data.published == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published']))
+        || validFeedDepthChange(postId, resource.data, request.resource.data)
+      );
       allow delete: if false;
+
+      match /extensions/{extensionId} {
+        allow get: if extensionId == 'depth' && communityFeedOpen()
+          && feedDepthReadable(get(feedPostPath(postId)).data)
+          && feedDepthMatches(get(feedPostPath(postId)).data, resource.data);
+        allow create, update: if extensionId == 'depth' && communityFeedOpen()
+          && feedDepthEnabled() && emailVerificationAllowsCommunityAccess() && communityPublicationAllowed()
+          && me(getAfter(feedPostPath(postId)).data.authorUid)
+          && request.resource.data.keys().hasOnly(['title', 'body', 'revision', 'minutes'])
+          && validText(request.resource.data.title, 1, 100)
+          && validText(request.resource.data.body, 1, 6000)
+          && request.resource.data.title.matches('(?s).*\\S.*')
+          && request.resource.data.body.matches('(?s).*\\S.*')
+          && feedDepthMatches(getAfter(feedPostPath(postId)).data, request.resource.data)
+          && (!exists(feedPostPath(postId))
+            || get(feedPostPath(postId)).data.get('depthRevision', '') != request.resource.data.revision);
+        allow delete: if extensionId == 'depth' && communityFeedOpen()
+          && (isAdmin() || (feedDepthEnabled() && emailVerificationAllowsCommunityAccess()
+            && communityPublicationAllowed() && me(get(feedPostPath(postId)).data.authorUid)))
+          && get(feedPostPath(postId)).data.depthRevision == resource.data.revision
+          && noFeedDepth(getAfter(feedPostPath(postId)).data);
+        allow list: if false;
+      }
 
       // Imagem compactada em documento protegido, sem URL pública permanente.
       match /media/{mediaId} {

@@ -114,9 +114,30 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { bitmap.recycle() }
     }
 
-    private fun setFeedEnabled(enabled: Boolean = true) {
+    private fun setFeedEnabled(enabled: Boolean = true, depth: Boolean = false) {
         patchEmulatorDocument("app_config/community_feed",
-            """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false}}""")
+            """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false},"depthEnabled":{"booleanValue":$depth}}""")
+    }
+
+    // Autenticação fictícia apenas no Emulator. A barreira real de e-mail permanece intacta.
+    private fun verifyLocalQaEmail(db: FirebaseFirestore, uid: String) {
+        check(db.app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089")
+        val authFixture = URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-atrio-v11/accounts:update")
+            .openConnection() as HttpURLConnection
+        try {
+            authFixture.instanceFollowRedirects = false
+            authFixture.requestMethod = "POST"
+            authFixture.connectTimeout = 5_000
+            authFixture.readTimeout = 15_000
+            authFixture.setRequestProperty("Authorization", "Bearer owner")
+            authFixture.setRequestProperty("Content-Type", "application/json")
+            authFixture.doOutput = true
+            authFixture.outputStream.use {
+                it.write(org.json.JSONObject().put("localId", uid).put("emailVerified", true)
+                    .toString().toByteArray())
+            }
+            check(authFixture.responseCode in 200..299) { "Verificação fictícia recusada." }
+        } finally { authFixture.disconnect() }
     }
 
     private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
@@ -380,24 +401,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val email = "send.$nonce@qa.invalid"
             val password = "QaEmulator2026!"
             val uid = requireNotNull(await(auth.createUserWithEmailAndPassword(email, password)).user).uid
-            // Somente a fixture local representa um adulto já habilitado. As Rules permanecem intactas.
-            check(app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089")
-            val authFixture = URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-atrio-v11/accounts:update")
-                .openConnection() as HttpURLConnection
-            try {
-                authFixture.instanceFollowRedirects = false
-                authFixture.requestMethod = "POST"
-                authFixture.connectTimeout = 5_000
-                authFixture.readTimeout = 15_000
-                authFixture.setRequestProperty("Authorization", "Bearer owner")
-                authFixture.setRequestProperty("Content-Type", "application/json")
-                authFixture.doOutput = true
-                authFixture.outputStream.use {
-                    it.write(org.json.JSONObject().put("localId", uid).put("emailVerified", true)
-                        .toString().toByteArray())
-                }
-                check(authFixture.responseCode in 200..299) { "Verificação fictícia recusada." }
-            } finally { authFixture.disconnect() }
+            verifyLocalQaEmail(db, uid)
             auth.signOut()
             val verified = requireNotNull(await(auth.signInWithEmailAndPassword(email, password)).user)
             assertEquals(uid, verified.uid)
@@ -2029,6 +2033,24 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
     }
 
+    @Test fun depthPreviewKeepsHeadingsAndScrollAtDoubleFontSizeInDarkTheme() {
+        val draft = FeedDepthDraft("Uma reflexão mais longa",
+            "# Um subtítulo\n" +
+                "Primeiro parágrafo sintético para conferir a leitura. ".repeat(24) +
+                "\n\nÚltima linha da reflexão.")
+        compose.setContent {
+            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    FeedDepthPreview(draft, "Átrio QA") {}
+                }
+            }
+        }
+        waitFor("atrio-depth-preview")
+        compose.onNodeWithText("Um subtítulo", substring = false).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Última linha da reflexão.", substring = false).performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
@@ -2058,8 +2080,18 @@ class AtrioNavigationPreviewEmulatorUiTest {
             "version":{"stringValue":"${AtrioChatPolicy.VERSION}"}
         }""")
         val nonce = System.currentTimeMillis()
-        val user = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
-            "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
+        val email = "navigation.$nonce@qa.invalid"
+        val password = "QaEmulator2026!"
+        val uid = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(email, password),
+            25, TimeUnit.SECONDS).user).uid
+        // O gate de e-mail precisa ocultar a comunidade de contas não verificadas
+        // sem confirmação do servidor. Use uma conta verificada para isolar o teste offline do leitor.
+        verifyLocalQaEmail(db, uid)
+        auth.signOut()
+        val user = requireNotNull(Tasks.await(auth.signInWithEmailAndPassword(email, password),
+            25, TimeUnit.SECONDS).user)
+        assertEquals(uid, user.uid)
+        assertTrue("Conta QA deve continuar elegível offline", user.isEmailVerified)
         val chatPolicy = Tasks.await(db.document("app_config/conversations").get(Source.SERVER),
             15, TimeUnit.SECONDS)
         check(atrioConversationConfigEnabled(chatPolicy)) { "Política fictícia de Conversas não aplicada" }
@@ -2410,6 +2442,100 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 posts.documents.count { it.getString("body") == body })
             openEditor()
             compose.onNodeWithText(body).assertDoesNotExist()
+            compose.onNodeWithTag("atrio-depth-composer-add").assertDoesNotExist()
+            setFeedEnabled(depth = true)
+            waitFor("atrio-depth-composer-add")
+            val shortTitle = "A oração no cotidiano"
+            val depthTitle = "Como rezar quando faltam palavras"
+            val depthBody = "Comece com um minuto de silêncio e respire sem pressa."
+            compose.onNodeWithTag("atrio-feed-composer-title").performScrollTo().performTextInput(shortTitle)
+            compose.onNodeWithTag("atrio-feed-composer-body").performScrollTo().performTextInput("A oração pode começar em silêncio.")
+            compose.onNodeWithTag("atrio-depth-composer-add").performScrollTo().performClick()
+            compose.onNodeWithTag("atrio-depth-title-field").performScrollTo().performTextInput(depthTitle)
+            compose.onNodeWithTag("atrio-depth-body-field").performScrollTo().performTextInput(depthBody)
+            compose.onNodeWithText("Prévia").performScrollTo().performClick()
+            waitFor("atrio-depth-preview")
+            compose.onNodeWithTag("atrio-depth-title").assertTextEquals(depthTitle)
+            compose.onNodeWithTag("atrio-depth-preview-close").performClick()
+            compose.onNodeWithTag("atrio-feed-composer-submit").performScrollTo().performClick()
+            waitFor("atrio-community-feed")
+            val saved = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
+                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid).get(Source.SERVER),
+                15, TimeUnit.SECONDS).documents.filter { it.getString("title") == shortTitle }
+            assertEquals("Publicação deve existir no servidor antes de validar o cartão", 1, saved.size)
+            val savedPost = saved.single()
+            val reference = savedPost.reference
+            assertEquals(null, savedPost.get("depthBody"))
+            assertEquals(1L, savedPost.getLong("depthMinutes"))
+            assertEquals(depthBody, Tasks.await(reference.feedDepthReference().get(Source.SERVER),
+                15, TimeUnit.SECONDS).getString("body"))
+            feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
+            compose.onNodeWithTag("atrio-feed-recentes").assertIsSelected()
+            waitForCard(shortTitle)
+            fun inShortPost(tag: String) =
+                hasTestTag(tag) and hasAnyAncestor(cardWith(shortTitle))
+            val openDepth = inShortPost("atrio-depth-open")
+            feed.performScrollToNode(openDepth)
+            val button = compose.onNode(openDepth, useUnmergedTree = true)
+            val at = button.fetchSemanticsNode().boundsInRoot
+            compose.onNodeWithText(depthTitle).assertDoesNotExist()
+            capture("14-aprofundar-feed")
+            button.performClick()
+            waitFor("atrio-depth-title")
+            compose.onNodeWithText(depthBody).assertIsDisplayed()
+            capture("15-aprofundar-painel")
+            compose.onNodeWithTag("atrio-depth-close").performClick()
+            compose.onNodeWithTag("atrio-depth-panel").assertDoesNotExist()
+            assertEquals(at, button.fetchSemanticsNode().boundsInRoot)
+            button.performClick()
+            waitFor("atrio-depth-title")
+            Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+            try {
+                assertTrue("A leitura direta também deve falhar sem rede",
+                    runCatching { Tasks.await(reference.feedDepthReference().get(Source.SERVER),
+                        10, TimeUnit.SECONDS) }.isFailure)
+                try {
+                    waitFor("atrio-depth-retry")
+                } catch (error: androidx.compose.ui.test.ComposeTimeoutException) {
+                    val panel = compose.onAllNodesWithTag("atrio-depth-panel").fetchSemanticsNodes().size
+                    val title = compose.onAllNodesWithTag("atrio-depth-title").fetchSemanticsNodes().size
+                    throw AssertionError("Painel sem mostrar tentativa após perda de rede (painel=$panel, título=$title)", error)
+                }
+                compose.onNodeWithTag("atrio-depth-title").assertDoesNotExist()
+            } finally {
+                Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+            }
+            waitFor("atrio-depth-title")
+            compose.onNodeWithTag("atrio-depth-close").performClick()
+            val ownerMenu = inShortPost("atrio-depth-owner-menu")
+            fun editDepth() {
+                feed.performScrollToNode(ownerMenu)
+                compose.onNode(ownerMenu, useUnmergedTree = true).performClick()
+                compose.onNodeWithText("Editar aprofundamento").performClick()
+                waitFor("atrio-depth-title-field")
+            }
+            editDepth()
+            val newTitle = "O silêncio como oração"
+            compose.onNodeWithTag("atrio-depth-title-field").performTextReplacement(newTitle)
+            compose.onNodeWithTag("atrio-depth-save").performScrollTo().performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-depth-panel").fetchSemanticsNodes().isEmpty()
+            }
+            feed.performScrollToNode(openDepth)
+            button.performClick()
+            waitFor("atrio-depth-title")
+            compose.onNodeWithTag("atrio-depth-title").assertTextEquals(newTitle)
+            compose.onNodeWithTag("atrio-depth-close").performClick()
+            editDepth()
+            compose.onNodeWithText("Remover aprofundamento").performScrollTo().performClick()
+            compose.onNodeWithText("Remover", substring = false).performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-depth-panel").fetchSemanticsNodes().isEmpty()
+            }
+            waitForCard(shortTitle)
+            compose.onNode(openDepth, useUnmergedTree = true).assertDoesNotExist()
+            assertEquals(null, Tasks.await(reference.get(Source.SERVER),
+                15, TimeUnit.SECONDS).getString("depthRevision"))
         } finally { auth.signOut() }
     }
 }

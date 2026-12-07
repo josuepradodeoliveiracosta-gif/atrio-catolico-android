@@ -248,6 +248,8 @@ internal fun FeedVisualCard(
     editorial: Boolean = false,
     actionBar: @Composable () -> Unit = {},
     media: @Composable () -> Unit = {},
+    ownerOptions: @Composable () -> Unit = {},
+    depthAction: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     OutlinedCard(
@@ -290,6 +292,7 @@ internal fun FeedVisualCard(
                         color = scheme.onSurfaceVariant,
                     )
                 }
+                ownerOptions()
             }
             if (channelName != null) Box(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -333,6 +336,7 @@ internal fun FeedVisualCard(
                     Text("Abrir publicação", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
                 }
             }
+            depthAction()
             actionBar()
             if (editorial) HorizontalDivider(color = scheme.outlineVariant)
         }
