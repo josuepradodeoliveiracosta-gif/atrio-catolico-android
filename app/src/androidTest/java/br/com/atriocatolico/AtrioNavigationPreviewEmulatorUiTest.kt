@@ -1382,8 +1382,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
                             }
                             items(20) { Text("Publicação de teste $it", Modifier.height(72.dp)) }
                         }
-                        // Aqui validamos o fallback sem lote: o APK combinado também
-                        // carrega o catálogo real, coberto pelas suítes anuais.
+                        // Este cenário verifica o fallback sem lote, mesmo com
+                        // o catálogo anual real empacotado para os demais testes.
                         if (open) DailyLiturgyDialog(annualReading = { _, _ -> null }) { open = false }
                     }
                 }
