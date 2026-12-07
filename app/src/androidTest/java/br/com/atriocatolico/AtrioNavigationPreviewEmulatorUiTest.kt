@@ -1403,25 +1403,25 @@ class AtrioNavigationPreviewEmulatorUiTest {
     }
 
     @Test fun annualLiturgyAssetRejectsIncompleteYears() {
-        val bundle = org.json.JSONObject()
-            .put("schema", 1).put("ano", 2026).put("edicao", BPM_LITURGY_EDITION)
-            .put("autorizacao", "Somente dados fictícios de teste")
+        val bundle = org.json.JSONObject().put("schema", 2).put("ano", 2026)
+        val catalog = mutableMapOf<String, String>()
         val days = org.json.JSONArray()
         bundle.put("dias", days)
         for (index in 1..365) {
             val day = java.time.LocalDate.ofYearDay(2026, index)
             val reading = org.json.JSONObject().put("referencia", "Ref. fictícia")
-                .put("texto", "Texto fictício para o dia $index.")
+                .put("recorte", "teste-$index")
+            catalog["teste-$index"] = "Texto fictício para o dia $index."
             val form = org.json.JSONObject().put("id", "dia").put("nome", "Missa do dia")
                 .put("primeira", reading).put("segunda", org.json.JSONObject.NULL)
             days.put(org.json.JSONObject().put("data", day.toString()).put("celebracao", "Fictícia")
                 .put("principal", "dia").put("formularios", org.json.JSONArray().put(form)))
         }
-        val parsed = parseAnnualLiturgy(bundle.toString(), 2026)
+        val parsed = parseAnnualLiturgy(bundle.toString(), 2026, catalog)
         assertEquals(365, parsed.size)
         assertEquals("Texto fictício para o dia 365.", parsed.getValue("2026-12-31").forms.first().first.text)
         days.remove(364)
-        assertTrue(runCatching { parseAnnualLiturgy(bundle.toString(), 2026) }
+        assertTrue(runCatching { parseAnnualLiturgy(bundle.toString(), 2026, catalog) }
             .exceptionOrNull() is IllegalArgumentException)
     }
 
