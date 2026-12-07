@@ -108,6 +108,18 @@ class BpmSlicesTest(unittest.TestCase):
         with self.assertRaisesRegex(NeedsReview, "ausente"):
             reviewed_forms(verses, key)
 
+    def test_susanna_short_form_excludes_the_reason_for_the_verdict(self):
+        verses = {("DNG", 13): {n: f"v{n}" for n in range(1, 63)}}
+        verses["DNG", 13][41] = "Motivo anterior; condenaram Susana à morte."
+        key = ("2027-03-15", "first-reading",
+               "Dan 13:1-9, 15-17, 19-30, 33-62 or 13:41c-62")
+        result = reviewed_forms(verses, key)
+        self.assertIn("Motivo anterior", result["texto"])
+        short = result["alternativa_breve"]["texto"]
+        self.assertTrue(short.startswith("condenaram Susana"))
+        self.assertNotIn("Motivo anterior", short)
+        self.assertTrue(short.endswith("v62"))
+
     def test_new_year_cannot_borrow_another_dates_readings(self):
         days = list(year_dates(2027))
         fixture = {"year": 2027, "calendar": "brazil", "form": "ordinary", "days": [

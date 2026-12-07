@@ -239,3 +239,43 @@ serve apenas para decidir a referência e seus limites.
 O auditor conseguiu extrair as duas leituras de Aparecida nos dois anos.
 Saldo anual: **304 candidatas e 61 pendências em 2026**; **288 candidatas
 e 77 pendências em 2027**. Essa correção não publica o calendário anual.
+
+### Nova rodada: resolver a diferença de numeração na fonte
+
+**2026: 317 candidatas e 48 datas pendentes. 2027: 315 candidatas e
+50 datas pendentes.** A fila agora contém somente frações e formas
+alternativas. O lote anual não foi gerado para o Android.
+
+- Sirácida: as equivalências gregas aparecem no [Leccionário Ferial](https://www.liturgia.pt/leccionarios/lec_V.php),
+  inclusive [Sir 2](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-5-18),
+  [Sir 17](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-5-24)
+  (a conversão começa em 17,24 na BPM), [Sir 35](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-5-25)
+  e [Sir 51](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-5-29).
+  Em [Sir 17,1–15](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-5-22),
+  5 e 9 estão vazios no corpus e não há um trecho autônomo a acrescentar
+  na leitura consultada. Para a [Sagrada Família](https://www.cnbb.org.br/sagrada-familia-de-jesus-maria-e-jose/),
+  usa-se a referência grega listada pela CNBB.
+- Em [Daniel 6](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-11-25),
+  a diferença de um versículo foi confirmada pelos limites: encontro
+  de Daniel em oração e livramento da cova. O mesmo deslocamento não
+  se aplica aos capítulos 1, 2, 5 e 7. Em
+  [Dn 9,4b–10](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/02.html)
+  exclui-se a introdução narrativa; a última frase da proclamação é
+  o v.10 na BPM, não o 11. [Susana](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-3-15)
+  usa Daniel grego, em formas longa e breve distintas, esta desde a
+  condenação. [Ester C](https://www.vaticannews.va/en/word-of-the-day/2026/02/26.html)
+  corresponde a Est grego 4,29.31–33.40–42 na BPM; é a oração quaresmal,
+  não o trecho de Aparecida. Em Tobias, foram confirmados
+  [2,9–14](https://www.liturgia.pt/liturgiadiaria/dia.php?data=2027-6-1)
+  e [12,1.5–15.20](https://www.vaticannews.va/pt/palavra-do-dia/2023/06/10.html).
+- Em 22/08/2026, o calendário do Átrio marca a memória da
+  [Bem-aventurada Virgem Maria Rainha](https://www.vaticannews.va/pt/palavra-do-dia/2026/08/22.html).
+  A leitura da memória é Is 9,1–6, correspondente a Is 9,2–7 na BPM.
+  Conservam-se no relatório de auditoria as referências do insumo
+  ferial, do formulário selecionado e da BPM.
+- Recortes conferidos para [Epifania](https://www.vaticannews.va/pt/palavra-do-dia/2026/01/04.html),
+  [Madalena](https://www.vaticannews.va/pt/palavra-do-dia/2026/07/22.html),
+  [Exaltação da Cruz](https://www.vaticannews.va/en/word-of-the-day/2026/09/14.html)
+  e [Latrão](https://www.vaticannews.va/pt/palavra-do-dia/2026/11/09.html).
+  Em Ct 3,4 o rótulo de fração difere: seguiu-se o limite da
+  proclamação brasileira, no encontro, sem o retorno à casa.

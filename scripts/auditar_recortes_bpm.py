@@ -16,7 +16,7 @@ BOOKS = {
     "Gen": "GEN", "Exod": "EXO", "Lev": "LEV", "Num": "NUM", "Deut": "DEU",
     "Josh": "JOS", "Judg": "JDG", "Ruth": "RUT", "1 Samuel": "1SA",
     "2 Samuel": "2SA", "1 Kings": "1KI", "2 Kings": "2KI", "2 Chronicles": "2CH",
-    "Ezra": "EZR", "Nehemiah": "NEH", "Tobit": "TOB", "Esther": "EST",
+    "Ezra": "EZR", "Nehemiah": "NEH", "Tobit": "TOB", "Esther": "EST", "Ester grego": "ESG",
     "1 Maccabees": "1MA", "2 Maccabees": "2MA", "Job": "JOB", "Proverbs": "PRO",
     "Ecclesiastes": "ECC", "Song of Songs": "SOL", "Wisdom": "WIS", "Sir": "SIR",
     "Isa": "ISA", "Jer": "JER", "Lamentations": "LAM", "Baruch": "BAR",
@@ -31,7 +31,7 @@ BOOKS = {
     "1 John": "1JO", "2 John": "2JO", "3 John": "3JO", "Jude": "JUD", "Rev": "REV",
 }
 SINGLE_CHAPTER = {"PHM", "2JO", "3JO", "JUD"}
-REVIEW_BOOKS = {"EST", "TOB", "SIR", "DAN", "DNG", "JOE", "MAL"}
+REVIEW_BOOKS = {"EST", "ESG", "TOB", "SIR", "DAN", "DNG", "JOE", "MAL"}
 BPM_SHA256 = "a78a124ec8df9989f4cef67144a44b205efa84dc6d7db105e91e642106776ba9"
 VERSE = re.compile(r"([A-Z0-9]{3}) (\d+):(\d+) (.*)")
 PART = re.compile(r"(?:(\d+):)?(\d+)")
@@ -41,6 +41,33 @@ FIRST, SECOND = "first-reading", "second-reading"
 # são deslocamentos globais de capítulos nem autorizam frações de versículo.
 # A data, o papel e a etiqueta da fonte precisam coincidir exatamente.
 REVIEWED_FULL_VERSES = {
+    ("2026-08-22", FIRST, "Ezek 43:1-7ab"): "Isa 9:2-7",
+    ("2026-02-06", FIRST, "Sir 47:2-11"): "Sir 47:2-11",
+    ("2026-02-15", FIRST, "Sir 15:15-20"): "Sir 15:15-20",
+    ("2026-06-18", FIRST, "Sir 48:1-14"): "Sir 48:1-14",
+    ("2026-09-13", FIRST, "Sir 27:30-28:7"): "Sir 27:30-28:7",
+    ("2026-12-27", FIRST, "Sir 3:2-6, 12-14"): "Sir 3:2-6, 12-14",
+    ("2027-12-26", FIRST, "Sir 3:2-6, 12-14"): "Sir 3:2-6, 12-14",
+    ("2027-05-18", FIRST, "Sir 2:1-11"): "Sir 2:1-11",
+    ("2027-05-19", FIRST, "Sir 4:11-19"): "Sir 4:11-19",
+    ("2027-05-20", FIRST, "Sir 5:1-8"): "Sir 5:1-8",
+    ("2027-05-21", FIRST, "Sir 6:5-17"): "Sir 6:5-17",
+    ("2027-05-22", FIRST, "Sir 17:1-15"): "Sir 17:1-4, 6-8, 10-15",
+    ("2027-05-24", FIRST, "Sir 17:20-24"): "Sir 17:24-29",
+    ("2027-05-25", FIRST, "Sir 35:1-12"): "Sir 35:1-12",
+    ("2027-05-28", FIRST, "Sir 44:1, 9-13"): "Sir 44:1, 9-13",
+    ("2027-06-01", FIRST, "Tobit 2:9-14"): "Tobit 2:9-14",
+    ("2027-06-05", FIRST, "Tobit 12:1, 5-15, 20"): "Tobit 12:1, 5-15, 20",
+    ("2027-11-21", FIRST, "Dan 7:13-14"): "Dan 7:13-14",
+    ("2027-11-22", FIRST, "Dan 1:1-6, 8-20"): "Dan 1:1-6, 8-20",
+    ("2027-11-23", FIRST, "Dan 2:31-45"): "Dan 2:31-45",
+    ("2027-11-24", FIRST, "Dan 5:1-6, 13-14, 16-17, 23-28"): "Dan 5:1-6, 13-14, 16-17, 23-28",
+    ("2027-11-25", FIRST, "Dan 6:12-28"): "Dan 6:11-27",
+    ("2027-11-26", FIRST, "Dan 7:2-14"): "Dan 7:2-14",
+    ("2027-11-27", FIRST, "Dan 7:15-27"): "Dan 7:15-27",
+    ("2027-12-11", FIRST, "Sir 48:1-4, 9-11"): "Sir 48:1-4, 9-11",
+    ("2026-02-26", FIRST, "Esther C:12, 14-16, 23-25"): "Ester grego 4:29, 31-33, 40-42",
+    ("2027-02-18", FIRST, "Esther C:12, 14-16, 23-25"): "Ester grego 4:29, 31-33, 40-42",
     ("2026-01-25", FIRST, "Isa 8:23-9:3"): "Isa 9:1-4",
     ("2026-02-18", FIRST, "Joel 2:12-18"): "Joel 2:12-18",
     ("2027-02-10", FIRST, "Joel 2:12-18"): "Joel 2:12-18",
@@ -72,6 +99,11 @@ REVIEWED_FULL_VERSES = {
     ("2027-11-14", FIRST, "Dan 12:1-3"): "Dan 12:1-3",
     ("2027-03-17", FIRST, "Dan 3:14-20, 91-92, 95"): "Daniel grego 3:14-20, 91-92, 95",
 }
+# Formulário próprio brasileiro: a referência exibida não é a leitura ferial
+# original do Ambo. Não transferir esta escolha para outras memórias.
+REVIEWED_DISPLAY = {
+    ("2026-08-22", FIRST, "Ezek 43:1-7ab"): "Is 9,1–6",
+}
 # Frações revisadas: segmentos são âncoras da BPM pinada, não texto
 # traduzido do lecionário. Cada regra exige a data e a referência exatas.
 # (livro, capítulo, versículo, início inclusivo, fim exclusivo)
@@ -101,7 +133,24 @@ APARECIDA_ESTHER = (
 APARECIDA_REVELATION = (
     "Rev 12:1, 5, 13, 15", ("REV", 12, 16, None, ", pois a terra abriu"),
 )
+EPIPHANY = ("Eph 3:2", ("EPH", 3, 3, None, ", conforme escrevi"), "Eph 3:5-6")
+LATERAN = (("1CO", 3, 9, "Vocês são lavoura", None), "1 Cor 3:10-11, 16-17")
+CROSS = (("NUM", 21, 4, "A alma do povo", None), "Num 21:5-9")
+MAGDALENE = ("Song of Songs 3:1-3", ("SOL", 3, 4, None, " Eu o segurei"))
 REVIEWED_SLICES = {
+    ("2026-01-04", SECOND, "Eph 3:2-3a, 5-6"): EPIPHANY,
+    ("2027-01-03", SECOND, "Eph 3:2-3a, 5-6"): EPIPHANY,
+    ("2026-07-22", FIRST, "Song of Songs 3:1-4b"): MAGDALENE,
+    ("2027-07-22", FIRST, "Song of Songs 3:1-4b"): MAGDALENE,
+    ("2026-09-14", FIRST, "Num 21:4b-9"): CROSS,
+    ("2027-09-14", FIRST, "Num 21:4b-9"): CROSS,
+    ("2026-11-09", SECOND, "1 Cor 3:9c-11, 16-17"): LATERAN,
+    ("2027-11-09", SECOND, "1 Cor 3:9c-11, 16-17"): LATERAN,
+    ("2027-09-12", FIRST, "Isa 50:5-9a"): ("Isa 50:5-8", ("ISA", 50, 9, None, " Eis que todos")),
+    ("2026-03-02", FIRST, "Dan 9:4b-10"): (
+        ("DAN", 9, 4, "“Ah, Senhor", None), "Dan 9:5-10"),
+    ("2027-05-29", FIRST, "Sir 51:12cd-20"): (
+        ("SIR", 51, 12, "Por isso te darei graças", None), "Sir 51:13-20"),
     ("2026-03-20", FIRST, "Wisdom 2:1a, 12-22"): WISE_OPENING,
     ("2027-03-12", FIRST, "Wisdom 2:1a, 12-22"): WISE_OPENING,
     ("2026-04-01", FIRST, "Isa 50:4-9a"): ISAIAH_HELP,
@@ -132,6 +181,12 @@ REVIEWED_SLICES = {
     ("2027-12-24", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
 }
 # Variantes confirmadas para datas específicas. Cada uma tem seu próprio texto.
+SUSANNA_FORMS = (
+    ("Daniel grego 13:1-9, 15-17, 19-30, 33-62",
+     ("Daniel grego 13:1-9, 15-17, 19-30, 33-62",)),
+    ("Daniel grego 13:41c-62",
+     (("DNG", 13, 41, "condenaram Susana", None), "Daniel grego 13:42-62")),
+)
 REVIEWED_FORMS = {
     ("2026-02-22", SECOND, "Rom 5:12-19 or 5:12, 17-19"):
         ("Rom 5:12-19", "Rom 5:12, 17-19"),
@@ -139,6 +194,10 @@ REVIEWED_FORMS = {
         ("Eph 1:3-14", "Eph 1:3-10"),
     ("2027-12-26", SECOND, "Col 3:12-21 or 3:12-17"):
         ("Col 3:12-21", "Col 3:12-17"),
+}
+REVIEWED_SLICED_FORMS = {
+    ("2026-03-23", FIRST, "Dan 13:1-9, 15-17, 19-30, 33-62 or 13:41c-62"): SUSANNA_FORMS,
+    ("2027-03-15", FIRST, "Dan 13:1-9, 15-17, 19-30, 33-62 or 13:41c-62"): SUSANNA_FORMS,
 }
 REVIEWED_ORDER = {
     ("2026-07-17", FIRST, "Isa 38:1-6, 21-22, 7-8"),
@@ -253,6 +312,13 @@ def reviewed_excerpt(chapters, slices):
 
 
 def reviewed_forms(chapters, key):
+    slices = REVIEWED_SLICED_FORMS.get(key)
+    if slices is not None:
+        (primary, long_parts), (short, short_parts) = slices
+        return {
+            "referencia": primary, "texto": reviewed_excerpt(chapters, long_parts),
+            "alternativa_breve": {"referencia": short, "texto": reviewed_excerpt(chapters, short_parts)},
+        }
     alternate = REVIEWED_FORMS.get(key)
     if alternate is None:
         return None
@@ -321,7 +387,9 @@ def audit(year, calendar, ambo, chapters):
                     chapters, mapped or citation, reviewed_numbering=mapped is not None,
                     reviewed_order=key in REVIEWED_ORDER,
                 ))
-                excerpt = {"referencia": citation, "texto": text}
+                excerpt = {"referencia": REVIEWED_DISPLAY.get(key, citation), "texto": text}
+                if key in REVIEWED_DISPLAY:
+                    excerpt["referencia_insumo"] = citation
                 if mapped and mapped != citation:
                     excerpt["referencia_bpm"] = mapped
                 result["primeira" if role == FIRST else "segunda"] = excerpt
