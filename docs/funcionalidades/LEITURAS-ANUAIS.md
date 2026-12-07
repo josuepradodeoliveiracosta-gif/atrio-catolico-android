@@ -414,3 +414,18 @@ limites de frase, não só a numeração. Nesse lote:
   atravessa o capítulo 4 na BPM e termina na frase sobre a cura, antes dos
   bezerros. [Neemias 8](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-9-30)
   conserva a explicação dos levitas e omite a enumeração de nomes.
+
+### Seis datas com diferença de tradição textual
+
+O relatório estrito permanece com 724 datas candidatas e seis casos
+diferentes da proclamação. A opção `--equivalentes-editoriais` produz
+**730 candidatas**, marcando separadamente referência litúrgica,
+referência BPM e observação editorial. O resultado continua a ser
+material de revisão, não um lote publicado.
+
+| Datas | Decisão proposta, usando exclusivamente a BPM |
+|---|---|
+| 04/06/2026 | [Corpus Christi](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/04.html): a advertência negativa vem de Dt 8,11. Junta-se à identificação do Senhor e seus benefícios em 8,14–16 para conservar a proibição de esquecer sem acrescentar palavras de outra edição. |
+| 24/08/2026 e 24/08/2027 | [São Bartolomeu](https://www.vaticannews.va/pt/palavra-do-dia/2026/08/24.html): usar a fala em Ap 21,9 e a visão até 21,14. A atribuição litúrgica resumida não existe com o mesmo recorte na BPM. |
+| 31/05/2027 e 12/12/2027 | [Visitação](https://carmosaodomingos.com.br/liturgia?data=2027-05-31&mes=2027-05) e [III Advento](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-12-12): usar Sf 3,14–17, que encerra no júbilo. A expressão de festa da proclamação não pode ser enxertada de 3,18, pois na BPM o v.18 inicia a frase sobre os aflitos. |
+| 03/06/2027 | [Tobias](https://padrepauloricardo.org/liturgia/03-06-2027): conservar a hospedagem anunciada por Rafael, a chegada, o casamento e a oração. Na BPM o acolhimento na casa tem personagens e falas diferentes; não transferir as falas da outra tradução ao texto da BPM. |

@@ -2,7 +2,7 @@ import copy
 import unittest
 from datetime import date
 
-from auditar_recortes_bpm import (ACT_8_A, ACT_8_B, ASSUMPTION_DAY, DANIEL_PRAYER, NeedsReview, audit,
+from auditar_recortes_bpm import (ACT_8_A, ACT_8_B, ASSUMPTION_DAY, DANIEL_PRAYER, NeedsReview, REVIEWED_EQUIVALENTS, audit,
                                  expand, reviewed_excerpt, reviewed_forms)
 from validar_leituras_liturgicas import year_dates
 
@@ -27,6 +27,21 @@ class BpmSlicesTest(unittest.TestCase):
             "A arca foi vista.\n\nO sinal.\n\nOutro sinal. As estrelas. O filho."
             "\n\nLugar preparado\n\nA autoridade do seu Cristo",
             text,
+        )
+
+    def test_corpus_christi_keeps_negative_command_in_the_equivalent_cut(self):
+        verses = {("DEU", 8): {
+            2: "Lembre-se.", 3: "Deus alimentou seu povo.",
+            11: "Tenha cuidado para não se esquecer do SENHOR, seu Deus, deixando de guardar a lei.",
+            14: "e você se esqueça do SENHOR, seu Deus, que o tirou do Egito;",
+            15: "que o guiou;",
+            16: "que lhe deu maná, para humilhá-lo;",
+        }}
+        *_, parts = REVIEWED_EQUIVALENTS[("2026-06-04", "first-reading", "Deut 8:2-3, 14b-16a")]
+        self.assertEqual(
+            "Lembre-se. Deus alimentou seu povo.\n\nTenha cuidado para não se esquecer do SENHOR, "
+            "seu Deus, que o tirou do Egito; que o guiou; que lhe deu maná",
+            reviewed_excerpt(verses, parts),
         )
 
     def test_contiguous_and_discontinuous_ranges(self):

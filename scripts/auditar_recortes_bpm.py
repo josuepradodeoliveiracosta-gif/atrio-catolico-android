@@ -177,6 +177,40 @@ ISAIAH_NO_OTHER = (
     ("ISA", 45, 6, "Eu sou o SENHOR", None), "Isa 45:7-8, 18",
     ("ISA", 45, 21, "Não fui eu", None), "Isa 45:22-25",
 )
+# A proclamação brasileira inclui transições ou detalhes que não existem na
+# tradição textual usada pela BPM. A regra aponta a passagem correspondente;
+# não reconstitui a tradução do lecionário e não troca a tradução do corpus.
+BARTOLOMEU_BPM = (
+    "Ap 21,9b–14", "Ap 21,9 (fala direta).10–14",
+    "Na BPM, o diálogo começa sem a apresentação litúrgica do anjo.",
+    (("REV", 21, 9, "“Venha cá", None), "Rev 21:10-14"),
+)
+SOFONIAS_BPM = (
+    "Sf 3,14–18a", "Sf 3,14–17",
+    "Na BPM, a imagem da festa pertence à frase seguinte sobre os aflitos.",
+    ("Zephaniah 3:14-17",),
+)
+REVIEWED_EQUIVALENTS = {
+    ("2026-06-04", FIRST, "Deut 8:2-3, 14b-16a"): (
+        "Dt 8,2–3.14b–16a", "Dt 8,2–3.11 (advertência).14–16 (benefícios)",
+        "Na BPM, a advertência negativa está em Dt 8,11 e os benefícios em 8,14–16.",
+        ("Deut 8:2-3",
+         [("DEU", 8, 11, None, " deixando de guardar"),
+          ("DEU", 8, 14, "que o tirou", None), "Deut 8:15",
+          ("DEU", 8, 16, None, ", para humilhá-lo")]),
+    ),
+    ("2026-08-24", FIRST, "Rev 21:9b-14"): BARTOLOMEU_BPM,
+    ("2027-08-24", FIRST, "Rev 21:9b-14"): BARTOLOMEU_BPM,
+    ("2027-05-31", FIRST, "Zephaniah 3:14-18a"): SOFONIAS_BPM,
+    ("2027-12-12", FIRST, "Zephaniah 3:14-18a"): SOFONIAS_BPM,
+    ("2027-06-03", FIRST, "Tobit 6:10-11; 7:1bcde, 9-17; 8:4-9a"): (
+        "Tb 6,10–11; 7,1.9–17; 8,4–9a", "Tb 6,10; 7,1.8–18; 8,4–8",
+        "A BPM preserva chegada, casamento e oração, mas narra o acolhimento de outra forma.",
+        (("TOB", 6, 10, "“Irmão", " Falarei a respeito"),
+         ("TOB", 7, 1, None, " Sara veio"),
+         ("TOB", 7, 8, "Tobias, porém", None), "Tobit 7:9-18; 8:4-8"),
+    ),
+}
 REVIEWED_SLICES = {
     ("2027-10-18", FIRST, "2 Tim 4:10-17b"): (
         "2 Tim 4:10-16", ("2TI", 4, 17, None, " Assim, fui liberto")),
@@ -511,9 +545,13 @@ def expand(chapters, citation, *, reviewed_numbering=False, reviewed_order=False
     return "\n\n".join(blocks)
 
 
-def reviewed_excerpt(chapters, slices):
+def reviewed_excerpt(chapters, slices, *, separator="\n\n"):
     output = []
     for part in slices:
+        if isinstance(part, list):
+            # Reúne âncoras de uma única frase entre blocos, sem inserir palavras.
+            output.append(reviewed_excerpt(chapters, part, separator=" "))
+            continue
         if isinstance(part, str):
             # Os segmentos completos desta lista também são revisados caso a caso.
             output.append(expand(chapters, part, reviewed_numbering=True))
@@ -527,7 +565,7 @@ def reviewed_excerpt(chapters, slices):
         if lo >= hi or (lo == 0 and hi == len(line)):
             raise NeedsReview("fração revisada vazia ou incorreta")
         output.append(line[lo:hi])
-    return "\n\n".join(output)
+    return separator.join(output)
 
 
 def reviewed_forms(chapters, key):
@@ -554,7 +592,7 @@ def normalized_title(value):
     return re.sub(r"[^a-z0-9]+", " ", ascii_title).strip()
 
 
-def audit(year, calendar, ambo, chapters):
+def audit(year, calendar, ambo, chapters, *, include_equivalents=False):
     titles = calendar_titles(calendar, year)
     if (ambo.get("year"), ambo.get("form"), ambo.get("calendar")) != (year, "ordinary", "brazil"):
         raise ValueError("Foi esperado o calendário brasileiro da forma ordinária")
@@ -597,6 +635,16 @@ def audit(year, calendar, ambo, chapters):
             key = iso, role, citation
             mapped = REVIEWED_FULL_VERSES.get(key)
             try:
+                equivalent = REVIEWED_EQUIVALENTS.get(key)
+                if equivalent is not None:
+                    if not include_equivalents:
+                        raise NeedsReview("recorte equivalente precisa de aprovação editorial")
+                    reference, bpm_reference, note, parts = equivalent
+                    result["primeira" if role == FIRST else "segunda"] = {
+                        "referencia": reference, "referencia_bpm": bpm_reference,
+                        "nota_recorte": note, "texto": reviewed_excerpt(chapters, parts),
+                    }
+                    continue
                 variant = reviewed_forms(chapters, key)
                 if variant is not None:
                     result["primeira" if role == FIRST else "segunda"] = variant
@@ -628,10 +676,12 @@ def main():
     p.add_argument("bpm_zip", type=Path)
     p.add_argument("--relatorio", type=Path, required=True, help="JSON de revisão, sem os textos")
     p.add_argument("--candidatos", type=Path, help="JSON local de trabalho, não é um lote publicável")
+    p.add_argument("--equivalentes-editoriais", action="store_true",
+                   help="Gera candidatos também para diferenças de tradição textual explicitamente mapeadas")
     a = p.parse_args()
     ready, pending = audit(a.ano, a.calendario.read_text(encoding="utf-8"),
                            json.loads(a.referencias.read_text(encoding="utf-8")),
-                           load_bpm(a.bpm_zip))
+                           load_bpm(a.bpm_zip), include_equivalents=a.equivalentes_editoriais)
     a.relatorio.write_text(json.dumps(pending, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if a.candidatos:
         a.candidatos.write_text(json.dumps({"ano": a.ano, "estado": "nao_publicavel",
