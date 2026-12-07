@@ -1278,6 +1278,48 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
     }
 
+    @Test fun dailyShortcutMotionIsClaimedOnlyOncePerCivilDate() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "qa-daily-shortcut-motion-${java.util.UUID.randomUUID()}"
+        fun prefs() = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val today = java.time.LocalDate.of(2026, 12, 6).toEpochDay()
+        try {
+            assertTrue(prefs().claimDailyFeedShortcutMotion(today))
+            assertTrue("Reabrir o Início no mesmo dia não repete", !prefs().claimDailyFeedShortcutMotion(today))
+            assertTrue("O dia seguinte pode animar", prefs().claimDailyFeedShortcutMotion(today + 1))
+            assertTrue("Ajustar a data para trás não repete a animação", !prefs().claimDailyFeedShortcutMotion(today))
+        } finally {
+            context.deleteSharedPreferences(name)
+        }
+    }
+
+    @Test fun dailyShortcutMotionDoesNotMoveHitTargetsOrAddUnreadIndicators() {
+        val progress = mutableStateOf(1f)
+        val clicks = mutableListOf<String>()
+        compose.setContent {
+            AtrioTheme {
+                FeedVisualHeader(
+                    onPublish = {}, onMural = {},
+                    onSaintOfDay = { clicks += "santo" }, onDailyLiturgy = { clicks += "liturgia" },
+                    dailyMotionProgress = { progress.value },
+                )
+            }
+        }
+        fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        val tags = listOf("atrio-feed-liturgy", "atrio-feed-saint", "atrio-feed-mural", "atrio-home-publish")
+        val resting = tags.map(::bounds)
+        val shaking = (1..99).map { it / 100f }.maxBy { kotlin.math.abs(muralAlertOffsetDp(it)) }
+        assertTrue(kotlin.math.abs(muralAlertOffsetDp(shaking)) > 0f)
+        compose.runOnIdle { progress.value = shaking }
+        assertEquals(resting, tags.map(::bounds))
+        compose.onNodeWithTag("atrio-mural-unread").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-feed-liturgy").assertContentDescriptionEquals("Abrir Liturgia do Dia")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)).performClick()
+        compose.onNodeWithTag("atrio-feed-saint").assertContentDescriptionEquals("Abrir Santo do Dia")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)).performClick()
+        compose.runOnIdle { assertEquals(listOf("liturgia", "santo"), clicks) }
+    }
+
     @Test fun dailyShortcutsWithoutPreviewKeepFeedPosition() {
         val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
         val reading = LazyListState(0, 12)

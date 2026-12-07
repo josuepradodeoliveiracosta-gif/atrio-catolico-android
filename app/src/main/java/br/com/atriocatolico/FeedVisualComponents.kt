@@ -48,15 +48,22 @@ internal fun FeedVisualHeader(
     onDailyLiturgy: (() -> Unit)? = null,
     liturgyFocus: FocusRequester? = null,
     saintFocus: FocusRequester? = null,
+    dailyMotionProgress: () -> Float = { 1f },
 ) {
     Column(
         Modifier.fillMaxWidth().testTag("atrio-feed-header"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FeedTitleAndMural(onMural, muralUnread, muralMotionProgress, muralAlertReady,
-            onSaintOfDay, onDailyLiturgy, liturgyFocus, saintFocus)
+            onSaintOfDay, onDailyLiturgy, liturgyFocus, saintFocus, dailyMotionProgress)
         AtrioPreviewPublishButton(onPublish, Modifier.fillMaxWidth())
     }
+}
+
+private fun Modifier.feedShortcutMotion(progress: () -> Float): Modifier = graphicsLayer {
+    val fraction = progress()
+    translationX = muralAlertOffsetDp(fraction).dp.toPx()
+    rotationZ = muralAlertAngle(fraction)
 }
 
 @Composable
@@ -69,6 +76,7 @@ private fun FeedTitleAndMural(
     onDailyLiturgy: (() -> Unit)?,
     liturgyFocus: FocusRequester?,
     saintFocus: FocusRequester?,
+    dailyMotionProgress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -83,7 +91,8 @@ private fun FeedTitleAndMural(
                 .then(liturgyFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
                 .semantics { contentDescription = "Abrir Liturgia do Dia" },
         ) {
-            Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            Box(Modifier.size(36.dp).feedShortcutMotion(dailyMotionProgress)
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center) { DailyLiturgyBookIcon() }
         }
         if (onSaintOfDay != null) IconButton(
@@ -92,7 +101,8 @@ private fun FeedTitleAndMural(
                 .then(saintFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
                 .semantics { contentDescription = "Abrir Santo do Dia" },
         ) {
-            Box(Modifier.size(36.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+            Box(Modifier.size(36.dp).feedShortcutMotion(dailyMotionProgress)
+                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center) { SaintHaloIcon() }
         }
         IconButton(
@@ -107,11 +117,7 @@ private fun FeedTitleAndMural(
         ) {
             // O botão conserva a geometria e o foco; só o desenho interno vibra.
             Box(
-                Modifier.size(36.dp).graphicsLayer {
-                    val progress = motionProgress()
-                    translationX = muralAlertOffsetDp(progress).dp.toPx()
-                    rotationZ = muralAlertAngle(progress)
-                }.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                Modifier.size(36.dp).feedShortcutMotion(motionProgress).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Outlined.ContactSupport, contentDescription = "Abrir Mural de perguntas",

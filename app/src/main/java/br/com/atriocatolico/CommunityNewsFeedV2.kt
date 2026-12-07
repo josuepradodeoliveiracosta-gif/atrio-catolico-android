@@ -1,6 +1,8 @@
 package br.com.atriocatolico
 
 import android.animation.ValueAnimator
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -25,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -36,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -46,6 +50,14 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.delay
+
+// Chamado pelo efeito do Início na thread principal. Guarda só o dia, no aparelho.
+internal fun SharedPreferences.claimDailyFeedShortcutMotion(epochDay: Long): Boolean {
+    val key = "last_animated_epoch_day"
+    if (getLong(key, Long.MIN_VALUE) >= epochDay) return false
+    edit().putLong(key, epochDay).apply()
+    return true
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,6 +172,28 @@ internal fun CommunityNewsFeedV2(
         visibleCount = 20
         reading.requestScrollToItem(if (showWelcome) 1 else 0)
     }
+    // Não gaste o balanço com o cabeçalho fora da tela, em segundo plano
+    // ou atrás de um painel. A marca local sobrevive à troca de aba e ao reinício.
+    val context = LocalContext.current.applicationContext
+    val shortcutPrefs = remember(context) {
+        context.getSharedPreferences("atrio_daily_shortcut_motion", Context.MODE_PRIVATE)
+    }
+    val shortcutDay = LocalLiturgicalDate.current.toEpochDay()
+    val shortcutsVisible by remember(reading) {
+        derivedStateOf { reading.layoutInfo.visibleItemsInfo.any { it.key == "inicio-controls" } }
+    }
+    val canShowDailyMotion = inForeground && shortcutsVisible && dailyReader == null
+    val dailyMotion = remember { Animatable(1f) }
+    LaunchedEffect(shortcutPrefs, shortcutDay, canShowDailyMotion) {
+        dailyMotion.snapTo(1f)
+        if (canShowDailyMotion && ValueAnimator.areAnimatorsEnabled() &&
+            shortcutPrefs.claimDailyFeedShortcutMotion(shortcutDay)
+        ) {
+            dailyMotion.snapTo(0f)
+            dailyMotion.animateTo(1f, tween(MURAL_ALERT_MOTION_MS, easing = LinearEasing))
+        }
+    }
+
     val saintContent = rememberSaintHomeContent()
     val inputMode = LocalInputModeManager.current
     var restoreDailyKeyboardFocus by rememberSaveable(uid) { mutableStateOf(false) }
@@ -211,6 +245,7 @@ internal fun CommunityNewsFeedV2(
                         onDailyLiturgy = { openDaily(DailyHomeReader.LITURGY) },
                         liturgyFocus = liturgyFocus,
                         saintFocus = saintFocus,
+                        dailyMotionProgress = { dailyMotion.value },
                     )
                     if (onLegacyForums != null || onLegacySaved != null) Row {
                         if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
