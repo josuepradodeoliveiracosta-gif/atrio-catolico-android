@@ -50,6 +50,8 @@ REVIEWED_FULL_VERSES = {
     ("2026-11-04", FIRST, "Phiippians 2:12-18"): "Phil 2:12-18",
     ("2026-12-12", FIRST, "Zechariah 2:14-17"): "Zechariah 2:10-13",
     ("2026-12-20", SECOND, "Rom 16:25-27"): "Rom 14:24-26",
+    # A proclamação passa de Rm 16,23 à doxologia (14,24-26 na BPM).
+    ("2027-11-06", FIRST, "Rom 16:3-9, 16, 22-27"): "Rom 16:3-9, 16, 22-23; 14:24-26",
     ("2027-07-06", FIRST, "Gen 32:23-33"): "Gen 32:22-32",
     ("2027-07-16", FIRST, "Zechariah 2:14-17"): "Zechariah 2:10-13",
     ("2027-10-04", FIRST, "Jonah 1:1-2:2, 11"): "Jonah 1:1-2:1, 10",
@@ -81,7 +83,20 @@ SAMUEL_7_START = ("2SA", 7, 8, "Eu o tirei", None)
 SAMUEL_7_END = ("2SA", 7, 14, None, " Se ele cometer")
 ADVENT_PROMISE = ("2 Samuel 7:1-5", SAMUEL_7_START, "2 Samuel 7:9-12",
                   SAMUEL_7_END, "2 Samuel 7:16")
+ACT_8_A = ("ACT", 8, 1, None, " Naquele dia,")
+ACT_8_B = ("ACT", 8, 1, "Naquele dia,", None)
+DANIEL_PRAYER = ("Daniel grego 3:25", "Daniel grego 3:34-42",
+                 ("DNG", 3, 43, None, " Sejam confundidos"))
+NAAMAN = ("2 Kings 5:1-14", ("2KI", 5, 15, None, " Agora, portanto,"))
 REVIEWED_SLICES = {
+    ("2026-03-09", FIRST, "2 Kings 5:1-15ab"): NAAMAN,
+    ("2027-03-01", FIRST, "2 Kings 5:1-15ab"): NAAMAN,
+    ("2026-03-10", FIRST, "Dan 3:25, 34-43"): DANIEL_PRAYER,
+    ("2027-03-02", FIRST, "Dan 3:25, 34-43"): DANIEL_PRAYER,
+    ("2026-04-21", FIRST, "Acts 7:51-8:1a"): ("Acts 7:51-60", ACT_8_A),
+    ("2027-04-13", FIRST, "Acts 7:51-8:1a"): ("Acts 7:51-60", ACT_8_A),
+    ("2026-04-22", FIRST, "Acts 8:1b-8"): (ACT_8_B, "Acts 8:2-8"),
+    ("2027-04-14", FIRST, "Acts 8:1b-8"): (ACT_8_B, "Acts 8:2-8"),
     ("2026-02-20", FIRST, "Isa 58:1-9a"): ("Isa 58:1-8", ISA_58_A),
     ("2026-02-21", FIRST, "Isa 58:9b-14"): (ISA_58_B, "Isa 58:10-14"),
     ("2027-02-12", FIRST, "Isa 58:1-9a"): ("Isa 58:1-8", ISA_58_A),
@@ -103,7 +118,10 @@ REVIEWED_FORMS = {
     ("2027-12-26", SECOND, "Col 3:12-21 or 3:12-17"):
         ("Col 3:12-21", "Col 3:12-17"),
 }
-REVIEWED_ORDER = {("2026-07-17", FIRST, "Isa 38:1-6, 21-22, 7-8")}
+REVIEWED_ORDER = {
+    ("2026-07-17", FIRST, "Isa 38:1-6, 21-22, 7-8"),
+    ("2027-11-06", FIRST, "Rom 16:3-9, 16, 22-27"),
+}
 TITLE_EQUIVALENTS = {
     ("2026-01-11", "Baptismo do Senhor", "Batismo do Senhor"),
     ("2027-01-10", "Baptismo do Senhor", "Batismo do Senhor"),
@@ -197,7 +215,8 @@ def reviewed_excerpt(chapters, slices):
     output = []
     for part in slices:
         if isinstance(part, str):
-            output.append(expand(chapters, part))
+            # Os segmentos completos desta lista também são revisados caso a caso.
+            output.append(expand(chapters, part, reviewed_numbering=True))
             continue
         book, chapter, verse, start, end = part
         line = chapters.get((book, chapter), {}).get(verse)

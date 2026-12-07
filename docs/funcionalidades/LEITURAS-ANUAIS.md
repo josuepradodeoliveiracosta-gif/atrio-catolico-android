@@ -164,3 +164,30 @@ de trabalho como dados do app.
   a forma longa e a breve ficam separadas no resultado local. A
   variante breve não é somada à longa nem contada como outra leitura.
   O formato de publicação ainda não foi alterado.
+
+### Quinta conferência: Atos, Reis, Daniel grego e Romanos
+
+**300 datas candidatas e 65 em revisão em 2026**; **285 candidatas e 80
+em revisão em 2027**. A extração continua externa ao app.
+
+- Nas duas ocorrências consecutivas de At 8,1, a primeira termina na
+  anuência de Saulo; a seguinte começa no início da perseguição.
+  Compare [2026, trecho a](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/21.html)
+  e [trecho b](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/22.html),
+  e [2027, trecho a](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-4-13)
+  e [trecho b](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-4-14).
+- No relato de Naamã, a leitura termina na profissão de fé e não inclui
+  o convite para aceitar o presente. As referências brasileira e
+  portuguesa rotulam a fração de modo diferente, mas usam o mesmo limite:
+  [09/03/2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/09.html)
+  e [01/03/2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-3-1).
+- Dn 3,25.34–43 usa Daniel grego e termina na glorificação do nome;
+  a frase adicional em Dn 3,43 da BPM não faz parte da leitura.
+  Referências: [2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/10.html)
+  e [2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-3-2).
+- Na leitura de Rm 16,3–9.16.22–27, a proclamação
+  [do mesmo sábado do ciclo anterior](https://www.vaticannews.va/pt/palavra-do-dia/2025/11/08.html)
+  passa diretamente de 16,23 à doxologia. Para
+  [06/11/2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-11-06),
+  a extração conserva a ordem litúrgica e usa Rm 14,24–26 da BPM para a
+  doxologia, sem inserir a saudação de 16,24 da BPM.

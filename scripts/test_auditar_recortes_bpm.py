@@ -2,7 +2,8 @@ import copy
 import unittest
 from datetime import date
 
-from auditar_recortes_bpm import NeedsReview, audit, expand, reviewed_excerpt, reviewed_forms
+from auditar_recortes_bpm import (ACT_8_A, ACT_8_B, DANIEL_PRAYER, NeedsReview, audit,
+                                 expand, reviewed_excerpt, reviewed_forms)
 from validar_leituras_liturgicas import year_dates
 
 
@@ -57,6 +58,20 @@ class BpmSlicesTest(unittest.TestCase):
             reviewed_excerpt(verses, (("GEN", 1, 1, "Inexistente", None),))
         with self.assertRaisesRegex(NeedsReview, "fração"):
             reviewed_excerpt(verses, (("GEN", 1, 1, "Antes.", None),))
+
+    def test_adjacent_readings_split_acts_at_exactly_one_boundary(self):
+        chapter = {("ACT", 8): {1: "Primeiro. Naquele dia, o segundo."}}
+        first = reviewed_excerpt(chapter, (ACT_8_A,))
+        second = reviewed_excerpt(chapter, (ACT_8_B,))
+        self.assertEqual(chapter["ACT", 8][1], first + " " + second)
+        self.assertEqual("Primeiro.", first)
+        self.assertNotIn(first, second)
+
+    def test_greek_daniel_excludes_the_additional_sentence_in_bpm_verse_43(self):
+        chapter = {("DNG", 3): {n: str(n) for n in [25, *range(34, 43)]}}
+        chapter["DNG", 3][43] = "Fim da oração. Sejam confundidos os adversários."
+        self.assertEqual("25\n\n34 35 36 37 38 39 40 41 42\n\nFim da oração.",
+                         reviewed_excerpt(chapter, DANIEL_PRAYER))
 
     def test_confirmed_short_form_is_separate_and_fails_if_a_verse_is_missing(self):
         verses = {("ROM", 5): {n: str(n) for n in range(12, 20)}}
