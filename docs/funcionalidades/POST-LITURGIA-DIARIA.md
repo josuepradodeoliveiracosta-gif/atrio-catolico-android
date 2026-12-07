@@ -32,8 +32,8 @@ leituras, posts ou o marcador privado. Sem cron, serviço novo ou deploy.
 
 ## Base e testes
 
-Integração de verificação carrega a revisão da Liturgia anual (#628) e o Feed
-Editorial (#629) com Aprofundar (#630), sem integrar nenhuma dessas PRs em main.
+A Liturgia anual (#628) e o Feed Editorial (#629) estão na main. A PR do post
+diário permanece separada e depende do Aprofundar (#630), ainda não integrado.
 A suíte focal cobre data, texto integral, fonte a 200%, saída e ausência de
 novo post offline. Firebase Emulator cobre duas sessões concorrentes da
 mesma conta, duas contas, autorização, avanço de data e desligamento.

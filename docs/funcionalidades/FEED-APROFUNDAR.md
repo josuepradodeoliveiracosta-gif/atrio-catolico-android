@@ -1,6 +1,7 @@
 # Aprofundar no Feed Editorial
 
-Implementação isolada sobre a PR do Feed Editorial. A aba de Início mostra apenas os
+Implementação isolada sobre o Feed Editorial (#629), integrado à main.
+A integração do Aprofundar exige os checks obrigatórios na nova base. A aba de Início mostra apenas os
 metadados opcionais `depthRevision`/`depthMinutes`; nenhum texto complementar é consultado
 ou incorporado ao cartão durante a listagem. A publicação e seus comentários permanecem
 os mesmos. Com a flag ligada, Recentes inclui os posts de linha do tempo do próprio
