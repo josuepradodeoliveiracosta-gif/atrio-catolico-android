@@ -319,3 +319,37 @@ conferida pode ser reaproveitado quando a mesma passagem voltar.
   o comando da proclamação é não esquecer o Senhor. Na BPM, o verbo está
   subordinado à advertência anterior, no versículo 11. Recortar só
   a parte numérica pode inverter o sentido; mantido em revisão.
+
+### Revisão do segundo semestre
+
+**2026: 363 candidatas e 2 datas em revisão; 2027: 327 candidatas e 38
+em revisão.** Candidatas ainda não equivalem a lotes publicados.
+
+- Em [Os 2](https://www.vaticannews.va/pt/palavra-do-dia/2026/07/06.html),
+  o início da proclamação corresponde a 2,14 da BPM, e as promessas finais
+  a 2,19–20. [Os 11 ferial](https://www.vaticannews.va/pt/palavra-do-dia/2026/07/09.html)
+  e [Sagrado Coração em 2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-6-4)
+  compartilham a cláusula da compaixão, mas só o ferial inclui o v.2.
+- Em [15/08/2026](https://carmosaodomingos.com.br/liturgia?data=2026-08-15&mes=2026-08),
+  permanece o sábado ferial. A [Assunção de 16/08/2026](https://www.diocesedejiparana.org.br/noticias-det.php?cod=6306)
+  e a de 15/08/2027 usam a missa do dia, não a vigília; o texto da Diocese
+  omite Ap 12,2 embora a referência impressa abranja o versículo.
+- Para Nossa Senhora das Dores, [a CNBB confirma Hb 5,7–9 em 2026](https://www.cnbb.org.br/junto-a-cruz-com-maria/).
+  O recorte próprio é aplicado às duas datas identificadas no calendário,
+  sem propagar a substituição de uma leitura ferial para outras memórias.
+- Na [Natividade de Maria](https://www.vaticannews.va/pt/palavra-do-dia/2026/09/08.html)
+  e no [Advento de 2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-12-19),
+  Mq 5 começa em Belém na BPM (v.2) e termina na declaração de paz (v.5a).
+  A [profecia de Balaão](https://www.vaticannews.va/pt/palavra-do-dia/2026/12/14.html)
+  termina no cetro, e [Is 45](https://www.vaticannews.va/pt/palavra-do-dia/2026/12/16.html)
+  começa na declaração da unicidade do Senhor, não no início do v.6.
+- [Is 63–64](https://www.vaticannews.va/pt/palavra-do-dia/2026/11/29.html)
+  requer os versículos BPM 64,1 e 64,3–8; não termina antes da imagem
+  do oleiro. Em [1Ts 1,5b](https://www.vaticannews.va/pt/palavra-do-dia/2026/10/18.html)
+  e [1Ts 1,5c](https://www.vaticannews.va/pt/palavra-do-dia/2026/10/25.html),
+  só a segunda leitura posterior inclui a frase sobre o procedimento dos
+  pregadores.
+- Em [Ap 21,9b](https://www.vaticannews.va/pt/palavra-do-dia/2026/08/24.html),
+  a proclamação reintroduz o anjo sem a descrição antecedente da BPM.
+  Mantido em revisão para não acrescentar essa descrição ao recorte
+  ou formar uma frase de atribuição que não existe na BPM.

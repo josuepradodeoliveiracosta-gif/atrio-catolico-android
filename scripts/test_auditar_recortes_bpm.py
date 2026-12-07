@@ -2,7 +2,7 @@ import copy
 import unittest
 from datetime import date
 
-from auditar_recortes_bpm import (ACT_8_A, ACT_8_B, DANIEL_PRAYER, NeedsReview, audit,
+from auditar_recortes_bpm import (ACT_8_A, ACT_8_B, ASSUMPTION_DAY, DANIEL_PRAYER, NeedsReview, audit,
                                  expand, reviewed_excerpt, reviewed_forms)
 from validar_leituras_liturgicas import year_dates
 
@@ -11,6 +11,23 @@ class BpmSlicesTest(unittest.TestCase):
     verses = {("GEN", 1): {1: "Primeiro", 2: "Pular", 3: "Terceiro", 4: "Quarto"},
               ("GEN", 2): {1: "Início seguinte", 2: "Fim", 3: ""},
               ("PHM", 1): {1: "A", 2: "B"}}
+
+    def test_assumption_preserves_the_brazilian_form_and_excludes_vigil(self):
+        verses = {
+            ("REV", 11): {19: "A arca foi vista. E seguiram-se trovões."},
+            ("REV", 12): {
+                1: "O sinal.", 2: "Versículo omitido na proclamação.",
+                3: "Outro sinal.", 4: "As estrelas.", 5: "O filho.",
+                6: "Lugar preparado, para que a alimentassem.",
+                10: "A autoridade do seu Cristo; pois veio o restante.",
+            },
+        }
+        text = reviewed_excerpt(verses, ASSUMPTION_DAY)
+        self.assertEqual(
+            "A arca foi vista.\n\nO sinal.\n\nOutro sinal. As estrelas. O filho."
+            "\n\nLugar preparado\n\nA autoridade do seu Cristo",
+            text,
+        )
 
     def test_contiguous_and_discontinuous_ranges(self):
         self.assertEqual("Primeiro\n\nTerceiro Quarto", expand(self.verses, "Gen 1:1, 3-4"))

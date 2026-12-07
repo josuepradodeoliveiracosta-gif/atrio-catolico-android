@@ -41,6 +41,8 @@ FIRST, SECOND = "first-reading", "second-reading"
 # são deslocamentos globais de capítulos nem autorizam frações de versículo.
 # A data, o papel e a etiqueta da fonte precisam coincidir exatamente.
 REVIEWED_FULL_VERSES = {
+    ("2026-09-15", FIRST, "1 Cor 12:12-14, 27-31a"): "Heb 5:7-9",
+    ("2027-09-15", FIRST, "1 Tim 3:14-16"): "Heb 5:7-9",
     ("2026-08-22", FIRST, "Ezek 43:1-7ab"): "Isa 9:2-7",
     ("2026-02-06", FIRST, "Sir 47:2-11"): "Sir 47:2-11",
     ("2026-02-15", FIRST, "Sir 15:15-20"): "Sir 15:15-20",
@@ -102,6 +104,15 @@ REVIEWED_FULL_VERSES = {
 # Formulário próprio brasileiro: a referência exibida não é a leitura ferial
 # original do Ambo. Não transferir esta escolha para outras memórias.
 REVIEWED_DISPLAY = {
+    ("2026-09-15", FIRST, "1 Cor 12:12-14, 27-31a"): "Hb 5,7–9",
+    ("2027-09-15", FIRST, "1 Tim 3:14-16"): "Hb 5,7–9",
+    ("2026-07-06", FIRST, "Hosea 2:16, 17c-18, 21-22"): "Os 2,16.17b–18.21–22",
+    ("2026-07-15", FIRST, "Isa 10:5-7, 13b-16"): "Is 10,5–7.13–16",
+    ("2026-08-16", FIRST, "Rev 11:19A; 12:1-6A, 10AB"): "Ap 11,19a; 12,1.3–6a.10ab",
+    ("2027-08-15", FIRST, "Rev 11:19A; 12:1-6A, 10AB"): "Ap 11,19a; 12,1.3–6a.10ab",
+    ("2026-11-29", FIRST, "Isa 63:16b-17, 19b; 64:2-7"): "Is 63,16b–17.19b; 64,2b–7",
+    ("2026-12-16", FIRST, "Isa 45:6c-8, 18, 21c-25"): "Is 45,6b–8.18.21b–25",
+    ("2027-12-15", FIRST, "Isa 45:6c-8, 18, 21c-25"): "Is 45,6b–8.18.21b–25",
     ("2026-08-22", FIRST, "Ezek 43:1-7ab"): "Is 9,1–6",
     ("2026-03-06", FIRST, "Gen 37:3-4, 12-13a, 17b-28a"): "Gn 37,3–4.12–13a.17b–28",
     ("2027-02-26", FIRST, "Gen 37:3-4, 12-13a, 17b-28a"): "Gn 37,3–4.12–13a.17b–28",
@@ -151,7 +162,66 @@ EASTER_PETER = (("ACT", 10, 34, None, " “Verdadeiramente"), "Acts 10:37-43")
 ANTIOCH_MISSION = ("Acts 12:24-13:5",)
 PENTECOST_SPIRIT = (("1CO", 12, 3, "E ninguém pode dizer", None), "1 Cor 12:4-7, 12-13")
 BARNABAS = (("ACT", 11, 21, "um grande número", None), "Acts 11:22-26; 13:1-3")
+HOS_COMPASSION = ("HOS", 11, 8, "Meu coração", None)
+ASSUMPTION_DAY = (
+    ("REV", 11, 19, None, " E seguiram-se"), "Rev 12:1, 3-5",
+    ("REV", 12, 6, None, ", para que"), ("REV", 12, 10, None, "; pois"),
+)
+MICAH_PEACE = ("Micah 5:2-4", ("MIC", 5, 5, None, " quando a Assíria"))
+BALAAM_STAR = ("Num 24:2-7, 15-16", ("NUM", 24, 17, None, ", e ferirá"))
+ISAIAH_NO_OTHER = (
+    ("ISA", 45, 6, "Eu sou o SENHOR", None), "Isa 45:7-8, 18",
+    ("ISA", 45, 21, "Não fui eu", None), "Isa 45:22-25",
+)
 REVIEWED_SLICES = {
+    ("2026-07-06", FIRST, "Hosea 2:16, 17c-18, 21-22"): (
+        "Hosea 2:14", ("HOS", 2, 15, "e ela responderá", None), "Hosea 2:16, 19-20"),
+    ("2026-07-09", FIRST, "Hos 11:1-4, 8c-9"): ("Hos 11:1-4", HOS_COMPASSION, "Hos 11:9"),
+    ("2027-06-04", FIRST, "Hosea 11:1, 3-4, 8c-9"): ("Hos 11:1, 3-4", HOS_COMPASSION, "Hos 11:9"),
+    ("2026-07-15", FIRST, "Isa 10:5-7, 13b-16"): ("Isa 10:5-7, 13-16",),
+    ("2026-08-09", FIRST, "1 Kings 19:9a, 11-13a"): (
+        ("1KI", 19, 9, None, " “O que você"), "1 Kings 19:11-12",
+        ("1KI", 19, 13, None, " Eis que uma voz")),
+    ("2026-08-15", FIRST, "Ezek 18:1-10, 13b, 30-32"): (
+        "Ezek 18:1-10", ("EZE", 18, 13, "Ele fez todas", None), "Ezek 18:30-32"),
+    ("2026-08-16", FIRST, "Rev 11:19A; 12:1-6A, 10AB"): ASSUMPTION_DAY,
+    ("2027-08-15", FIRST, "Rev 11:19A; 12:1-6A, 10AB"): ASSUMPTION_DAY,
+    ("2026-08-25", FIRST, "2 Thess 2:1-3a, 14-17"): (
+        "2 Thess 2:1-2", ("2TH", 2, 3, None, " Pois isso"), "2 Thess 2:14-17"),
+    ("2026-09-01", FIRST, "1 Cor 2:10b-16"): (
+        ("1CO", 2, 10, "Pois o Espírito", None), "1 Cor 2:11-16"),
+    ("2026-09-05", FIRST, "1 Cor 4:6b-15"): (
+        ("1CO", 4, 6, "apliquei essas coisas", None), "1 Cor 4:7-15"),
+    ("2026-09-08", FIRST, "Micah 5:1-4a"): MICAH_PEACE,
+    ("2027-09-08", FIRST, "Micah 5:1-4a"): MICAH_PEACE,
+    ("2027-12-19", FIRST, "Micah 5:1-4a"): MICAH_PEACE,
+    ("2026-09-10", FIRST, "1 Cor 8:1b-7, 11-13"): (
+        ("1CO", 8, 1, "O conhecimento ensoberbece", None), "1 Cor 8:2-7, 11-13"),
+    ("2026-09-11", FIRST, "1 Cor 9:16-19, 22b-27"): (
+        "1 Cor 9:16-19", ("1CO", 9, 22, "Tornei-me tudo", None), "1 Cor 9:23-27"),
+    ("2026-09-20", SECOND, "Phil 1:20c-24, 27a"): (
+        ("PHI", 1, 20, "Cristo será", None), "Phil 1:21-24",
+        ("PHI", 1, 27, None, ", para que")),
+    ("2026-10-18", SECOND, "1 Thess 1:1-5b"): (
+        "1 Thess 1:1-4", ("1TH", 1, 5, None, " Vocês sabem")),
+    ("2026-10-25", SECOND, "1 Thess 1:5c-10"): (
+        ("1TH", 1, 5, "Vocês sabem", None), "1 Thess 1:6-10"),
+    ("2026-10-31", FIRST, "Phil 1:18b-26"): (
+        ("PHI", 1, 18, "de todas as formas", None), "Phil 1:19-26"),
+    ("2026-11-05", FIRST, "Phil 3:3-8a"): (
+        "Phil 3:3-7", ("PHI", 3, 8, None, ", por quem")),
+    ("2026-11-23", FIRST, "Rev 14:1-3, 4b-5"): (
+        "Rev 14:1-3", ("REV", 14, 4, "Estes são os que seguem", None), "Rev 14:5"),
+    ("2026-11-26", FIRST, "Rev 18:1-2, 21-23; 19:1-3, 9a"): (
+        "Rev 18:1-2, 21-23; 19:1-3", ("REV", 19, 9, None, " E ele me disse")),
+    ("2026-11-29", FIRST, "Isa 63:16b-17, 19b; 64:2-7"): (
+        ("ISA", 63, 16, "Você, SENHOR", None), "Isa 63:17; 64:1, 3-8"),
+    ("2026-12-14", FIRST, "Num 24:2-7, 15-17a"): BALAAM_STAR,
+    ("2027-12-13", FIRST, "Num 24:2-7, 15-17a"): BALAAM_STAR,
+    ("2026-12-16", FIRST, "Isa 45:6c-8, 18, 21c-25"): ISAIAH_NO_OTHER,
+    ("2027-12-15", FIRST, "Isa 45:6c-8, 18, 21c-25"): ISAIAH_NO_OTHER,
+    ("2026-12-19", FIRST, "Judg 13:2-7, 24-25a"): (
+        "Judg 13:2-7, 24", ("JDG", 13, 25, None, ", entre Zorá")),
     ("2026-05-22", FIRST, "Acts 25:13b-21"): (
         ("ACT", 25, 13, "o rei Agripa", None), "Acts 25:14-21"),
     ("2026-05-24", SECOND, "1 Cor 12:3b-7, 12-13"): PENTECOST_SPIRIT,
