@@ -191,3 +191,30 @@ em revisão em 2027**. A extração continua externa ao app.
   [06/11/2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-11-06),
   a extração conserva a ordem litúrgica e usa Rm 14,24–26 da BPM para a
   doxologia, sem inserir a saudação de 16,24 da BPM.
+
+### Sexta conferência: novos limites e o que falta para publicar
+
+**2026: 303 datas candidatas, 62 em revisão. 2027: 287 candidatas, 78
+em revisão.** Total: 590 candidatas e 140 pendências. Nenhum lote foi
+instalado no app. Candidata significa que a extração foi possível; o
+resultado ainda precisa passar por revisão do calendário e dos textos.
+
+- Sb 2,1a preserva só a introdução do discurso, antes do primeiro
+  argumento dos ímpios; a fala recomeça no versículo 12.
+  [2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/20.html) ·
+  [2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-3-12).
+- Is 50,9a termina na pergunta sobre quem condenará o servo.
+  [2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/01.html) ·
+  [2027](https://liturgia.pt/liturgiadiaria/dia.php?data=2027-3-24).
+- 1Pd 5,5b começa no chamado à humildade de todos, sem incluir a
+  instrução anterior aos mais jovens.
+  [Festa de São Marcos de 2026](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/25.html).
+- Em Ap 12,13a, a proclamação inclui as duas frases de sentido do
+  versículo da BPM (a expulsão e a perseguição). Ap 12,16a termina no
+  socorro da terra, antes da descrição de como ela engoliu o rio.
+  A primeira leitura de Aparecida, Ester 5,1b–2; 7,2b–3, permanece na
+  fila: a edição grega disponível narra o encontro com o rei de outra
+  forma, e o convite à rainha tem um início diferente na versão
+  hebraica. Não substituir nem juntar versões para simular o recorte.
+  [Proclamação da Diocese de Franca](https://diocesefranca.org.br/compartilhar.php?id_conteudo=6087) ·
+  [Referências da CNBB](https://www.cnbb.org.br/solenidade-da-bem-aventurada-virgem-maria-da-conceicao-aparecida/).
