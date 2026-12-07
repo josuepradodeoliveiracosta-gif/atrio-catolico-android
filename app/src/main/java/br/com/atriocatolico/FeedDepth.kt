@@ -17,14 +17,20 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.util.UUID
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 internal const val FEED_DEPTH_TITLE_MAX = 100
 internal const val FEED_DEPTH_BODY_MAX = 6000
@@ -119,18 +125,24 @@ private fun observeFeedDepth(ref: DocumentReference, revision: String, attempt: 
         onDispose { subscription.remove() }
     }
     LaunchedEffect(ref, read) {
-        delay(8000)
-        if (read.value == FeedDepthRead.Loading) read.value = FeedDepthRead.Retry
         while (true) {
-            delay(12000)
-            if (read.value !is FeedDepthRead.Loaded) continue
+            // Use elapsed time rather than animation frames and never leave a stale
+            // server result on-screen indefinitely if the SDK stops delivering events.
+            val interval = if (read.value == FeedDepthRead.Loading) 5_000L else 12_000L
+            withContext(Dispatchers.IO) { delay(interval) }
+            if (read.value == FeedDepthRead.Unavailable) break
             val version = receiveVersion
-            ref.get(Source.SERVER).addOnCompleteListener { task ->
-                // A listener notification supersedes an older in-flight result.
-                if (receiveVersion == version) {
-                    read.value = feedDepthRead(if (task.isSuccessful) task.result else null, task.exception, revision)
+            val checked = withContext(Dispatchers.IO) {
+                try {
+                    feedDepthRead(Tasks.await(ref.get(Source.SERVER), 5, TimeUnit.SECONDS), null, revision)
+                } catch (error: ExecutionException) {
+                    feedDepthRead(null, error.cause as? Exception ?: error, revision)
+                } catch (_: TimeoutException) {
+                    FeedDepthRead.Retry
                 }
             }
+            // A listener notification supersedes an older in-flight result.
+            if (receiveVersion == version) read.value = checked
         }
     }
     return read.value
@@ -241,7 +253,7 @@ internal fun FeedDepthDialog(
                     FeedReportButton(post.reference.firestore, uid, post, "depth", depth = snapshot)
                 }
                 current == FeedDepthRead.Retry -> {
-                    Text("Não foi possível carregar o aprofundamento.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    Text("Não foi possível carregar o aprofundamento.", Modifier.testTag("atrio-depth-retry").semantics { liveRegion = LiveRegionMode.Polite })
                     Button({ attempt++ }) { Text("Tentar novamente") }
                 }
                 current == FeedDepthRead.Loading -> Text("Carregando aprofundamento…",

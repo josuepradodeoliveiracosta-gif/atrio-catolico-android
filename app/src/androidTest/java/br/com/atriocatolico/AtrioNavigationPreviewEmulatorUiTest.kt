@@ -2409,9 +2409,15 @@ class AtrioNavigationPreviewEmulatorUiTest {
             waitFor("atrio-depth-title")
             Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
             try {
-                compose.waitUntil(30_000) {
-                    compose.onAllNodesWithText("Não foi possível carregar o aprofundamento.")
-                        .fetchSemanticsNodes().isNotEmpty()
+                assertTrue("A leitura direta também deve falhar sem rede",
+                    runCatching { Tasks.await(reference.feedDepthReference().get(Source.SERVER),
+                        10, TimeUnit.SECONDS) }.isFailure)
+                try {
+                    waitFor("atrio-depth-retry")
+                } catch (error: androidx.compose.ui.test.ComposeTimeoutException) {
+                    val panel = compose.onAllNodesWithTag("atrio-depth-panel").fetchSemanticsNodes().size
+                    val title = compose.onAllNodesWithTag("atrio-depth-title").fetchSemanticsNodes().size
+                    throw AssertionError("Painel sem mostrar tentativa após perda de rede (painel=$panel, título=$title)", error)
                 }
                 compose.onNodeWithTag("atrio-depth-title").assertDoesNotExist()
             } finally {
