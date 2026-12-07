@@ -34,3 +34,23 @@ Antes de expor as leituras no painel:
    válido, sinalizar indisponibilidade e apontar a fonte oficial.
 4. Validar no emulador dois textos, somente um texto, troca de data,
    falta de conteúdo, rolagem com fonte ampliada e retorno ao feed.
+
+## Auditoria das fontes livres
+
+- A [Bíblia Portuguesa Mundial](https://ebible.org/porbrbsl/copyright.htm)
+  é publicada pelo eBible.org em domínio público. A própria fonte ainda a
+  identifica como tradução em revisão. Não usá-la sob o rótulo CNBB.
+- [Ambo](https://github.com/igorlaguiar/ambo-liturgical-calendars/tree/f6703af0199485f98a094905a26c703e6e35e093)
+  oferece referências sem os textos sob licença MIT. A edição brasileira
+  da forma ordinária dessa revisão foi comparada ao calendário do Átrio:
+  365 datas coincidem em cada ano. Três títulos diferem na grafia ou
+  extensão e exigem conferência editorial. Ambos os Sábados Santos trazem
+  o conjunto da Vigília Pascal, não uma Primeira/Segunda Leitura comum.
+- Foram identificadas 142 ocorrências de referências a partes de versículos
+  ou com alternativas entre os campos de Primeira e Segunda Leitura comuns.
+  Recortes, variantes de numeração e formulários especiais exigem revisão
+  antes de gerar textos; não substituir um trecho parcial pelo versículo
+  inteiro nem presumir que todos os casos da fonte estão corretos.
+
+Não há textos redistribuídos neste rascunho. Antes da importação, definir
+qual tradução será apresentada e validar a edição escolhida e os recortes.
