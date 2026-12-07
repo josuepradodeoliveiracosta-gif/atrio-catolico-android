@@ -103,6 +103,8 @@ REVIEWED_FULL_VERSES = {
 # original do Ambo. Não transferir esta escolha para outras memórias.
 REVIEWED_DISPLAY = {
     ("2026-08-22", FIRST, "Ezek 43:1-7ab"): "Is 9,1–6",
+    ("2026-03-06", FIRST, "Gen 37:3-4, 12-13a, 17b-28a"): "Gn 37,3–4.12–13a.17b–28",
+    ("2027-02-26", FIRST, "Gen 37:3-4, 12-13a, 17b-28a"): "Gn 37,3–4.12–13a.17b–28",
 }
 # Frações revisadas: segmentos são âncoras da BPM pinada, não texto
 # traduzido do lecionário. Cada regra exige a data e a referência exatas.
@@ -137,7 +139,73 @@ EPIPHANY = ("Eph 3:2", ("EPH", 3, 3, None, ", conforme escrevi"), "Eph 3:5-6")
 LATERAN = (("1CO", 3, 9, "Vocês são lavoura", None), "1 Cor 3:10-11, 16-17")
 CROSS = (("NUM", 21, 4, "A alma do povo", None), "Num 21:5-9")
 MAGDALENE = ("Song of Songs 3:1-3", ("SOL", 3, 4, None, " Eu o segurei"))
+JOSEPH_IN_EGYPT = (
+    "Gen 37:3-4, 12", ("GEN", 37, 13, None, " Ele lhe respondeu"),
+    ("GEN", 37, 17, "José foi atrás", None), "Gen 37:18-28",
+)
+NATHAN_PROMISE = (
+    "2 Samuel 7:4", ("2SA", 7, 5, None, " Você me construiria"),
+    "2 Samuel 7:12-13", SAMUEL_7_END, "2 Samuel 7:16",
+)
+EASTER_PETER = (("ACT", 10, 34, None, " “Verdadeiramente"), "Acts 10:37-43")
+ANTIOCH_MISSION = ("Acts 12:24-13:5",)
+PENTECOST_SPIRIT = (("1CO", 12, 3, "E ninguém pode dizer", None), "1 Cor 12:4-7, 12-13")
+BARNABAS = (("ACT", 11, 21, "um grande número", None), "Acts 11:22-26; 13:1-3")
 REVIEWED_SLICES = {
+    ("2026-05-22", FIRST, "Acts 25:13b-21"): (
+        ("ACT", 25, 13, "o rei Agripa", None), "Acts 25:14-21"),
+    ("2026-05-24", SECOND, "1 Cor 12:3b-7, 12-13"): PENTECOST_SPIRIT,
+    ("2027-05-16", SECOND, "1 Cor 12:3b-7, 12-13"): PENTECOST_SPIRIT,
+    ("2026-05-30", FIRST, "Jude 17, 20b-25"): (
+        "Jude 17", ("JUD", 1, 20, "edifiquem-se", None), "Jude 21-25"),
+    ("2026-05-31", FIRST, "Exod 34:4b-6, 8-9"): (
+        ("EXO", 34, 4, "Moisés levantou-se", None), "Exod 34:5-6, 8-9"),
+    ("2026-06-02", FIRST, "2 Pet 3:12-15a, 17-18"): (
+        "2 Pet 3:12-14", ("2PE", 3, 15, None, "; assim como"), "2 Pet 3:17-18"),
+    ("2026-06-11", FIRST, "Acts 11:21b-26; 13:1-3"): BARNABAS,
+    ("2027-06-11", FIRST, "Acts 11:21b-26; 13:1-3"): BARNABAS,
+    ("2026-06-14", FIRST, "Exod 19:2-6a"): (
+        "Exod 19:2-5", ("EXO", 19, 6, None, " Estas são as palavras")),
+    ("2026-06-22", FIRST, "2 Kings 17:5-8, 13-15a, 18"): (
+        "2 Kings 17:5-8, 13-14", ("2KI", 17, 15, None, "; e seguiram"), "2 Kings 17:18"),
+    ("2026-06-23", FIRST, "2 Kings 19:9b-11, 14-21, 31-35a, 36"): (
+        ("2KI", 19, 9, "enviou mensageiros", None), "2 Kings 19:10-11, 14-21, 31-34",
+        ("2KI", 19, 35, None, " Quando os homens"), "2 Kings 19:36"),
+    ("2026-06-28", FIRST, "2 Kings 4:8-11, 14-16a"): (
+        "2 Kings 4:8-11, 14-15", ("2KI", 4, 16, None, " Ela disse")),
+    ("2026-01-16", FIRST, "1 Samuel 8:4-7, 10-22a"): (
+        "1 Samuel 8:4-7, 10-21", ("1SA", 8, 22, None, " Então Samuel disse")),
+    ("2026-01-27", FIRST, "2 Samuel 6:12b-15, 17-19"): (
+        ("2SA", 6, 12, "Então Davi foi", None), "2 Samuel 6:13-15, 17-19"),
+    ("2026-01-30", FIRST, "2 Samuel 11:1-4a, 5-10a, 13-17"): (
+        "2 Samuel 11:1-3", ("2SA", 11, 4, None, " (pois ela estava"),
+        ("2SA", 11, 4, "e ela voltou", None), "2 Samuel 11:5-9",
+        ("2SA", 11, 10, None, ", Davi perguntou"), "2 Samuel 11:13-17"),
+    ("2026-01-31", FIRST, "2 Samuel 12:1-7a, 10-17"): (
+        "2 Samuel 12:1-6", ("2SA", 12, 7, None, " 'Eu o ungi"), "2 Samuel 12:10-17"),
+    ("2026-02-03", FIRST, "2 Samuel 18:9-10, 14b, 24-25a, 30-19:3"): (
+        "2 Samuel 18:9-10", ("2SA", 18, 14, "Ele pegou três", " enquanto ele ainda"),
+        "2 Samuel 18:24", ("2SA", 18, 25, None, " Ele se aproximava"),
+        "2 Samuel 18:30-19:2"),
+    ("2026-03-01", FIRST, "Gen 12:1-4a"): (
+        "Gen 12:1-3", ("GEN", 12, 4, None, " Ló foi")),
+    ("2026-03-01", SECOND, "2 Tim 1:8b-10"): (
+        ("2TI", 1, 8, "mas suporte os sofrimentos", None), "2 Tim 1:9-10"),
+    ("2026-03-06", FIRST, "Gen 37:3-4, 12-13a, 17b-28a"): JOSEPH_IN_EGYPT,
+    ("2027-02-26", FIRST, "Gen 37:3-4, 12-13a, 17b-28a"): JOSEPH_IN_EGYPT,
+    ("2026-03-15", FIRST, "1 Samuel 16:1b, 6-7, 10-13a"): (
+        ("1SA", 16, 1, "Encha o seu chifre", None), "1 Samuel 16:6-7, 10-12",
+        ("1SA", 16, 13, None, " Depois Samuel")),
+    ("2026-03-19", FIRST, "2 Samuel 7:4-5a, 12-14a, 16"): NATHAN_PROMISE,
+    ("2027-03-19", FIRST, "2 Samuel 7:4-5a, 12-14a, 16"): NATHAN_PROMISE,
+    ("2026-04-05", FIRST, "Acts 10:34a, 37-43"): EASTER_PETER,
+    ("2027-03-28", FIRST, "Acts 10:34a, 37-43"): EASTER_PETER,
+    ("2026-04-26", FIRST, "Acts 2:14a, 36-41"): (
+        ("ACT", 2, 14, None, " “Homens da Judeia"), "Acts 2:36-41"),
+    ("2026-04-26", SECOND, "1 Pet 2:20b-25"): (
+        ("1PE", 2, 20, "Mas, se suportam", None), "1 Pet 2:21-25"),
+    ("2026-04-29", FIRST, "Acts 12:24-13:5a"): ANTIOCH_MISSION,
+    ("2027-04-21", FIRST, "Acts 12:24-13:5a"): ANTIOCH_MISSION,
     ("2026-01-04", SECOND, "Eph 3:2-3a, 5-6"): EPIPHANY,
     ("2027-01-03", SECOND, "Eph 3:2-3a, 5-6"): EPIPHANY,
     ("2026-07-22", FIRST, "Song of Songs 3:1-4b"): MAGDALENE,

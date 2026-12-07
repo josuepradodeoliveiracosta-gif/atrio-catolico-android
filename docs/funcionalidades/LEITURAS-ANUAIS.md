@@ -279,3 +279,43 @@ alternativas. O lote anual não foi gerado para o Android.
   e [Latrão](https://www.vaticannews.va/pt/palavra-do-dia/2026/11/09.html).
   Em Ct 3,4 o rótulo de fração difere: seguiu-se o limite da
   proclamação brasileira, no encontro, sem o retorno à casa.
+
+### Correspondência de frases e reutilização entre anos
+
+**2026: 339 candidatas e 26 datas em revisão; 2027: 321 candidatas e 44
+em revisão.** As regras só reaproveitam recortes quando a referência
+e o formulário do dia foram identificados. Não replicar 2027 em 2028:
+o calendário e os ciclos determinam a data; o texto de uma passagem
+conferida pode ser reaproveitado quando a mesma passagem voltar.
+
+- [São José](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/19.html),
+  [Páscoa](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/05.html),
+  [Pentecostes](https://www.vaticannews.va/pt/palavra-do-dia/2026/05/24.html)
+  e [São Barnabé](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/11.html)
+  têm os mesmos recortes no formulário correspondente dos dois anos.
+- As proclamações brasileiras de [Samuel em janeiro](https://www.vaticannews.va/pt/palavra-do-dia/2026/01/16.html),
+  [Davi e a arca](https://www.vaticannews.va/pt/palavra-do-dia/2026/01/27.html),
+  [Davi e Urias](https://www.vaticannews.va/pt/palavra-do-dia/2026/01/30.html),
+  [Natã](https://www.vaticannews.va/pt/palavra-do-dia/2026/01/31.html) e
+  [Absalão](https://www.vaticannews.va/pt/palavra-do-dia/2026/02/03.html)
+  foram comparadas por cláusula. Em 2Sm 18–19, o final sobre o luto
+  termina em 19,2 na BPM, não em 19,3.
+- [Segundo domingo da Quaresma](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/01.html),
+  [unção de Davi](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/15.html) e
+  [quarto domingo da Páscoa](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/26.html)
+  foram conferidos na proclamação. O [final de Gn 37](https://www.vaticannews.va/pt/palavra-do-dia/2026/03/06.html)
+  inclui José sendo levado ao Egito, no mesmo v.28 da BPM. Em
+  [At 12–13](https://www.vaticannews.va/pt/palavra-do-dia/2026/04/29.html),
+  o fecho menciona João como ajudante, mesmo com a fração 5a na referência.
+- Conservados início e fim de [Atos em 22/05](https://www.vaticannews.va/pt/palavra-do-dia/2026/05/22.html),
+  [Judas](https://www.vaticannews.va/pt/palavra-do-dia/2026/05/30.html),
+  [Trindade](https://www.vaticannews.va/pt/palavra-do-dia/2026/05/31.html),
+  [2Pd 3](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/02.html),
+  [Êxodo 19](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/14.html),
+  [2Rs 17](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/22.html),
+  [2Rs 19](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/23.html) e
+  [2Rs 4](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/28.html).
+- Em [Dt 8,14b](https://www.vaticannews.va/pt/palavra-do-dia/2026/06/04.html),
+  o comando da proclamação é não esquecer o Senhor. Na BPM, o verbo está
+  subordinado à advertência anterior, no versículo 11. Recortar só
+  a parte numérica pode inverter o sentido; mantido em revisão.
