@@ -73,6 +73,30 @@ class BpmSlicesTest(unittest.TestCase):
         self.assertEqual("25\n\n34 35 36 37 38 39 40 41 42\n\nFim da oração.",
                          reviewed_excerpt(chapter, DANIEL_PRAYER))
 
+    def test_aparecida_picks_recognizable_ester_passage_in_bpm_in_both_years(self):
+        citation = "Esther 5:1b-2; 7:2b-3"
+        verses = {
+            ("EST", 5): {1: "Ora, no terceiro dia, Ester vestiu seus trajes reais. O rei estava no trono.", 2: "O rei estendeu o cetro."},
+            ("EST", 7): {2: "Contexto do banquete: “Qual é a sua petição?”", 3: "Ester pediu a vida de seu povo."},
+            ("ESG", 5): {1: "Passagem grega não selecionada."},
+        }
+        for year in (2026, 2027):
+            dates = list(year_dates(year))
+            cal = "".join(f"{day}\tweekday\tCelebração teste\n" for day in dates)
+            readings = {"year": year, "calendar": "brazil", "form": "ordinary", "days": [
+                {"date": day, "celebration": {"title": {"pt-BR": "Celebração teste"}},
+                 "readings": [{"id": "first-reading", "citation": citation}]}
+                for day in dates]}
+            ready, pending = audit(year, cal, readings, verses)
+            self.assertEqual([f"{year}-10-12"], [day["data"] for day in ready])
+            self.assertEqual(364, len(pending))
+            entry = ready[0]["primeira"]
+            self.assertEqual(citation, entry["referencia"])
+            self.assertEqual(
+                "Ester vestiu seus trajes reais. O rei estava no trono.\n\n"
+                "O rei estendeu o cetro.\n\n“Qual é a sua petição?”\n\nEster pediu a vida de seu povo.",
+                entry["texto"])
+
     def test_confirmed_short_form_is_separate_and_fails_if_a_verse_is_missing(self):
         verses = {("ROM", 5): {n: str(n) for n in range(12, 20)}}
         key = ("2026-02-22", "second-reading", "Rom 5:12-19 or 5:12, 17-19")

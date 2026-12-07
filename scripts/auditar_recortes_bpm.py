@@ -91,6 +91,13 @@ NAAMAN = ("2 Kings 5:1-14", ("2KI", 5, 15, None, " Agora, portanto,"))
 WISE_OPENING = (("WIS", 2, 1, None, " “Nossa vida"), "Wisdom 2:12-22")
 ISAIAH_HELP = ("Isa 50:4-8", ("ISA", 50, 9, None, " Eis que todos"))
 PETER_HUMILITY = (("1PE", 5, 5, "Sim, todos", None), "1 Pet 5:6-14")
+# O lecionário identifica a passagem; o texto vem da versão hebraica da BPM.
+# A audiência e a petição correspondem a EST, não à cena ampliada de ESG.
+# A fala de 7,2b começa na pergunta; a circunstância do banquete fica fora.
+APARECIDA_ESTHER = (
+    ("EST", 5, 1, "Ester vestiu", None), "Esther 5:2",
+    ("EST", 7, 2, "“Qual é a sua petição", None), "Esther 7:3",
+)
 APARECIDA_REVELATION = (
     "Rev 12:1, 5, 13, 15", ("REV", 12, 16, None, ", pois a terra abriu"),
 )
@@ -100,6 +107,8 @@ REVIEWED_SLICES = {
     ("2026-04-01", FIRST, "Isa 50:4-9a"): ISAIAH_HELP,
     ("2027-03-24", FIRST, "Isa 50:4-9a"): ISAIAH_HELP,
     ("2026-04-25", FIRST, "1 Pet 5:5b-14"): PETER_HUMILITY,
+    ("2026-10-12", FIRST, "Esther 5:1b-2; 7:2b-3"): APARECIDA_ESTHER,
+    ("2027-10-12", FIRST, "Esther 5:1b-2; 7:2b-3"): APARECIDA_ESTHER,
     ("2026-10-12", SECOND, "Rev 12:1, 5, 13a, 15-16a"): APARECIDA_REVELATION,
     ("2027-10-12", SECOND, "Rev 12:1, 5, 13a, 15-16a"): APARECIDA_REVELATION,
     ("2026-03-09", FIRST, "2 Kings 5:1-15ab"): NAAMAN,

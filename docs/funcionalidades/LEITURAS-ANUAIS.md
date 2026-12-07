@@ -218,3 +218,24 @@ resultado ainda precisa passar por revisão do calendário e dos textos.
   hebraica. Não substituir nem juntar versões para simular o recorte.
   [Proclamação da Diocese de Franca](https://diocesefranca.org.br/compartilhar.php?id_conteudo=6087) ·
   [Referências da CNBB](https://www.cnbb.org.br/solenidade-da-bem-aventurada-virgem-maria-da-conceicao-aparecida/).
+
+### Aparecida: usar a passagem correspondente da BPM
+
+A CNBB indica Est 5,1b–2; 7,2b–3. A [proclamação da Diocese de Franca](https://diocesefranca.org.br/compartilhar.php?id_conteudo=6087)
+permite identificar os limites sem exigir que a tradução coincida.
+Na BPM, [Ester 5](https://ebible.org/porbrbsl/EST05.htm) e
+[Ester 7](https://ebible.org/porbrbsl/EST07.htm), da tradição hebraica,
+contêm a sequência pedida: a audiência, o cetro, a pergunta do rei e a
+resposta de Ester. A versão grega presente na mesma edição conta a
+audiência de outro modo; não é preciso misturar as duas.
+
+O recorte de 5,1 começa nas vestes da rainha, sem a indicação temporal
+anterior. Em 7,2 começa na fala do rei, sem introduzir a informação
+sobre o banquete, e segue até o pedido de Ester em 7,3.
+A regra exige 12 de outubro de 2026 ou de 2027 e a referência original exata.
+Toda palavra exibida vem do corpus BPM fixado; a fonte litúrgica
+serve apenas para decidir a referência e seus limites.
+
+O auditor conseguiu extrair as duas leituras de Aparecida nos dois anos.
+Saldo anual: **304 candidatas e 61 pendências em 2026**; **288 candidatas
+e 77 pendências em 2027**. Essa correção não publica o calendário anual.
