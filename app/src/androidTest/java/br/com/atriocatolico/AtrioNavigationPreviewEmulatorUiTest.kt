@@ -119,6 +119,27 @@ class AtrioNavigationPreviewEmulatorUiTest {
             """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false},"depthEnabled":{"booleanValue":$depth}}""")
     }
 
+    // Autenticação fictícia apenas no Emulator. A barreira real de e-mail permanece intacta.
+    private fun verifyLocalQaEmail(db: FirebaseFirestore, uid: String) {
+        check(db.app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089")
+        val authFixture = URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-atrio-v11/accounts:update")
+            .openConnection() as HttpURLConnection
+        try {
+            authFixture.instanceFollowRedirects = false
+            authFixture.requestMethod = "POST"
+            authFixture.connectTimeout = 5_000
+            authFixture.readTimeout = 15_000
+            authFixture.setRequestProperty("Authorization", "Bearer owner")
+            authFixture.setRequestProperty("Content-Type", "application/json")
+            authFixture.doOutput = true
+            authFixture.outputStream.use {
+                it.write(org.json.JSONObject().put("localId", uid).put("emailVerified", true)
+                    .toString().toByteArray())
+            }
+            check(authFixture.responseCode in 200..299) { "Verificação fictícia recusada." }
+        } finally { authFixture.disconnect() }
+    }
+
     private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
         require(updateField == null || updateField == "published")
         val mask = if (updateField == null) "" else "?updateMask.fieldPaths=$updateField"
@@ -380,24 +401,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val email = "send.$nonce@qa.invalid"
             val password = "QaEmulator2026!"
             val uid = requireNotNull(await(auth.createUserWithEmailAndPassword(email, password)).user).uid
-            // Somente a fixture local representa um adulto já habilitado. As Rules permanecem intactas.
-            check(app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089")
-            val authFixture = URL("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-atrio-v11/accounts:update")
-                .openConnection() as HttpURLConnection
-            try {
-                authFixture.instanceFollowRedirects = false
-                authFixture.requestMethod = "POST"
-                authFixture.connectTimeout = 5_000
-                authFixture.readTimeout = 15_000
-                authFixture.setRequestProperty("Authorization", "Bearer owner")
-                authFixture.setRequestProperty("Content-Type", "application/json")
-                authFixture.doOutput = true
-                authFixture.outputStream.use {
-                    it.write(org.json.JSONObject().put("localId", uid).put("emailVerified", true)
-                        .toString().toByteArray())
-                }
-                check(authFixture.responseCode in 200..299) { "Verificação fictícia recusada." }
-            } finally { authFixture.disconnect() }
+            verifyLocalQaEmail(db, uid)
             auth.signOut()
             val verified = requireNotNull(await(auth.signInWithEmailAndPassword(email, password)).user)
             assertEquals(uid, verified.uid)
@@ -2008,8 +2012,18 @@ class AtrioNavigationPreviewEmulatorUiTest {
             "version":{"stringValue":"${AtrioChatPolicy.VERSION}"}
         }""")
         val nonce = System.currentTimeMillis()
-        val user = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
-            "navigation.$nonce@qa.invalid", "QaEmulator2026!"), 25, TimeUnit.SECONDS).user)
+        val email = "navigation.$nonce@qa.invalid"
+        val password = "QaEmulator2026!"
+        val uid = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(email, password),
+            25, TimeUnit.SECONDS).user).uid
+        // O gate de e-mail precisa ocultar a comunidade de contas não verificadas
+        // sem confirmação do servidor. Use uma conta verificada para isolar o teste offline do leitor.
+        verifyLocalQaEmail(db, uid)
+        auth.signOut()
+        val user = requireNotNull(Tasks.await(auth.signInWithEmailAndPassword(email, password),
+            25, TimeUnit.SECONDS).user)
+        assertEquals(uid, user.uid)
+        assertTrue("Conta QA deve continuar elegível offline", user.isEmailVerified)
         val chatPolicy = Tasks.await(db.document("app_config/conversations").get(Source.SERVER),
             15, TimeUnit.SECONDS)
         check(atrioConversationConfigEnabled(chatPolicy)) { "Política fictícia de Conversas não aplicada" }
