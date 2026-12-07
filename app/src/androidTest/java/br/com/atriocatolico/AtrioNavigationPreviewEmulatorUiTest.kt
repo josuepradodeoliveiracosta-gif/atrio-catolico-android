@@ -1382,7 +1382,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
                             }
                             items(20) { Text("Publicação de teste $it", Modifier.height(72.dp)) }
                         }
-                        if (open) DailyLiturgyDialog { open = false }
+                        // Aqui validamos o fallback sem lote: o APK combinado também
+                        // carrega o catálogo real, coberto pelas suítes anuais.
+                        if (open) DailyLiturgyDialog(annualReading = { _, _ -> null }) { open = false }
                     }
                 }
             }
@@ -2055,7 +2057,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val app = FirebaseApp.initializeApp(context, FirebaseOptions.Builder()
             .setApplicationId("1:1234567890:android:atrioqa")
-            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build(),
+            .setApiKey("local-emulator-daily-liturgy").setProjectId("demo-atrio-v11").build(),
             "daily-liturgy-feed-qa")
         val auth = FirebaseAuth.getInstance(app)
         val db = FirebaseFirestore.getInstance(app)
@@ -2150,7 +2152,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.waitForIdle()
             auth.signOut()
             setFeedEnabled()
-            app.delete()
+            // Não invalide o FirebaseApp enquanto o SDK do emulador ainda
+            // distribui a troca de Auth para listeners compartilhados da suíte.
         }
     }
 
