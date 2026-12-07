@@ -26,6 +26,7 @@ internal fun DailyHomePanel(
     screenTag: String,
     closeTag: String,
     onClose: () -> Unit,
+    closeDescription: String = "Voltar para Início",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -52,7 +53,7 @@ internal fun DailyHomePanel(
                         Text(title, Modifier.weight(1f).semantics { heading() },
                             style = MaterialTheme.typography.titleLarge)
                         IconButton(onClose, Modifier.testTag(closeTag)) {
-                            Icon(Icons.Filled.Close, contentDescription = "Voltar para Início")
+                            Icon(Icons.Filled.Close, contentDescription = closeDescription)
                         }
                     }
                     HorizontalDivider()

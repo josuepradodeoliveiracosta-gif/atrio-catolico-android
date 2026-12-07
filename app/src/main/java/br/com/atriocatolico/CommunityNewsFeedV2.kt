@@ -47,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.delay
@@ -76,6 +77,7 @@ internal fun CommunityNewsFeedV2(
     onSearchToggle: () -> Unit = {},
     onNotifications: () -> Unit = {},
     unreadNotifications: Int = 0,
+    depthEnabled: Boolean = false,
 ) {
     // O SaveableStateProvider do Início é separado por UID: restaura a leitura ao trocar de aba.
     val reading = rememberSaveable(db, uid, saver = LazyListState.Saver) { LazyListState() }
@@ -107,6 +109,37 @@ internal fun CommunityNewsFeedV2(
         following = following, questions = false, visibleCount = visibleCount,
         retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
     )
+
+    var depthSelection by remember(db, uid) { mutableStateOf<DocumentSnapshot?>(null) }
+    var depthEdit by remember(db, uid) { mutableStateOf(false) }
+    var depthFocus by remember(db, uid) { mutableStateOf<FocusRequester?>(null) }
+    var restoreDepthFocus by remember(db, uid) { mutableStateOf<FocusRequester?>(null) }
+    fun closeDepth() {
+        restoreDepthFocus = depthFocus
+        depthFocus = null
+        depthSelection = null
+    }
+    val depthPost = depthSelection?.takeUnless { it.getString("authorUid") in blockedMembers }?.let { selected ->
+        state.posts.firstOrNull { it.id == selected.id }
+            ?: selected.takeIf { state.status == FeedVisualStatus.LOADING || state.status == FeedVisualStatus.ERROR }
+    }
+    if (depthEnabled && depthPost != null) {
+        key(db, uid, depthPost.id) {
+            FeedEditorialTheme {
+                FeedDepthDialog(depthPost, uid, feedAuthorName(db, depthPost.getString("authorUid").orEmpty()),
+                    depthEdit, ::closeDepth)
+            }
+        }
+    }
+    LaunchedEffect(depthEnabled, depthPost?.id) {
+        if (depthSelection != null && (!depthEnabled || depthPost == null)) closeDepth()
+    }
+    LaunchedEffect(restoreDepthFocus) {
+        val requester = restoreDepthFocus ?: return@LaunchedEffect
+        repeat(2) { withFrameNanos { } }
+        try { requester.requestFocus() } catch (_: IllegalStateException) { }
+        restoreDepthFocus = null
+    }
 
     val actionIds = if (detail != null) setOf(detail!!) else if (channelPost == null) {
         state.posts.map { it.id }.toSet()
@@ -300,6 +333,8 @@ internal fun CommunityNewsFeedV2(
                                     java.util.Locale.forLanguageTag("pt-BR")).format(it)
                             }
                         }
+                        val depthMinutes = if (depthEnabled) entry.feedDepthMinutes() else null
+                        val readerFocus = remember(entry.id) { FocusRequester() }
                         FeedVisualCard(
                             author = author, authorEnabled = authorUid.isNotEmpty(),
                             channelName = if (isChannel) channelName.orEmpty() else null,
@@ -319,6 +354,22 @@ internal fun CommunityNewsFeedV2(
                             onOpen = { detail = entry.id },
                             media = { if (entry.getBoolean("hasImage") == true) FeedCardImage(entry, uid, editorial = true) },
                             editorial = true,
+                            ownerOptions = {
+                                if (depthEnabled && authorUid == uid && entry.getString("format") == "post") {
+                                    FeedDepthOwnerMenu(depthMinutes != null) {
+                                        depthEdit = true
+                                        depthFocus = if (depthMinutes == null) null else readerFocus
+                                        depthSelection = entry
+                                    }
+                                }
+                            },
+                            depthAction = {
+                                if (depthMinutes != null) FeedDepthAction(depthMinutes, readerFocus) {
+                                    depthEdit = false
+                                    depthFocus = readerFocus
+                                    depthSelection = entry
+                                }
+                            },
                             actionBar = {
                                 FeedEditorialActionBar(postActions.flags(entry.id), postActions.busy(entry.id),
                                     { postActions.toggle(entry.id, FeedPostAction.Like) }, { detail = entry.id },

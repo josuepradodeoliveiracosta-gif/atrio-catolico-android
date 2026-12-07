@@ -114,9 +114,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { bitmap.recycle() }
     }
 
-    private fun setFeedEnabled(enabled: Boolean = true) {
+    private fun setFeedEnabled(enabled: Boolean = true, depth: Boolean = false) {
         patchEmulatorDocument("app_config/community_feed",
-            """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false}}""")
+            """{"enabled":{"booleanValue":$enabled},"forumRetired":{"booleanValue":false},"depthEnabled":{"booleanValue":$depth}}""")
     }
 
     private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
@@ -1961,6 +1961,24 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
     }
 
+    @Test fun depthPreviewKeepsHeadingsAndScrollAtDoubleFontSizeInDarkTheme() {
+        val draft = FeedDepthDraft("Uma reflexão mais longa",
+            "# Um subtítulo\n" +
+                "Primeiro parágrafo sintético para conferir a leitura. ".repeat(24) +
+                "\n\nÚltima linha da reflexão.")
+        compose.setContent {
+            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    FeedDepthPreview(draft, "Átrio QA") {}
+                }
+            }
+        }
+        waitFor("atrio-depth-preview")
+        compose.onNodeWithText("Um subtítulo", substring = false).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Última linha da reflexão.", substring = false).performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
@@ -2342,6 +2360,74 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 posts.documents.count { it.getString("body") == body })
             openEditor()
             compose.onNodeWithText(body).assertDoesNotExist()
+            compose.onNodeWithTag("atrio-depth-composer-add").assertDoesNotExist()
+            setFeedEnabled(depth = true)
+            waitFor("atrio-depth-composer-add")
+            val shortTitle = "A oração no cotidiano"
+            val depthTitle = "Como rezar quando faltam palavras"
+            val depthBody = "Comece com um minuto de silêncio e respire sem pressa."
+            compose.onNodeWithTag("atrio-feed-composer-title").performScrollTo().performTextInput(shortTitle)
+            compose.onNodeWithTag("atrio-feed-composer-body").performScrollTo().performTextInput("A oração pode começar em silêncio.")
+            compose.onNodeWithTag("atrio-depth-composer-add").performScrollTo().performClick()
+            compose.onNodeWithTag("atrio-depth-title-field").performScrollTo().performTextInput(depthTitle)
+            compose.onNodeWithTag("atrio-depth-body-field").performScrollTo().performTextInput(depthBody)
+            compose.onNodeWithText("Prévia").performScrollTo().performClick()
+            waitFor("atrio-depth-preview")
+            compose.onNodeWithTag("atrio-depth-title").assertTextEquals(depthTitle)
+            compose.onNodeWithTag("atrio-depth-preview-close").performClick()
+            compose.onNodeWithTag("atrio-feed-composer-submit").performScrollTo().performClick()
+            waitFor("atrio-community-feed")
+            waitForCard(shortTitle)
+            fun inShortPost(tag: String) =
+                hasTestTag(tag) and hasAnyAncestor(cardWith(shortTitle))
+            val openDepth = inShortPost("atrio-depth-open")
+            feed.performScrollToNode(openDepth)
+            val button = compose.onNode(openDepth, useUnmergedTree = true)
+            val at = button.fetchSemanticsNode().boundsInRoot
+            val reference = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
+                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid).get(Source.SERVER),
+                15, TimeUnit.SECONDS).documents.single { it.getString("title") == shortTitle }.reference
+            val savedPost = Tasks.await(reference.get(Source.SERVER), 15, TimeUnit.SECONDS)
+            assertEquals(null, savedPost.get("depthBody"))
+            assertEquals(1L, savedPost.getLong("depthMinutes"))
+            compose.onNodeWithText(depthTitle).assertDoesNotExist()
+            capture("14-aprofundar-feed")
+            button.performClick()
+            waitFor("atrio-depth-title")
+            compose.onNodeWithText(depthBody).assertIsDisplayed()
+            capture("15-aprofundar-painel")
+            compose.onNodeWithTag("atrio-depth-close").performClick()
+            compose.onNodeWithTag("atrio-depth-panel").assertDoesNotExist()
+            assertEquals(at, button.fetchSemanticsNode().boundsInRoot)
+            val ownerMenu = inShortPost("atrio-depth-owner-menu")
+            fun editDepth() {
+                feed.performScrollToNode(ownerMenu)
+                compose.onNode(ownerMenu, useUnmergedTree = true).performClick()
+                compose.onNodeWithText("Editar aprofundamento").performClick()
+                waitFor("atrio-depth-title-field")
+            }
+            editDepth()
+            val newTitle = "O silêncio como oração"
+            compose.onNodeWithTag("atrio-depth-title-field").performTextReplacement(newTitle)
+            compose.onNodeWithTag("atrio-depth-save").performScrollTo().performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-depth-panel").fetchSemanticsNodes().isEmpty()
+            }
+            feed.performScrollToNode(openDepth)
+            button.performClick()
+            waitFor("atrio-depth-title")
+            compose.onNodeWithTag("atrio-depth-title").assertTextEquals(newTitle)
+            compose.onNodeWithTag("atrio-depth-close").performClick()
+            editDepth()
+            compose.onNodeWithText("Remover aprofundamento").performScrollTo().performClick()
+            compose.onNodeWithText("Remover", substring = false).performClick()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithTag("atrio-depth-panel").fetchSemanticsNodes().isEmpty()
+            }
+            waitForCard(shortTitle)
+            compose.onNode(openDepth, useUnmergedTree = true).assertDoesNotExist()
+            assertEquals(null, Tasks.await(reference.get(Source.SERVER),
+                15, TimeUnit.SECONDS).getString("depthRevision"))
         } finally { auth.signOut() }
     }
 }

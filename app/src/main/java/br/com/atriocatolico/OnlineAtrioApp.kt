@@ -917,6 +917,7 @@ private fun OnlineCommunity(
         onDispose { listener.remove() }
     }
     var communityFeedEnabled by remember(db, uid) { mutableStateOf(false) }
+    var feedDepthEnabled by remember(db, uid) { mutableStateOf(false) }
     var qaShopEnabled by remember(db, uid) { mutableStateOf(false) }
     var forumRetired by rememberSaveable(uid) {
         mutableStateOf(ThreadPushSubscriptions.isRetired(context, uid))
@@ -928,6 +929,11 @@ private fun OnlineCommunity(
     DisposableEffect(db, uid) {
         val listener = db.document("app_config/community_feed")
             .addSnapshotListener(MetadataChanges.INCLUDE) { config, error ->
+                if (error != null) feedDepthEnabled = false
+                if (error == null && config != null && !config.metadata.isFromCache &&
+                    !config.metadata.hasPendingWrites()) {
+                    feedDepthEnabled = config.get("depthEnabled") == true
+                }
                 qaShopEnabled = QaShopAccess.allowed(
                     buildType = BuildConfig.BUILD_TYPE,
                     remote = BuildConfig.ATRIO_QA_GERAL_REMOTE,
@@ -1827,6 +1833,7 @@ private fun OnlineCommunity(
                                 onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
                                 onSearchToggle = searchFromTop, onNotifications = noticesFromTop,
                                 unreadNotifications = topUnread,
+                                depthEnabled = feedDepthEnabled,
                                 onLegacyForums = if (!forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
                                 onLegacySaved = if (!forumRetired) ({ navigate(Tab.SAVED) }) else null,
                             )
@@ -1870,7 +1877,8 @@ private fun OnlineCommunity(
                             ProfilePublicationComposer(db, uid, initiallyOpen = true,
                                 onExit = if (navigationPreview) ({ if (tab == Tab.PUBLISH) navigate(Tab.HOME) }) else null,
                                 retainedImage = if (navigationPreview) previewImageState else null,
-                                retainedBusy = if (navigationPreview) previewBusyState else null)
+                                retainedBusy = if (navigationPreview) previewBusyState else null,
+                                depthEnabled = navigationPreview && feedDepthEnabled)
                         }
                     }
                 } else draftStateHolder.SaveableStateProvider("$uid:publish:$publishDraftEpoch") {

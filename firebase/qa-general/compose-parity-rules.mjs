@@ -11,8 +11,8 @@ import {fileURLToPath} from 'node:url';
 import {QA_AGE18_GATE,strengthenAge18Contacts} from './age18-gate.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-// Blob fixado após revisão do bloco aditivo feed_post_actions; sem deploy.
-const BASE_BLOB_SHA='10416c3f9149d6eadf94f5e7a3a97a94154fa476';
+// Blob fixado após revisão do contrato aditivo do Aprofundar; sem deploy.
+const BASE_BLOB_SHA='730510a0189ad048b2fadd57138b4b54dc7ac4e1';
 const TAIL=[
   '    match /{document=**} {',
   '      allow read, write: if false;',

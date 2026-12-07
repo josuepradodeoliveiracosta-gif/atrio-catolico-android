@@ -46,12 +46,17 @@ internal fun ProfilePublicationComposer(
     retainedImage: MutableState<Blob?>? = null,
     retainedBusy: MutableState<Boolean>? = null,
     questionOnly: Boolean = false,
+    depthEnabled: Boolean = false,
 ) {
     var open by rememberSaveable(uid, destination) { mutableStateOf(initiallyOpen) }
     var target by rememberSaveable(uid, destination) { mutableStateOf(destination) }
     var question by rememberSaveable(uid, destination, questionOnly) { mutableStateOf(questionOnly) }
     var title by rememberSaveable(uid, destination) { mutableStateOf("") }
     var body by rememberSaveable(uid, destination) { mutableStateOf("") }
+    var deepOpen by rememberSaveable(uid, destination) { mutableStateOf(false) }
+    var deepTitle by rememberSaveable(uid, destination) { mutableStateOf("") }
+    var deepBody by rememberSaveable(uid, destination) { mutableStateOf("") }
+    var deepPreview by remember { mutableStateOf(false) }
     val localImage = remember(uid, destination) { mutableStateOf<Blob?>(null) }
     var image by (retainedImage ?: localImage)
     var draftId by rememberSaveable(uid, destination) { mutableStateOf<String?>(null) }
@@ -138,6 +143,20 @@ internal fun ProfilePublicationComposer(
         OutlinedTextField(body, { body = it.take(8000) },
             label = { Text(if (question) "Contexto opcional" else "Texto") },
             enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-feed-composer-body"))
+        val deepDraft = FeedDepthDraft(deepTitle, deepBody)
+        val useDepth = !question && deepOpen
+        if (!question && (depthEnabled || deepOpen)) {
+            if (!deepOpen) TextButton({ deepOpen = true }, enabled = !busy,
+                modifier = Modifier.testTag("atrio-depth-composer-add")) { Text("+ Adicionar aprofundamento") }
+            if (deepOpen) {
+                if (depthEnabled) {
+                    FeedDepthFields(deepDraft, !busy) { deepTitle = it.title; deepBody = it.body }
+                    OutlinedButton({ deepPreview = true }, enabled = !busy && deepDraft.valid) { Text("Prévia") }
+                } else Text("Aprofundamento indisponível. Você pode publicar só o texto do post.")
+                TextButton({ deepOpen = false }, enabled = !busy) { Text("Publicar sem aprofundamento") }
+            }
+        }
+        if (deepPreview && useDepth && depthEnabled) FeedDepthPreview(deepDraft, "") { deepPreview = false }
         FeedThumbnail(image)
         OutlinedButton(enabled = !busy, onClick = {
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -150,12 +169,18 @@ internal fun ProfilePublicationComposer(
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Button(modifier = Modifier.testTag("atrio-feed-composer-submit"),
-            enabled = canPublish && !busy && if (question) title.isNotBlank() else body.isNotBlank(),
+            enabled = canPublish && !busy && (if (question) title.isNotBlank() else body.isNotBlank()) &&
+                (!useDepth || (depthEnabled && deepDraft.valid)),
             onClick = {
-                confirmSend(title + "\n" + body) {
+                val submittedDepth = deepDraft.takeIf { useDepth && depthEnabled }
+                val completeText = listOfNotNull(title, body, submittedDepth?.title, submittedDepth?.body)
+                    .joinToString("\n")
+                confirmSend(completeText) {
                     val posts = db.collection("feed_posts")
                     val ref = draftId?.let(posts::document) ?: posts.document()
                     val attachment = image
+                    val revision = ref.id + "-initial"
+                    val depthRef = ref.feedDepthReference()
                     val data = mapOf(
                         "authorUid" to uid,
                         "destination" to target,
@@ -164,7 +189,7 @@ internal fun ProfilePublicationComposer(
                         "body" to body.trim(),
                         "published" to true,
                         "hasImage" to (attachment != null),
-                    )
+                    ) + (submittedDepth?.let { feedDepthMetadata(it, revision) } ?: emptyMap())
                     draftId = ref.id
                     busy = true
                     notice = ""
@@ -173,6 +198,7 @@ internal fun ProfilePublicationComposer(
                     if (attachment != null) {
                         batch.set(media, mapOf("contentType" to "image/jpeg", "bytes" to attachment))
                     }
+                    submittedDepth?.let { batch.set(depthRef, it.fields(revision)) }
                     fun finish(saved: Boolean) {
                         busy = false
                         notice = if (saved) "Publicação enviada." else "Não foi possível publicar. Seu rascunho foi preservado."
@@ -180,6 +206,9 @@ internal fun ProfilePublicationComposer(
                             draftId = null
                             title = ""
                             body = ""
+                            deepOpen = false
+                            deepTitle = ""
+                            deepBody = ""
                             image = null
                             if (onExit == null) open = false else onExit()
                         }
@@ -189,17 +218,39 @@ internal fun ProfilePublicationComposer(
                         else ref.get(Source.SERVER).addOnCompleteListener { read ->
                             val previous = if (read.isSuccessful) read.result else null
                             if (previous?.exists() != true) finish(false)
-                            else if (data.any { (field, value) -> previous.get(field) != value }) {
+                            else if (data.any { (field, value) ->
+                                if (value is Int) previous.getLong(field) != value.toLong() else previous.get(field) != value
+                            } || (submittedDepth == null && previous.getString("depthRevision") != null)) {
                                 draftId = null
                                 finish(false)
                                 notice = "O envio anterior já foi publicado. Seu rascunho atual foi preservado."
-                            } else if (attachment == null) finish(true)
-                            else media.get(Source.SERVER).addOnCompleteListener { check ->
-                                val existingImage = if (check.isSuccessful) check.result?.getBlob("bytes") else null
-                                finish(existingImage == attachment)
-                                if (existingImage != null && existingImage != attachment) {
-                                    draftId = null
-                                    notice = "A imagem anterior já foi publicada. Seu rascunho atual foi preservado."
+                            } else {
+                                fun checkAttachment() {
+                                    if (attachment == null) finish(true)
+                                    else media.get(Source.SERVER).addOnCompleteListener { check ->
+                                        val existingImage = if (check.isSuccessful) check.result?.getBlob("bytes") else null
+                                        finish(existingImage == attachment)
+                                        if (existingImage != null && existingImage != attachment) {
+                                            draftId = null
+                                            notice = "A imagem anterior já foi publicada. Seu rascunho atual foi preservado."
+                                        }
+                                    }
+                                }
+                                if (submittedDepth == null) checkAttachment()
+                                else depthRef.get(Source.SERVER).addOnCompleteListener { check ->
+                                    val old = if (check.isSuccessful) check.result else null
+                                    // Firestore deserializa inteiros como Long; no app o cálculo é Int.
+                                    val fields = submittedDepth.fields(revision)
+                                    if (old?.exists() == true && old.getString("title") == fields["title"] &&
+                                        old.getString("body") == fields["body"] && old.getString("revision") == revision &&
+                                        old.getLong("minutes") == submittedDepth.minutes.toLong()) checkAttachment()
+                                    else {
+                                        finish(false)
+                                        if (old?.exists() == true) {
+                                            draftId = null
+                                            notice = "O envio anterior já foi publicado. Seu rascunho atual foi preservado."
+                                        }
+                                    }
                                 }
                             }
                         }
