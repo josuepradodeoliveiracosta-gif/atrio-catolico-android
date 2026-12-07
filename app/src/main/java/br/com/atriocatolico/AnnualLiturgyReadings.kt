@@ -11,6 +11,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
+import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.Year
 
@@ -29,11 +30,30 @@ internal data class AnnualLiturgyDay(
     val forms: List<AnnualLiturgyForm>,
 )
 
-internal fun parseAnnualLiturgy(json: String, year: Int): Map<String, AnnualLiturgyDay> {
+private const val LITURGY_SCHEMA = 2
+
+internal fun parseLiturgyCatalog(json: String): Map<String, String> {
+    val catalog = JSONObject(json)
+    require(catalog.get("schema") == LITURGY_SCHEMA)
+    require(catalog.getString("edicao") == BPM_LITURGY_EDITION)
+    require(catalog.getString("autorizacao").isNotBlank())
+    val entries = catalog.getJSONObject("recortes")
+    val digest = MessageDigest.getInstance("SHA-256")
+    return buildMap {
+        entries.keys().forEach { id ->
+            val body = entries.get(id) as? String ?: throw IllegalArgumentException("Recorte inválido")
+            require(body.isNotBlank())
+            val expected = digest.digest(body.toByteArray(Charsets.UTF_8))
+                .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+            require(id == expected)
+            put(id, body)
+        }
+    }
+}
+
+internal fun parseAnnualLiturgy(json: String, year: Int, catalog: Map<String, String>): Map<String, AnnualLiturgyDay> {
     val bundle = JSONObject(json)
-    require(bundle.getInt("schema") == 1 && bundle.getInt("ano") == year)
-    require(bundle.getString("edicao") == BPM_LITURGY_EDITION)
-    require(bundle.getString("autorizacao").isNotBlank())
+    require(bundle.get("schema") == LITURGY_SCHEMA && bundle.get("ano") == year)
     val entries = bundle.getJSONArray("dias")
     val expected = Year.of(year).length()
     require(entries.length() == expected)
@@ -50,8 +70,8 @@ internal fun parseAnnualLiturgy(json: String, year: Int): Map<String, AnnualLitu
                 AnnualLiturgyForm(
                     id = form.getString("id").also { require(it.isNotBlank()) },
                     name = form.getString("nome").also { require(it.isNotBlank()) },
-                    first = form.getJSONObject("primeira").excerpt(),
-                    second = if (form.isNull("segunda")) null else form.getJSONObject("segunda").excerpt(),
+                    first = form.getJSONObject("primeira").excerpt(catalog),
+                    second = if (form.isNull("segunda")) null else form.getJSONObject("segunda").excerpt(catalog),
                 )
             }
             require(parsedForms.map { it.id }.distinct().size == parsedForms.size)
@@ -63,17 +83,19 @@ internal fun parseAnnualLiturgy(json: String, year: Int): Map<String, AnnualLitu
     return days
 }
 
-private fun JSONObject.excerpt(): AnnualLiturgyExcerpt {
+private fun JSONObject.excerpt(catalog: Map<String, String>): AnnualLiturgyExcerpt {
     val ref = getString("referencia").trim()
-    val text = getString("texto").trim()
-    require(ref.isNotEmpty() && text.isNotEmpty() && ref != text)
+    require(!has("texto"))
+    val text = requireNotNull(catalog[getString("recorte")])
+    require(ref.isNotEmpty() && text.isNotBlank() && ref != text.trim())
     return AnnualLiturgyExcerpt(ref, text)
 }
 
 private fun AssetManager.readAnnualLiturgy(year: Int): Map<String, AnnualLiturgyDay>? {
     return try {
         val json = open("leituras/$year.json").bufferedReader().use { it.readText() }
-        parseAnnualLiturgy(json, year)
+        val catalog = open("leituras/catalogo.json").bufferedReader().use { parseLiturgyCatalog(it.readText()) }
+        parseAnnualLiturgy(json, year, catalog)
     } catch (_: IOException) {
         null
     } catch (_: IllegalArgumentException) {

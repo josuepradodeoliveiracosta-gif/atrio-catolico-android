@@ -70,6 +70,7 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
           script: |
             bash scripts/run-qa-navigation-preview.sh
+            gradle :app:connectedQaGeralAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.atriocatolico.AnnualLiturgyCatalogTest --daemon --stacktrace
             bash -e -c 'if [ "$ATRIO_QA_STARTUP_VIDEO" = 1 ]; then gradle :app:connectedQaGeralAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.atriocatolico.StartupVideoGateUiTest --daemon --stacktrace; fi'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

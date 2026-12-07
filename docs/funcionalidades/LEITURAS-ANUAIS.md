@@ -4,7 +4,7 @@ Escopo: 2026 e 2027 civis, contra a edição brasileira já usada pelo calendár
 do aplicativo. O pipeline começa pelo validador local; não há textos de produção
 nesta entrega. O piloto existente, com sete datas de referências, permanece intacto.
 
-O lote autorizado, em JSON UTF-8, deve conter:
+O lote editorial autorizado, em JSON UTF-8, deve conter:
 - `schema` (1), `ano`, `edicao`, `fonte` (URL HTTPS) e `autorizacao` (uma
   referência publicável à licença, nunca o contrato nem credenciais).
 - `dias`: uma entrada por data civil, com `data` (ISO), `celebracao` (título
@@ -57,8 +57,9 @@ qual tradução será apresentada e validar a edição escolhida e os recortes.
 
 ## Preparação do painel e do corpus BPM
 
-O painel só ativa o texto integral quando encontra um lote anual em
-`app/src/main/assets/leituras/<ano>.json`, com a edição `Bíblia Portuguesa Mundial`.
+O painel só ativa o texto integral quando encontra o índice de ano e o
+catálogo compartilhado em `app/src/main/assets/leituras/`, com a edição
+`Bíblia Portuguesa Mundial` (esquema 2, descrito abaixo).
 Confere o ano completo, o título da celebração principal, e escolhe o
 formulário do dia sem misturar variantes. Essa visualização mostra apenas
 Primeira e Segunda Leitura, quando houver, mais a identificação da edição.
@@ -353,3 +354,21 @@ em revisão.** Candidatas ainda não equivalem a lotes publicados.
   a proclamação reintroduz o anjo sem a descrição antecedente da BPM.
   Mantido em revisão para não acrescentar essa descrição ao recorte
   ou formar uma frase de atribuição que não existe na BPM.
+
+### Catálogo offline compartilhado (esquema 2)
+
+Os lotes editoriais de trabalho continuam legíveis por ano e são validados
+pelo esquema 1. Depois da aprovação editorial dos dois anos,
+`scripts/empacotar_leituras_bpm.py` valida a cobertura contra os dois TSV
+e gera `leituras/catalogo.json` e dois índices `2026.json` e `2027.json`.
+Cada texto integral tem uma única entrada no catálogo, identificada pelo
+SHA-256 do texto exato em UTF-8, sem arredondar frações ou normalizar sinais.
+O índice mantém por ano, data, formulário e papel a referência e a chave
+do recorte. Formas diferentes ficam identificadas no índice ainda que
+compartilhem algum texto. A segunda leitura ausente continua sendo `null`.
+
+O empacotador rejeita lotes incompletos, edições diferentes, referências
+soltas, texto na posição de uma chave e recortes órfãos. O Android carrega
+dois arquivos locais, confere a identidade do texto e recusa o lote inválido.
+O piloto de referências continua disponível quando não há lote anual.
+Não usar arquivos de candidatos nem fixtures como fonte dos assets.
