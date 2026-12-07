@@ -110,3 +110,36 @@ As datas candidatas ainda não constituem um lote pronto para o app.
 - [Nossa Senhora Aparecida](https://www.cnbb.org.br/solenidade-da-bem-aventurada-virgem-maria-da-conceicao-aparecida/)
   continua em revisão: é preciso confirmar a correspondência de Ester na
   edição escolhida e identificar exatamente as frações de Ap 12.
+
+### Terceira conferência: frações e novas correspondências
+
+Resultado atual: **293 candidatas e 72 datas em revisão em 2026**;
+**277 candidatas e 88 datas em revisão em 2027**. Ainda são candidatos
+locais, não textos publicados nem cobertura completa.
+
+- Comparações para frações de Isaías:
+  [Is 25,10a](https://bible.usccb.org/bible/readings/120226.cfm), também
+  [na mesma leitura do Tempo Comum](https://bible.usccb.org/bible/readings/101523.cfm),
+  e [Is 61,2a no Advento brasileiro](https://www.cnbb.org.br/terceiro-domingo-do-advento/).
+  Para Is 61,2a prevaleceu o limite brasileiro: a página norte-americana do
+  mesmo domingo exibe uma cláusula adicional. A regra local conserva só a
+  porção da BPM correspondente ao recorte brasileiro.
+- Em 2Sm 7,8b e 14a, os limites seguem a
+  [leitura do quarto domingo do Advento](https://bible.usccb.org/bible/readings/122026.cfm)
+  e a [missa da manhã de 24/12](https://bible.usccb.org/bible/readings/122416.cfm).
+  Não combinar essa celebração com as missas de Natal.
+- As duas ocorrências de [At 8,26–40](https://www.espacoliturgicocnbb.com.br/v1/?dia=2024-04-18&p=liturgiaDiaria&s=verDia)
+  mantêm a referência litúrgica original, mas a edição da BPM não tem frase
+  em At 8,37. O texto bíblico passa diretamente de 36 a 38, tal como na
+  proclamação consultada; não se preenche o número com outra tradução.
+- Foram conferidos limites em [Malaquias](https://bible.usccb.org/bible/readings/122326.cfm)
+  (na BPM, Ml 3,23–24 da referência corresponde a Ml 4,5–6), na
+  [Apresentação do Senhor](https://bible.usccb.org/bible/readings/020218.cfm),
+  em [Joel 1–2](https://bible.usccb.org/es/bible/lecturas/100827.cfm) e
+  [Joel 4](https://bible.usccb.org/bible/readings/100927.cfm) (capítulo 3 na BPM).
+- Em Daniel, as regras pontuais seguem [Transfiguração](https://bible.usccb.org/bible/readings/080626.cfm),
+  [Arcanjos](https://bible.usccb.org/bible/readings/092921.cfm),
+  [Dn 12,1–3](https://bible.usccb.org/bible/readings/111427.cfm) e
+  [Dn 3,14–20.91–92.95](https://bible.usccb.org/bible/readings/041019.cfm).
+  O último trecho usa Daniel grego na BPM; isso não autoriza usar
+  a mesma regra nos demais recortes de Daniel.

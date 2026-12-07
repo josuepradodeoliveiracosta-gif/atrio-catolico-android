@@ -20,7 +20,7 @@ BOOKS = {
     "1 Maccabees": "1MA", "2 Maccabees": "2MA", "Job": "JOB", "Proverbs": "PRO",
     "Ecclesiastes": "ECC", "Song of Songs": "SOL", "Wisdom": "WIS", "Sir": "SIR",
     "Isa": "ISA", "Jer": "JER", "Lamentations": "LAM", "Baruch": "BAR",
-    "Ezek": "EZE", "Dan": "DAN", "Hos": "HOS", "Hosea": "HOS", "Joel": "JOE",
+    "Ezek": "EZE", "Dan": "DAN", "Daniel grego": "DNG", "Hos": "HOS", "Hosea": "HOS", "Joel": "JOE",
     "Amos": "AMO", "Jonah": "JON", "Micah": "MIC", "Nahum": "NAH",
     "Habakkuk": "HAB", "Zephaniah": "ZEP", "Haggai": "HAG",
     "Zechariah": "ZEC", "Malachi": "MAL", "Acts": "ACT", "Rom": "ROM",
@@ -31,7 +31,7 @@ BOOKS = {
     "1 John": "1JO", "2 John": "2JO", "3 John": "3JO", "Jude": "JUD", "Rev": "REV",
 }
 SINGLE_CHAPTER = {"PHM", "2JO", "3JO", "JUD"}
-REVIEW_BOOKS = {"EST", "TOB", "SIR", "DAN", "JOE", "MAL"}
+REVIEW_BOOKS = {"EST", "TOB", "SIR", "DAN", "DNG", "JOE", "MAL"}
 BPM_SHA256 = "a78a124ec8df9989f4cef67144a44b205efa84dc6d7db105e91e642106776ba9"
 VERSE = re.compile(r"([A-Z0-9]{3}) (\d+):(\d+) (.*)")
 PART = re.compile(r"(?:(\d+):)?(\d+)")
@@ -53,6 +53,40 @@ REVIEWED_FULL_VERSES = {
     ("2027-07-06", FIRST, "Gen 32:23-33"): "Gen 32:22-32",
     ("2027-07-16", FIRST, "Zechariah 2:14-17"): "Zechariah 2:10-13",
     ("2027-10-04", FIRST, "Jonah 1:1-2:2, 11"): "Jonah 1:1-2:1, 10",
+    # A BPM deixa At 8,37 vazio; a edição litúrgica brasileira consultada
+    # também não proclama frase para este número. Não generalizar a lacuna.
+    ("2026-04-23", FIRST, "Acts 8:26-40"): "Acts 8:26-36, 38-40",
+    ("2027-04-15", FIRST, "Acts 8:26-40"): "Acts 8:26-36, 38-40",
+    ("2026-02-02", FIRST, "Malachi 3:1-4"): "Malachi 3:1-4",
+    ("2027-02-02", FIRST, "Malachi 3:1-4"): "Malachi 3:1-4",
+    ("2026-12-23", FIRST, "Malachi 3:1-4, 23-24"): "Malachi 3:1-4; 4:5-6",
+    ("2027-12-23", FIRST, "Malachi 3:1-4, 23-24"): "Malachi 3:1-4; 4:5-6",
+    ("2027-10-08", FIRST, "Joel 1:13-15; 2:1-2"): "Joel 1:13-15; 2:1-2",
+    ("2027-10-09", FIRST, "Joel 4:12-21"): "Joel 3:12-21",
+    ("2026-08-06", FIRST, "Dan 7:9-10, 13-14"): "Dan 7:9-10, 13-14",
+    ("2027-08-06", FIRST, "Dan 7:9-10, 13-14"): "Dan 7:9-10, 13-14",
+    ("2026-09-29", FIRST, "Dan 7:9-10, 13-14"): "Dan 7:9-10, 13-14",
+    ("2027-09-29", FIRST, "Dan 7:9-10, 13-14"): "Dan 7:9-10, 13-14",
+    ("2027-11-14", FIRST, "Dan 12:1-3"): "Dan 12:1-3",
+    ("2027-03-17", FIRST, "Dan 3:14-20, 91-92, 95"): "Daniel grego 3:14-20, 91-92, 95",
+}
+# Frações revisadas: segmentos são âncoras da BPM pinada, não texto
+# traduzido do lecionário. Cada regra exige a data e a referência exatas.
+# (livro, capítulo, versículo, início inclusivo, fim exclusivo)
+ISA_25_END = ("ISA", 25, 10, None, " Moabe será")
+ISA_61_END = ("ISA", 61, 2, None, " e o dia da vingança")
+SAMUEL_7_START = ("2SA", 7, 8, "Eu o tirei", None)
+SAMUEL_7_END = ("2SA", 7, 14, None, " Se ele cometer")
+ADVENT_PROMISE = ("2 Samuel 7:1-5", SAMUEL_7_START, "2 Samuel 7:9-12",
+                  SAMUEL_7_END, "2 Samuel 7:16")
+REVIEWED_SLICES = {
+    ("2026-10-11", FIRST, "Isa 25:6-10a"): ("Isa 25:6-9", ISA_25_END),
+    ("2026-12-02", FIRST, "Isa 25:6-10a"): ("Isa 25:6-9", ISA_25_END),
+    ("2027-12-01", FIRST, "Isa 25:6-10a"): ("Isa 25:6-9", ISA_25_END),
+    ("2026-12-13", FIRST, "Isa 61:1-2a, 10-11"): ("Isa 61:1", ISA_61_END, "Isa 61:10-11"),
+    ("2026-12-20", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
+    ("2026-12-24", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
+    ("2027-12-24", FIRST, "2 Samuel 7:1-5, 8b-12, 14a, 16"): ADVENT_PROMISE,
 }
 REVIEWED_ORDER = {("2026-07-17", FIRST, "Isa 38:1-6, 21-22, 7-8")}
 TITLE_EQUIVALENTS = {
@@ -144,6 +178,24 @@ def expand(chapters, citation, *, reviewed_numbering=False, reviewed_order=False
     return "\n\n".join(blocks)
 
 
+def reviewed_excerpt(chapters, slices):
+    output = []
+    for part in slices:
+        if isinstance(part, str):
+            output.append(expand(chapters, part))
+            continue
+        book, chapter, verse, start, end = part
+        line = chapters.get((book, chapter), {}).get(verse)
+        if not line or any(line.count(anchor) != 1 for anchor in (start, end) if anchor):
+            raise NeedsReview("âncora da fração revisada não confere com a BPM")
+        lo = line.index(start) if start else 0
+        hi = line.index(end) if end else len(line)
+        if lo >= hi or (lo == 0 and hi == len(line)):
+            raise NeedsReview("fração revisada vazia ou incorreta")
+        output.append(line[lo:hi])
+    return "\n\n".join(output)
+
+
 def normalized_title(value):
     ascii_title = unicodedata.normalize("NFKD", value.casefold()).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", " ", ascii_title).strip()
@@ -192,10 +244,12 @@ def audit(year, calendar, ambo, chapters):
             key = iso, role, citation
             mapped = REVIEWED_FULL_VERSES.get(key)
             try:
-                excerpt = {"referencia": citation, "texto": expand(
+                cuts = REVIEWED_SLICES.get(key)
+                text = (reviewed_excerpt(chapters, cuts) if cuts else expand(
                     chapters, mapped or citation, reviewed_numbering=mapped is not None,
                     reviewed_order=key in REVIEWED_ORDER,
-                )}
+                ))
+                excerpt = {"referencia": citation, "texto": text}
                 if mapped and mapped != citation:
                     excerpt["referencia_bpm"] = mapped
                 result["primeira" if role == FIRST else "segunda"] = excerpt

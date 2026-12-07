@@ -2,7 +2,7 @@ import copy
 import unittest
 from datetime import date
 
-from auditar_recortes_bpm import NeedsReview, audit, expand
+from auditar_recortes_bpm import NeedsReview, audit, expand, reviewed_excerpt
 from validar_leituras_liturgicas import year_dates
 
 
@@ -48,6 +48,15 @@ class BpmSlicesTest(unittest.TestCase):
         ready, pending = audit(year, cal, data, {("JOE", 2): {i: str(i) for i in range(12, 19)}})
         self.assertEqual([], ready)
         self.assertEqual(365, len(pending))
+
+    def test_reviewed_fraction_uses_unique_anchors_and_keeps_only_original_words(self):
+        verses = {("GEN", 1): {1: "Antes. Meio. Depois.", 2: "Fecho"}}
+        part = ("GEN", 1, 1, "Meio.", " Depois.")
+        self.assertEqual("Meio.\n\nFecho", reviewed_excerpt(verses, (part, "Gen 1:2")))
+        with self.assertRaisesRegex(NeedsReview, "âncora"):
+            reviewed_excerpt(verses, (("GEN", 1, 1, "Inexistente", None),))
+        with self.assertRaisesRegex(NeedsReview, "fração"):
+            reviewed_excerpt(verses, (("GEN", 1, 1, "Antes.", None),))
 
     def test_new_year_cannot_borrow_another_dates_readings(self):
         days = list(year_dates(2027))
