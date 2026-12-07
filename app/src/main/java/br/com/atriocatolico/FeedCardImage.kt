@@ -69,7 +69,7 @@ internal fun decodeFeedBitmap(bytes: ByteArray): Bitmap? {
 }
 
 @Composable
-internal fun FeedCardImage(entry: DocumentSnapshot, viewerUid: String) {
+internal fun FeedCardImage(entry: DocumentSnapshot, viewerUid: String, editorial: Boolean = false) {
     val ref = entry.reference.collection("media").document("image")
     var retry by remember(ref, viewerUid) { mutableStateOf(0) }
     val snapshotState = remember(ref, viewerUid, retry) {
@@ -122,7 +122,10 @@ internal fun FeedCardImage(entry: DocumentSnapshot, viewerUid: String) {
                         bitmap = result.bitmap.asImageBitmap(),
                         contentDescription = "Imagem da publicação",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f).testTag("atrio-feed-image-ready"),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(
+                            if (editorial) (result.bitmap.width.toFloat() / result.bitmap.height).coerceIn(.8f, 1.65f)
+                            else 1f,
+                        ).testTag("atrio-feed-image-ready"),
                     )
                 }
             }

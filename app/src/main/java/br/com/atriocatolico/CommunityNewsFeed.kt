@@ -255,6 +255,7 @@ internal fun FeedPublicationDetail(
     onBack: () -> Unit,
     v2Image: Boolean = false,
     fromMural: Boolean = false,
+    extraActions: @Composable () -> Unit = {},
 ) {
     val post = feedDocument(db, "feed_posts", id)
     val authorUid = post?.getString("authorUid")
@@ -266,6 +267,7 @@ internal fun FeedPublicationDetail(
         item {
             if (post != null && visible) {
                 FeedPublicationBody(post, uid, v2Image)
+                extraActions()
                 FeedConversation(db, post, uid, questionMode = fromMural)
             } else Text("Publicação indisponível.")
         }

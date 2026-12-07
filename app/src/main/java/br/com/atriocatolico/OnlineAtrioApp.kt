@@ -1621,8 +1621,24 @@ private fun OnlineCommunity(
         noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen ||
         (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH))) { closeNoticeDestination() }
 
+    val editorialHome = navigationPreview && tab == Tab.HOME && (communityFeedEnabled || forumRetired) &&
+        !showConversations && publicProfileTarget == null && detailId == null &&
+        !noticesOpen && !noticeBadgesOpen && !guardiaoAppealsOpen && activeExtraDestination == null
+    val searchFromTop: () -> Unit = {
+        if (!previewNavigationLocked()) { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open }
+    }
+    val noticesFromTop: () -> Unit = notification@{
+        if (previewNavigationLocked()) return@notification
+        closeConversations()
+        publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
+        feedNoticePost = null
+        detailId = null; noticeBadgesOpen = false; returnToNotices = false
+        noticesOpen = !noticesOpen; searchOpen = false
+    }
+    val topUnread = inbox.groups(notificationAdmin).count { it.unread }
+
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(otaSnackbar) }, topBar = {
-        AtrioTopBar(
+        if (!editorialHome) AtrioTopBar(
             details = showConversations || publicProfileTarget != null || detailId != null ||
                 noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen || (navigationPreview && tab == Tab.PUBLISH),
             detailsTitle = if (showConversations) (if (navigationPreview) "Chat" else "Conversas")
@@ -1630,28 +1646,24 @@ private fun OnlineCommunity(
                 else if (publicProfileTarget != null && !profilePostOpen) "Perfil público"
                 else if (guardiaoAppealsOpen) "Minhas revisões" else if (noticeBadgesOpen) "Meus selos"
                 else if (noticesOpen) "Notificações" else "Discussão",
-            unreadCount = inbox.groups(notificationAdmin).count { it.unread },
+            unreadCount = topUnread,
             profileMode = tab == Tab.PROFILE,
             onBack = ::closeNoticeDestination,
-            onSearch = { if (!previewNavigationLocked()) { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open } },
-            onNotification = notification@{
-                if (previewNavigationLocked()) return@notification
-                closeConversations()
-                publicProfileTarget = null; profilePostOpen = false; previousDetailId = null
-                feedNoticePost = null
-                detailId = null; noticeBadgesOpen = false; returnToNotices = false
-                noticesOpen = !noticesOpen; searchOpen = false
-            },
+            onSearch = searchFromTop,
+            onNotification = noticesFromTop,
             onProfileSettings = { profileSettingsMenuOpen = true }
         )
     }, bottomBar = {
         if (navigationPreview) {
-            AtrioNavigationPreviewBar(
-                destinations = availableNavigation,
-                selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
-                enabled = !previewNavigationLocked(),
-                onSelect = ::selectNavigation
-            )
+            val previewBar: @Composable () -> Unit = {
+                AtrioNavigationPreviewBar(
+                    destinations = availableNavigation,
+                    selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
+                    enabled = !previewNavigationLocked(),
+                    onSelect = ::selectNavigation
+                )
+            }
+            if (editorialHome) FeedEditorialTheme(content = previewBar) else previewBar()
         } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
     }) { inset ->
         Box(Modifier.padding(inset)) {
@@ -1813,6 +1825,8 @@ private fun OnlineCommunity(
                                 db = db, uid = uid, memberName = name, blockedMembers = blockedMembers,
                                 searchOpen = searchOpen, search = search, onTextSearch = { search = it },
                                 onPublish = { navigate(Tab.PUBLISH) }, onAuthor = ::openMemberProfile,
+                                onSearchToggle = searchFromTop, onNotifications = noticesFromTop,
+                                unreadNotifications = topUnread,
                                 onLegacyForums = if (!forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
                                 onLegacySaved = if (!forumRetired) ({ navigate(Tab.SAVED) }) else null,
                             )

@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContactSupport
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +28,7 @@ import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +51,52 @@ internal fun FeedVisualHeader(
     liturgyFocus: FocusRequester? = null,
     saintFocus: FocusRequester? = null,
     dailyMotionProgress: () -> Float = { 1f },
+    editorial: Boolean = false,
 ) {
+    if (editorial) {
+        Surface(Modifier.fillMaxWidth().testTag("atrio-feed-header"),
+            shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (onDailyLiturgy != null) FeedEditorialShortcut(
+                    "Liturgia", "Abrir Liturgia do Dia", onDailyLiturgy,
+                    Modifier.weight(1f).testTag("atrio-feed-liturgy")
+                        .then(liturgyFocus?.let { Modifier.focusRequester(it) } ?: Modifier),
+                ) {
+                    Box(Modifier.size(26.dp).feedShortcutMotion(dailyMotionProgress),
+                        contentAlignment = Alignment.Center) { DailyLiturgyBookIcon() }
+                }
+                if (onSaintOfDay != null) FeedEditorialShortcut(
+                    "Santo do Dia", "Abrir Santo do Dia", onSaintOfDay,
+                    Modifier.weight(1.15f).testTag("atrio-feed-saint")
+                        .then(saintFocus?.let { Modifier.focusRequester(it) } ?: Modifier),
+                ) {
+                    Box(Modifier.size(26.dp).feedShortcutMotion(dailyMotionProgress),
+                        contentAlignment = Alignment.Center) { SaintHaloIcon() }
+                }
+                FeedEditorialShortcut(
+                    "Mural", "Abrir Mural de perguntas", onMural,
+                    Modifier.weight(1f).testTag("atrio-feed-mural").semantics {
+                        this[MuralAlertReadyKey] = muralAlertReady
+                        if (muralUnread) {
+                            stateDescription = "Nova pergunta no Mural"
+                            liveRegion = LiveRegionMode.Polite
+                        }
+                    },
+                ) {
+                    Box(Modifier.size(26.dp).feedShortcutMotion(muralMotionProgress),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null)
+                        if (muralUnread) Box(Modifier.align(Alignment.TopEnd).size(8.dp)
+                            .background(MaterialTheme.colorScheme.error, CircleShape)
+                            .testTag("atrio-mural-unread"))
+                    }
+                }
+            }
+        }
+        return
+    }
     Column(
         Modifier.fillMaxWidth().testTag("atrio-feed-header"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -139,7 +186,26 @@ internal fun FeedVisualFilters(
     following: Boolean,
     onRecent: () -> Unit,
     onFollowing: () -> Unit,
+    editorial: Boolean = false,
 ) {
+    if (editorial) {
+        Column(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
+            TabRow(selectedTabIndex = if (following) 1 else 0,
+                containerColor = MaterialTheme.colorScheme.background,
+                modifier = Modifier.testTag("atrio-feed-source").semantics { isTraversalGroup = true },
+            ) {
+                Tab(selected = !following, onClick = onRecent,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-recentes")
+                        .semantics { traversalIndex = 0f },
+                    text = { Text("Recentes") })
+                Tab(selected = following, onClick = onFollowing,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-seguindo")
+                        .semantics { traversalIndex = 1f },
+                    text = { Text("Seguindo") })
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
         SingleChoiceSegmentedButtonRow(
             Modifier.fillMaxWidth().testTag("atrio-feed-source").semantics { isTraversalGroup = true },
@@ -179,6 +245,8 @@ internal fun FeedVisualCard(
     onAuthor: () -> Unit,
     onChannel: () -> Unit,
     onOpen: () -> Unit,
+    editorial: Boolean = false,
+    actionBar: @Composable () -> Unit = {},
     media: @Composable () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -186,9 +254,9 @@ internal fun FeedVisualCard(
         modifier = Modifier.fillMaxWidth().testTag("atrio-feed-card"),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(containerColor = scheme.surface, contentColor = scheme.onSurface),
-        border = BorderStroke(1.dp, scheme.outlineVariant),
+        border = BorderStroke(1.dp, if (editorial) scheme.surface else scheme.outlineVariant),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.padding(if (editorial) 6.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 // Monograma decorativo, não uma fotografia nem um selo de identidade.
                 Box(
@@ -252,17 +320,21 @@ internal fun FeedVisualCard(
                         style = MaterialTheme.typography.labelMedium,
                     )
                 }
+                if (editorial) media()
                 if (title.isNotBlank()) Text(title,
-                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                    style = if (editorial) MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif)
+                        else MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.testTag("atrio-feed-title").semantics { heading() })
                 if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.testTag("atrio-feed-body"),
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
-                media()
+                if (!editorial) media()
                 if (title.isBlank() && body.isBlank()) {
                     Text("Abrir publicação", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
                 }
             }
+            actionBar()
+            if (editorial) HorizontalDivider(color = scheme.outlineVariant)
         }
     }
 }

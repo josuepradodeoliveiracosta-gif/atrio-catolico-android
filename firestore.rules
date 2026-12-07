@@ -1423,6 +1423,27 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Curtida e marcador privados do novo feed. Nenhuma lista ou contagem pública.
+    match /feed_post_actions/{uid}/items/{postId} {
+      function ownsFeedPostActions() {
+        return communityFeedOpen() && me(uid) && emailVerificationAllowsCommunityAccess();
+      }
+      function maySetFeedPostAction() {
+        let data = request.resource.data;
+        let post = get(feedPostPath(postId)).data;
+        return ownsFeedPostActions() && validId(postId) && feedPostReadable(post)
+          && post.format == 'post'
+          && (me(post.authorUid) || feedPairUnblocked(post.authorUid, uid))
+          && data.keys().hasOnly(['liked', 'saved', 'updatedAt'])
+          && data.keys().hasAny(['liked', 'saved'])
+          && data.get('liked', false) is bool && data.get('saved', false) is bool
+          && data.updatedAt == request.time;
+      }
+      allow get, list: if ownsFeedPostActions();
+      allow create, update: if maySetFeedPostAction();
+      allow delete: if ownsFeedPostActions();
+    }
+
     match /feed_posts/{postId} {
       // As consultas precisam declarar published e destination. Para linhas
       // do tempo, consultar por autor e combinar os resultados no feed.
