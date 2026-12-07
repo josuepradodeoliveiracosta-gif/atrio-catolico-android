@@ -23,6 +23,7 @@ jobs:
       ATRIO_QA_NAVIGATION_PREVIEW: '1'
       ATRIO_QA_APK: qaGeral
       ATRIO_QA_FIREBASE_PROJECT: demo-atrio-v11
+      # A leitura offline usa conta verificada no Auth Emulator; nenhuma política real é alterada.
       ATRIO_QA_SUITE: AtrioNavigationPreviewEmulatorUiTest
       ATRIO_QA_STARTUP_VIDEO: ${{ github.head_ref == 'feature/abertura-aurora-capela' && '1' || '0' }}
     steps:
