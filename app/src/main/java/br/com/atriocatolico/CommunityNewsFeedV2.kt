@@ -73,6 +73,9 @@ internal fun CommunityNewsFeedV2(
     onAuthor: (String, String) -> Unit,
     onLegacyForums: (() -> Unit)? = null,
     onLegacySaved: (() -> Unit)? = null,
+    onSearchToggle: () -> Unit = {},
+    onNotifications: () -> Unit = {},
+    unreadNotifications: Int = 0,
 ) {
     // O SaveableStateProvider do Início é separado por UID: restaura a leitura ao trocar de aba.
     val reading = rememberSaveable(db, uid, saver = LazyListState.Saver) { LazyListState() }
@@ -105,12 +108,27 @@ internal fun CommunityNewsFeedV2(
         retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
     )
 
+    val actionIds = if (detail != null) setOf(detail!!) else if (channelPost == null) {
+        state.posts.map { it.id }.toSet()
+    } else emptySet()
+    val postActions = rememberFeedPostActions(db, uid, actionIds)
+
     BackHandler(enabled = detail != null || channelPost != null) {
         if (detail != null) detail = null else closeChannel()
     }
     if (detail != null) {
         key(db, uid, detail) {
-            FeedPublicationDetail(db, uid, detail!!, state.friends, blockedMembers, onBack = { detail = null }, v2Image = true)
+            val id = detail!!
+            FeedPublicationDetail(db, uid, id, state.friends, blockedMembers,
+                onBack = { detail = null }, v2Image = true,
+                extraActions = {
+                    FeedEditorialTheme {
+                        FeedEditorialActionBar(postActions.flags(id), postActions.busy(id),
+                            { postActions.toggle(id, FeedPostAction.Like) }, null,
+                            { postActions.toggle(id, FeedPostAction.Save) })
+                        postActions.feedback?.let { Text(it) }
+                    }
+                })
         }
         return
     }
@@ -170,7 +188,7 @@ internal fun CommunityNewsFeedV2(
     }
     val resetFiltersPage = {
         visibleCount = 20
-        reading.requestScrollToItem(if (showWelcome) 1 else 0)
+        reading.requestScrollToItem(0)
     }
     // Não gaste o balanço com o cabeçalho fora da tela, em segundo plano
     // ou atrás de um painel. A marca local sobrevive à troca de aba e ao reinício.
@@ -221,90 +239,106 @@ internal fun CommunityNewsFeedV2(
         try { requester.requestFocus() } catch (_: IllegalStateException) { }
         returnToDaily = null
     }
-    PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("atrio-community-feed"),
-            state = reading,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (showWelcome) item(key = "inicio-welcome") { LiturgicalWelcome(memberName, compact = true) }
-            item(key = "inicio-controls") {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FeedVisualHeader(
-                        onPublish = onPublish,
-                        onMural = {
-                            muralUnread = false
-                            muralMotionLatch.take(muralSignal)
-                            muralOpen = true
-                        },
-                        muralUnread = muralUnread,
-                        muralMotionProgress = { muralProgress.value },
-                        muralAlertReady = muralAlertReady,
-                        onSaintOfDay = { openDaily(DailyHomeReader.SAINT) },
-                        onDailyLiturgy = { openDaily(DailyHomeReader.LITURGY) },
-                        liturgyFocus = liturgyFocus,
-                        saintFocus = saintFocus,
-                        dailyMotionProgress = { dailyMotion.value },
-                    )
-                    if (onLegacyForums != null || onLegacySaved != null) Row {
-                        if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
-                        if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
-                    }
-                    FeedVisualFilters(
-                        following = following,
-                        onRecent = { if (following) { following = false; resetFiltersPage() } },
-                        onFollowing = { if (!following) { following = true; resetFiltersPage() } },
-                    )
-                    if (searchOpen) OutlinedTextField(
-                        search, onTextSearch, label = { Text("Buscar no feed") },
-                        singleLine = true, modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            items(state.posts, key = { "inicio-post:${it.id}" }) { entry ->
-                val authorUid = entry.getString("authorUid").orEmpty()
-                val author = feedAuthorName(db, authorUid)
-                val isChannel = entry.getString("destination") == "channel" && authorUid.isNotBlank()
-                val channelName = if (isChannel) feedChannelName(db, authorUid) else null
-                val createdAt = entry.getTimestamp("createdAt")?.toDate()
-                val dateLabel = remember(createdAt) {
-                    createdAt?.let {
-                        java.text.SimpleDateFormat("dd/MM/yyyy 'às' HH:mm",
-                            java.util.Locale.forLanguageTag("pt-BR")).format(it)
-                    }
-                }
-                FeedVisualCard(
-                    author = author, authorEnabled = authorUid.isNotEmpty(),
-                    channelName = if (isChannel) channelName.orEmpty() else null,
-                    dateLabel = dateLabel,
-                    title = entry.getString("title").orEmpty(),
-                    body = entry.getString("body").orEmpty(),
-                    question = false,
-                    onAuthor = { onAuthor(authorUid, author) },
-                    onChannel = {
-                        if (isChannel && authorUid !in blockedMembers &&
-                            entry.getBoolean("published") == true &&
-                            !entry.metadata.isFromCache && !entry.metadata.hasPendingWrites()) {
-                            channelAuthor = authorUid
-                            channelPost = entry.id
+    FeedEditorialTheme {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            FeedEditorialTopBar(unreadNotifications, onSearchToggle, onNotifications, onPublish)
+            PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("atrio-community-feed"),
+                    state = reading,
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "inicio-controls") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            FeedVisualHeader(
+                                onPublish = onPublish,
+                                onMural = {
+                                    muralUnread = false
+                                    muralMotionLatch.take(muralSignal)
+                                    muralOpen = true
+                                },
+                                muralUnread = muralUnread,
+                                muralMotionProgress = { muralProgress.value },
+                                muralAlertReady = muralAlertReady,
+                                onSaintOfDay = { openDaily(DailyHomeReader.SAINT) },
+                                onDailyLiturgy = { openDaily(DailyHomeReader.LITURGY) },
+                                liturgyFocus = liturgyFocus,
+                                saintFocus = saintFocus,
+                                dailyMotionProgress = { dailyMotion.value },
+                                editorial = true,
+                            )
+                            if (showWelcome) LiturgicalWelcome(memberName, compact = true)
+                            if (onLegacyForums != null || onLegacySaved != null) Row {
+                                if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
+                                if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
+                            }
+                            FeedVisualFilters(
+                                following = following,
+                                onRecent = { if (following) { following = false; resetFiltersPage() } },
+                                onFollowing = { if (!following) { following = true; resetFiltersPage() } },
+                                editorial = true,
+                            )
+                            if (searchOpen) OutlinedTextField(
+                                search, onTextSearch, label = { Text("Buscar no feed") },
+                                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                            )
                         }
-                    },
-                    onOpen = { detail = entry.id },
-                    media = { if (entry.getBoolean("hasImage") == true) FeedCardImage(entry, uid) },
-                )
-            }
-            state.status?.let { status ->
-                item {
-                    FeedVisualState(status, onAction = {
-                        following = false
-                        resetFiltersPage()
-                    })
+                    }
+                    postActions.feedback?.let { notice ->
+                        item { Text(notice, Modifier.testTag("atrio-feed-action-feedback")) }
+                    }
+                    items(state.posts, key = { "inicio-post:${it.id}" }) { entry ->
+                        val authorUid = entry.getString("authorUid").orEmpty()
+                        val author = feedAuthorName(db, authorUid)
+                        val isChannel = entry.getString("destination") == "channel" && authorUid.isNotBlank()
+                        val channelName = if (isChannel) feedChannelName(db, authorUid) else null
+                        val createdAt = entry.getTimestamp("createdAt")?.toDate()
+                        val dateLabel = remember(createdAt) {
+                            createdAt?.let {
+                                java.text.SimpleDateFormat("dd/MM/yyyy 'às' HH:mm",
+                                    java.util.Locale.forLanguageTag("pt-BR")).format(it)
+                            }
+                        }
+                        FeedVisualCard(
+                            author = author, authorEnabled = authorUid.isNotEmpty(),
+                            channelName = if (isChannel) channelName.orEmpty() else null,
+                            dateLabel = dateLabel,
+                            title = entry.getString("title").orEmpty(),
+                            body = entry.getString("body").orEmpty(),
+                            question = false,
+                            onAuthor = { onAuthor(authorUid, author) },
+                            onChannel = {
+                                if (isChannel && authorUid !in blockedMembers &&
+                                    entry.getBoolean("published") == true &&
+                                    !entry.metadata.isFromCache && !entry.metadata.hasPendingWrites()) {
+                                    channelAuthor = authorUid
+                                    channelPost = entry.id
+                                }
+                            },
+                            onOpen = { detail = entry.id },
+                            media = { if (entry.getBoolean("hasImage") == true) FeedCardImage(entry, uid, editorial = true) },
+                            editorial = true,
+                            actionBar = {
+                                FeedEditorialActionBar(postActions.flags(entry.id), postActions.busy(entry.id),
+                                    { postActions.toggle(entry.id, FeedPostAction.Like) }, { detail = entry.id },
+                                    { postActions.toggle(entry.id, FeedPostAction.Save) })
+                            },
+                        )
+                    }
+                    state.status?.let { status ->
+                        item {
+                            FeedVisualState(status, onAction = {
+                                following = false
+                                resetFiltersPage()
+                            })
+                        }
+                    }
+                    if (state.canLoadMore) item {
+                        OutlinedButton(onClick = { visibleCount += 20 },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Carregar mais") }
+                    }
                 }
-            }
-            if (state.canLoadMore) item {
-                OutlinedButton(onClick = { visibleCount += 20 },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Carregar mais") }
             }
         }
     }

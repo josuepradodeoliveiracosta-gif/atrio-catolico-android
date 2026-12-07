@@ -1320,6 +1320,38 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertEquals(listOf("liturgia", "santo"), clicks) }
     }
 
+    @Test fun editorialFeedKeepsOneHeaderAndReadableTargetsAtDoubleFontSize() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            AtrioTheme {
+                val base = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
+                    Column(Modifier.width(300.dp)) {
+                        FeedEditorialTopBar(1, {}, { actions += "notificações" }, { actions += "publicar" })
+                        FeedEditorialTheme {
+                            FeedVisualHeader(onPublish = {}, onMural = { actions += "mural" },
+                                onSaintOfDay = { actions += "santo" }, onDailyLiturgy = { actions += "liturgia" },
+                                editorial = true)
+                            FeedVisualFilters(false, {}, {}, editorial = true)
+                        }
+                    }
+                }
+            }
+        }
+        val publish = compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed()
+        val row = compose.onNodeWithTag("atrio-feed-header").fetchSemanticsNode().boundsInRoot
+        assertTrue(publish.fetchSemanticsNode().boundsInRoot.bottom <= row.top)
+        compose.onAllNodesWithTag("atrio-home-publish").assertCountEquals(1)
+        compose.onNodeWithText("Janelas do Átrio").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-feed-recentes").assertIsSelected()
+        compose.onNodeWithTag("atrio-feed-liturgy").assertContentDescriptionEquals("Abrir Liturgia do Dia").performClick()
+        compose.onNodeWithTag("atrio-feed-saint").assertContentDescriptionEquals("Abrir Santo do Dia").performClick()
+        compose.onNodeWithTag("atrio-feed-mural").assertContentDescriptionEquals("Abrir Mural de perguntas").performClick()
+        compose.onNodeWithTag("atrio-top-notifications").performClick()
+        publish.performClick()
+        compose.runOnIdle { assertEquals(listOf("liturgia", "santo", "mural", "notificações", "publicar"), actions) }
+    }
+
     @Test fun dailyShortcutsWithoutPreviewKeepFeedPosition() {
         val date = mutableStateOf(java.time.LocalDate.of(2026, 12, 6))
         val reading = LazyListState(0, 12)
@@ -2006,8 +2038,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 .fetchSemanticsNode().boundsInRoot
             val muralBounds = compose.onNodeWithTag("atrio-feed-mural", useUnmergedTree = true)
                 .fetchSemanticsNode().boundsInRoot
-            assertTrue(publishBounds.top > muralBounds.bottom && publishBounds.left == feedHeadingBounds.left &&
-                publishBounds.right == feedHeadingBounds.right)
+            assertTrue("Publicar fica no cabeçalho fixo, acima da faixa de atalhos",
+                publishBounds.bottom <= feedHeadingBounds.top && feedHeadingBounds.top <= muralBounds.top)
+            compose.onAllNodesWithTag("atrio-home-publish").assertCountEquals(1)
+            compose.onAllNodesWithTag("atrio-top-notifications").assertCountEquals(1)
             val saint = compose.onNodeWithTag("atrio-feed-saint")
             val saintBounds = saint.fetchSemanticsNode().boundsInRoot
             assertTrue(saintBounds.right <= muralBounds.left)
@@ -2040,6 +2074,33 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 }
             }
             waitForCard(otherTitle)
+            fun action(tag: String) = compose.onNode(hasTestTag(tag) and hasAnyAncestor(cardWith(otherTitle)))
+            compose.waitUntil(30_000) {
+                runCatching { action("atrio-feed-like").assertIsEnabled() }.isSuccess
+            }
+            action("atrio-feed-like").performScrollTo().performClick()
+            val markers = db.document("feed_post_actions/${user.uid}/items/navigation-other-$nonce")
+            fun markerConfirmed(field: String) = runCatching {
+                val record = Tasks.await(markers.get(Source.SERVER), 4, TimeUnit.SECONDS)
+                record.getBoolean(field) == true && !record.metadata.hasPendingWrites()
+            }.getOrDefault(false)
+            compose.waitUntil(30_000) { markerConfirmed("liked") }
+            compose.waitUntil(30_000) {
+                runCatching { action("atrio-feed-save").assertIsEnabled() }.isSuccess
+            }
+            action("atrio-feed-save").performScrollTo().performClick()
+            compose.waitUntil(30_000) { markerConfirmed("saved") }
+            action("atrio-feed-comment").performScrollTo().performClick()
+            compose.onNodeWithText("Voltar ao feed").assertExists()
+            compose.waitUntil(30_000) {
+                compose.onAllNodes(hasTestTag("atrio-feed-save") and SemanticsMatcher.expectValue(
+                    SemanticsProperties.StateDescription, "Salva")).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("atrio-feed-like").assert(
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Curtida"))
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitForCard(otherTitle)
+            compose.onNodeWithTag("atrio-feed-share").assertDoesNotExist()
             fun assertQuestionNotInFeed() {
                 val absent = runCatching { feed.performScrollToNode(cardWith(postTitle)) }.exceptionOrNull()
                 check(absent is AssertionError) { "Uma pergunta apareceu no feed comum." }
@@ -2255,9 +2316,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             select("home")
             waitFor("atrio-community-feed")
             fun openEditor() {
-                compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
-                    .performScrollToNode(hasTestTag("atrio-home-publish"))
-                compose.onNodeWithTag("atrio-home-publish").performClick()
+                compose.onNodeWithTag("atrio-home-publish").assertIsDisplayed().performClick()
                 waitFor("atrio-feed-composer-body")
                 compose.onNodeWithTag("atrio-navigation-home").assertIsSelected()
             }
