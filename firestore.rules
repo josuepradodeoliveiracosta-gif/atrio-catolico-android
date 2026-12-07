@@ -1303,6 +1303,28 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Marca privada e mínima: somente o último dia civil reservado pela conta.
+    function dailyLiturgyFeedOpen() {
+      let config = get(/databases/$(database)/documents/app_config/community_feed);
+      return config != null && config.data.get('dailyLiturgyEnabled', false) == true
+        && (config.data.get('enabled', false) == true || config.data.get('forumRetired', false) == true);
+    }
+
+    function validDailyLiturgyReceipt() {
+      return request.resource.data.keys().hasOnly(['epochDay'])
+        && request.resource.data.get('epochDay', null) is int
+        && request.resource.data.epochDay >= 0 && request.resource.data.epochDay <= 365241780471;
+    }
+
+    match /users/{uid}/private/daily_liturgy_feed {
+      allow get: if me(uid) && dailyLiturgyFeedOpen() && emailVerificationAllowsCommunityAccess();
+      allow create: if me(uid) && dailyLiturgyFeedOpen() && emailVerificationAllowsCommunityAccess()
+        && validDailyLiturgyReceipt();
+      allow update: if me(uid) && dailyLiturgyFeedOpen() && emailVerificationAllowsCommunityAccess()
+        && validDailyLiturgyReceipt() && request.resource.data.epochDay > resource.data.epochDay;
+      allow list, delete: if false;
+    }
+
     // Um canal por responsável. O UID do documento vincula o canal ao autor.
     match /feed_channels/{ownerUid} {
       allow get: if communityFeedOpen() && signedIn() && emailVerificationAllowsCommunityAccess();

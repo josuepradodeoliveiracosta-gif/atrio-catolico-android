@@ -10,6 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -78,6 +80,7 @@ internal fun CommunityNewsFeedV2(
     onNotifications: () -> Unit = {},
     unreadNotifications: Int = 0,
     depthEnabled: Boolean = false,
+    dailyReadings: DailyLiturgyFeedSession? = null,
 ) {
     // O SaveableStateProvider do Início é separado por UID: restaura a leitura ao trocar de aba.
     val reading = rememberSaveable(db, uid, saver = LazyListState.Saver) { LazyListState() }
@@ -247,6 +250,58 @@ internal fun CommunityNewsFeedV2(
         }
     }
 
+    val feedDate = LocalLiturgicalDate.current
+    val feedEpoch = feedDate.toEpochDay()
+    val readingEligible = dailyReadings != null && !following && !searchOpen && search.isBlank()
+    val readingDay = if (readingEligible) {
+        val entry = rememberBrazilCalendarYear(feedDate.year)?.getOrNull(feedDate.dayOfYear - 1)
+        rememberAnnualLiturgyDay(feedDate, entry?.primary?.title)
+    } else null
+    val readingForm = readingDay?.let { day -> day.forms.firstOrNull { it.id == day.primary } }
+    val receipt = remember(db, uid) { db.dailyLiturgyReceipt(uid) }
+    val sessionGeneration = dailyReadings?.generation ?: 0
+    val confirmedUnseen = if (dailyReadings != null && readingForm != null && inForeground)
+        rememberDailyLiturgyUnseen(receipt, feedEpoch, sessionGeneration) else false
+    val showReadingPost = readingForm != null && dailyReadings?.shownDay == feedEpoch
+    val offerReadingSlot = readingForm != null && !showReadingPost && dailyReadings?.deniedDay != feedEpoch &&
+        (confirmedUnseen || dailyReadings?.claimingDay == feedEpoch)
+    val visibleReadingSlot by remember(reading) {
+        derivedStateOf {
+            val layout = reading.layoutInfo
+            val slot = layout.visibleItemsInfo.firstOrNull { it.key == DAILY_LITURGY_FEED_SLOT }
+            slot != null && minOf(slot.offset + slot.size, layout.viewportEndOffset) -
+                maxOf(slot.offset, layout.viewportStartOffset) >= (slot.size + 1) / 2
+        }
+    }
+    var readingPanel by remember(uid, feedDate, sessionGeneration, dailyReadings) { mutableStateOf(false) }
+    val readingFocus = remember(uid, feedDate) { FocusRequester() }
+    var restoreReadingFocus by remember(uid, feedDate, sessionGeneration) { mutableStateOf(false) }
+    val canClaimReading = offerReadingSlot && visibleReadingSlot && inForeground &&
+        dailyReader == null && depthPost == null
+    LaunchedEffect(receipt, feedEpoch, sessionGeneration, canClaimReading) {
+        if (canClaimReading) {
+            delay(220) // Não consome a leitura numa passagem rápida durante a rolagem.
+            dailyReadings?.reserve(receipt, feedEpoch) {
+                lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            }
+        }
+    }
+    if (readingPanel && showReadingPost && readingDay != null && readingForm != null) {
+        FeedEditorialTheme {
+            DailyLiturgyFeedPanel(feedDate, readingDay, readingForm) {
+                readingPanel = false
+                restoreReadingFocus = true
+            }
+        }
+    }
+    LaunchedEffect(restoreReadingFocus) {
+        if (restoreReadingFocus) {
+            repeat(2) { withFrameNanos { } }
+            try { readingFocus.requestFocus() } catch (_: IllegalStateException) { }
+            restoreReadingFocus = false
+        }
+    }
+
     val saintContent = rememberSaintHomeContent()
     val inputMode = LocalInputModeManager.current
     var restoreDailyKeyboardFocus by rememberSaveable(uid) { mutableStateOf(false) }
@@ -318,6 +373,13 @@ internal fun CommunityNewsFeedV2(
                                 search, onTextSearch, label = { Text("Buscar no feed") },
                                 singleLine = true, modifier = Modifier.fillMaxWidth(),
                             )
+                        }
+                    }
+                    if (showReadingPost || offerReadingSlot) item(key = DAILY_LITURGY_FEED_SLOT) {
+                        if (showReadingPost && readingDay != null && readingForm != null) {
+                            DailyLiturgyFeedCard(feedDate, readingDay, readingForm, readingFocus) { readingPanel = true }
+                        } else {
+                            Spacer(Modifier.height(52.dp).testTag("atrio-daily-readings-slot"))
                         }
                     }
                     postActions.feedback?.let { notice ->
