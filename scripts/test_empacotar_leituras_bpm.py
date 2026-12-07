@@ -22,6 +22,12 @@ class CatalogTest(unittest.TestCase):
             "referencia": "Variante breve", "texto": "Texto comum",
         }
 
+    def test_shared_reading_object_in_two_forms(self):
+        forms = self.bundles[2026]["dias"][0]["formularios"]
+        forms.append({**forms[0], "id": "breve", "nome": "Breve"})
+        catalog, indices = package(self.bundles, self.calendars)
+        self.assertEqual(self.bundles, restore(catalog, indices, self.calendars))
+
     def test_reuses_identical_body_but_preserves_boundaries_and_labels(self):
         catalog, indices = package(self.bundles, self.calendars)
         self.assertEqual(2, len(catalog["recortes"]))

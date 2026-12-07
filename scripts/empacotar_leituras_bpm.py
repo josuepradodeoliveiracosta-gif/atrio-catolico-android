@@ -32,8 +32,9 @@ def package(bundles, calendars):
         for day in index["dias"]:
             for form in day["formularios"]:
                 for role in ("primeira", "segunda"):
-                    reading = form[role]
-                    if reading is not None:
+                    if form[role] is not None:
+                        reading = dict(form[role])
+                        form[role] = reading
                         text = reading.pop("texto")
                         identifier = key(text)
                         require(bodies.setdefault(identifier, text) == text, "Colisão de catálogo")
@@ -62,8 +63,9 @@ def restore(catalog, indexes, calendars):
         for day in index["dias"]:
             for form in day["formularios"]:
                 for role in ("primeira", "segunda"):
-                    reading = form[role]
-                    if reading is not None:
+                    if form[role] is not None:
+                        reading = dict(form[role])
+                        form[role] = reading
                         identifier = reading.pop("recorte", None)
                         require("texto" not in reading and isinstance(identifier, str)
                                 and identifier in bodies, "Índice contém texto ou recorte desconhecido")
