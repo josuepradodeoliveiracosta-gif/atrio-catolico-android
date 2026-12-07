@@ -1504,6 +1504,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithText("Is 40,1–5.9–11").assertExists()
             compose.onNodeWithTag("atrio-liturgy-text-second").assertExists()
             compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
+            capture("14-liturgia-ano-primeira-leitura")
+            compose.onNodeWithTag("atrio-liturgy-reading-second").performScrollTo().assertIsDisplayed()
+            capture("15-liturgia-ano-segunda-leitura")
             assertTrue("A conectividade voltou enquanto a Liturgia era exibida", isOffline())
         } finally {
             shell("cmd connectivity airplane-mode " + if (airplane == "1") "enable" else "disable")
