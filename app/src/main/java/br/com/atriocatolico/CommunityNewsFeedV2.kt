@@ -257,13 +257,15 @@ internal fun CommunityNewsFeedV2(
         val entry = rememberBrazilCalendarYear(feedDate.year)?.getOrNull(feedDate.dayOfYear - 1)
         rememberAnnualLiturgyDay(feedDate, entry?.primary?.title)
     } else null
-    val readingForm = readingDay?.let { day -> day.forms.firstOrNull { it.id == day.primary } }
+    val readingContent = readingDay?.let { day ->
+        day.forms.firstOrNull { it.id == day.primary }?.let { form -> day to form }
+    }
     val receipt = remember(db, uid) { db.dailyLiturgyReceipt(uid) }
     val sessionGeneration = dailyReadings?.generation ?: 0
-    val confirmedUnseen = if (dailyReadings != null && readingForm != null && inForeground)
+    val confirmedUnseen = if (dailyReadings != null && readingContent != null && inForeground)
         rememberDailyLiturgyUnseen(receipt, feedEpoch, sessionGeneration) else false
-    val showReadingPost = readingForm != null && dailyReadings?.shownDay == feedEpoch
-    val offerReadingSlot = readingForm != null && !showReadingPost && dailyReadings?.deniedDay != feedEpoch &&
+    val readingPost = readingContent?.takeIf { dailyReadings?.shownDay == feedEpoch }
+    val offerReadingSlot = readingContent != null && readingPost == null && dailyReadings?.deniedDay != feedEpoch &&
         (confirmedUnseen || dailyReadings?.claimingDay == feedEpoch)
     val visibleReadingSlot by remember(reading) {
         derivedStateOf {
@@ -286,9 +288,10 @@ internal fun CommunityNewsFeedV2(
             }
         }
     }
-    if (readingPanel && showReadingPost && readingDay != null && readingForm != null) {
+    if (readingPanel && readingPost != null) {
+        val (day, form) = readingPost
         FeedEditorialTheme {
-            DailyLiturgyFeedPanel(feedDate, readingDay, readingForm) {
+            DailyLiturgyFeedPanel(feedDate, day, form) {
                 readingPanel = false
                 restoreReadingFocus = true
             }
@@ -375,9 +378,10 @@ internal fun CommunityNewsFeedV2(
                             )
                         }
                     }
-                    if (showReadingPost || offerReadingSlot) item(key = DAILY_LITURGY_FEED_SLOT) {
-                        if (showReadingPost && readingDay != null && readingForm != null) {
-                            DailyLiturgyFeedCard(feedDate, readingDay, readingForm, readingFocus) { readingPanel = true }
+                    if (readingPost != null || offerReadingSlot) item(key = DAILY_LITURGY_FEED_SLOT) {
+                        if (readingPost != null) {
+                            val (day, form) = readingPost
+                            DailyLiturgyFeedCard(feedDate, day, form, readingFocus) { readingPanel = true }
                         } else {
                             Spacer(Modifier.height(52.dp).testTag("atrio-daily-readings-slot"))
                         }
