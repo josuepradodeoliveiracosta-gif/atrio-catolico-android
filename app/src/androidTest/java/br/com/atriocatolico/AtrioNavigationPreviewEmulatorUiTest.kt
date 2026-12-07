@@ -2377,6 +2377,18 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("atrio-depth-preview-close").performClick()
             compose.onNodeWithTag("atrio-feed-composer-submit").performScrollTo().performClick()
             waitFor("atrio-community-feed")
+            val saved = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
+                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid).get(Source.SERVER),
+                15, TimeUnit.SECONDS).documents.filter { it.getString("title") == shortTitle }
+            assertEquals("Publicação deve existir no servidor antes de validar o cartão", 1, saved.size)
+            val savedPost = saved.single()
+            val reference = savedPost.reference
+            assertEquals(null, savedPost.get("depthBody"))
+            assertEquals(1L, savedPost.getLong("depthMinutes"))
+            assertEquals(depthBody, Tasks.await(reference.feedDepthReference().get(Source.SERVER),
+                15, TimeUnit.SECONDS).getString("body"))
+            feed.performScrollToNode(hasTestTag("atrio-feed-recentes"))
+            compose.onNodeWithTag("atrio-feed-recentes").assertIsSelected()
             waitForCard(shortTitle)
             fun inShortPost(tag: String) =
                 hasTestTag(tag) and hasAnyAncestor(cardWith(shortTitle))
@@ -2384,12 +2396,6 @@ class AtrioNavigationPreviewEmulatorUiTest {
             feed.performScrollToNode(openDepth)
             val button = compose.onNode(openDepth, useUnmergedTree = true)
             val at = button.fetchSemanticsNode().boundsInRoot
-            val reference = Tasks.await(db.collection("feed_posts").whereEqualTo("destination", "timeline")
-                .whereEqualTo("published", true).whereEqualTo("authorUid", user.uid).get(Source.SERVER),
-                15, TimeUnit.SECONDS).documents.single { it.getString("title") == shortTitle }.reference
-            val savedPost = Tasks.await(reference.get(Source.SERVER), 15, TimeUnit.SECONDS)
-            assertEquals(null, savedPost.get("depthBody"))
-            assertEquals(1L, savedPost.getLong("depthMinutes"))
             compose.onNodeWithText(depthTitle).assertDoesNotExist()
             capture("14-aprofundar-feed")
             button.performClick()
@@ -2399,6 +2405,20 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNodeWithTag("atrio-depth-close").performClick()
             compose.onNodeWithTag("atrio-depth-panel").assertDoesNotExist()
             assertEquals(at, button.fetchSemanticsNode().boundsInRoot)
+            button.performClick()
+            waitFor("atrio-depth-title")
+            Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+            try {
+                compose.waitUntil(30_000) {
+                    compose.onAllNodesWithText("Não foi possível carregar o aprofundamento.")
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithTag("atrio-depth-title").assertDoesNotExist()
+            } finally {
+                Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+            }
+            waitFor("atrio-depth-title")
+            compose.onNodeWithTag("atrio-depth-close").performClick()
             val ownerMenu = inShortPost("atrio-depth-owner-menu")
             fun editDepth() {
                 feed.performScrollToNode(ownerMenu)

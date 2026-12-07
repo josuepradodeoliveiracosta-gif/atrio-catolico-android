@@ -108,6 +108,7 @@ internal fun CommunityNewsFeedV2(
         db = db, uid = uid, blockedMembers = blockedMembers,
         following = following, questions = false, visibleCount = visibleCount,
         retry = retry, detailOpen = detail != null, searchOpen = searchOpen, search = search,
+        includeOwnTimeline = depthEnabled,
     )
 
     var depthSelection by remember(db, uid) { mutableStateOf<DocumentSnapshot?>(null) }
@@ -120,8 +121,9 @@ internal fun CommunityNewsFeedV2(
         depthSelection = null
     }
     val depthPost = depthSelection?.takeUnless { it.getString("authorUid") in blockedMembers }?.let { selected ->
-        state.posts.firstOrNull { it.id == selected.id }
-            ?: selected.takeIf { state.status == FeedVisualStatus.LOADING || state.status == FeedVisualStatus.ERROR }
+        // Paginação e perda de rede podem remover temporariamente o cartão.
+        // O painel revalida o acesso no servidor e não lê o texto do cache.
+        state.posts.firstOrNull { it.id == selected.id } ?: selected
     }
     if (depthEnabled && depthPost != null) {
         key(db, uid, depthPost.id) {

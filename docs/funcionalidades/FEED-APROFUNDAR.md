@@ -3,7 +3,9 @@
 Implementação isolada sobre a PR do Feed Editorial. A aba de Início mostra apenas os
 metadados opcionais `depthRevision`/`depthMinutes`; nenhum texto complementar é consultado
 ou incorporado ao cartão durante a listagem. A publicação e seus comentários permanecem
-os mesmos. O leitor reaproveita o contêiner da Liturgia e não navega para outra tela.
+os mesmos. Com a flag ligada, Recentes inclui os posts de linha do tempo do próprio
+autor, para que possa reencontrar e administrar seu complemento. Seguindo e o
+feed sem a flag preservam as fontes anteriores. O leitor reaproveita o contêiner da Liturgia e não navega para outra tela.
 
 ## Contrato
 
