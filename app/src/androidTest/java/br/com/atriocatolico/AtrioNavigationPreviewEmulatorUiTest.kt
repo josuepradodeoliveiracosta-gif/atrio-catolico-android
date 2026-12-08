@@ -2953,9 +2953,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
             // O shell faz um VIEW real como chamador externo; nenhuma Activity
             // é indicada por nome e nenhum dado da publicação vem no intent.
             val instrument = InstrumentationRegistry.getInstrumentation()
+            // UiAutomation passes quotes literally; the synthetic URI is one validated token.
+            val argument = shareUri.toString()
+            check(argument.matches(Regex("[a-zA-Z0-9.]+://publicacao/[a-zA-Z0-9_-]+")))
             val launch = instrument.uiAutomation.executeShellCommand(
                 "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE " +
-                    "-d '$shareUri' -p ${BuildConfig.APPLICATION_ID}"
+                    "-d $argument -p ${BuildConfig.APPLICATION_ID}"
             )
             val output = ParcelFileDescriptor.AutoCloseInputStream(launch).bufferedReader().use { it.readText() }
             assertTrue("Android deve entregar o link: $output", output.contains("Status: ok"))
