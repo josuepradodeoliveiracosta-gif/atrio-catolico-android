@@ -8,9 +8,8 @@ async function reconcileFeedLike(db, uid, postId, notify = false) {
   const vote = post.collection("like_projection").doc(uid);
   const total = post.collection("metrics").doc("engagement");
   return db.runTransaction(async (tx) => {
-    const [entry, source, applied, aggregate] = await Promise.all(
-      [post, action, vote, total].map(ref => tx.get(ref))
-    );
+    // Batch reads so concurrent transactions do not open one gRPC stream per document.
+    const [entry, source, applied, aggregate] = await tx.getAll(post, action, vote, total);
     const cfg = notify ? await tx.get(db.doc("app_config/community_feed")) : null;
     const liked = entry.get("format") === "post" && source.get("liked") === true;
     if (liked === applied.exists) return;
@@ -24,10 +23,10 @@ async function reconcileFeedLike(db, uid, postId, notify = false) {
     if (liked && cfg?.get("lacosActivityEnabled") === true && entry.get("published") === true &&
         typeof author === "string" && author && author !== uid && stamp?.toMillis) {
       const target = db.doc(`feed_notices/${author}/items/likes:${postId}`);
-      const [prior, authorBlock, actorBlock] = await Promise.all([
+      const [prior, authorBlock, actorBlock] = await tx.getAll(
         target, db.doc(`users/${author}/blockedMembers/${uid}`),
         db.doc(`users/${uid}/blockedMembers/${author}`),
-      ].map(ref => tx.get(ref)));
+      );
       const ago = stamp.toMillis() - (prior.get("createdAt")?.toMillis() ?? 0);
       if (!authorBlock.exists && !actorBlock.exists && (!prior.exists || ago >= 15 * 60 * 1000)) {
         notice = target;
