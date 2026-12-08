@@ -19,3 +19,7 @@ Aprovar separadamente o ambiente exato. Manter a flag desligada, publicar as reg
 - `lacosActivityEnabled` controla os avisos de curtida na central existente. Avisos de curtidas, respostas e comentários são agrupados. Curtidas não disparam push.
 - `lacosPrayerEnabled` controla o piloto de oração, separado do contador. O autor opta em cada post. Cada participante pode registrar uma vez. Só o autor recebe o aviso agrupado, sem placar público ou lista de participantes. Revisar retenção e limpeza pela rotina de exclusão antes de qualquer expansão de produção.
 - Flags começam desligadas. Push, menções automáticas e avisos de seguidores permanecem fora desta entrega. Merge não ativa flags nem emite APK.
+
+## Aceite integrado
+
+O workflow focal dos Laços inicia Auth, Firestore e as Functions do app apenas no projeto local `demo-atrio-v11`. Duas sessões Android autenticadas observam o total real de 0 → 1 → 0, incluindo reabertura e reconexão. A navegação também despacha um VIEW externo no Android: o componente isolado valida somente o ID e o launcher continua com seu único filtro original.

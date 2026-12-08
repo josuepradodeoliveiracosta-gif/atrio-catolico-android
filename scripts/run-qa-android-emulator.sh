@@ -110,7 +110,17 @@ if [[ "$inbox_focal" == 1 || "$navigation_focal" == 1 ]]; then
   cp qa-parity.generated.rules firestore.rules
   sha256sum firestore.rules
 fi
-./node_modules/.bin/firebase emulators:start --only auth,firestore \
+firebase_services=auth,firestore
+firebase_config=()
+if [[ "${ATRIO_QA_LACOS_TRIGGER:-0}" == 1 ]]; then
+  [[ "$navigation_focal" == 1 && "$qa_apk" == qaGeral &&
+     "${ATRIO_QA_FIREBASE_PROJECT:-}" == demo-atrio-v11 &&
+     "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 && -z "${FIREBASE_TOKEN:-}" ]] ||
+       { echo "Laços: Functions permitidas somente no emulador focal"; exit 2; }
+  firebase_services=auth,firestore,functions
+  firebase_config=(--config ../../firebase.lacos-qa.json)
+fi
+./node_modules/.bin/firebase "${firebase_config[@]}" emulators:start --only "$firebase_services" \
   --project demo-atrio-v11 > ../../qa-firebase-emulators.log 2>&1 &
 FIREBASE_PID=$!
 inbox_pid=
@@ -138,7 +148,9 @@ for attempt in $(seq 1 90); do
     exit 1
   fi
   if curl -s --max-time 1 -o /dev/null http://127.0.0.1:9099/ &&
-     curl -s --max-time 1 -o /dev/null http://127.0.0.1:8089/; then
+     curl -s --max-time 1 -o /dev/null http://127.0.0.1:8089/ &&
+     { [[ "${ATRIO_QA_LACOS_TRIGGER:-0}" != 1 ]] ||
+       grep -q "feedLikeCountChanged.*firestore function initialized" ../../qa-firebase-emulators.log; }; then
     ready=1
     break
   fi
@@ -195,6 +207,9 @@ run_suite() {
         exit 2
       } ;;
   esac
+  if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_LACOS_TRIGGER:-0}" == 1 ]]; then
+    set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioLacosTrigger=true
+  fi
   local full="br.com.atriocatolico.$suite"
   echo "QA Android: iniciando $suite (isolado)"
   if gradle "$test_task" \

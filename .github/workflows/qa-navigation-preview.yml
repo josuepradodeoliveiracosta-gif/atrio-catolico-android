@@ -25,6 +25,7 @@ jobs:
       ATRIO_QA_FIREBASE_PROJECT: demo-atrio-v11
       # A leitura offline usa conta verificada no Auth Emulator; nenhuma política real é alterada.
       ATRIO_QA_SUITE: AtrioNavigationPreviewEmulatorUiTest
+      ATRIO_QA_LACOS_TRIGGER: ${{ github.head_ref == 'feat/lacos-editorial-20261208' && '1' || '0' }}
       ATRIO_QA_STARTUP_VIDEO: ${{ github.head_ref == 'feature/abertura-aurora-capela' && '1' || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -52,6 +53,9 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --prefix tests/security
+      - name: Instalar dependências somente para Functions locais dos Laços
+        if: github.head_ref == 'feat/lacos-editorial-20261208'
+        run: npm install --prefix functions --package-lock=false --no-audit --no-fund --ignore-scripts
       - name: Verificar o Feed Editorial no Firestore isolado
         if: github.head_ref == 'feat/inicio-feed-editorial' || github.head_ref == 'feat/feed-aprofundar' || github.head_ref == 'feat/post-liturgia-diaria' || github.head_ref == 'feat/lacos-editorial-20261208'
         working-directory: tests/security
