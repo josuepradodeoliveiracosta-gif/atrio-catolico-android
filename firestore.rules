@@ -1438,6 +1438,7 @@ service cloud.firestore {
       }
       allow get, list: if communityFeedOpen() && me(recipientUid) && emailVerificationAllowsCommunityAccess();
       allow create: if signedIn() && !me(recipientUid)
+        && !commentId.matches('^(likes|prayers):.*')
         && request.resource.data.keys().hasOnly(['postId', 'kind', 'createdAt', 'read'])
         && validId(request.resource.data.postId)
         && request.resource.data.createdAt == request.time && request.resource.data.read == false
@@ -1505,7 +1506,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Curtida e marcador privados do novo feed. Nenhuma lista ou contagem pública.
+    // Curtida e marcador privados; o agregado é separado e não lista votantes.
     match /feed_post_actions/{uid}/items/{postId} {
       function ownsFeedPostActions() {
         return communityFeedOpen() && me(uid) && emailVerificationAllowsCommunityAccess();
@@ -1529,7 +1530,9 @@ service cloud.firestore {
     match /feed_posts/{postId} {
       // As consultas precisam declarar published e destination. Para linhas
       // do tempo, consultar por autor e combinar os resultados no feed.
-      allow get, list: if communityFeedOpen() && feedPostReadable(resource.data);
+      allow list: if communityFeedOpen() && feedPostReadable(resource.data);
+      allow get: if communityFeedOpen() && feedPostReadable(resource.data)
+        && (me(resource.data.authorUid) || feedPairUnblocked(resource.data.authorUid, request.auth.uid));
       allow create: if communityFeedOpen() && signedIn() && emailVerificationAllowsCommunityAccess()
         && communityPublicationAllowed() && validFeedPost(request.resource.data, postId);
       // Reter a referência impede reutilizar o ID com comentários ou imagem antigos.
@@ -1540,6 +1543,45 @@ service cloud.firestore {
         || validFeedDepthChange(postId, resource.data, request.resource.data)
       );
       allow delete: if false;
+
+      function canReadEngagementPost() {
+        let post = get(feedPostPath(postId)).data;
+        return communityFeedOpen() && feedPostReadable(post) && post.format == 'post'
+          && (me(post.authorUid) || feedPairUnblocked(post.authorUid, request.auth.uid));
+      }
+
+      function prayerPilotEnabled() {
+        return get(/databases/$(database)/documents/app_config/community_feed).data
+          .get('lacosPrayerEnabled', false) == true;
+      }
+
+      match /prayer_request/{requestId} {
+        allow get: if requestId == 'current' && prayerPilotEnabled() && canReadEngagementPost();
+        allow create: if requestId == 'current' && prayerPilotEnabled() && canReadEngagementPost()
+          && me(get(feedPostPath(postId)).data.authorUid)
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+        allow delete: if communityFeedOpen() && me(get(feedPostPath(postId)).data.authorUid);
+        allow list, update: if false;
+      }
+
+      match /prayers/{actorUid} {
+        allow get: if me(actorUid) && prayerPilotEnabled() && canReadEngagementPost();
+        allow create: if me(actorUid) && prayerPilotEnabled() && canReadEngagementPost()
+          && !me(get(feedPostPath(postId)).data.authorUid)
+          && exists(/databases/$(database)/documents/feed_posts/$(postId)/prayer_request/current)
+          && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time;
+        allow list, update, delete: if false;
+      }
+
+      match /metrics/{metricId} {
+        allow get: if metricId == 'engagement' && canReadEngagementPost()
+          && get(/databases/$(database)/documents/app_config/community_feed).data.get('likeCountsReady', false) == true;
+        allow list, write: if false;
+      }
+
+      match /like_projection/{voterUid} {
+        allow read, write: if false;
+      }
 
       match /extensions/{extensionId} {
         allow get: if extensionId == 'depth' && communityFeedOpen()

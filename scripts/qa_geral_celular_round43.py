@@ -99,7 +99,10 @@ LAUNCH_ACTION = "android.intent.action.MAIN"
 LAUNCH_CATEGORY = "android.intent.category.LAUNCHER"
 
 
-def _check_activity_contract(application):
+PUBLICATION_LINK_ACTIVITY = "br.com.atriocatolico.FeedPublicationLinkActivity"
+
+
+def _check_activity_contract(application, package=None):
     activities = application.findall("activity")
     aliases = application.findall("activity-alias")
     if aliases:
@@ -107,6 +110,8 @@ def _check_activity_contract(application):
     main = [node for node in activities if _component_name(node) == MAIN_ACTIVITY]
     if len(main) != 1:
         raise PreflightError("APK HTTPS exige uma única MainActivity legítima.")
+    if sum(_component_name(node) == PUBLICATION_LINK_ACTIVITY for node in activities) > 1:
+        raise PreflightError("Entrada duplicada de link de publicação.")
     for activity in activities:
         component = _component_name(activity)
         short = component.rsplit(".", 1)[-1].lstrip(".").lower()
@@ -126,6 +131,32 @@ def _check_activity_contract(application):
             if (actions != [LAUNCH_ACTION] or categories != [LAUNCH_CATEGORY]
                     or len(launcher) != 2):
                 raise PreflightError("MainActivity com filtros extras ou sem launcher legítimo.")
+        elif component == PUBLICATION_LINK_ACTIVITY:
+            # Rota isolada e sem privilégios; MainActivity continua com um único launcher.
+            expected = {
+                ANDROID + "name": PUBLICATION_LINK_ACTIVITY,
+                ANDROID + "exported": "true",
+                ANDROID + "noHistory": "true",
+                ANDROID + "excludeFromRecents": "true",
+            }
+            if not package or activity.attrib != expected or len(filters) != 1 or len(activity) != 1:
+                raise PreflightError("Componente de publicação fora do contrato.")
+            redirect = filters[0]
+            actions = [node.attrib for node in redirect.findall("action")]
+            categories = [node.attrib for node in redirect.findall("category")]
+            data = [node.attrib for node in redirect.findall("data")]
+            if (redirect.attrib or len(redirect) != 4
+                    or actions != [{ANDROID + "name": "android.intent.action.VIEW"}]
+                    or categories != [
+                        {ANDROID + "name": "android.intent.category.DEFAULT"},
+                        {ANDROID + "name": "android.intent.category.BROWSABLE"},
+                    ]
+                    or data != [{
+                        ANDROID + "scheme": package,
+                        ANDROID + "host": "publicacao",
+                        ANDROID + "pathPrefix": "/",
+                    }]):
+                raise PreflightError("Filtro de link de publicação fora do contrato.")
         elif exported == "true":
             if activity.get(ANDROID + "permission") is not None:
                 raise PreflightError(f"Activity exportada com permissão divergente: {component}")
@@ -268,7 +299,7 @@ def verify_notice_manifest(text, *, https=False):
         return
     _check_https_permissions(manifest)
     _check_component_contract(application)
-    _check_activity_contract(application)
+    _check_activity_contract(application, manifest.get("package"))
     if (application.get(ANDROID + "usesCleartextTraffic") != "false"
             or application.get(ANDROID + "networkSecurityConfig") is not None
             or any(node.get(name) == "androidx.core.content.FileProvider"

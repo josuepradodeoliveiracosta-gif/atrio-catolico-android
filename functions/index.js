@@ -752,3 +752,19 @@ exports.contributionHighlightChanged = onDocumentWritten(
   { document: "contribution_highlight_settings/{uid}", retry: true },
   (event) => syncPublicHighlight(event.params.uid),
 );
+
+// Groups in-app activity only when enabled; never sends push or exposes voters.
+exports.feedLikeCountChanged = onDocumentWritten(
+  { document: "feed_post_actions/{uid}/items/{postId}", retry: true },
+  async (event) => {
+    if ((event.data?.before.get("liked") === true) === (event.data?.after.get("liked") === true)) return;
+    const {reconcileFeedLike} = require("./feed-like-count.cjs");
+    await reconcileFeedLike(db, event.params.uid, event.params.postId, true);
+  },
+);
+
+// Each prayer is a private, one-time gesture; only a grouped acknowledgement is visible.
+exports.feedPrayerReceived = onDocumentCreated(
+  { document: "feed_posts/{postId}/prayers/{uid}", retry: true },
+  ({params: {postId, uid}}) => require("./feed-prayer.cjs").reconcilePrayerNotice(db, postId, uid),
+);

@@ -182,7 +182,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
     }
 
     private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
-        require(updateField == null || updateField == "published")
+        require(updateField == null || updateField in setOf("published", "likeCountsReady"))
         val mask = if (updateField == null) "" else "?updateMask.fieldPaths=$updateField"
         val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$document$mask"
         val conn = URL(endpoint).openConnection() as HttpURLConnection
@@ -1365,6 +1365,127 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertEquals(listOf("liturgia", "santo"), clicks) }
     }
 
+    @Test fun lacosDuasSessoesRecebemContagemDoGatilhoLocal() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("atrioLacosTrigger") == "true")
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val context = compose.activity.applicationContext
+        val nonce = System.nanoTime().toString()
+        val options = FirebaseOptions.Builder().setApplicationId("1:1234567890:android:atrioqa")
+            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build()
+        val aliceApp = FirebaseApp.initializeApp(context, options, "lacos-alice-$nonce")
+        val bobApp = FirebaseApp.initializeApp(context, options, "lacos-bob-$nonce")
+        fun client(app: FirebaseApp, name: String): Pair<FirebaseFirestore, String> {
+            val auth = FirebaseAuth.getInstance(app)
+            val db = FirebaseFirestore.getInstance(app)
+            auth.useEmulator("127.0.0.1", 9099)
+            db.useEmulator("127.0.0.1", 8089)
+            val email = "lacos.$name.$nonce@qa.invalid"
+            val password = "QaEmulator2026!"
+            val account = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(email, password),
+                20, TimeUnit.SECONDS).user)
+            verifyLocalQaEmail(db, account.uid)
+            auth.signOut()
+            requireNotNull(Tasks.await(auth.signInWithEmailAndPassword(email, password), 20, TimeUnit.SECONDS).user)
+            return db to account.uid
+        }
+        val show = mutableStateOf(true)
+        try {
+            val (alice, a) = client(aliceApp, "alice")
+            val (bob, b) = client(bobApp, "bob")
+            val postId = "lacos-real-$nonce"
+            setFeedEnabled()
+            patchEmulatorDocument("app_config/community_feed", """{"likeCountsReady":{"booleanValue":true}}""",
+                updateField = "likeCountsReady")
+            patchEmulatorDocument("feed_posts/$postId", """{
+                "authorUid":{"stringValue":"$b"},
+                "destination":{"stringValue":"channel"},"format":{"stringValue":"post"},
+                "published":{"booleanValue":true},"body":{"stringValue":"Publicação fictícia"}
+            }""")
+            compose.setContent {
+                FeedEditorialTheme {
+                    if (show.value) Column {
+                        for ((db, uid) in listOf(alice to a, bob to b)) androidx.compose.runtime.key(uid) {
+                            Box(Modifier.testTag(uid)) {
+                                val ready = rememberFeedLikeCountsReady(db, uid)
+                                val total = rememberFeedLikeCount(db, uid, postId, ready)
+                                val actions = rememberFeedPostActions(db, uid, setOf(postId))
+                                FeedEditorialActionBar(actions.flags(postId), actions.busy(postId),
+                                    { actions.toggle(postId, FeedPostAction.Like) }, null, null, likeCount = total)
+                            }
+                        }
+                    }
+                }
+            }
+            fun node(uid: String) = hasTestTag("atrio-feed-like") and hasAnyAncestor(hasTestTag(uid))
+            fun awaitCount(uid: String, count: String) {
+                compose.waitUntil(35_000) {
+                    compose.onAllNodes(node(uid) and hasContentDescription(count))
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            awaitCount(a, "0 curtidas")
+            awaitCount(b, "0 curtidas")
+            compose.waitUntil(20_000) {
+                runCatching { compose.onNode(node(a)).assertIsEnabled() }.isSuccess
+            }
+            compose.onNode(node(a)).performClick()
+            awaitCount(a, "1 curtida")
+            awaitCount(b, "1 curtida")
+            compose.runOnIdle { show.value = false }
+            compose.waitForIdle()
+            compose.runOnIdle { show.value = true }
+            awaitCount(a, "1 curtida")
+            awaitCount(b, "1 curtida")
+            compose.waitUntil(20_000) {
+                runCatching { compose.onNode(node(a)).assertIsEnabled() }.isSuccess
+            }
+            Tasks.await(bob.disableNetwork(), 15, TimeUnit.SECONDS)
+            try {
+                compose.onNode(node(a)).performClick()
+                awaitCount(a, "0 curtidas")
+            } finally {
+                Tasks.await(bob.enableNetwork(), 15, TimeUnit.SECONDS)
+            }
+            awaitCount(b, "0 curtidas")
+        } finally {
+            compose.runOnIdle { show.value = false }
+            compose.waitForIdle()
+            setFeedEnabled()
+            FirebaseAuth.getInstance(aliceApp).signOut()
+            FirebaseAuth.getInstance(bobApp).signOut()
+            // Aplicativos nomeados preservam o FirebaseApp padrão dos demais testes.
+        }
+    }
+
+    @Test fun editorialLikeCountAnnouncesConfirmedNumberAndState() {
+        val liked = mutableStateOf(false)
+        val confirmed = mutableStateOf<Long?>(null)
+        compose.setContent {
+            FeedEditorialTheme {
+                val base = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
+                    Box(Modifier.width(300.dp)) {
+                        FeedEditorialActionBar(FeedPostFlags(liked.value), false,
+                            { liked.value = !liked.value }, {}, {}, likeCount = confirmed.value, onShare = {})
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-feed-share").assertIsDisplayed()
+        val heart = compose.onNodeWithTag("atrio-feed-like")
+        heart.assertIsDisplayed().assertContentDescriptionEquals("Contagem indisponível")
+        compose.runOnIdle { confirmed.value = 0L }
+        heart.assertContentDescriptionEquals("0 curtidas").performClick()
+        heart.assertContentDescriptionEquals("0 curtidas")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Curtida"))
+        compose.runOnIdle { confirmed.value = 1L }
+        heart.assertContentDescriptionEquals("1 curtida").performClick()
+        compose.runOnIdle { confirmed.value = 0L }
+        heart.assertContentDescriptionEquals("0 curtidas")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Não curtida"))
+    }
+
     @Test fun editorialFeedKeepsOneHeaderAndReadableTargetsAtDoubleFontSize() {
         val actions = mutableListOf<String>()
         compose.setContent {
@@ -2389,7 +2510,34 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             action("atrio-feed-save").performScrollTo().performClick()
             compose.waitUntil(30_000) { markerConfirmed("saved") }
-            action("atrio-feed-comment").performScrollTo().performClick()
+            feed.performScrollToNode(hasTestTag("atrio-editorial-open-saved"))
+            compose.onNodeWithTag("atrio-editorial-open-saved").performClick()
+            waitFor("atrio-editorial-saved")
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText(otherTitle).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(otherTitle).performClick()
+            waitFor("atrio-feed-conversation-list")
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitFor("atrio-editorial-saved")
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitForCard(otherTitle)
+            val shareUri = android.net.Uri.Builder().scheme(compose.activity.packageName).authority("publicacao")
+                .appendPath("navigation-other-$nonce").build()
+            val shareIntent = android.content.Intent(android.content.Intent.ACTION_VIEW, shareUri)
+                .addCategory(android.content.Intent.CATEGORY_BROWSABLE).setPackage(compose.activity.packageName)
+            val resolved = compose.activity.packageManager.resolveActivity(shareIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            assertEquals(FeedPublicationLinkActivity::class.java.name, resolved?.activityInfo?.name)
+            compose.runOnIdle {
+                assertTrue(FeedPostLinks.stage(compose.activity, shareIntent))
+                // O destino não fica visível para a janela antiga antes da entrega.
+                assertEquals(null, FeedPostLinks.destination.value)
+                FeedPostLinks.dispatchToLauncher(compose.activity)
+                assertTrue(requireNotNull(FeedPostLinks.destination.value).belongsTo(compose.activity))
+                assertTrue(!requireNotNull(FeedPostLinks.destination.value).belongsTo(
+                    compose.activity.applicationContext))
+            }
+            waitFor("atrio-feed-conversation-list")
             compose.onNodeWithText("Voltar ao feed").assertExists()
             compose.waitUntil(30_000) {
                 compose.onAllNodes(hasTestTag("atrio-feed-save") and SemanticsMatcher.expectValue(
@@ -2465,7 +2613,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             compose.onNodeWithText("Voltar ao feed").performClick()
             waitForCard(otherTitle)
-            compose.onNodeWithTag("atrio-feed-share").assertDoesNotExist()
+            action("atrio-feed-share").performScrollTo().assertIsDisplayed()
             fun assertQuestionNotInFeed() {
                 val absent = runCatching { feed.performScrollToNode(cardWith(postTitle)) }.exceptionOrNull()
                 check(absent is AssertionError) { "Uma pergunta apareceu no feed comum." }
@@ -2808,6 +2956,40 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.onNode(openDepth, useUnmergedTree = true).assertDoesNotExist()
             assertEquals(null, Tasks.await(reference.get(Source.SERVER),
                 15, TimeUnit.SECONDS).getString("depthRevision"))
+            // O shell faz um VIEW real como chamador externo; nenhuma Activity
+            // é indicada por nome e nenhum dado da publicação vem no intent.
+            val instrument = InstrumentationRegistry.getInstrumentation()
+            val openedPost = "atrio-feed-conversation-post-navigation-other-$nonce"
+            compose.onNodeWithTag(openedPost, useUnmergedTree = true).assertDoesNotExist()
+            // UiAutomation passes quotes literally; the synthetic URI is one validated token.
+            val argument = shareUri.toString()
+            check(argument.matches(Regex("[a-zA-Z0-9.]+://publicacao/[a-zA-Z0-9_-]+")))
+            val launch = instrument.uiAutomation.executeShellCommand(
+                "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE " +
+                    "-d $argument -p ${BuildConfig.APPLICATION_ID}"
+            )
+            val output = ParcelFileDescriptor.AutoCloseInputStream(launch).bufferedReader().use { it.readText() }
+            assertTrue("Android deve entregar o link: $output", output.contains("Status: ok"))
+            try {
+                compose.waitUntil(45_000) {
+                    compose.onAllNodesWithTag(openedPost, useUnmergedTree = true)
+                        .fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNode(hasText(otherTitle) and hasAnyAncestor(hasTestTag(openedPost)),
+                    useUnmergedTree = true).assertIsDisplayed()
+            } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+                compose.onAllNodes(androidx.compose.ui.test.isRoot(), useUnmergedTree = true)
+                    .fetchSemanticsNodes().forEach { node ->
+                        android.util.Log.i("AtrioLacosQa", "External link root: ${node.config}")
+                    }
+                throw timeout
+            } finally {
+                instrument.runOnMainSync {
+                    val lifecycle = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    lifecycle.getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)
+                        .filterIsInstance<MainActivity>().forEach { it.finish() }
+                }
+            }
         } finally { auth.signOut() }
     }
 }

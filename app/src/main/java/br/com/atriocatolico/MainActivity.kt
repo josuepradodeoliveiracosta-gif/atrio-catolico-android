@@ -186,6 +186,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FeedPostLinks.dispatchToLauncher(this)
         QaConversationNotices.openFrom(this, intent)
         val prefs = getSharedPreferences("atrio-demo", Context.MODE_PRIVATE)
         setContent {
@@ -222,6 +223,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        FeedPostLinks.dispatchToLauncher(this)
         QaConversationNotices.openFrom(this, intent)
     }
 }

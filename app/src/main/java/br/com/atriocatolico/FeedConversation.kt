@@ -453,16 +453,28 @@ internal fun FeedNotices(db: FirebaseFirestore, uid: String, unreadOnly: Boolean
     val notices = db.collection("feed_notices").document(uid).collection("items")
         .orderBy("createdAt", Query.Direction.DESCENDING)
     val page = feedPageForConversation(notices, uid)
-    for (notice in page.documents.filter { !unreadOnly || it.getBoolean("read") == false }) {
-        val postId = notice.getString("postId") ?: continue
+    val groups = page.documents.filter { !unreadOnly || it.getBoolean("read") == false }
+        .groupBy { it.getString("postId") to it.getString("kind") }
+    for ((key, entries) in groups) {
+        val (postId, kind) = key
+        if (postId == null) continue
         val post = feedDocument(db, "feed_posts", postId)
         if (post?.getBoolean("published") != true) continue
         TextButton(onClick = {
-            if (notice.getBoolean("read") == false) notice.reference.update("read", true)
+            val unread = entries.filter { it.getBoolean("read") == false }
+            if (unread.isNotEmpty()) {
+                val batch = db.batch()
+                unread.forEach { batch.update(it.reference, "read", true) }
+                batch.commit()
+            }
             onOpen(postId)
         }) {
-            Text(if (notice.getString("kind") == "reply") "Responderam ao seu comentário"
-                else "Comentaram na sua publicação")
+            Text(when (kind) {
+                "reply" -> "Responderam ao seu comentário"
+                "likes" -> "Curtiram sua publicação"
+                "prayer" -> "Alguém rezou por você"
+                else -> "Comentaram na sua publicação"
+            })
         }
     }
     if (page.failed) Text("Não foi possível carregar os avisos do feed.", color = MaterialTheme.colorScheme.error)

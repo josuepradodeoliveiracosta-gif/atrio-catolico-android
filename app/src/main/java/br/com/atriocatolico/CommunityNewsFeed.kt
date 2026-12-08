@@ -301,7 +301,8 @@ private fun FeedConversationPostCard(
     val title = post.getString("title").orEmpty().ifBlank { "Publicação" }
     val body = post.getString("body").orEmpty()
     val hasImage = post.getBoolean("hasImage") == true
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+    Surface(Modifier.fillMaxWidth().testTag("atrio-feed-conversation-post-${post.id}"),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
