@@ -184,6 +184,37 @@ class NoticeManifestTest(unittest.TestCase):
             verify_notice_manifest(fcm, https=True)
 
 
+    def test_https_publication_router_is_exact_and_separate_from_launcher(self):
+        package = "br.com.atriocatolico.qageral.celular"
+        manifest = HTTPS_MANIFEST.replace("<manifest ", f'<manifest package="{package}" ', 1)
+        route = f'''<activity android:name="br.com.atriocatolico.FeedPublicationLinkActivity"
+            android:exported="true" android:noHistory="true" android:excludeFromRecents="true">
+            <intent-filter>
+              <action android:name="android.intent.action.VIEW" />
+              <category android:name="android.intent.category.DEFAULT" />
+              <category android:name="android.intent.category.BROWSABLE" />
+              <data android:scheme="{package}" android:host="publicacao" android:pathPrefix="/" />
+            </intent-filter>
+        </activity>'''
+        def with_route(xml):
+            return manifest.replace("</application>", xml + "</application>")
+
+        verify_notice_manifest(with_route(route), https=True)
+        for bad_route in (
+            route.replace('android:host="publicacao"', 'android:host="outro"'),
+            route.replace(f'android:scheme="{package}"', 'android:scheme="https"'),
+            route.replace('android:noHistory="true"', 'android:noHistory="false"'),
+            route.replace('android:pathPrefix="/"', 'android:pathPattern=".*"'),
+            route + route,
+        ):
+            with self.subTest(route=bad_route), self.assertRaises(PreflightError):
+                verify_notice_manifest(with_route(bad_route), https=True)
+        # A rota pública não pode ser adicionada ao launcher regular.
+        launcher = manifest.replace("</activity>", route.split(">", 1)[1], 1)
+        with self.assertRaises(PreflightError):
+            verify_notice_manifest(launcher, https=True)
+
+
     def test_https_preserves_only_protected_google_signin_revocation(self):
         signed = '''<service
             android:name="com.google.android.gms.auth.api.signin.RevocationBoundService"

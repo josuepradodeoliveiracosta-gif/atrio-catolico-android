@@ -22,15 +22,29 @@ internal object FeedPostLinks {
         context.startActivity(Intent.createChooser(outgoing, "Compartilhar publicação"))
     }
 
-    fun receive(context: Context, intent: Intent?) {
-        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return
+    fun receive(context: Context, intent: Intent?): Boolean {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return false
         if (link.scheme != context.packageName || link.encodedAuthority != "publicacao" ||
-            link.encodedQuery != null || link.encodedFragment != null) return
-        val id = link.pathSegments.singleOrNull()?.takeIf(validId::matches) ?: return
+            link.encodedQuery != null || link.encodedFragment != null) return false
+        val id = link.pathSegments.singleOrNull()?.takeIf(validId::matches) ?: return false
+        if (link.encodedPath != "/$id") return false
         pending.value = Request(id)
+        return true
     }
 
     fun consume(request: Request) {
         pending.update { if (it === request) null else it }
+    }
+}
+
+/** External intents are parsed here; the regular launcher receives no URI, extras or grants. */
+class FeedPublicationLinkActivity : android.app.Activity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (FeedPostLinks.receive(this, intent)) {
+            startActivity(Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        }
+        finish()
     }
 }

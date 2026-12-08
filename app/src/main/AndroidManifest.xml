@@ -34,11 +34,17 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
+        <activity
+            android:name=".FeedPublicationLinkActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="${applicationId}" android:host="publicacao" />
+                <data android:scheme="${applicationId}" android:host="publicacao" android:pathPrefix="/" />
             </intent-filter>
         </activity>
     </application>
