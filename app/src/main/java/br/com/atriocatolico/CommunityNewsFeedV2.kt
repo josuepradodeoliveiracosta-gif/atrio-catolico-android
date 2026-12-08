@@ -96,6 +96,7 @@ internal fun CommunityNewsFeedV2(
     var muralSignal by remember(db, uid) { mutableStateOf(0) }
     val muralProgress = remember(db, uid) { Animatable(1f) }
     val muralMotionLatch = remember(db, uid) { MuralMotionLatch() }
+    LaunchedEffect(uid, sharedPost) { if (sharedPost != null) muralOpen = false }
     if (muralOpen) {
         muralState.SaveableStateProvider(uid) {
             QuestionsMuralScreen(db, uid, blockedMembers) { muralOpen = false }

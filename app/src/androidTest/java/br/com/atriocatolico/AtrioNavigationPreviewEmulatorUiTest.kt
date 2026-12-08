@@ -1374,11 +1374,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
                     Box(Modifier.width(300.dp)) {
                         FeedEditorialActionBar(FeedPostFlags(liked.value), false,
-                            { liked.value = !liked.value }, {}, {}, likeCount = confirmed.value)
+                            { liked.value = !liked.value }, {}, {}, likeCount = confirmed.value, onShare = {})
                     }
                 }
             }
         }
+        compose.onNodeWithTag("atrio-feed-share").assertIsDisplayed()
         val heart = compose.onNodeWithTag("atrio-feed-like")
         heart.assertIsDisplayed().assertContentDescriptionEquals("Contagem indisponível")
         compose.runOnIdle { confirmed.value = 0L }

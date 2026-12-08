@@ -146,45 +146,73 @@ internal fun FeedEditorialActionBar(
     likeCount: Long? = null,
     onShare: (() -> Unit)? = null,
 ) {
-    if (onLike == null && onComment == null && onSave == null) return
-    Row(Modifier.fillMaxWidth().testTag("atrio-feed-actions"), verticalAlignment = Alignment.CenterVertically) {
-        if (onLike != null) {
-            val liked = state?.liked == true
-            val countLabel = likeCount?.let { if (it == 1L) "1 curtida" else "$it curtidas" }
-                ?: "Contagem indisponível"
-            Row(
-                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 2.dp)
-                    .testTag("atrio-feed-like")
-                    .clickable(enabled = state != null && !busy, role = Role.Button,
-                        onClickLabel = if (liked) "Desfazer curtida" else "Curtir", onClick = onLike)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = countLabel
-                        stateDescription = if (liked) "Curtida" else "Não curtida"
-                    }.padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                    contentDescription = null,
-                    tint = if (liked) MaterialTheme.colorScheme.primary else LocalContentColor.current)
-                Text(likeCount?.let { java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(it) } ?: "—",
-                    Modifier.clearAndSetSemantics {}.widthIn(max = 140.dp).testTag("atrio-feed-like-count"),
+    if (onLike == null && onComment == null && onSave == null && onShare == null) return
+    val liked = state?.liked == true
+    val saved = state?.saved == true
+    val countLabel = likeCount?.let { if (it == 1L) "1 curtida" else "$it curtidas" }
+        ?: "Contagem indisponível"
+    val buttons = listOfNotNull(
+        onLike?.let { FeedEditorialButton("like", "Curtir", countLabel,
+            if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, it,
+            enabled = state != null && !busy, selected = liked,
+            state = if (liked) "Curtida" else "Não curtida", action = if (liked) "Desfazer curtida" else "Curtir",
+            count = likeCount?.let { count ->
+                java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(count)
+            } ?: "—") },
+        onComment?.let { FeedEditorialButton("comment", "Comentar", "Abrir comentários", Icons.Outlined.ChatBubbleOutline, it) },
+        onShare?.let { FeedEditorialButton("share", "Compartilhar", "Compartilhar publicação", Icons.Outlined.Share, it) },
+        onSave?.let { FeedEditorialButton("save", "Salvar", "Salvar publicação", Icons.Outlined.BookmarkBorder, it,
+            enabled = state != null && !busy, selected = saved, state = if (saved) "Salva" else "Não salva") },
+    )
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-actions")) {
+        val columnCount = if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.3f) 2 else 4
+        Column {
+            buttons.chunked(columnCount).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.forEach { button ->
+                        FeedEditorialAction(button, Modifier.weight(1f))
+                    }
+                    repeat(columnCount - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+private data class FeedEditorialButton(
+    val tag: String,
+    val label: String,
+    val description: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val click: () -> Unit,
+    val enabled: Boolean = true,
+    val selected: Boolean = false,
+    val state: String? = null,
+    val action: String = label,
+    val count: String? = null,
+)
+
+@Composable
+private fun FeedEditorialAction(button: FeedEditorialButton, modifier: Modifier = Modifier) {
+    Column(
+        modifier.heightIn(min = 48.dp).testTag("atrio-feed-${button.tag}")
+            .clickable(enabled = button.enabled, role = Role.Button, onClickLabel = button.action, onClick = button.click)
+            .semantics(mergeDescendants = true) {
+                contentDescription = button.description
+                button.state?.let { stateDescription = it }
+            }.padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(button.icon, contentDescription = null,
+                tint = if (button.selected) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            button.count?.let {
+                Text(it, Modifier.widthIn(max = 110.dp).clearAndSetSemantics {},
                     style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (onComment != null) IconButton(onClick = onComment, modifier = Modifier.size(48.dp).testTag("atrio-feed-comment")) {
-            Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "Abrir comentários")
-        }
-        Spacer(Modifier.weight(1f))
-        if (onShare != null) IconButton(onClick = onShare, modifier = Modifier.size(48.dp).testTag("atrio-feed-share")) {
-            Icon(Icons.Outlined.Share, contentDescription = "Compartilhar publicação")
-        }
-        if (onSave != null) IconButton(onClick = onSave, enabled = state != null && !busy,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-save").semantics {
-                state?.let { stateDescription = if (it.saved) "Salva" else "Não salva" }
-            }) {
-            Icon(Icons.Outlined.BookmarkBorder, contentDescription = "Salvar publicação",
-                tint = if (state?.saved == true) MaterialTheme.colorScheme.primary else LocalContentColor.current)
-        }
+        Text(button.label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
