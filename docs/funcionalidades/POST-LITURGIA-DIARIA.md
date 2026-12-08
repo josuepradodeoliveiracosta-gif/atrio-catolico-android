@@ -20,6 +20,16 @@ equivalência são as mesmas da Liturgia. Sem acesso ao catálogo validado (ou
 sem data coberta) não insere cartão. Não grava posts de sistema, cópias do
 texto, curtidas, comentários, notificações ou marcação pública.
 
+## Cartão e painel editorial
+
+Cada bloco mostra o tipo da leitura, o título editorial quando revisado, a
+referência por extenso e uma prévia de até duas linhas. Títulos são opcionais,
+associados à referência exata em um índice local separado; o lote inicial cobre
+o fim de dezembro dos anos do catálogo e outras referências recorrentes.
+Sem título revisado, conservam-se o tipo e a referência. O painel mantém os
+mesmos cabeçalhos, textos e notas da edição e atalhos quando há duas leituras.
+A estimativa no botão Aprofundar usa os textos integrais exibidos, não a prévia.
+
 ## Dados e rollback
 
 `users/{uid}/private/daily_liturgy_feed`: apenas o último `epochDay`; não é um
