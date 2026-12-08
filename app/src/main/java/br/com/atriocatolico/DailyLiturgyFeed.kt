@@ -1,11 +1,21 @@
 package br.com.atriocatolico
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -16,12 +26,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -33,6 +48,7 @@ import java.text.BreakIterator
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 internal const val DAILY_LITURGY_FEED_SLOT = "inicio-liturgia-post"
 
@@ -105,7 +121,6 @@ internal fun rememberDailyLiturgyUnseen(ref: DocumentReference, day: Long, gener
 }
 
 private val dailyFeedLocale = Locale.forLanguageTag("pt-BR")
-private val dailyFeedDate = DateTimeFormatter.ofPattern("d 'de' MMMM", dailyFeedLocale)
 private val readingSpaces = Regex("\\s+")
 
 internal fun dailyLiturgyTeaser(text: String): String {
@@ -120,39 +135,134 @@ internal fun dailyLiturgyTeaser(text: String): String {
     return clean.take(end.coerceAtLeast(0)).trimEnd() + " […]"
 }
 
+internal fun dailyLiturgyReadMinutes(form: AnnualLiturgyForm): Int =
+    FeedDepthDraft("", listOfNotNull(form.first.text, form.second?.text).joinToString("\n")).minutes
+
+private val editorialFeedDate = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", dailyFeedLocale)
+private fun dailyLiturgyDateLabel(date: LocalDate): String =
+    date.format(editorialFeedDate).replaceFirstChar { it.titlecase(dailyFeedLocale) }
+
 @Composable
 internal fun DailyLiturgyFeedCard(
     date: LocalDate, day: AnnualLiturgyDay, form: AnnualLiturgyForm, focus: FocusRequester, onOpen: () -> Unit,
 ) {
     OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-daily-readings-post")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Liturgia do dia · Átrio", style = MaterialTheme.typography.labelLarge)
-            Text(date.format(dailyFeedDate), style = MaterialTheme.typography.labelMedium)
-            Text(day.celebration, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-            Text("Primeira leitura · ${form.first.reference}", style = MaterialTheme.typography.titleSmall)
-            Text(dailyLiturgyTeaser(form.first.text), Modifier.testTag("atrio-daily-readings-teaser-first"),
-                style = MaterialTheme.typography.bodyMedium)
-            form.second?.let { second ->
-                Text("Segunda leitura · ${second.reference}", style = MaterialTheme.typography.titleSmall)
-                Text(dailyLiturgyTeaser(second.text), Modifier.testTag("atrio-daily-readings-teaser-second"),
-                    style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DailyLiturgyBookIcon()
+                Column(Modifier.weight(1f)) {
+                    Text("Liturgia do Dia", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary)
+                    Text(dailyLiturgyDateLabel(date), style = MaterialTheme.typography.labelMedium)
+                }
             }
-            val minutes = FeedDepthDraft(day.celebration, form.first.text + "\n" + form.second?.text.orEmpty()).minutes
-            FeedDepthAction(minutes, focus, tag = "atrio-daily-readings-open", onClick = onOpen)
+            Text("Leituras do dia", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text(day.celebration, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider()
+            DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = true)
+            form.second?.let { second ->
+                HorizontalDivider()
+                DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = true)
+            }
+            HorizontalDivider()
+            val minutes = remember(form) { dailyLiturgyReadMinutes(form) }
+            val estimate = "cerca de $minutes min"
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
+                Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .focusRequester(focus).testTag("atrio-daily-readings-open")) {
+                    if (stacked) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Aprofundar", style = MaterialTheme.typography.labelLarge)
+                            Text(estimate, style = MaterialTheme.typography.labelMedium)
+                        }
+                    } else {
+                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Aprofundar", style = MaterialTheme.typography.labelLarge)
+                            Text("· $estimate", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DailyLiturgyEditorialReading(excerpt: AnnualLiturgyExcerpt, key: String, label: String, teaser: Boolean) {
+    val prefix = if (teaser) "atrio-daily-readings-card" else "atrio-daily-readings"
+    val title = dailyLiturgyEditorialTitle(excerpt.reference)
+    val group = if (teaser) Modifier else Modifier.testTag("$prefix-reading-$key")
+    Column(group.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, Modifier.semantics { if (title == null) heading() },
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        if (title != null) Text(title, Modifier.testTag("$prefix-title-$key").semantics { heading() },
+            style = MaterialTheme.typography.titleLarge)
+        Text(dailyLiturgyDisplayReference(excerpt.reference), Modifier.testTag("$prefix-reference-$key"),
+            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (teaser) {
+            Text(dailyLiturgyTeaser(excerpt.text), Modifier.testTag("atrio-daily-readings-teaser-$key"),
+                style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        } else {
+            excerpt.equivalentNote?.let { note ->
+                Text("Recorte equivalente na BPM: ${excerpt.bpmReference}. $note",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(excerpt.text, Modifier.padding(top = 4.dp).testTag("$prefix-text-$key"),
+                style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
 
 @Composable
 internal fun DailyLiturgyFeedPanel(date: LocalDate, day: AnnualLiturgyDay, form: AnnualLiturgyForm, onClose: () -> Unit) {
-    DailyHomePanel("Aprofundar", "atrio-daily-readings-panel", "atrio-daily-readings-close", onClose,
-        closeDescription = "Voltar ao post da Liturgia") {
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Liturgia do dia · ${date.format(dailyFeedDate)}", style = MaterialTheme.typography.labelLarge)
-            Text(day.celebration, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            if (day.forms.size > 1) Text(form.name, style = MaterialTheme.typography.labelMedium)
-            AnnualLiturgyReadingText(form, "atrio-daily-readings")
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val second = form.second
+    FeedEditorialTheme {
+        DailyHomePanel("Aprofundar", "atrio-daily-readings-panel", "atrio-daily-readings-close", onClose,
+            closeDescription = "Voltar ao post da Liturgia", bottomAligned = true) {
+            if (second != null) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(list.firstVisibleItemIndex < 2,
+                        onClick = { scope.launch { list.scrollToItem(1) } },
+                        label = { Text("Primeira leitura") },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("atrio-daily-readings-jump-first"))
+                    FilterChip(list.firstVisibleItemIndex >= 2,
+                        onClick = { scope.launch { list.scrollToItem(2) } },
+                        label = { Text("Segunda leitura") },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("atrio-daily-readings-jump-second"))
+                }
+            }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("atrio-daily-readings-text-list"),
+                state = list, contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                item("date") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(dailyLiturgyDateLabel(date), style = MaterialTheme.typography.labelLarge)
+                        Text(day.celebration, style = MaterialTheme.typography.titleMedium)
+                        if (day.forms.size > 1) Text(form.name, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                item("first") {
+                    DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = false)
+                }
+                if (second != null) item("second") {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        HorizontalDivider()
+                        DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = false)
+                    }
+                }
+                item("edition") {
+                    Text(BPM_LITURGY_EDITION, Modifier.testTag("atrio-daily-readings-edition"),
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
     }
 }
