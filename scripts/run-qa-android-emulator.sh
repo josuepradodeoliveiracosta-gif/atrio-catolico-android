@@ -112,6 +112,8 @@ if [[ "$inbox_focal" == 1 || "$navigation_focal" == 1 ]]; then
 fi
 firebase_services=auth,firestore
 firebase_config=()
+firebase_cli=./node_modules/.bin/firebase
+firebase_java=()
 if [[ "${ATRIO_QA_LACOS_TRIGGER:-0}" == 1 ]]; then
   [[ "$navigation_focal" == 1 && "$qa_apk" == qaGeral &&
      "${ATRIO_QA_FIREBASE_PROJECT:-}" == demo-atrio-v11 &&
@@ -119,8 +121,12 @@ if [[ "${ATRIO_QA_LACOS_TRIGGER:-0}" == 1 ]]; then
        { echo "Laços: Functions permitidas somente no emulador focal"; exit 2; }
   firebase_services=auth,firestore,functions
   firebase_config=(--config ../../firebase.lacos-qa.json)
+  firebase_cli="${RUNNER_TEMP:?}/lacos-cli/node_modules/.bin/firebase"
+  [[ -x "$firebase_cli" && -x "${JAVA_HOME_21_X64:-}/bin/java" ]] ||
+    { echo "Laços: CLI e Java 21 do emulador não instalados"; exit 2; }
+  firebase_java=(env "JAVA_HOME=$JAVA_HOME_21_X64" "PATH=$JAVA_HOME_21_X64/bin:$PATH")
 fi
-./node_modules/.bin/firebase "${firebase_config[@]}" emulators:start --only "$firebase_services" \
+"${firebase_java[@]}" "$firebase_cli" "${firebase_config[@]}" emulators:start --only "$firebase_services" \
   --project demo-atrio-v11 > ../../qa-firebase-emulators.log 2>&1 &
 FIREBASE_PID=$!
 inbox_pid=
