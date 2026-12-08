@@ -1633,7 +1633,8 @@ private fun OnlineCommunity(
         noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen ||
         (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH))) { closeNoticeDestination() }
 
-    val requestedFeedPost by FeedPostLinks.destination.collectAsState()
+    val incomingFeedPost by FeedPostLinks.destination.collectAsState()
+    val requestedFeedPost = incomingFeedPost?.takeIf { it.belongsTo(context) }
     val canOpenSharedPost = navigationPreview && (communityFeedEnabled || forumRetired) && !previewNavigationLocked()
     LaunchedEffect(uid, requestedFeedPost, canOpenSharedPost) {
         if (requestedFeedPost != null && canOpenSharedPost) navigate(Tab.HOME)

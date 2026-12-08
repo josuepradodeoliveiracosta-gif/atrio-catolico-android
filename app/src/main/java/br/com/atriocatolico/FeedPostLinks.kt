@@ -9,11 +9,23 @@ import kotlinx.coroutines.flow.update
 
 /** The link conveys only an opaque post ID, never cached text or a permission. */
 internal object FeedPostLinks {
-    internal class Request(val id: String)
+    internal class Request(val id: String, activity: android.app.Activity) {
+        private val owner = java.lang.ref.WeakReference(activity)
+
+        fun belongsTo(context: Context): Boolean {
+            var candidate = context
+            while (true) {
+                if (candidate === owner.get()) return true
+                val next = (candidate as? android.content.ContextWrapper)?.baseContext ?: return false
+                if (next === candidate) return false
+                candidate = next
+            }
+        }
+    }
     private val validId = Regex("[A-Za-z0-9_-]{1,128}")
     // Keep the request separate until the real launcher receives the handoff.
     // A composition in the previous window can still be alive during the transition.
-    private var staged: Request? = null
+    private var staged: String? = null
     private val pending = MutableStateFlow<Request?>(null)
     val destination = pending.asStateFlow()
 
@@ -31,14 +43,14 @@ internal object FeedPostLinks {
             link.encodedQuery != null || link.encodedFragment != null) return false
         val id = link.pathSegments.singleOrNull()?.takeIf(validId::matches) ?: return false
         if (link.encodedPath != "/$id") return false
-        staged = Request(id)
+        staged = id
         return true
     }
 
-    fun dispatchToLauncher() {
-        val request = staged ?: return
+    fun dispatchToLauncher(activity: android.app.Activity) {
+        val id = staged ?: return
         staged = null
-        pending.value = request
+        pending.value = Request(id, activity)
     }
 
     fun consume(request: Request) {
