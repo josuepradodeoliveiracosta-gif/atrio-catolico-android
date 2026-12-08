@@ -2350,12 +2350,22 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val sendComment = compose.onNodeWithTag("atrio-feed-answer-submit")
             fixedComposer.assertIsDisplayed()
             sendComment.assertIsNotEnabled()
-            compose.waitUntil(30_000) {
-                compose.onAllNodesWithText("Ainda não há comentários", substring = true)
-                    .fetchSemanticsNodes().isNotEmpty()
+            fun waitForConversationNode(matcher: SemanticsMatcher) {
+                val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+                while (true) {
+                    try {
+                        conversationList.performScrollToNode(matcher)
+                        compose.onNode(matcher).assertIsDisplayed()
+                        return
+                    } catch (notReady: AssertionError) {
+                        if (System.nanoTime() >= deadline) throw notReady
+                        Thread.sleep(100)
+                    }
+                }
             }
-            conversationList.performScrollToNode(hasText("Ainda não há comentários", substring = true))
-            compose.onNodeWithText("Ainda não há comentários", substring = true).assertIsDisplayed()
+            waitForConversationNode(hasText("Ainda não há comentários", substring = true))
+            patchEmulatorDocument("public_profiles/${user.uid}",
+                """{"displayName":{"stringValue":"Navegação QA"}}""")
             val rootId = "root-$nonce"
             val replyId = "reply-$nonce"
             val commentsPath = "feed_posts/navigation-other-$nonce/comments"
@@ -2372,17 +2382,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             seedComment(replyId, rootId, nested, 3000)
             val threadTag = "atrio-feed-thread-$rootId"
             val threadButton = compose.onNodeWithTag(threadTag)
-            val threadDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
-            while (true) {
-                try {
-                    conversationList.performScrollToNode(hasTestTag(threadTag))
-                    threadButton.assertIsDisplayed()
-                    break
-                } catch (notReady: AssertionError) {
-                    if (System.nanoTime() >= threadDeadline) throw notReady
-                    Thread.sleep(100)
-                }
-            }
+            waitForConversationNode(hasTestTag(threadTag))
             compose.onNodeWithText(nested).assertDoesNotExist()
             threadButton.performClick()
             conversationList.performScrollToNode(hasText(nested))
