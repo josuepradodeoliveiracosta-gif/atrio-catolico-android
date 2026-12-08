@@ -59,7 +59,7 @@ jobs:
           node prepare.mjs
           suite="node feed-publications.test.mjs"
           if [[ "$GITHUB_HEAD_REF" != "feat/inicio-feed-editorial" ]]; then suite="$suite && node feed-depth.test.mjs"; fi
-          if [[ "$GITHUB_HEAD_REF" == "feat/post-liturgia-diaria" ]]; then suite="$suite && node daily-liturgy-feed.test.mjs"; fi
+          if [[ "$GITHUB_HEAD_REF" == "feat/post-liturgia-diaria" || "$GITHUB_HEAD_REF" == "feat/lacos-editorial-20261208" ]]; then suite="$suite && node daily-liturgy-feed.test.mjs"; fi
           if [[ "$GITHUB_HEAD_REF" == "feat/lacos-editorial-20261208" ]]; then suite="$suite && node feed-like-count.test.mjs"; fi
           npx --no-install firebase emulators:exec --only firestore --project demo-atrio-v11 "$suite"
       - name: Habilitar Android Emulator

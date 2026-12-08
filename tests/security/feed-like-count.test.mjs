@@ -5,6 +5,7 @@ import {collection, doc, getDocFromServer, getDocsFromServer, serverTimestamp, s
 import {initializeApp, deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {reconcileFeedLike, importFeedLikes} from '../../functions/feed-like-count.cjs';
+import {reconcilePrayerNotice} from '../../functions/feed-prayer.cjs';
 
 const projectId = 'demo-atrio-v11';
 if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8089') {
@@ -70,6 +71,16 @@ try {
   await assertFails(read(bob, prayer));
   await assertFails(getDocsFromServer(collection(bob, post + '/prayers')));
   await assertFails(read(guest, request));
+  await Promise.all([reconcilePrayerNotice(admin, postId, uid), reconcilePrayerNotice(admin, postId, uid)]);
+  const prayerNotice = 'feed_notices/lacos-bob/items/prayers:' + postId;
+  const prayerActivity = (await assertSucceeds(read(bob, prayerNotice))).data();
+  assert.deepEqual(Object.keys(prayerActivity).sort(), ['createdAt', 'kind', 'postId', 'read']);
+  assert.equal(prayerActivity.kind, 'prayer');
+  await assertFails(read(alice, prayerNotice));
+  await setDoc(doc(bob, prayerNotice), {read: true}, {merge: true});
+  await reconcilePrayerNotice(admin, postId, uid);
+  assert.equal((await read(bob, prayerNotice)).get('read'), true, 'retry não reabre aviso');
+
   await like(alice, action, false);
   await Promise.all([reconcileFeedLike(admin, uid, postId), reconcileFeedLike(admin, uid, postId)]);
   assert.equal((await read(bob, metric)).get('likeCount'), 1);

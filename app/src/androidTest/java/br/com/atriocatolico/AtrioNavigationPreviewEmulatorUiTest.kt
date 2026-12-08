@@ -2417,7 +2417,24 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             action("atrio-feed-save").performScrollTo().performClick()
             compose.waitUntil(30_000) { markerConfirmed("saved") }
-            action("atrio-feed-comment").performScrollTo().performClick()
+            feed.performScrollToNode(hasTestTag("atrio-editorial-open-saved"))
+            compose.onNodeWithTag("atrio-editorial-open-saved").performClick()
+            waitFor("atrio-editorial-saved")
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText(otherTitle).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(otherTitle).performClick()
+            waitFor("atrio-feed-conversation-list")
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitFor("atrio-editorial-saved")
+            compose.onNodeWithText("Voltar ao feed").performClick()
+            waitForCard(otherTitle)
+            val shareUri = android.net.Uri.Builder().scheme(compose.activity.packageName).authority("publicacao")
+                .appendPath("navigation-other-$nonce").build()
+            compose.runOnIdle {
+                FeedPostLinks.receive(compose.activity, android.content.Intent(android.content.Intent.ACTION_VIEW, shareUri))
+            }
+            waitFor("atrio-feed-conversation-list")
             compose.onNodeWithText("Voltar ao feed").assertExists()
             compose.waitUntil(30_000) {
                 compose.onAllNodes(hasTestTag("atrio-feed-save") and SemanticsMatcher.expectValue(
@@ -2493,7 +2510,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             compose.onNodeWithText("Voltar ao feed").performClick()
             waitForCard(otherTitle)
-            compose.onNodeWithTag("atrio-feed-share").assertDoesNotExist()
+            action("atrio-feed-share").performScrollTo().assertIsDisplayed()
             fun assertQuestionNotInFeed() {
                 val absent = runCatching { feed.performScrollToNode(cardWith(postTitle)) }.exceptionOrNull()
                 check(absent is AssertionError) { "Uma pergunta apareceu no feed comum." }
