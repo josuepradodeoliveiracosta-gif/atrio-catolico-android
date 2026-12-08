@@ -65,6 +65,47 @@ import java.util.concurrent.TimeUnit
 class AtrioNavigationPreviewEmulatorUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
+    @Test fun muralEditorialTabsSelectAndStackWithLargeText() {
+        val selected = mutableStateOf(MuralFilter.RECENT)
+        val large = mutableStateOf(false)
+        compose.setContent {
+            val config = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+            val night = if (large.value) android.content.res.Configuration.UI_MODE_NIGHT_YES
+                else android.content.res.Configuration.UI_MODE_NIGHT_NO
+            config.uiMode = (config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalConfiguration provides config,
+                LocalDensity provides Density(density, if (large.value) 2f else 1f),
+            ) {
+                AtrioTheme {
+                    Box(Modifier.width(360.dp)) {
+                        MuralFilterRow(selected.value) { selected.value = it }
+                    }
+                }
+            }
+        }
+        fun tab(filter: MuralFilter) =
+            compose.onNodeWithTag("atrio-mural-filter-${filter.name}")
+
+        tab(MuralFilter.RECENT).assertIsSelected()
+        for (filter in MuralFilter.entries) tab(filter).assertIsDisplayed().assertTextEquals(filter.label)
+        val recent = tab(MuralFilter.RECENT).fetchSemanticsNode().boundsInRoot
+        val answered = tab(MuralFilter.ANSWERED).fetchSemanticsNode().boundsInRoot
+        val unanswered = tab(MuralFilter.UNANSWERED).fetchSemanticsNode().boundsInRoot
+        assertTrue(recent.right <= answered.left && answered.right <= unanswered.left)
+        tab(MuralFilter.UNANSWERED).performClick().assertIsSelected()
+
+        compose.runOnIdle { large.value = true }
+        tab(MuralFilter.UNANSWERED).assertIsSelected()
+        val stacked = MuralFilter.entries.map { filter ->
+            tab(filter).assertIsDisplayed().assertTextEquals(filter.label).fetchSemanticsNode().boundsInRoot
+        }
+        assertTrue(stacked.zipWithNext().all { (upper, lower) -> upper.bottom <= lower.top })
+        tab(MuralFilter.ANSWERED).performClick().assertIsSelected()
+        tab(MuralFilter.UNANSWERED).assertIsNotSelected()
+    }
+
     private fun waitFor(tag: String) {
         compose.waitUntil(30_000) {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -2368,6 +2409,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             compose.onNodeWithText("Voltar ao Mural").performScrollTo().performClick()
             waitFor("atrio-mural")
+            showMuralNode("atrio-mural-filter-UNANSWERED")
+            compose.onNodeWithTag("atrio-mural-filter-UNANSWERED").assertIsSelected()
             showMuralNode("atrio-mural-filter-ANSWERED")
             compose.onNodeWithTag("atrio-mural-filter-ANSWERED").performClick().assertIsSelected()
             waitForText(postTitle)
