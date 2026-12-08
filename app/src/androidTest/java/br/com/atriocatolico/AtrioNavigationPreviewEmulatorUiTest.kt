@@ -2345,6 +2345,72 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             compose.onNodeWithTag("atrio-feed-like").assert(
                 SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Curtida"))
+            val conversationList = compose.onNodeWithTag("atrio-feed-conversation-list")
+            val fixedComposer = compose.onNodeWithTag("atrio-feed-fixed-composer")
+            val sendComment = compose.onNodeWithTag("atrio-feed-answer-submit")
+            fixedComposer.assertIsDisplayed()
+            sendComment.assertIsNotEnabled()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Ainda não há comentários", substring = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            conversationList.performScrollToNode(hasText("Ainda não há comentários", substring = true))
+            compose.onNodeWithText("Ainda não há comentários", substring = true).assertIsDisplayed()
+            val rootId = "root-$nonce"
+            val replyId = "reply-$nonce"
+            val commentsPath = "feed_posts/navigation-other-$nonce/comments"
+            fun seedComment(id: String, parent: String, commentBody: String, delta: Long) {
+                patchEmulatorDocument("$commentsPath/$id", """{
+                    "authorUid":{"stringValue":"${user.uid}"},
+                    "parentId":{"stringValue":"$parent"},
+                    "body":{"stringValue":"$commentBody"},
+                    "createdAt":{"timestampValue":"${java.time.Instant.ofEpochMilli(nonce + delta)}"}
+                }""")
+            }
+            val nested = "Resposta agrupada da conversa $nonce"
+            seedComment(rootId, "", "Comentário principal da conversa $nonce", 2000)
+            seedComment(replyId, rootId, nested, 3000)
+            val threadTag = "atrio-feed-thread-$rootId"
+            val threadButton = compose.onNodeWithTag(threadTag)
+            val threadDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30)
+            while (true) {
+                try {
+                    conversationList.performScrollToNode(hasTestTag(threadTag))
+                    threadButton.assertIsDisplayed()
+                    break
+                } catch (notReady: AssertionError) {
+                    if (System.nanoTime() >= threadDeadline) throw notReady
+                    Thread.sleep(100)
+                }
+            }
+            compose.onNodeWithText(nested).assertDoesNotExist()
+            threadButton.performClick()
+            conversationList.performScrollToNode(hasText(nested))
+            compose.onNodeWithText(nested).assertIsDisplayed()
+            conversationList.performScrollToNode(hasTestTag(threadTag))
+            threadButton.performClick()
+            compose.onNodeWithText(nested).assertDoesNotExist()
+            val replyTag = "atrio-feed-reply-$rootId"
+            conversationList.performScrollToNode(hasTestTag(replyTag))
+            compose.onNodeWithTag(replyTag).performClick()
+            fixedComposer.assertIsDisplayed()
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Respondendo a Navegação QA").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Respondendo a Navegação QA").assertIsDisplayed()
+            capture("12-conversa-editorial")
+            val replyDraft = "Obrigado por compartilhar essa reflexão."
+            compose.onNodeWithTag("atrio-feed-answer-body").performTextInput(replyDraft)
+            sendComment.assertIsEnabled().performClick()
+            compose.waitUntil(30_000) {
+                runCatching {
+                    Tasks.await(db.collection(commentsPath).get(Source.SERVER), 5, TimeUnit.SECONDS)
+                        .documents.any { it.getString("parentId") == rootId && it.getString("body") == replyDraft }
+                }.getOrDefault(false)
+            }
+            compose.waitUntil(30_000) {
+                compose.onAllNodesWithText("Respondendo a Navegação QA").fetchSemanticsNodes().isEmpty()
+            }
             compose.onNodeWithText("Voltar ao feed").performClick()
             waitForCard(otherTitle)
             compose.onNodeWithTag("atrio-feed-share").assertDoesNotExist()
