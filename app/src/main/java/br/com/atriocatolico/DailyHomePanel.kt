@@ -27,6 +27,7 @@ internal fun DailyHomePanel(
     closeTag: String,
     onClose: () -> Unit,
     closeDescription: String = "Voltar para Início",
+    bottomAligned: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -36,8 +37,9 @@ internal fun DailyHomePanel(
         val view = LocalView.current
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.setDimAmount(0.26f) }
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().safeDrawingPadding().padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
+            modifier = (if (bottomAligned) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                .safeDrawingPadding().padding(horizontal = 12.dp),
+            contentAlignment = if (bottomAligned) Alignment.BottomCenter else Alignment.Center,
         ) {
             Surface(
                 Modifier.widthIn(max = 560.dp).fillMaxWidth().height(maxHeight * 0.85f).testTag(screenTag),

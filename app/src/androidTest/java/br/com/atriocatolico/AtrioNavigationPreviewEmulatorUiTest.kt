@@ -2108,6 +2108,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val date = java.time.LocalDate.of(2026, 12, 6)
         val dateState = mutableStateOf(date)
         val showFeed = mutableStateOf(false)
+        val darkDay = mutableStateOf(false)
         val email = "liturgia-feed.${System.currentTimeMillis()}@qa.invalid"
         val password = "QaEmulator2026!"
         try {
@@ -2131,8 +2132,15 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.setContent {
                 AtrioTheme {
                     val density = LocalDensity.current
+                    val configuration = android.content.res.Configuration(
+                        androidx.compose.ui.platform.LocalConfiguration.current)
+                    configuration.uiMode = (configuration.uiMode and
+                        android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                        (if (darkDay.value) android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        else android.content.res.Configuration.UI_MODE_NIGHT_NO)
                     val session = rememberDailyLiturgyFeedSession(uid)
                     CompositionLocalProvider(LocalLiturgicalDate provides dateState.value,
+                        androidx.compose.ui.platform.LocalConfiguration provides configuration,
                         LocalDensity provides Density(density.density, 2f)) {
                         if (showFeed.value) CommunityNewsFeedV2(db, uid, "QA fictício", emptySet(),
                             false, {}, "", {}, { _, _ -> }, dailyReadings = session)
@@ -2154,13 +2162,35 @@ class AtrioNavigationPreviewEmulatorUiTest {
             scrollToToday()
             assertEquals(date.toEpochDay(), await(receipt.get(Source.SERVER)).getLong("epochDay"))
             assertTrue(dailyLiturgyTeaser(expected.first.text).length <= 152)
+            val firstTitle = "Consolai o meu povo"
+            val firstCardTitle = "atrio-daily-readings-card-title-first"
+            feed.performScrollToNode(hasTestTag(firstCardTitle))
+            compose.onNodeWithTag(firstCardTitle).assertTextEquals(firstTitle)
+            compose.onNodeWithTag("atrio-daily-readings-card-reference-first")
+                .assertTextEquals("Isaías 40,1–5.9–11")
+            assertEquals(null, dailyLiturgyEditorialTitle("Abc 0,1"))
+            assertEquals("Atos dos Apóstolos 6,8–10; 7,54–59",
+                dailyLiturgyDisplayReference("At 6,8–10; 7,54–59"))
             feed.performScrollToNode(hasTestTag(open))
-            compose.onNodeWithTag(open).assertIsDisplayed().performClick()
+            val depthButton = compose.onNodeWithTag(open)
+            depthButton.assertIsDisplayed().assertTextContains("cerca de ${dailyLiturgyReadMinutes(expected)} min")
+            capture("13-liturgia-feed")
+            depthButton.performClick()
             waitFor(panel)
-            compose.onNodeWithTag("atrio-daily-readings-text-first").performScrollTo()
-                .assertTextEquals(expected.first.text)
-            compose.onNodeWithTag("atrio-daily-readings-text-second").performScrollTo()
+            val textList = compose.onNodeWithTag("atrio-daily-readings-text-list")
+            fun revealReading(key: String) {
+                textList.performScrollToNode(hasTestTag("atrio-daily-readings-reading-$key"))
+            }
+            revealReading("first")
+            compose.onNodeWithTag("atrio-daily-readings-title-first").assertTextEquals(firstTitle)
+            compose.onNodeWithTag("atrio-daily-readings-text-first").assertTextEquals(expected.first.text)
+            compose.onNodeWithTag("atrio-daily-readings-jump-second").performClick()
+            compose.onNodeWithTag("atrio-daily-readings-title-second").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-daily-readings-text-second")
                 .assertTextEquals(requireNotNull(expected.second).text)
+            compose.onNodeWithTag("atrio-daily-readings-jump-first").performClick()
+            compose.onNodeWithTag("atrio-daily-readings-title-first").assertIsDisplayed()
+            textList.performScrollToNode(hasTestTag("atrio-daily-readings-edition"))
             compose.onNodeWithTag("atrio-daily-readings-edition").assertTextEquals(BPM_LITURGY_EDITION)
             compose.onNodeWithTag("atrio-daily-readings-close").performClick()
             compose.onNodeWithTag(panel).assertDoesNotExist()
@@ -2174,7 +2204,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
 
             await(db.disableNetwork())
             try {
-                compose.runOnIdle { dateState.value = date.plusDays(1) }
+                compose.runOnIdle { dateState.value = date.plusDays(1); darkDay.value = true }
                 compose.onNodeWithTag(post).assertDoesNotExist()
             } finally { await(db.enableNetwork()) }
             scrollToToday()
@@ -2182,8 +2212,11 @@ class AtrioNavigationPreviewEmulatorUiTest {
             feed.performScrollToNode(hasTestTag(open))
             compose.onNodeWithTag(open).performClick()
             waitFor(panel)
-            compose.onNodeWithTag("atrio-daily-readings-text-first").performScrollTo().assertTextEquals(weekday.first.text)
+            revealReading("first")
+            compose.onNodeWithTag("atrio-daily-readings-text-first").assertTextEquals(weekday.first.text)
             compose.onNodeWithTag("atrio-daily-readings-reading-second").assertDoesNotExist()
+            compose.onNodeWithTag("atrio-daily-readings-jump-second").assertDoesNotExist()
+            capture("14-liturgia-aprofundar")
             compose.onNodeWithTag("atrio-daily-readings-close").performClick()
             compose.runOnIdle { dateState.value = java.time.LocalDate.of(2028, 1, 1) }
             compose.onNodeWithTag(post).assertDoesNotExist()
