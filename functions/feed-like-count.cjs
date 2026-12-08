@@ -2,7 +2,7 @@
 
 // Read the CURRENT action inside the transaction. Delivery may repeat, arrive
 // out of order, or race the historical import; none can apply a vote twice.
-async function reconcileFeedLike(db, uid, postId) {
+async function reconcileFeedLike(db, uid, postId, notify = false) {
   const post = db.doc(`feed_posts/${postId}`);
   const action = db.doc(`feed_post_actions/${uid}/items/${postId}`);
   const vote = post.collection("like_projection").doc(uid);
@@ -11,15 +11,32 @@ async function reconcileFeedLike(db, uid, postId) {
     const [entry, source, applied, aggregate] = await Promise.all(
       [post, action, vote, total].map(ref => tx.get(ref))
     );
+    const cfg = notify ? await tx.get(db.doc("app_config/community_feed")) : null;
     const liked = entry.get("format") === "post" && source.get("liked") === true;
     if (liked === applied.exists) return;
     const current = aggregate.exists ? aggregate.get("likeCount") : 0;
     if (!Number.isSafeInteger(current) || current < 0 || (!liked && current === 0)) {
       throw new Error("Inconsistent feed like projection");
     }
+    const author = entry.get("authorUid");
+    const stamp = source.get("updatedAt");
+    let notice;
+    if (liked && cfg?.get("lacosActivityEnabled") === true && entry.get("published") === true &&
+        typeof author === "string" && author && author !== uid && stamp?.toMillis) {
+      const target = db.doc(`feed_notices/${author}/items/likes:${postId}`);
+      const [prior, authorBlock, actorBlock] = await Promise.all([
+        target, db.doc(`users/${author}/blockedMembers/${uid}`),
+        db.doc(`users/${uid}/blockedMembers/${author}`),
+      ].map(ref => tx.get(ref)));
+      const ago = stamp.toMillis() - (prior.get("createdAt")?.toMillis() ?? 0);
+      if (!authorBlock.exists && !actorBlock.exists && (!prior.exists || ago >= 15 * 60 * 1000)) {
+        notice = target;
+      }
+    }
     tx.set(total, {likeCount: current + (liked ? 1 : -1)});
     if (liked) tx.set(vote, {counted: true});
     else tx.delete(vote);
+    if (notice) tx.set(notice, {kind: "likes", postId, read: false, createdAt: stamp});
   });
 }
 

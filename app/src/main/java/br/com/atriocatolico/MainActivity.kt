@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         QaConversationNotices.openFrom(this, intent)
+        FeedPostLinks.receive(this, intent)
         val prefs = getSharedPreferences("atrio-demo", Context.MODE_PRIVATE)
         setContent {
             if ((BuildConfig.ATRIO_QA_GERAL_REMOTE || BuildConfig.ATRIO_QA_GERAL_CELULAR_FICTICIO) &&
@@ -223,6 +224,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         QaConversationNotices.openFrom(this, intent)
+        FeedPostLinks.receive(this, intent)
     }
 }
 

@@ -38,7 +38,7 @@ try {
   await assertFails(read(bob, metric));
   await importFeedLikes(admin);
   await importFeedLikes(admin);
-  await config.update({likeCountsReady: true});
+  await config.update({likeCountsReady: true, lacosActivityEnabled: true, lacosPrayerEnabled: true});
   const other = `feed_posts/${postId}-empty`;
   await admin.doc(other).set({format: 'post', published: true, destination: 'channel', authorUid: 'lacos-bob'});
   assert.equal((await assertSucceeds(read(alice, other + '/metrics/engagement'))).exists(), false);
@@ -56,6 +56,20 @@ try {
     reconcileFeedLike(admin, uid, postId),
   ]);
   assert.equal((await read(alice, metric)).get('likeCount'), 2);
+  assert.equal((await read(bob, 'feed_notices/lacos-bob/items/likes:' + postId)).exists(), false,
+    'a migração não deve notificar');
+  const request = post + '/prayer_request/current';
+  const prayer = post + '/prayers/lacos-alice';
+  const prayerBody = () => ({createdAt: serverTimestamp()});
+  await assertFails(setDoc(doc(alice, request), prayerBody()));
+  await assertFails(setDoc(doc(alice, prayer), prayerBody()));
+  await assertSucceeds(setDoc(doc(bob, request), prayerBody()));
+  await assertFails(setDoc(doc(alice, post + '/prayers/lacos-bob'), prayerBody()));
+  await assertSucceeds(setDoc(doc(alice, prayer), prayerBody()));
+  await assertFails(setDoc(doc(alice, prayer), prayerBody()));
+  await assertFails(read(bob, prayer));
+  await assertFails(getDocsFromServer(collection(bob, post + '/prayers')));
+  await assertFails(read(guest, request));
   await like(alice, action, false);
   await Promise.all([reconcileFeedLike(admin, uid, postId), reconcileFeedLike(admin, uid, postId)]);
   assert.equal((await read(bob, metric)).get('likeCount'), 1);
@@ -63,8 +77,19 @@ try {
   await reconcileFeedLike(admin, 'lacos-bob', postId);
   assert.equal((await read(alice, metric)).get('likeCount'), 0);
 
+  await like(alice, action, true);
+  await Promise.all([reconcileFeedLike(admin, uid, postId, true), reconcileFeedLike(admin, uid, postId, true)]);
+  const notice = 'feed_notices/lacos-bob/items/likes:' + postId;
+  const activity = (await assertSucceeds(read(bob, notice))).data();
+  assert.deepEqual(Object.keys(activity).sort(), ['createdAt', 'kind', 'postId', 'read']);
+  await assertFails(read(alice, notice));
+  assert.equal(activity.kind, 'likes');
+  await like(alice, action, false);
+  await reconcileFeedLike(admin, uid, postId, true);
   await admin.doc('users/lacos-bob/blockedMembers/lacos-alice').set({uid});
   await assertFails(read(alice, metric));
+  await assertFails(read(alice, post));
+  await assertFails(read(alice, request));
   assert.equal((await read(bob, metric)).get('likeCount'), 0);
   await admin.doc('users/lacos-bob/blockedMembers/lacos-alice').delete();
   await admin.doc(post).update({destination: 'timeline'});

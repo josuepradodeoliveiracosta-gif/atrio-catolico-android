@@ -1,4 +1,4 @@
-# Laços do Átrio — primeiro candidato (contagem de curtidas)
+# Laços do Átrio — Feed Editorial
 
 A tela editorial reutiliza os marcadores privados de FeedPostActions. O total do post e o estado da conta são distintos. O aplicativo nunca adivinha um total nem grava o documento agregado. Sem confirmação ou com o recurso desativado, mostra “—”.
 
@@ -12,4 +12,10 @@ A tela editorial reutiliza os marcadores privados de FeedPostActions. O total do
 
 Aprovar separadamente o ambiente exato. Manter a flag desligada, publicar as regras e o gatilho, reconciliar o histórico com `importFeedLikes(db)` no processo administrativo daquele ambiente, verificar que a fila de eventos foi drenada e conferir os totais amostrados antes de habilitar a flag. A operação de reconciliação é repetível e não habilita a flag. Para desligar rapidamente a leitura do total, remover a flag (sem apagar os votos). Não usar dados reais no emulador.
 
-Compartilhamento, reabertura de Salvos, Liturgia em Salvos, Atividade e “Rezei por você” não fazem parte deste primeiro candidato. Nenhum APK é emitido por este pull request.
+## Salvos, compartilhamento e Atividade
+
+- Salvos do Feed Editorial reutilizam os marcadores privados. Abrir um item exige releitura confirmada do post. Liturgias salvas guardam a data no aparelho por conta e abrem o mesmo leitor, sem consumir nem reiniciar a exibição diária.
+- O compartilhamento Android envia apenas o ID opaco em link da variante instalada. Não publica texto, não cria link web e não concede acesso. O destinatário precisa do aplicativo da mesma variante, sessão e permissão de leitura. Pedidos privados ou revogados ficam indisponíveis.
+- `lacosActivityEnabled` controla os avisos de curtida na central existente. Avisos de curtidas, respostas e comentários são agrupados. Curtidas não disparam push.
+- `lacosPrayerEnabled` controla o piloto de oração, separado do contador. O autor opta em cada post. Cada participante pode registrar uma vez. Só o autor recebe o aviso agrupado, sem placar público ou lista de participantes. Revisar retenção e limpeza pela rotina de exclusão antes de qualquer expansão de produção.
+- Flags começam desligadas. Push, menções automáticas e avisos de seguidores permanecem fora desta entrega. Merge não ativa flags nem emite APK.

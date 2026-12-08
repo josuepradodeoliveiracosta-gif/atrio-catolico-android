@@ -75,12 +75,12 @@ internal fun CommunityNewsFeedV2(
     onPublish: () -> Unit,
     onAuthor: (String, String) -> Unit,
     onLegacyForums: (() -> Unit)? = null,
-    onLegacySaved: (() -> Unit)? = null,
     onSearchToggle: () -> Unit = {},
     onNotifications: () -> Unit = {},
     unreadNotifications: Int = 0,
     depthEnabled: Boolean = false,
     dailyReadings: DailyLiturgyFeedSession? = null,
+    sharedPost: FeedPostLinks.Request? = null,
 ) {
     // O SaveableStateProvider do Início é separado por UID: restaura a leitura ao trocar de aba.
     val reading = rememberSaveable(db, uid, saver = LazyListState.Saver) { LazyListState() }
@@ -103,10 +103,20 @@ internal fun CommunityNewsFeedV2(
         return
     }
     var retry by remember(uid) { mutableStateOf(0) }
+    var savedOpen by rememberSaveable(uid) { mutableStateOf(false) }
+    val (savedLiturgy, toggleLiturgySave) = rememberSavedLiturgy(uid)
     var detail by rememberSaveable(uid) { mutableStateOf<String?>(null) }
     var channelPost by rememberSaveable(uid) { mutableStateOf<String?>(null) }
     var channelAuthor by rememberSaveable(uid) { mutableStateOf<String?>(null) }
     fun closeChannel() { channelPost = null; channelAuthor = null }
+    LaunchedEffect(uid, sharedPost) {
+        if (sharedPost != null) {
+            savedOpen = false
+            closeChannel()
+            detail = sharedPost.id
+            FeedPostLinks.consume(sharedPost)
+        }
+    }
     val state = observeCommunityFeed(
         db = db, uid = uid, blockedMembers = blockedMembers,
         following = following, questions = false, visibleCount = visibleCount,
@@ -146,11 +156,13 @@ internal fun CommunityNewsFeedV2(
         restoreDepthFocus = null
     }
 
-    val actionIds = if (detail != null) setOf(detail!!) else if (channelPost == null) {
+    val actionIds = if (detail != null) setOf(detail!!) else if (channelPost == null && !savedOpen) {
         state.posts.map { it.id }.toSet()
     } else emptySet()
     val postActions = rememberFeedPostActions(db, uid, actionIds)
     val likeCountsReady = rememberFeedLikeCountsReady(db, uid)
+    val prayerPilot = feedDocument(db, "app_config", "community_feed")
+        ?.takeUnless { it.metadata.hasPendingWrites() }?.getBoolean("lacosPrayerEnabled") == true
 
     BackHandler(enabled = detail != null || channelPost != null) {
         if (detail != null) detail = null else closeChannel()
@@ -173,6 +185,11 @@ internal fun CommunityNewsFeedV2(
                     }
                 })
         }
+        return
+    }
+    if (savedOpen) {
+        FeedEditorialSaved(db, uid, blockedMembers, savedLiturgy, toggleLiturgySave,
+            onOpen = { detail = it }, onBack = { savedOpen = false })
         return
     }
     val source = channelPost
@@ -235,7 +252,8 @@ internal fun CommunityNewsFeedV2(
     }
     // Não gaste o balanço com o cabeçalho fora da tela, em segundo plano
     // ou atrás de um painel. A marca local sobrevive à troca de aba e ao reinício.
-    val context = LocalContext.current.applicationContext
+    val shareContext = LocalContext.current
+    val context = shareContext.applicationContext
     val shortcutPrefs = remember(context) {
         context.getSharedPreferences("atrio_daily_shortcut_motion", Context.MODE_PRIVATE)
     }
@@ -367,9 +385,9 @@ internal fun CommunityNewsFeedV2(
                                 editorial = true,
                             )
                             if (showWelcome) LiturgicalWelcome(memberName, compact = true)
-                            if (onLegacyForums != null || onLegacySaved != null) Row {
+                            Row {
                                 if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
-                                if (onLegacySaved != null) TextButton(onClick = onLegacySaved) { Text("Salvos") }
+                                TextButton(onClick = { savedOpen = true }, modifier = Modifier.testTag("atrio-editorial-open-saved")) { Text("Salvos") }
                             }
                             FeedVisualFilters(
                                 following = following,
@@ -386,7 +404,12 @@ internal fun CommunityNewsFeedV2(
                     if (readingPost != null || offerReadingSlot) item(key = DAILY_LITURGY_FEED_SLOT) {
                         if (readingPost != null) {
                             val (day, form) = readingPost
-                            DailyLiturgyFeedCard(feedDate, day, form, readingFocus) { readingPanel = true }
+                            Column {
+                                DailyLiturgyFeedCard(feedDate, day, form, readingFocus) { readingPanel = true }
+                                TextButton(onClick = { toggleLiturgySave(feedDate) }) {
+                                    Text(if (feedDate in savedLiturgy) "Remover dos Salvos" else "Salvar liturgia")
+                                }
+                            }
                         } else {
                             Spacer(Modifier.height(52.dp).testTag("atrio-daily-readings-slot"))
                         }
@@ -447,7 +470,10 @@ internal fun CommunityNewsFeedV2(
                                 FeedEditorialActionBar(postActions.flags(entry.id), postActions.busy(entry.id),
                                     { postActions.toggle(entry.id, FeedPostAction.Like) }, { detail = entry.id },
                                     { postActions.toggle(entry.id, FeedPostAction.Save) },
-                                    likeCount = rememberFeedLikeCount(db, uid, entry.id, likeCountsReady))
+                                    likeCount = rememberFeedLikeCount(db, uid, entry.id, likeCountsReady),
+                                    onShare = if (entry.metadata.isFromCache || entry.metadata.hasPendingWrites()) null
+                                        else ({ FeedPostLinks.share(shareContext, entry.id) }))
+                                if (prayerPilot) FeedPrayerAction(db, uid, entry.id, authorUid)
                             },
                         )
                     }

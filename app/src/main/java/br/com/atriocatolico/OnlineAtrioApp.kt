@@ -1633,6 +1633,11 @@ private fun OnlineCommunity(
         noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen ||
         (navigationPreview && (extraDestination != null || tab == Tab.PUBLISH))) { closeNoticeDestination() }
 
+    val requestedFeedPost by FeedPostLinks.destination.collectAsState()
+    val canOpenSharedPost = navigationPreview && (communityFeedEnabled || forumRetired) && !previewNavigationLocked()
+    LaunchedEffect(uid, requestedFeedPost, canOpenSharedPost) {
+        if (requestedFeedPost != null && canOpenSharedPost) navigate(Tab.HOME)
+    }
     val editorialHome = navigationPreview && tab == Tab.HOME && (communityFeedEnabled || forumRetired) &&
         !showConversations && publicProfileTarget == null && detailId == null &&
         !noticesOpen && !noticeBadgesOpen && !guardiaoAppealsOpen && activeExtraDestination == null
@@ -1842,7 +1847,7 @@ private fun OnlineCommunity(
                                 depthEnabled = feedDepthEnabled,
                                 dailyReadings = dailyLiturgyFeedSession.takeIf { dailyLiturgyFeedEnabled },
                                 onLegacyForums = if (!forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
-                                onLegacySaved = if (!forumRetired) ({ navigate(Tab.SAVED) }) else null,
+                                sharedPost = requestedFeedPost.takeIf { canOpenSharedPost },
                             )
                         } else {
                             CommunityNewsFeed(

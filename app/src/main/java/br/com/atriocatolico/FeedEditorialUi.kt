@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -143,6 +144,7 @@ internal fun FeedEditorialActionBar(
     onComment: (() -> Unit)?,
     onSave: (() -> Unit)?,
     likeCount: Long? = null,
+    onShare: (() -> Unit)? = null,
 ) {
     if (onLike == null && onComment == null && onSave == null) return
     Row(Modifier.fillMaxWidth().testTag("atrio-feed-actions"), verticalAlignment = Alignment.CenterVertically) {
@@ -174,6 +176,9 @@ internal fun FeedEditorialActionBar(
             Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "Abrir comentários")
         }
         Spacer(Modifier.weight(1f))
+        if (onShare != null) IconButton(onClick = onShare, modifier = Modifier.size(48.dp).testTag("atrio-feed-share")) {
+            Icon(Icons.Outlined.Share, contentDescription = "Compartilhar publicação")
+        }
         if (onSave != null) IconButton(onClick = onSave, enabled = state != null && !busy,
             modifier = Modifier.size(48.dp).testTag("atrio-feed-save").semantics {
                 state?.let { stateDescription = if (it.saved) "Salva" else "Não salva" }
