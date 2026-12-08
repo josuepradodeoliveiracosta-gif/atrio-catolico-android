@@ -1,6 +1,7 @@
 package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -262,6 +267,20 @@ internal fun FeedPublicationDetail(
     val visible = post != null && (!fromMural || post.getString("format") == "question") &&
         authorUid != null && authorUid !in blockedMembers &&
         (post.getString("destination") == "channel" || authorUid == uid || authorUid in friends)
+    if (v2Image && !fromMural && post != null && visible) {
+        FeedEditorialTheme {
+            FeedConversation(db, post, uid,
+                editorialBack = {
+                    TextButton(onClick = onBack, modifier = Modifier.padding(start = 8.dp)) {
+                        Text("Voltar ao feed")
+                    }
+                },
+                editorialHeader = {
+                    FeedConversationPostCard(db, post, uid, extraActions)
+                })
+        }
+        return
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item { TextButton(onClick = onBack) { Text(if (fromMural) "Voltar ao Mural" else "Voltar ao feed") } }
         item {
@@ -270,6 +289,36 @@ internal fun FeedPublicationDetail(
                 extraActions()
                 FeedConversation(db, post, uid, questionMode = fromMural)
             } else Text("Publicação indisponível.")
+        }
+    }
+}
+
+@Composable
+private fun FeedConversationPostCard(
+    db: FirebaseFirestore, post: DocumentSnapshot, uid: String, actions: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable(post.id, uid) { mutableStateOf(false) }
+    val title = post.getString("title").orEmpty().ifBlank { "Publicação" }
+    val body = post.getString("body").orEmpty()
+    val hasImage = post.getBoolean("hasImage") == true
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Do Feed Editorial", color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelMedium)
+            Text(title, style = MaterialTheme.typography.titleLarge,
+                maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            if (body.isNotBlank()) Text(body,
+                maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+            if (expanded && hasImage) FeedCardImage(post, uid)
+            HorizontalDivider()
+            actions()
+            TextButton(onClick = { expanded = !expanded },
+                modifier = Modifier.testTag("atrio-feed-conversation-post-toggle")) {
+                Text(if (expanded) "Recolher post" else "Ver post")
+            }
+            FeedReportButton(db, uid, post, "post")
         }
     }
 }

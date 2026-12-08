@@ -1,25 +1,46 @@
 package br.com.atriocatolico
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -27,6 +48,8 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.Query
+import java.text.DateFormat
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun FeedConversation(
@@ -34,6 +57,8 @@ internal fun FeedConversation(
     post: DocumentSnapshot,
     uid: String,
     questionMode: Boolean = false,
+    editorialHeader: (@Composable () -> Unit)? = null,
+    editorialBack: (@Composable () -> Unit)? = null,
 ) {
     val confirmSend = rememberFeedSendConfirmation()
     val comments = remember(post.reference) { post.reference.collection("comments") }
@@ -41,6 +66,8 @@ internal fun FeedConversation(
     var limit by rememberSaveable(post.id, uid) { mutableStateOf(30L) }
     var retry by remember(comments, uid) { mutableStateOf(0) }
     var failed by remember(comments, uid) { mutableStateOf(false) }
+    var confirmed by remember(comments, uid) { mutableStateOf(false) }
+    val editorial = editorialHeader != null
     var body by rememberSaveable(post.id, uid) { mutableStateOf("") }
     var parentId by rememberSaveable(post.id, uid) { mutableStateOf<String?>(null) }
     var busy by remember(comments, uid) { mutableStateOf(false) }
@@ -49,65 +76,230 @@ internal fun FeedConversation(
     DisposableEffect(comments, uid, retry, limit) {
         val listener = comments.orderBy("createdAt", Query.Direction.ASCENDING).limit(limit)
             .addSnapshotListener(MetadataChanges.INCLUDE) { result, error ->
-                entries = result?.takeUnless { it.metadata.isFromCache }?.documents.orEmpty()
+                val server = result?.takeUnless {
+                    it.metadata.isFromCache || (editorial && it.metadata.hasPendingWrites())
+                }
+                // Não confundir evento de cache com conversa vazia. Em recarga ou
+                // paginação, mantenha a última página confirmada até a próxima chegar.
+                if (!editorial || server != null || error != null) entries = server?.documents.orEmpty()
+                confirmed = error == null && (confirmed || server != null)
                 failed = error != null
             }
         onDispose { listener.remove() }
     }
     val parent = entries.firstOrNull { it.id == parentId }
-    val children = entries.groupBy { it.getString("parentId").orEmpty() }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(if (questionMode) "Respostas" else "Conversa", style = MaterialTheme.typography.titleLarge)
-        FeedReportButton(db, uid, post, "post")
-        if (failed) {
-            Text("Não foi possível carregar a conversa.", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { retry++ }) { Text("Tentar novamente") }
-        }
-        for (root in children[""].orEmpty()) {
-            FeedCommentRow(db, uid, post, root, onReply = { parentId = root.id })
-            for (reply in children[root.id].orEmpty()) {
-                Column(Modifier.padding(start = 16.dp)) { FeedCommentRow(db, uid, post, reply) }
-            }
-        }
-        if (entries.size.toLong() >= limit) TextButton(onClick = { limit += 30 }) {
-            Text("Carregar mais comentários")
-        }
-        if (parent != null) {
-            Text("Respondendo a um comentário", color = MaterialTheme.colorScheme.primary)
-            TextButton(enabled = !busy, onClick = { parentId = null }) { Text("Cancelar resposta") }
-        }
-        OutlinedTextField(body, { body = it.take(2000) }, enabled = !busy,
-            label = { Text(if (parent == null && !questionMode) "Escreva um comentário" else "Escreva uma resposta") },
-            modifier = Modifier.fillMaxWidth().testTag("atrio-feed-answer-body"))
-        Button(modifier = Modifier.testTag("atrio-feed-answer-submit"),
-            enabled = !busy && body.isNotBlank() && (parentId == null || parent != null), onClick = {
-            confirmSend(body) {
-                busy = true
-                feedback = ""
-                val ref = comments.document()
-                val batch = db.batch().set(ref, mapOf(
-                    "authorUid" to uid, "parentId" to parent?.id.orEmpty(),
-                    "body" to body.trim(), "createdAt" to FieldValue.serverTimestamp(),
+    val children = remember(entries) { entries.groupBy { it.getString("parentId").orEmpty() } }
+    val canSend = !busy && body.isNotBlank() && (parentId == null ||
+        (parent != null && (!editorial || parent.getBoolean("removed") != true)))
+    val submit: () -> Unit = {
+        confirmSend(body) {
+            busy = true
+            feedback = ""
+            val ref = comments.document()
+            val batch = db.batch().set(ref, mapOf(
+                "authorUid" to uid, "parentId" to parent?.id.orEmpty(),
+                "body" to body.trim(), "createdAt" to FieldValue.serverTimestamp(),
+            ))
+            val recipients = mutableMapOf<String, String>()
+            post.getString("authorUid")?.takeUnless { it == uid }?.let { recipients[it] = "comment" }
+            parent?.getString("authorUid")?.takeUnless { it == uid }?.let { recipients[it] = "reply" }
+            for ((recipient, kind) in recipients) {
+                batch.set(db.document("feed_notices/$recipient/items/${ref.id}"), mapOf(
+                    "postId" to post.id, "kind" to kind, "read" to false,
+                    "createdAt" to FieldValue.serverTimestamp(),
                 ))
-                val recipients = mutableMapOf<String, String>()
-                post.getString("authorUid")?.takeUnless { it == uid }?.let { recipients[it] = "comment" }
-                parent?.getString("authorUid")?.takeUnless { it == uid }?.let { recipients[it] = "reply" }
-                for ((recipient, kind) in recipients) {
-                    batch.set(db.document("feed_notices/$recipient/items/${ref.id}"), mapOf(
-                        "postId" to post.id, "kind" to kind, "read" to false,
-                        "createdAt" to FieldValue.serverTimestamp(),
-                    ))
-                }
-                batch.commit().addOnCompleteListener {
-                    busy = false
-                    if (it.isSuccessful) {
-                        body = ""
-                        parentId = null
-                    } else feedback = "Não foi possível enviar. Seu texto foi preservado."
+            }
+            batch.commit().addOnCompleteListener {
+                busy = false
+                if (it.isSuccessful) {
+                    body = ""
+                    parentId = null
+                } else feedback = "Não foi possível enviar. Seu texto foi preservado."
+            }
+        }
+    }
+    if (editorialHeader != null) {
+        val roots = children[""].orEmpty()
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val scrollScope = androidx.compose.runtime.rememberCoroutineScope()
+        val showCompact by remember(listState) {
+            androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex > 0 }
+        }
+        val parentName = if (parent != null) feedAuthorName(db, parent.getString("authorUid").orEmpty()) else ""
+        Column(Modifier.fillMaxSize().testTag("atrio-feed-conversation")) {
+            editorialBack?.invoke()
+            if (showCompact) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(post.getString("title").orEmpty().ifBlank { "Publicação" },
+                            Modifier.weight(1f), maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall)
+                        TextButton(onClick = { scrollScope.launch { listState.scrollToItem(0) } }) {
+                            Text("Ver post")
+                        }
+                    }
                 }
             }
-        }) { Text(if (parent == null && !questionMode) "Comentar" else "Responder") }
-        if (feedback.isNotBlank()) Text(feedback, color = MaterialTheme.colorScheme.error)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("atrio-feed-conversation-list"),
+                state = listState, contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item("publication") { editorialHeader() }
+                item("conversation-heading") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Conversa", Modifier.weight(1f).semantics { heading() },
+                                style = MaterialTheme.typography.headlineSmall)
+                            if (confirmed && !failed && entries.isNotEmpty()) {
+                                val count = if (entries.size.toLong() < limit) "${entries.size} ao todo"
+                                    else "${entries.size} carregados"
+                                Text(count, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+                if (failed || !confirmed || entries.isEmpty()) {
+                    item("conversation-status") {
+                        FeedEditorialConversationStatus(confirmed, failed) { retry++; failed = false }
+                    }
+                }
+                items(roots, key = { "comment-${it.id}" }) { root ->
+                    var expanded by rememberSaveable(post.id, uid, root.id) { mutableStateOf(false) }
+                    val replies = children[root.id].orEmpty()
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FeedCommentRow(db, uid, post, root, onReply = { parentId = root.id }, editorial = true)
+                        if (replies.isNotEmpty()) {
+                            Column(Modifier.padding(start = 20.dp)) {
+                                TextButton(onClick = { expanded = !expanded },
+                                    modifier = Modifier.testTag("atrio-feed-thread-${root.id}")) {
+                                    Text(if (expanded) "Ocultar respostas"
+                                        else if (replies.size == 1) "Ver 1 resposta" else "Ver ${replies.size} respostas")
+                                }
+                                if (expanded) Surface(
+                                    Modifier.fillMaxWidth().padding(start = 8.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                ) {
+                                    Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        for (reply in replies) key(reply.id) {
+                                            FeedCommentRow(db, uid, post, reply, editorial = true)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+                if (entries.size.toLong() >= limit) {
+                    item("conversation-more") {
+                        TextButton(onClick = { limit += 30 }) { Text("Carregar mais comentários") }
+                    }
+                }
+            }
+            FeedEditorialComposer(body, { body = it.take(2000) }, busy, canSend,
+                replying = parentId != null, parentName = parentName,
+                parentUnavailable = parentId != null && (parent == null || parent.getBoolean("removed") == true),
+                onCancel = { parentId = null }, onSend = submit, feedback = feedback)
+        }
+    } else {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(if (questionMode) "Respostas" else "Conversa", style = MaterialTheme.typography.titleLarge)
+            FeedReportButton(db, uid, post, "post")
+            if (failed) {
+                Text("Não foi possível carregar a conversa.", color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { retry++ }) { Text("Tentar novamente") }
+            }
+            for (root in children[""].orEmpty()) {
+                FeedCommentRow(db, uid, post, root, onReply = { parentId = root.id })
+                for (reply in children[root.id].orEmpty()) {
+                    Column(Modifier.padding(start = 16.dp)) { FeedCommentRow(db, uid, post, reply) }
+                }
+            }
+            if (entries.size.toLong() >= limit) TextButton(onClick = { limit += 30 }) {
+                Text("Carregar mais comentários")
+            }
+            if (parent != null) {
+                Text("Respondendo a um comentário", color = MaterialTheme.colorScheme.primary)
+                TextButton(enabled = !busy, onClick = { parentId = null }) { Text("Cancelar resposta") }
+            }
+            OutlinedTextField(body, { body = it.take(2000) }, enabled = !busy,
+                label = { Text(if (parent == null && !questionMode) "Escreva um comentário" else "Escreva uma resposta") },
+                modifier = Modifier.fillMaxWidth().testTag("atrio-feed-answer-body"))
+            Button(modifier = Modifier.testTag("atrio-feed-answer-submit"),
+                enabled = canSend, onClick = submit) {
+                Text(if (parent == null && !questionMode) "Comentar" else "Responder")
+            }
+            if (feedback.isNotBlank()) Text(feedback, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+internal fun FeedEditorialConversationStatus(confirmed: Boolean, failed: Boolean, onRetry: () -> Unit) {
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Text(when {
+                failed -> "Não foi possível carregar a conversa."
+                confirmed -> "Ainda não há comentários. O que este post fez você pensar?"
+                else -> "Carregando conversa…"
+            }, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            if (failed) TextButton(onClick = onRetry) { Text("Tentar novamente") }
+        }
+    }
+}
+
+@Composable
+private fun FeedEditorialComposer(
+    body: String, onBody: (String) -> Unit, busy: Boolean, canSend: Boolean,
+    replying: Boolean, parentName: String, parentUnavailable: Boolean,
+    onCancel: () -> Unit, onSend: () -> Unit, feedback: String,
+) {
+    Surface(Modifier.fillMaxWidth().testTag("atrio-feed-fixed-composer"),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 2.dp) {
+        Column {
+            HorizontalDivider()
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                if (replying) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(when {
+                            parentUnavailable -> "Comentário indisponível para responder"
+                            parentName.isNotBlank() -> "Respondendo a $parentName"
+                            else -> "Respondendo a um comentário"
+                        }, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        TextButton(onClick = onCancel, enabled = !busy) { Text("Cancelar") }
+                    }
+                }
+                val field: @Composable (Modifier) -> Unit = { modifier ->
+                    OutlinedTextField(body, onBody, enabled = !busy, minLines = 1, maxLines = 2,
+                        label = { Text(if (replying) "Escreva uma resposta" else "Escreva um comentário") },
+                        shape = RoundedCornerShape(12.dp), modifier = modifier.testTag("atrio-feed-answer-body"))
+                }
+                val send: @Composable () -> Unit = {
+                    Button(onClick = onSend, enabled = canSend,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-answer-submit")) {
+                        Text(if (busy) "Enviando…" else "Enviar")
+                    }
+                }
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f) {
+                        Column(horizontalAlignment = Alignment.End) { field(Modifier.fillMaxWidth()); send() }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) { field(Modifier.weight(1f)); send() }
+                    }
+                }
+                if (feedback.isNotBlank()) Text(feedback, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    color = MaterialTheme.colorScheme.error)
+            }
+        }
     }
 }
 
@@ -118,15 +310,48 @@ private fun FeedCommentRow(
     post: DocumentSnapshot,
     comment: DocumentSnapshot,
     onReply: (() -> Unit)? = null,
+    editorial: Boolean = false,
 ) {
     val removed = comment.getBoolean("removed") == true
     val owner = comment.getString("authorUid").orEmpty()
-    Text(feedAuthorName(db, owner), style = MaterialTheme.typography.labelLarge)
-    Text(if (removed) "Comentário removido." else comment.getString("body").orEmpty())
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (!removed && onReply != null) TextButton(onClick = onReply) { Text("Responder") }
+    val name = feedAuthorName(db, owner)
+    val actions: @Composable () -> Unit = {
+        if (!removed && onReply != null) TextButton(onClick = onReply,
+            modifier = if (editorial) Modifier.testTag("atrio-feed-reply-${comment.id}") else Modifier) {
+            Text("Responder")
+        }
         if (!removed) FeedReportButton(db, uid, post, "comment", comment)
         if (!removed && owner == uid) FeedRemoveComment(comment.reference)
+    }
+    val message = if (removed) "Comentário removido." else comment.getString("body").orEmpty()
+    if (editorial) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(Modifier.size(36.dp), shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull() }
+                        .joinToString("").uppercase().ifBlank { "?" },
+                        maxLines = 1, style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.clearAndSetSemantics {})
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall)
+                comment.getTimestamp("createdAt")?.toDate()?.let { date ->
+                    Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(date),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+                BoxWithConstraints {
+                    if (maxWidth < 240.dp || LocalDensity.current.fontScale > 1.3f) Column { actions() }
+                    else Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
+                }
+            }
+        }
+    } else {
+        Text(name, style = MaterialTheme.typography.labelLarge)
+        Text(message)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { actions() }
     }
 }
 
