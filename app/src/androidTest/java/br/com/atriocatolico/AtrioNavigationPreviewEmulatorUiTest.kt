@@ -1365,6 +1365,33 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertEquals(listOf("liturgia", "santo"), clicks) }
     }
 
+    @Test fun editorialLikeCountAnnouncesConfirmedNumberAndState() {
+        val liked = mutableStateOf(false)
+        val confirmed = mutableStateOf<Long?>(null)
+        compose.setContent {
+            FeedEditorialTheme {
+                val base = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
+                    Box(Modifier.width(300.dp)) {
+                        FeedEditorialActionBar(FeedPostFlags(liked.value), false,
+                            { liked.value = !liked.value }, {}, {}, likeCount = confirmed.value)
+                    }
+                }
+            }
+        }
+        val heart = compose.onNodeWithTag("atrio-feed-like")
+        heart.assertIsDisplayed().assertContentDescriptionEquals("Contagem indisponível")
+        compose.runOnIdle { confirmed.value = 0L }
+        heart.assertContentDescriptionEquals("0 curtidas").performClick()
+        heart.assertContentDescriptionEquals("0 curtidas")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Curtida"))
+        compose.runOnIdle { confirmed.value = 1L }
+        heart.assertContentDescriptionEquals("1 curtida").performClick()
+        compose.runOnIdle { confirmed.value = 0L }
+        heart.assertContentDescriptionEquals("0 curtidas")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Não curtida"))
+    }
+
     @Test fun editorialFeedKeepsOneHeaderAndReadableTargetsAtDoubleFontSize() {
         val actions = mutableListOf<String>()
         compose.setContent {

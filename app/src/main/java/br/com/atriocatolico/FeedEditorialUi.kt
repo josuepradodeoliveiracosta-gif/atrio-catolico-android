@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.BookmarkBorder
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 
 /** Paleta editorial somente no Início V2; os painéis e as demais abas mantêm o tema. */
 @Composable
@@ -140,15 +142,33 @@ internal fun FeedEditorialActionBar(
     onLike: (() -> Unit)?,
     onComment: (() -> Unit)?,
     onSave: (() -> Unit)?,
+    likeCount: Long? = null,
 ) {
     if (onLike == null && onComment == null && onSave == null) return
     Row(Modifier.fillMaxWidth().testTag("atrio-feed-actions"), verticalAlignment = Alignment.CenterVertically) {
-        if (onLike != null) IconButton(onClick = onLike, enabled = state != null && !busy,
-            modifier = Modifier.size(48.dp).testTag("atrio-feed-like").semantics {
-                state?.let { stateDescription = if (it.liked) "Curtida" else "Não curtida" }
-            }) {
-            Icon(Icons.Outlined.FavoriteBorder, contentDescription = "Curtir publicação",
-                tint = if (state?.liked == true) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+        if (onLike != null) {
+            val liked = state?.liked == true
+            val countLabel = likeCount?.let { if (it == 1L) "1 curtida" else "$it curtidas" }
+                ?: "Contagem indisponível"
+            Row(
+                Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 2.dp)
+                    .testTag("atrio-feed-like")
+                    .clickable(enabled = state != null && !busy, role = Role.Button,
+                        onClickLabel = if (liked) "Desfazer curtida" else "Curtir", onClick = onLike)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = countLabel
+                        stateDescription = if (liked) "Curtida" else "Não curtida"
+                    }.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = null,
+                    tint = if (liked) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                Text(likeCount?.let { java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("pt-BR")).format(it) } ?: "—",
+                    Modifier.clearAndSetSemantics {}.widthIn(max = 140.dp).testTag("atrio-feed-like-count"),
+                    style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         if (onComment != null) IconButton(onClick = onComment, modifier = Modifier.size(48.dp).testTag("atrio-feed-comment")) {
             Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = "Abrir comentários")

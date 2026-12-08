@@ -150,6 +150,7 @@ internal fun CommunityNewsFeedV2(
         state.posts.map { it.id }.toSet()
     } else emptySet()
     val postActions = rememberFeedPostActions(db, uid, actionIds)
+    val likeCountsReady = rememberFeedLikeCountsReady(db, uid)
 
     BackHandler(enabled = detail != null || channelPost != null) {
         if (detail != null) detail = null else closeChannel()
@@ -163,7 +164,8 @@ internal fun CommunityNewsFeedV2(
                     FeedEditorialTheme {
                         FeedEditorialActionBar(postActions.flags(id), postActions.busy(id),
                             { postActions.toggle(id, FeedPostAction.Like) }, null,
-                            { postActions.toggle(id, FeedPostAction.Save) })
+                            { postActions.toggle(id, FeedPostAction.Save) },
+                            likeCount = rememberFeedLikeCount(db, uid, id, likeCountsReady))
                         postActions.feedback?.let { notice ->
                             Text(notice, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error)
@@ -444,7 +446,8 @@ internal fun CommunityNewsFeedV2(
                             actionBar = {
                                 FeedEditorialActionBar(postActions.flags(entry.id), postActions.busy(entry.id),
                                     { postActions.toggle(entry.id, FeedPostAction.Like) }, { detail = entry.id },
-                                    { postActions.toggle(entry.id, FeedPostAction.Save) })
+                                    { postActions.toggle(entry.id, FeedPostAction.Save) },
+                                    likeCount = rememberFeedLikeCount(db, uid, entry.id, likeCountsReady))
                             },
                         )
                     }

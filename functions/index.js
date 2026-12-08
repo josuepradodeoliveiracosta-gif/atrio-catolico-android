@@ -752,3 +752,13 @@ exports.contributionHighlightChanged = onDocumentWritten(
   { document: "contribution_highlight_settings/{uid}", retry: true },
   (event) => syncPublicHighlight(event.params.uid),
 );
+
+// Does not notify users and never exposes the voter projection.
+exports.feedLikeCountChanged = onDocumentWritten(
+  { document: "feed_post_actions/{uid}/items/{postId}", retry: true },
+  async (event) => {
+    if ((event.data?.before.get("liked") === true) === (event.data?.after.get("liked") === true)) return;
+    const {reconcileFeedLike} = require("./feed-like-count.cjs");
+    await reconcileFeedLike(db, event.params.uid, event.params.postId);
+  },
+);

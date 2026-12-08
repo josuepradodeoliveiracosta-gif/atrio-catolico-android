@@ -1505,7 +1505,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Curtida e marcador privados do novo feed. Nenhuma lista ou contagem pública.
+    // Curtida e marcador privados; o agregado é separado e não lista votantes.
     match /feed_post_actions/{uid}/items/{postId} {
       function ownsFeedPostActions() {
         return communityFeedOpen() && me(uid) && emailVerificationAllowsCommunityAccess();
@@ -1540,6 +1540,20 @@ service cloud.firestore {
         || validFeedDepthChange(postId, resource.data, request.resource.data)
       );
       allow delete: if false;
+
+      match /metrics/{metricId} {
+        allow get: if metricId == 'engagement' && communityFeedOpen()
+          && get(/databases/$(database)/documents/app_config/community_feed).data.get('likeCountsReady', false) == true
+          && feedPostReadable(get(feedPostPath(postId)).data)
+          && get(feedPostPath(postId)).data.format == 'post'
+          && (me(get(feedPostPath(postId)).data.authorUid)
+            || feedPairUnblocked(get(feedPostPath(postId)).data.authorUid, request.auth.uid));
+        allow list, write: if false;
+      }
+
+      match /like_projection/{voterUid} {
+        allow read, write: if false;
+      }
 
       match /extensions/{extensionId} {
         allow get: if extensionId == 'depth' && communityFeedOpen()
