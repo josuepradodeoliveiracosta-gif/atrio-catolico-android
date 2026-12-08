@@ -1,6 +1,13 @@
 package br.com.atriocatolico
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -65,67 +72,112 @@ internal fun DailyLiturgyDialog(
         selectedEpoch = if (next == today) null else next.toEpochDay()
         linkFailed = false
     }
-    DailyHomePanel("Liturgia do Dia", "atrio-liturgy-screen", "atrio-liturgy-back", onClose) {
-        key(date) {
-            Column(
-                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(date.format(liturgyDateFormat), Modifier.testTag("atrio-liturgy-date"),
-                    style = MaterialTheme.typography.labelLarge)
-                Text(entry?.primary?.title ?: themeDay.feast.ifBlank { themeDay.season.title },
-                    Modifier.testTag("atrio-liturgy-title").semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall)
-                if (annual == null) {
-                    Surface(color = liturgicalPalette.primaryContainer,
-                        contentColor = liturgicalPalette.onPrimaryContainer, shape = MaterialTheme.shapes.small) {
-                        Text(themeDay.season.title, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+    FeedEditorialTheme {
+        DailyHomePanel("Liturgia do Dia", "atrio-liturgy-screen", "atrio-liturgy-back", onClose,
+            bottomAligned = true) {
+            key(date) {
+                Column(
+                    Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        DailyLiturgyBookIcon()
+                        Text("Leituras do dia", style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary)
                     }
-                    if (entry == null) Text("Calendário temático. Edição litúrgica detalhada indisponível para esta data.",
-                        Modifier.testTag("atrio-liturgy-thematic"))
-                    DailyHomePreview.liturgyIntro(date, entry?.primary?.title)?.let { introduction ->
-                        Text(introduction, Modifier.testTag("atrio-liturgy-introduction"),
-                            style = MaterialTheme.typography.bodyLarge)
+                    Text(date.format(liturgyDateFormat), Modifier.testTag("atrio-liturgy-date"),
+                        style = MaterialTheme.typography.labelLarge)
+                    Text(entry?.primary?.title ?: themeDay.feast.ifBlank { themeDay.season.title },
+                        Modifier.testTag("atrio-liturgy-title").semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall)
+                    if (annual == null) {
+                        Surface(color = liturgicalPalette.primaryContainer,
+                            contentColor = liturgicalPalette.onPrimaryContainer, shape = MaterialTheme.shapes.small) {
+                            Text(themeDay.season.title, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                        }
+                        if (entry == null) Text("Calendário temático. Edição litúrgica detalhada indisponível para esta data.",
+                            Modifier.testTag("atrio-liturgy-thematic"))
+                        DailyHomePreview.liturgyIntro(date, entry?.primary?.title)?.let { introduction ->
+                            Text(introduction, Modifier.testTag("atrio-liturgy-introduction"),
+                                style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton({ select(date.minusDays(1)) }, Modifier.weight(1f).heightIn(min = 48.dp)
-                        .testTag("atrio-liturgy-previous"), contentPadding = PaddingValues(2.dp)) { Text("Dia anterior") }
-                    TextButton({ select(today) }, Modifier.weight(0.7f).heightIn(min = 48.dp)
-                        .testTag("atrio-liturgy-today"), contentPadding = PaddingValues(2.dp)) { Text("Hoje") }
-                    TextButton({ select(date.plusDays(1)) }, Modifier.weight(1f).heightIn(min = 48.dp)
-                        .testTag("atrio-liturgy-next"), contentPadding = PaddingValues(2.dp)) { Text("Próximo dia") }
-                }
-                if (annual != null) {
-                    AnnualLiturgySections(annual)
-                } else {
-                    Text("Leituras da Missa", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                    if (references == null) {
-                        Text("Referências ainda não disponíveis para esta data no Átrio.",
-                            Modifier.testTag("atrio-liturgy-readings-unavailable"))
+                    HorizontalDivider()
+                    LiturgyDateControls(date == today, { select(date.minusDays(1)) },
+                        { select(today) }, { select(date.plusDays(1)) })
+                    HorizontalDivider()
+                    if (annual != null) {
+                        AnnualLiturgySections(annual)
                     } else {
-                        LiturgyReference("Primeira leitura", references.first, "first")
-                        LiturgyReference("Salmo", references.psalm, "psalm")
-                        references.second?.let { LiturgyReference("Segunda leitura", it, "second") }
-                        LiturgyReference("Evangelho", references.gospel, "gospel")
-                        TextButton(onClick = {
-                            linkFailed = try { uri.openUri(references.source); false }
-                            catch (_: IllegalArgumentException) { true }
-                        }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Fonte das referências") }
+                        Text("Leituras da Missa", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+                        if (references == null) {
+                            Text("Referências ainda não disponíveis para esta data no Átrio.",
+                                Modifier.testTag("atrio-liturgy-readings-unavailable"))
+                        } else {
+                            LiturgyReference("Primeira leitura", references.first, "first")
+                            LiturgyReference("Salmo", references.psalm, "psalm")
+                            references.second?.let { LiturgyReference("Segunda leitura", it, "second") }
+                            LiturgyReference("Evangelho", references.gospel, "gospel")
+                            TextButton(onClick = {
+                                linkFailed = try { uri.openUri(references.source); false }
+                                catch (_: IllegalArgumentException) { true }
+                            }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Fonte das referências") }
+                        }
+                        OutlinedButton(onClick = {
+                            linkFailed = try { uri.openUri(cnbbLiturgyUrl); false } catch (_: IllegalArgumentException) { true }
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-liturgy-cnbb")) {
+                            Text("Consultar na CNBB")
+                        }
+                        Text("Site externo. Requer internet; confirme a data no portal.")
+                        if (linkFailed) Text("Não foi possível abrir a CNBB. Tente novamente.")
                     }
-                    OutlinedButton(onClick = {
-                        linkFailed = try { uri.openUri(cnbbLiturgyUrl); false } catch (_: IllegalArgumentException) { true }
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-liturgy-cnbb")) {
-                        Text("Consultar na CNBB")
-                    }
-                    Text("Site externo. Requer internet; confirme a data no portal.")
-                    if (linkFailed) Text("Não foi possível abrir a CNBB. Tente novamente.")
                 }
             }
         }
     }
 }
 
+
+@Composable
+private fun LiturgyDateControls(isToday: Boolean, previous: () -> Unit, today: () -> Unit, next: () -> Unit) {
+    val previousButton: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton(previous, modifier.heightIn(min = 48.dp).testTag("atrio-liturgy-previous"),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)) {
+            Text("Dia anterior", textAlign = TextAlign.Center)
+        }
+    }
+    val todayButton: @Composable (Modifier) -> Unit = { modifier ->
+        FilledTonalButton(today, modifier.heightIn(min = 48.dp).testTag("atrio-liturgy-today"),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            colors = if (isToday) ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ) else ButtonDefaults.filledTonalButtonColors()) { Text("Hoje", textAlign = TextAlign.Center) }
+    }
+    val nextButton: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton(next, modifier.heightIn(min = 48.dp).testTag("atrio-liturgy-next"),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)) {
+            Text("Próximo dia", textAlign = TextAlign.Center)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (maxWidth < 305.dp || LocalDensity.current.fontScale > 1.3f) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                previousButton(Modifier.fillMaxWidth())
+                todayButton(Modifier.fillMaxWidth())
+                nextButton(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                previousButton(Modifier.weight(1f))
+                todayButton(Modifier.weight(0.72f))
+                nextButton(Modifier.weight(1f))
+            }
+        }
+    }
+}
 
 @Composable
 private fun AnnualLiturgySections(day: AnnualLiturgyDay) {
@@ -148,38 +200,47 @@ private fun AnnualLiturgySections(day: AnnualLiturgyDay) {
             }
         }
     }
-    AnnualLiturgyReadingText(form)
+    key(form.id) { AnnualLiturgyReadingText(form) }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AnnualLiturgyReadingText(form: AnnualLiturgyForm, tagPrefix: String = "atrio-liturgy") {
-    LiturgyReference("Primeira leitura", form.first.reference, "first", form.first.text,
-        form.first.editorialCaption(), tagPrefix)
-    form.second?.let { LiturgyReference("Segunda leitura", it.reference, "second", it.text,
-        it.editorialCaption(), tagPrefix) }
+    val firstHeading = remember { BringIntoViewRequester() }
+    val secondHeading = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val second = form.second
+    if (second != null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AssistChip(onClick = { scope.launch { firstHeading.bringIntoView() } },
+                label = { Text("Primeira leitura") },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("$tagPrefix-jump-first"))
+            AssistChip(onClick = { scope.launch { secondHeading.bringIntoView() } },
+                label = { Text("Segunda leitura") },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("$tagPrefix-jump-second"))
+        }
+    }
+    DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = false, prefix = tagPrefix,
+        headingModifier = Modifier.bringIntoViewRequester(firstHeading))
+    if (second != null) {
+        HorizontalDivider()
+        DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = false, prefix = tagPrefix,
+            headingModifier = Modifier.bringIntoViewRequester(secondHeading))
+    }
     Text(BPM_LITURGY_EDITION, Modifier.testTag("$tagPrefix-edition"),
         style = MaterialTheme.typography.labelMedium)
 }
-
-private fun AnnualLiturgyExcerpt.editorialCaption(): String? =
-    equivalentNote?.let { "Recorte equivalente na BPM: $bpmReference. $it" }
 
 @Composable
 private fun LiturgyReference(
     label: String,
     reference: String,
     key: String,
-    body: String? = null,
-    caption: String? = null,
-    tagPrefix: String = "atrio-liturgy",
 ) {
-    OutlinedCard(Modifier.fillMaxWidth().testTag("$tagPrefix-reading-$key")) {
+    OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-liturgy-reading-$key")) {
         Column(Modifier.padding(12.dp)) {
             Text(label, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-            Text(reference, style = MaterialTheme.typography.bodyLarge)
-            if (caption != null) Text(caption, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
-            if (body != null) Text(body, Modifier.padding(top = 8.dp).testTag("$tagPrefix-text-$key"),
-                style = MaterialTheme.typography.bodyLarge)
+            Text(dailyLiturgyDisplayReference(reference), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

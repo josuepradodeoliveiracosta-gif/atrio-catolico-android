@@ -1506,8 +1506,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
 
     @Test fun annualLiturgyShowsFullPassagesInTheSamePanelAndSwitchesDates() {
         val date = java.time.LocalDate.of(2026, 12, 6)
-        val first = AnnualLiturgyExcerpt("Referência de teste A", "Passagem fictícia A. Texto de teste integral.")
-        val second = AnnualLiturgyExcerpt("Referência de teste B", "Passagem fictícia B. Texto de teste integral.")
+        val first = AnnualLiturgyExcerpt("Is 40,1–5.9–11", "Passagem fictícia A. Texto de teste integral.")
+        val second = AnnualLiturgyExcerpt("2Pd 3,8–14", "Passagem fictícia B. Texto de teste integral.")
         val weekday = AnnualLiturgyExcerpt("Referência de teste C", "Passagem fictícia em outro dia.")
         compose.setContent {
             AtrioTheme {
@@ -1522,6 +1522,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
                                 AnnualLiturgyForm("dia", "Missa do dia",
                                     if (requested == date) first else weekday,
                                     if (requested == date) second else null),
+                                AnnualLiturgyForm("alternativa", "Missa alternativa", weekday, null),
                             ),
                         )
                     }) { }
@@ -1529,7 +1530,18 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
         }
         compose.onNodeWithTag("atrio-liturgy-text-first").assertTextEquals(first.text)
-        compose.onNodeWithTag("atrio-liturgy-text-second").performScrollTo().assertTextEquals(second.text)
+        compose.onNodeWithTag("atrio-liturgy-title-first").assertTextEquals("Consolai o meu povo")
+        compose.onNodeWithTag("atrio-liturgy-reference-first").assertTextEquals("Isaías 40,1–5.9–11")
+        compose.onNodeWithTag("atrio-liturgy-jump-second").performScrollTo().performClick()
+        compose.onNodeWithTag("atrio-liturgy-title-second").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-liturgy-text-second").assertTextEquals(second.text)
+        compose.onNodeWithTag("atrio-liturgy-jump-first").performScrollTo().performClick()
+        compose.onNodeWithTag("atrio-liturgy-title-first").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-liturgy-form-choice").performScrollTo().performClick()
+        compose.onNodeWithText("Missa alternativa").performClick()
+        compose.onNodeWithTag("atrio-liturgy-text-first").assertTextEquals(weekday.text)
+        compose.onNodeWithTag("atrio-liturgy-jump-second").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-liturgy-title-first").assertDoesNotExist()
         compose.onNodeWithTag("atrio-liturgy-edition").assertTextEquals(BPM_LITURGY_EDITION)
         compose.onNodeWithTag("atrio-liturgy-reading-psalm").assertDoesNotExist()
         compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
@@ -1580,7 +1592,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             compose.onNodeWithTag("atrio-liturgy-title").assertTextEquals("Domingo II do Advento")
             waitFor("atrio-liturgy-text-first")
-            compose.onNodeWithText("Is 40,1–5.9–11").assertExists()
+            compose.onNodeWithText("Isaías 40,1–5.9–11").assertExists()
             compose.onNodeWithTag("atrio-liturgy-text-second").assertExists()
             compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
             capture("14-liturgia-ano-primeira-leitura")
@@ -1599,22 +1611,29 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.setContent {
             AtrioTheme {
                 val density = LocalDensity.current
+                val dark = android.content.res.Configuration(androidx.compose.ui.platform.LocalConfiguration.current)
+                dark.uiMode = (dark.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
                 CompositionLocalProvider(LocalLiturgicalDate provides date.value,
+                    androidx.compose.ui.platform.LocalConfiguration provides dark,
                     LocalDensity provides Density(density.density, 2f)) {
                     DailyLiturgyDialog {}
                 }
             }
         }
         waitFor("atrio-liturgy-text-first")
+        compose.onNodeWithTag("atrio-liturgy-jump-second").performScrollTo().assertIsDisplayed()
+        capture("16-liturgia-atalho-editorial-escuro")
         compose.onNodeWithTag("atrio-liturgy-text-second").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("atrio-liturgy-reading-psalm").assertDoesNotExist()
         compose.onNodeWithTag("atrio-liturgy-reading-gospel").assertDoesNotExist()
         compose.runOnIdle { date.value = java.time.LocalDate.of(2026, 12, 2) }
-        compose.onNodeWithText("Is 25,6–10a").assertExists()
+        compose.onNodeWithText("Isaías 25,6–10a").assertExists()
         compose.onNodeWithTag("atrio-liturgy-text-first").assertExists()
         compose.onNodeWithTag("atrio-liturgy-reading-second").assertDoesNotExist()
         compose.runOnIdle { date.value = java.time.LocalDate.of(2028, 12, 3) }
         compose.onNodeWithTag("atrio-liturgy-readings-unavailable").assertExists()
+        compose.onNodeWithTag("atrio-liturgy-cnbb").assertExists()
         compose.onNodeWithTag("atrio-liturgy-text-first").assertDoesNotExist()
     }
 
@@ -2725,16 +2744,21 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val openDepth = inShortPost("atrio-depth-open")
             feed.performScrollToNode(openDepth)
             val button = compose.onNode(openDepth, useUnmergedTree = true)
-            val at = button.fetchSemanticsNode().boundsInRoot
             compose.onNodeWithText(depthTitle).assertDoesNotExist()
             capture("14-aprofundar-feed")
-            button.performClick()
+            // A captura consulta a janela do sistema. Meça depois dela, no
+            // quadro imediatamente anterior à abertura, usando um toque real.
+            compose.waitForIdle()
+            val at = button.fetchSemanticsNode().boundsInRoot
+            button.performTouchInput { click() }
             waitFor("atrio-depth-title")
             compose.onNodeWithText(depthBody).assertIsDisplayed()
             capture("15-aprofundar-painel")
-            compose.onNodeWithTag("atrio-depth-close").performClick()
+            compose.onNodeWithTag("atrio-depth-close").performTouchInput { click() }
             compose.onNodeWithTag("atrio-depth-panel").assertDoesNotExist()
-            assertEquals(at, button.fetchSemanticsNode().boundsInRoot)
+            compose.waitForIdle()
+            assertEquals("Fechar Aprofundar não desloca o botão no Feed", at,
+                button.fetchSemanticsNode().boundsInRoot)
             button.performClick()
             waitFor("atrio-depth-title")
             Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)

@@ -193,14 +193,20 @@ internal fun DailyLiturgyFeedCard(
 }
 
 @Composable
-private fun DailyLiturgyEditorialReading(excerpt: AnnualLiturgyExcerpt, key: String, label: String, teaser: Boolean) {
-    val prefix = if (teaser) "atrio-daily-readings-card" else "atrio-daily-readings"
+internal fun DailyLiturgyEditorialReading(
+    excerpt: AnnualLiturgyExcerpt,
+    key: String,
+    label: String,
+    teaser: Boolean,
+    prefix: String = if (teaser) "atrio-daily-readings-card" else "atrio-daily-readings",
+    headingModifier: Modifier = Modifier,
+) {
     val title = dailyLiturgyEditorialTitle(excerpt.reference)
     val group = if (teaser) Modifier else Modifier.testTag("$prefix-reading-$key")
     Column(group.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, Modifier.semantics { if (title == null) heading() },
+        Text(label, (if (title == null) headingModifier else Modifier).semantics { if (title == null) heading() },
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        if (title != null) Text(title, Modifier.testTag("$prefix-title-$key").semantics { heading() },
+        if (title != null) Text(title, headingModifier.testTag("$prefix-title-$key").semantics { heading() },
             style = MaterialTheme.typography.titleLarge)
         Text(dailyLiturgyDisplayReference(excerpt.reference), Modifier.testTag("$prefix-reference-$key"),
             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
