@@ -2,6 +2,7 @@ package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,15 +19,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.DocumentSnapshot
@@ -176,25 +177,38 @@ private fun MuralHeading(title: String, onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MuralFilterRow(selected: MuralFilter, onSelect: (MuralFilter) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (filter in MuralFilter.entries) FilterChip(
-                    selected = filter == selected, onClick = { onSelect(filter) },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-mural-filter-${filter.name}"),
-                    label = { Text(filter.label) },
-                )
+internal fun MuralFilterRow(selected: MuralFilter, onSelect: (MuralFilter) -> Unit) = FeedEditorialTheme {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-mural-filter-row")) {
+        val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.3f
+        val tabs: @Composable () -> Unit = {
+            MuralFilter.entries.forEach { filter ->
+                val active = filter == selected
+                Tab(
+                    selected = active,
+                    onClick = { onSelect(filter) },
+                    modifier = (if (stacked) Modifier.fillMaxWidth() else Modifier)
+                        .heightIn(min = 48.dp).testTag("atrio-mural-filter-${filter.name}"),
+                    selectedContentColor = colors.primary,
+                    unselectedContentColor = colors.onSurfaceVariant,
+                ) {
+                    Text(
+                        text = filter.label,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    // Na versão empilhada, cada aba conserva o indicador sem cortar o texto.
+                    if (stacked && active) HorizontalDivider(thickness = 3.dp, color = colors.primary)
+                }
             }
-        } else SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            for ((index, filter) in MuralFilter.entries.withIndex()) SegmentedButton(
-                selected = filter == selected, onClick = { onSelect(filter) },
-                shape = SegmentedButtonDefaults.itemShape(index, MuralFilter.entries.size),
-                modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-mural-filter-${filter.name}"),
-                icon = {}, label = { Text(filter.label) },
-            )
+        }
+        if (stacked) {
+            Column(Modifier.fillMaxWidth().selectableGroup()) { tabs() }
+        } else {
+            TabRow(selectedTabIndex = selected.ordinal, containerColor = colors.background,
+                contentColor = colors.primary) { tabs() }
         }
     }
 }
