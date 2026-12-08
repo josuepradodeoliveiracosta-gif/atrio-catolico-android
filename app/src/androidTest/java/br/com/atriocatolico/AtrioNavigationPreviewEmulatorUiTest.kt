@@ -2744,16 +2744,21 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val openDepth = inShortPost("atrio-depth-open")
             feed.performScrollToNode(openDepth)
             val button = compose.onNode(openDepth, useUnmergedTree = true)
-            val at = button.fetchSemanticsNode().boundsInRoot
             compose.onNodeWithText(depthTitle).assertDoesNotExist()
             capture("14-aprofundar-feed")
-            button.performClick()
+            // A captura consulta a janela do sistema. Meça depois dela, no
+            // quadro imediatamente anterior à abertura, usando um toque real.
+            compose.waitForIdle()
+            val at = button.fetchSemanticsNode().boundsInRoot
+            button.performTouchInput { click() }
             waitFor("atrio-depth-title")
             compose.onNodeWithText(depthBody).assertIsDisplayed()
             capture("15-aprofundar-painel")
-            compose.onNodeWithTag("atrio-depth-close").performClick()
+            compose.onNodeWithTag("atrio-depth-close").performTouchInput { click() }
             compose.onNodeWithTag("atrio-depth-panel").assertDoesNotExist()
-            assertEquals(at, button.fetchSemanticsNode().boundsInRoot)
+            compose.waitForIdle()
+            assertEquals("Fechar Aprofundar não desloca o botão no Feed", at,
+                button.fetchSemanticsNode().boundsInRoot)
             button.performClick()
             waitFor("atrio-depth-title")
             Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
