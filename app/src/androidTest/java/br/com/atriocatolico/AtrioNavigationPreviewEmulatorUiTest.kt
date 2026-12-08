@@ -2953,6 +2953,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             // O shell faz um VIEW real como chamador externo; nenhuma Activity
             // é indicada por nome e nenhum dado da publicação vem no intent.
             val instrument = InstrumentationRegistry.getInstrumentation()
+            val openedPost = "atrio-feed-conversation-post-navigation-other-$nonce"
+            compose.onNodeWithTag(openedPost, useUnmergedTree = true).assertDoesNotExist()
             // UiAutomation passes quotes literally; the synthetic URI is one validated token.
             val argument = shareUri.toString()
             check(argument.matches(Regex("[a-zA-Z0-9.]+://publicacao/[a-zA-Z0-9_-]+")))
@@ -2964,9 +2966,17 @@ class AtrioNavigationPreviewEmulatorUiTest {
             assertTrue("Android deve entregar o link: $output", output.contains("Status: ok"))
             try {
                 compose.waitUntil(45_000) {
-                    compose.onAllNodes(hasText(otherTitle) and hasAnyAncestor(hasTestTag("atrio-feed-conversation-list")))
+                    compose.onAllNodesWithTag(openedPost, useUnmergedTree = true)
                         .fetchSemanticsNodes().isNotEmpty()
                 }
+                compose.onNode(hasText(otherTitle) and hasAnyAncestor(hasTestTag(openedPost)),
+                    useUnmergedTree = true).assertIsDisplayed()
+            } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+                compose.onAllNodes(androidx.compose.ui.test.isRoot(), useUnmergedTree = true)
+                    .fetchSemanticsNodes().forEach { node ->
+                        android.util.Log.i("AtrioLacosQa", "External link root: ${node.config}")
+                    }
+                throw timeout
             } finally {
                 instrument.runOnMainSync {
                     val lifecycle = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
