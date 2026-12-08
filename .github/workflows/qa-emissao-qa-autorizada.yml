@@ -1,4 +1,4 @@
-name: QA63/64/65/66/67/68/69/70/71/72/73/74 - assinatura privada com autorização única
+name: QA63/64/65/66/67/68/69/70/71/72/73/74/75 - assinatura privada com autorização única
 on:
   workflow_dispatch:
     inputs:
@@ -39,7 +39,9 @@ jobs:
       (inputs.qa_round == '73' && vars.ATRIO_QA73_ROUTE_SHA == github.sha &&
       vars.ATRIO_QA73_SOURCE_SHA != '' && vars.ATRIO_QA73_SOURCE_SHA == inputs.source_sha) ||
       (inputs.qa_round == '74' && vars.ATRIO_QA74_ROUTE_SHA == github.sha &&
-      vars.ATRIO_QA74_SOURCE_SHA != '' && vars.ATRIO_QA74_SOURCE_SHA == inputs.source_sha)) &&
+      vars.ATRIO_QA74_SOURCE_SHA != '' && vars.ATRIO_QA74_SOURCE_SHA == inputs.source_sha) ||
+      (inputs.qa_round == '75' && vars.ATRIO_QA75_ROUTE_SHA == github.sha &&
+      vars.ATRIO_QA75_SOURCE_SHA != '' && vars.ATRIO_QA75_SOURCE_SHA == inputs.source_sha)) &&
       github.event_name == 'workflow_dispatch' && github.repository_id == 1432799501 &&
       github.actor_id == 347622360 && github.ref == 'refs/heads/main' && github.ref_protected &&
       github.run_attempt == 1 }}
