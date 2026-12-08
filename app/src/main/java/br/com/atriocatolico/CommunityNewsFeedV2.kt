@@ -164,7 +164,10 @@ internal fun CommunityNewsFeedV2(
                         FeedEditorialActionBar(postActions.flags(id), postActions.busy(id),
                             { postActions.toggle(id, FeedPostAction.Like) }, null,
                             { postActions.toggle(id, FeedPostAction.Save) })
-                        postActions.feedback?.let { Text(it) }
+                        postActions.feedback?.let { notice ->
+                            Text(notice, style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 })
         }
