@@ -146,6 +146,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Firebase CLI can insert ANSI codes between the service name and the readiness message.
 ready=0
 for attempt in $(seq 1 90); do
   if ! kill -0 "$FIREBASE_PID" 2>/dev/null; then
@@ -156,7 +157,7 @@ for attempt in $(seq 1 90); do
   if curl -s --max-time 1 -o /dev/null http://127.0.0.1:9099/ &&
      curl -s --max-time 1 -o /dev/null http://127.0.0.1:8089/ &&
      { [[ "${ATRIO_QA_LACOS_TRIGGER:-0}" != 1 ]] ||
-       grep -q "feedLikeCountChanged.*firestore function initialized" ../../qa-firebase-emulators.log; }; then
+       grep -Eq 'functions\[us-central1-feedLikeCountChanged\].*function initialized\.' ../../qa-firebase-emulators.log; }; then
     ready=1
     break
   fi
