@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.update
 internal object FeedPostLinks {
     internal class Request(val id: String)
     private val validId = Regex("[A-Za-z0-9_-]{1,128}")
+    // Keep the request separate until the real launcher receives the handoff.
+    // A composition in the previous window can still be alive during the transition.
+    private var staged: Request? = null
     private val pending = MutableStateFlow<Request?>(null)
     val destination = pending.asStateFlow()
 
@@ -22,14 +25,20 @@ internal object FeedPostLinks {
         context.startActivity(Intent.createChooser(outgoing, "Compartilhar publicação"))
     }
 
-    fun receive(context: Context, intent: Intent?): Boolean {
+    fun stage(context: Context, intent: Intent?): Boolean {
         val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return false
         if (link.scheme != context.packageName || link.encodedAuthority != "publicacao" ||
             link.encodedQuery != null || link.encodedFragment != null) return false
         val id = link.pathSegments.singleOrNull()?.takeIf(validId::matches) ?: return false
         if (link.encodedPath != "/$id") return false
-        pending.value = Request(id)
+        staged = Request(id)
         return true
+    }
+
+    fun dispatchToLauncher() {
+        val request = staged ?: return
+        staged = null
+        pending.value = request
     }
 
     fun consume(request: Request) {
@@ -41,7 +50,7 @@ internal object FeedPostLinks {
 class FeedPublicationLinkActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        if (FeedPostLinks.receive(this, intent)) {
+        if (FeedPostLinks.stage(this, intent)) {
             startActivity(Intent(this, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         }

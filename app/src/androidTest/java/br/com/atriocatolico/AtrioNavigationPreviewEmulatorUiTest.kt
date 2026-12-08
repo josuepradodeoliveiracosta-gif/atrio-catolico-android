@@ -2529,7 +2529,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val resolved = compose.activity.packageManager.resolveActivity(shareIntent, PackageManager.MATCH_DEFAULT_ONLY)
             assertEquals(FeedPublicationLinkActivity::class.java.name, resolved?.activityInfo?.name)
             compose.runOnIdle {
-                assertTrue(FeedPostLinks.receive(compose.activity, shareIntent))
+                assertTrue(FeedPostLinks.stage(compose.activity, shareIntent))
+                // O destino não fica visível para a janela antiga antes da entrega.
+                assertEquals(null, FeedPostLinks.destination.value)
+                FeedPostLinks.dispatchToLauncher()
             }
             waitFor("atrio-feed-conversation-list")
             compose.onNodeWithText("Voltar ao feed").assertExists()
