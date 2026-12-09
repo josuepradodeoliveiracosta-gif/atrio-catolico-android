@@ -1,6 +1,8 @@
 package br.com.atriocatolico
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,6 +20,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -80,29 +86,88 @@ internal fun AtrioNavigationPreviewBar(
     destinations: List<AtrioNavigationDestination>,
     selected: AtrioNavigationDestination,
     enabled: Boolean = true,
+    floating: Boolean = false,
+    includeSystemInsets: Boolean = true,
     onSelect: (AtrioNavigationDestination) -> Unit,
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-        destinations.forEach { destination ->
-            val icon = when (destination) {
-                AtrioNavigationDestination.HOME -> Icons.Outlined.Home
-                AtrioNavigationDestination.CHAT -> Icons.Outlined.ChatBubbleOutline
-                AtrioNavigationDestination.SHOP -> Icons.Outlined.ShoppingBag
-                AtrioNavigationDestination.CHANNELS -> Icons.Outlined.Podcasts
-                AtrioNavigationDestination.PROFILE -> Icons.Outlined.AccountCircle
-            }
-            NavigationBarItem(
-                selected = selected == destination,
-                enabled = enabled,
-                onClick = { onSelect(destination) },
-                modifier = Modifier.testTag("atrio-navigation-" + destination.name.lowercase()),
-                icon = { Icon(icon, contentDescription = null) },
-                label = { Text(destination.label, fontSize = AtrioType.compact) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Wine, selectedTextColor = Wine, indicatorColor = WineSoft
+    val colors = MaterialTheme.colorScheme
+    val items: @Composable () -> Unit = {
+        NavigationBar(
+            containerColor = if (floating) Color.Transparent else colors.surface,
+            windowInsets = if (includeSystemInsets) NavigationBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
+        ) {
+            destinations.forEach { destination ->
+                val icon = when (destination) {
+                    AtrioNavigationDestination.HOME -> Icons.Outlined.Home
+                    AtrioNavigationDestination.CHAT -> Icons.Outlined.ChatBubbleOutline
+                    AtrioNavigationDestination.SHOP -> Icons.Outlined.ShoppingBag
+                    AtrioNavigationDestination.CHANNELS -> Icons.Outlined.Podcasts
+                    AtrioNavigationDestination.PROFILE -> Icons.Outlined.AccountCircle
+                }
+                NavigationBarItem(
+                    selected = selected == destination,
+                    enabled = enabled,
+                    onClick = { onSelect(destination) },
+                    modifier = Modifier.testTag("atrio-navigation-" + destination.name.lowercase()),
+                    icon = { Icon(icon, contentDescription = null) },
+                    label = {
+                        if (floating) Text(
+                            destination.label, fontSize = AtrioType.compact,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        ) else Text(destination.label, fontSize = AtrioType.compact)
+                    },
+                    colors = if (floating) NavigationBarItemDefaults.colors(
+                        selectedIconColor = colors.primary, selectedTextColor = colors.primary,
+                        unselectedIconColor = colors.onSurfaceVariant, unselectedTextColor = colors.onSurfaceVariant,
+                        indicatorColor = colors.secondaryContainer,
+                    ) else NavigationBarItemDefaults.colors(
+                        selectedIconColor = Wine, selectedTextColor = Wine, indicatorColor = WineSoft,
+                    )
                 )
-            )
+            }
         }
+    }
+    if (floating) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().testTag("atrio-floating-navigation"),
+            color = colors.surface,
+            shape = RoundedCornerShape(32.dp),
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            shadowElevation = 6.dp,
+            content = items,
+        )
+    } else items()
+}
+
+/** O espaço reservado é rolável: só o último item precisa subir acima da cápsula. */
+@Composable
+internal fun EditorialFloatingNavigationLayout(
+    navigation: (@Composable () -> Unit)?,
+    content: @Composable (Dp) -> Unit,
+) {
+    Box(Modifier.fillMaxSize()) {
+        var occupiedHeight by remember { mutableIntStateOf(0) }
+        val clearance = if (navigation == null) 0.dp else with(LocalDensity.current) { occupiedHeight.toDp() }
+        content(clearance)
+        if (navigation != null) {
+            Box(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .onSizeChanged { occupiedHeight = it.height }
+                    .padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+            ) { navigation() }
+        }
+    }
+}
+
+@Composable
+internal fun EditorialDockedNavigationLayout(
+    navigation: (@Composable (Boolean) -> Unit)?,
+    content: @Composable () -> Unit,
+) {
+    if (navigation == null) content()
+    else Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().weight(1f)) { content() }
+        FeedEditorialTheme { navigation(false) }
     }
 }
 

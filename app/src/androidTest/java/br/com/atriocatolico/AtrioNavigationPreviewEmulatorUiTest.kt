@@ -17,6 +17,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -104,6 +105,59 @@ class AtrioNavigationPreviewEmulatorUiTest {
         assertTrue(stacked.zipWithNext().all { (upper, lower) -> upper.bottom <= lower.top })
         tab(MuralFilter.ANSWERED).performClick().assertIsSelected()
         tab(MuralFilter.UNANSWERED).assertIsNotSelected()
+    }
+
+    @Test fun floatingBarOverlaysFeedAndLeavesFinalItemReachableAtLargeText() {
+        val destinations = AtrioNavigationDestination.entries
+        var selected by mutableStateOf(AtrioNavigationDestination.HOME)
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                AtrioTheme {
+                    FeedEditorialTheme {
+                        Box(Modifier.width(320.dp).height(380.dp)) {
+                            EditorialFloatingNavigationLayout(
+                                navigation = {
+                                    AtrioNavigationPreviewBar(
+                                        destinations, selected, floating = true, includeSystemInsets = false,
+                                        onSelect = { selected = it },
+                                    )
+                                }
+                            ) { clearance ->
+                                LazyColumn(Modifier.fillMaxSize().testTag("floating-test-feed"),
+                                    contentPadding = PaddingValues(bottom = clearance + 16.dp)) {
+                                    items(24) { index ->
+                                        Text("Publicação $index", Modifier.height(56.dp).testTag("floating-row-$index"))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val feed = compose.onNodeWithTag("floating-test-feed")
+        val dock = compose.onNodeWithTag("atrio-floating-navigation")
+        val viewport = feed.fetchSemanticsNode().boundsInRoot
+        val before = dock.fetchSemanticsNode().boundsInRoot
+        assertTrue("O feed continua atrás, ao lado e abaixo da barra",
+            viewport.top < before.top && viewport.left < before.left &&
+                viewport.right > before.right && viewport.bottom > before.bottom)
+        feed.performScrollToIndex(23)
+        val last = compose.onNodeWithTag("floating-row-23").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertEquals("A barra não rola junto com a lista", before, dock.fetchSemanticsNode().boundsInRoot)
+        assertTrue("O último item fica inteiro acima da barra", last.bottom <= before.top)
+
+        val pixelDensity = compose.activity.resources.displayMetrics.density
+        destinations.forEach { destination ->
+            val node = compose.onNodeWithTag("atrio-navigation-" + destination.name.lowercase())
+                .assertIsDisplayed().assertHasClickAction().assertTextContains(destination.label)
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            assertTrue("Cada aba tem pelo menos 48 dp de alvo",
+                bounds.width >= 48 * pixelDensity && bounds.height >= 48 * pixelDensity)
+            node.performTouchInput { click() }
+            node.assertIsSelected()
+        }
     }
 
     private fun waitFor(tag: String) {
@@ -2461,6 +2515,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             select("home")
             waitFor("atrio-community-feed")
             val feed = compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
+            val floatingDock = compose.onNodeWithTag("atrio-floating-navigation").assertIsDisplayed()
+            assertTrue(feed.fetchSemanticsNode().boundsInRoot.bottom > floatingDock.fetchSemanticsNode().boundsInRoot.bottom)
             val searchButton = compose.onNodeWithTag("atrio-top-search")
             fun showSearch() {
                 feed.performScrollToNode(hasTestTag("atrio-feed-search-field"))
@@ -2469,6 +2525,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             searchButton.performClick()
             showSearch()
             select("profile")
+            floatingDock.assertDoesNotExist()
             searchButton.assertIsDisplayed().performClick()
             waitFor("atrio-community-feed")
             showSearch()
@@ -2538,6 +2595,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             feed.performScrollToNode(hasTestTag("atrio-editorial-open-saved"))
             compose.onNodeWithTag("atrio-editorial-open-saved").performClick()
             waitFor("atrio-editorial-saved")
+            floatingDock.assertDoesNotExist()
+            compose.onNodeWithTag("atrio-navigation-home").assertIsDisplayed()
             compose.waitUntil(30_000) {
                 compose.onAllNodesWithText(otherTitle).fetchSemanticsNodes().isNotEmpty()
             }

@@ -1669,6 +1669,17 @@ private fun OnlineCommunity(
         noticesOpen = !noticesOpen; searchOpen = false
     }
     val topUnread = inbox.groups(notificationAdmin).count { it.unread }
+    val previewBar: @Composable (Boolean, Boolean) -> Unit = { floating, includeSystemInsets ->
+        AtrioNavigationPreviewBar(
+            destinations = availableNavigation,
+            selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
+            enabled = !previewNavigationLocked(),
+            floating = floating,
+            includeSystemInsets = includeSystemInsets,
+            onSelect = ::selectNavigation,
+        )
+    }
+
 
     Scaffold(containerColor = Paper, snackbarHost = { SnackbarHost(otaSnackbar) }, topBar = {
         if (!editorialHome) AtrioTopBar(
@@ -1688,15 +1699,7 @@ private fun OnlineCommunity(
         )
     }, bottomBar = {
         if (navigationPreview) {
-            val previewBar: @Composable () -> Unit = {
-                AtrioNavigationPreviewBar(
-                    destinations = availableNavigation,
-                    selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
-                    enabled = !previewNavigationLocked(),
-                    onSelect = ::selectNavigation
-                )
-            }
-            if (editorialHome) FeedEditorialTheme(content = previewBar) else previewBar()
+            if (!editorialHome) previewBar(false, true)
         } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
     }) { inset ->
         Box(Modifier.padding(inset)) {
@@ -1864,6 +1867,7 @@ private fun OnlineCommunity(
                                 dailyReadings = dailyLiturgyFeedSession.takeIf { dailyLiturgyFeedEnabled },
                                 onLegacyForums = if (!forumRetired) ({ navigate(Tab.COMMUNITIES) }) else null,
                                 sharedPost = requestedFeedPost.takeIf { canOpenSharedPost },
+                                navigation = { floating -> previewBar(floating, false) },
                             )
                         } else {
                             CommunityNewsFeed(
