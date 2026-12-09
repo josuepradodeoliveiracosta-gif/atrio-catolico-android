@@ -43,7 +43,7 @@ internal fun rememberFeedLikeCount(db: FirebaseFirestore, uid: String, postId: S
 // Não aceitar o modo Spark por configuração remota em variantes que não são QA Geral.
 @Composable
 internal fun rememberFeedSparkLikeMode(db: FirebaseFirestore, uid: String): String {
-    val qaProject = BuildConfig.ATRIO_QA_GERAL_CELULAR_FUNCTIONAL &&
+    val qaProject = BuildConfig.ATRIO_QA_GERAL_CELULAR_FUNCIONAL &&
         db.app.options.projectId == "atrio-catolico-qa-general"
     val localPreview = BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
         db.app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089"
