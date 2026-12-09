@@ -229,6 +229,9 @@ run_suite() {
   if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_LACOS_SPARK:-0}" == 1 ]]; then
     set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioLacosSpark=true
   fi
+  if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_SYSTEM_TRANSITIONS:-0}" == 1 ]]; then
+    set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioSystemTransitions=true
+  fi
   local full="br.com.atriocatolico.$suite"
   echo "QA Android: iniciando $suite (isolado)"
   if gradle "$test_task" \
