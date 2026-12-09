@@ -345,14 +345,14 @@ internal fun FeedVisualCard(
 
 @Composable
 internal fun FeedVisualState(
-    status: FeedVisualStatus, onAction: () -> Unit = {},
+    status: FeedVisualStatus, onRetry: (() -> Unit)? = null, onAction: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val message = when (status) {
         FeedVisualStatus.LOADING -> "Carregando publicações…"
         FeedVisualStatus.EMPTY -> "Nenhuma publicação encontrada."
         FeedVisualStatus.EMPTY_FOLLOWING -> "Ainda não há publicações de canais que você segue."
-        FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações. Puxe para baixo para tentar novamente."
+        FeedVisualStatus.ERROR -> "Não foi possível carregar todas as publicações."
     }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth().testTag("atrio-feed-state"),
@@ -364,6 +364,7 @@ internal fun FeedVisualState(
             Text(message, style = MaterialTheme.typography.bodyLarge,
                 color = if (status == FeedVisualStatus.ERROR) scheme.error else scheme.onSurface,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            if (status == FeedVisualStatus.ERROR && onRetry != null) AtrioRetryButton(onRetry)
             if (status == FeedVisualStatus.LOADING) {
                 // Estrutura estática: nenhuma animação infinita ou conteúdo fictício anunciado.
                 Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {

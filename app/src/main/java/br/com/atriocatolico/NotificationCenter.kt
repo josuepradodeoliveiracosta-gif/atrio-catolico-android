@@ -255,9 +255,8 @@ internal fun NotificationCenter(
                 "As contagens consideram os registros carregados.", color = Muted, fontSize = AtrioType.secondary)
         }
         if (failed) item {
-            Text("Alguns avisos não puderam ser consultados. Confira sua conexão e suas permissões.",
-                color = MaterialTheme.colorScheme.error, fontSize = AtrioType.secondary)
-            OutlinedButton(onClick = { inbox.retry++ }) { Text("Tentar novamente") }
+            AtrioLoadError("Alguns avisos não puderam ser consultados. Confira sua conexão e suas permissões.",
+                onRetry = { inbox.retry++ })
         }
         if (inbox.feedback.isNotBlank()) item { Text(inbox.feedback, color = Wine, fontSize = AtrioType.secondary) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }

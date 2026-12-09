@@ -7,3 +7,5 @@ Registrar por componente: função, variações de tamanho, estados, acessibilid
 **Esta é uma biblioteca de propostas, não uma nova biblioteca Android já compilada.**
 
 [Design](../README.md).
+
+[Abrir o padrão compartilhado de interface Android](PADRAO-INTERFACE-ANDROID.md).

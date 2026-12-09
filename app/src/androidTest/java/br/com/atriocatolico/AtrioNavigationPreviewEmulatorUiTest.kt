@@ -768,6 +768,61 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { compose.runOnIdle { displayed.value.stop() } }
     }
 
+    @Test fun shopCanRetryWithButtonAndRefreshWithTheSameGestureAsFeed() {
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        val variant = QaShopVariant("v1", "V1", "Madeira", 2990, QaShopAvailability.IN_STOCK)
+        val product = QaShopProduct("refresh", "tercos", "Terços", "Terço de teste",
+            "Catálogo isolado", listOf(variant))
+        compose.setContent {
+            AtrioTheme {
+                QaShopScreen(loadCatalog = {
+                    when (calls.incrementAndGet()) {
+                        1 -> throw java.io.IOException("Falha sintética")
+                        2 -> listOf(product)
+                        else -> listOf(product.copy(name = "Terço atualizado"))
+                    }
+                }, onClose = {})
+            }
+        }
+        compose.onNodeWithText("Tentar novamente").assertIsDisplayed().performClick()
+        waitFor("atrio-qa-shop-search")
+        compose.onNodeWithText("Terço de teste").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-qa-shop-catalog").performTouchInput {
+            swipeDown(startY = centerY, endY = bottom - 8f)
+        }
+        compose.waitUntil(5_000) { calls.get() == 3 }
+        compose.onNodeWithText("Terço atualizado").assertIsDisplayed()
+    }
+
+    @Test fun sharedHeaderAndRetryKeepActionsReachableAtTwoHundredPercent() {
+        val actions = mutableListOf<String>()
+        compose.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                AtrioTheme {
+                    Column(Modifier.width(300.dp).testTag("shared-ui-contract")) {
+                        AtrioTopBar(
+                            details = true, detailsTitle = "Notificações",
+                            onBack = { actions += "voltar" },
+                            onSearch = { actions += "buscar" },
+                            onNotification = { actions += "notificações" },
+                        )
+                        FeedVisualState(FeedVisualStatus.ERROR, onRetry = { actions += "tentar novamente" })
+                    }
+                }
+            }
+        }
+        val heading = compose.onNodeWithText("Notificações").assertIsDisplayed()
+        val search = compose.onNodeWithTag("atrio-top-search").assertIsDisplayed()
+        assertTrue(heading.fetchSemanticsNode().boundsInRoot.bottom <=
+            search.fetchSemanticsNode().boundsInRoot.top)
+        compose.onNodeWithContentDescription("Voltar").performClick()
+        search.performClick()
+        compose.onNodeWithTag("atrio-top-notifications").performClick()
+        compose.onNodeWithText("Tentar novamente").assertHasClickAction().performClick()
+        compose.runOnIdle { assertEquals(listOf("voltar", "buscar", "notificações", "tentar novamente"), actions) }
+    }
+
     @Test fun shopDarkNarrowAtTwoHundredPercentKeepsProductAndCartReadable() {
         val variant = QaShopVariant("madeira", "M", "Madeira natural", 2990,
             QaShopAvailability.IN_STOCK)
