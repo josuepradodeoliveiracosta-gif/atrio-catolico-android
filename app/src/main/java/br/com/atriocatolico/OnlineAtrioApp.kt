@@ -319,12 +319,14 @@ internal fun OnlineAuthScreen(
 
     val dark = isSystemInDarkTheme()
     val stainedRegistration = registering && registrationVitraisEnabled(BuildConfig.BUILD_TYPE)
-    val formBackground = if (stainedRegistration) Color(0xFF211922) else if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
-    val formHeading = if (stainedRegistration) Color(0xFFFFE4AA) else if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
-    val formText = if (stainedRegistration) Color(0xFFFFF5E6) else if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
-    val formOutline = if (stainedRegistration) Color(0xFFD9B97B) else if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
-    val formError = if (stainedRegistration) Color(0xFFFFB4AB) else MaterialTheme.colorScheme.error
-    val fieldColors = if (stainedRegistration) OutlinedTextFieldDefaults.colors(
+    val styledPanel = stainedRegistration || !registering
+    val panelStyle = AuthEntryPanelStyle
+    val formBackground = if (styledPanel) panelStyle.Surface else if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
+    val formHeading = if (styledPanel) panelStyle.Heading else if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
+    val formText = if (styledPanel) panelStyle.Body else if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
+    val formOutline = if (styledPanel) panelStyle.Outline else if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
+    val formError = if (styledPanel) panelStyle.Error else MaterialTheme.colorScheme.error
+    val fieldColors = if (styledPanel) OutlinedTextFieldDefaults.colors(
         focusedTextColor = formText,
         unfocusedTextColor = formText,
         focusedLabelColor = formHeading,
@@ -344,7 +346,7 @@ internal fun OnlineAuthScreen(
         errorTrailingIconColor = formError,
         disabledTextColor = formText.copy(alpha = .72f),
         disabledLabelColor = formText.copy(alpha = .72f)
-    ) else if (registering) OutlinedTextFieldDefaults.colors(
+    ) else OutlinedTextFieldDefaults.colors(
         focusedTextColor = formText,
         unfocusedTextColor = formText,
         focusedLabelColor = formHeading,
@@ -356,7 +358,7 @@ internal fun OnlineAuthScreen(
         unfocusedTrailingIconColor = formHeading,
         focusedSupportingTextColor = formText,
         unfocusedSupportingTextColor = formText
-    ) else OutlinedTextFieldDefaults.colors()
+    )
 
     val stainedLogin = !registering && loginVitraisEnabled(BuildConfig.BUILD_TYPE)
     val loginHeadingColor = if (stainedLogin) Color.White else MaterialTheme.colorScheme.onPrimary
@@ -389,27 +391,27 @@ internal fun OnlineAuthScreen(
             Spacer(Modifier.height(26.dp))
         }
         Card(
-            modifier = if (registering || stainedLogin) Modifier.widthIn(max = 440.dp).fillMaxWidth() else Modifier,
-            colors = if (registering) {
-                CardDefaults.cardColors(
-                    containerColor = if (stainedRegistration) formBackground.copy(alpha = .86f) else formBackground,
-                    contentColor = formText
-                )
-            } else CardDefaults.cardColors(containerColor = Paper),
-            shape = RoundedCornerShape(20.dp)
+            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth()
+                .then(if (registering) Modifier else Modifier.testTag("atrio-auth-panel-login")),
+            colors = CardDefaults.cardColors(
+                containerColor = if (styledPanel) formBackground.copy(alpha = panelStyle.Alpha) else formBackground,
+                contentColor = formText
+            ),
+            shape = panelStyle.PanelShape
         ) {
             Column(
-                Modifier.padding(if (stainedRegistration) 16.dp else if (registering) 0.dp else 20.dp),
+                Modifier.padding(if (styledPanel) 16.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    if (registering) "Criar conta" else "Entrar na comunidade",
-                    modifier = if (registering) Modifier.fillMaxWidth().padding(top = 12.dp) else Modifier,
-                    color = if (registering) formHeading else Color.Unspecified,
-                    textAlign = if (registering) TextAlign.Center else TextAlign.Unspecified,
-                    fontSize = if (registering) 28.sp else 22.sp,
-                    fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold
-                )
+                if (registering) {
+                    Text(
+                        "Criar conta", modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        color = formHeading, textAlign = TextAlign.Center, fontSize = 28.sp,
+                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    AuthEntryPanelTitle("Entrar na comunidade", Modifier.padding(top = 12.dp))
+                }
                 if (registering) {
                     OutlinedTextField(displayName, { displayName = it.take(35) },
                         modifier = Modifier.fillMaxWidth().testTag("atrio-auth-name"),
@@ -519,17 +521,15 @@ internal fun OnlineAuthScreen(
                 }
                 if (error.isNotBlank()) {
                     Text(error, modifier = Modifier.testTag("atrio-auth-error"),
-                        color = if (stainedRegistration) formError else MaterialTheme.colorScheme.error, fontSize = AtrioType.secondary)
+                        color = formError, fontSize = AtrioType.secondary)
                 }
-                if (resetInfo.isNotBlank()) Text(resetInfo, color = Wine, fontSize = AtrioType.secondary)
+                if (resetInfo.isNotBlank()) Text(resetInfo, color = if (registering) Wine else formHeading, fontSize = AtrioType.secondary)
                 Button(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-auth-submit"),
-                    colors = if (stainedRegistration) ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFFEAC5), contentColor = Color(0xFF211922),
-                        disabledContainerColor = Color(0xFF50434B), disabledContentColor = Color(0xFFE5D9D2)
-                    ) else if (registering) ButtonDefaults.buttonColors(
+                    colors = if (styledPanel) panelStyle.primaryColors() else ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF701333), contentColor = Color.White
-                    ) else ButtonDefaults.buttonColors(),
+                    ),
+                    shape = if (registering) ButtonDefaults.shape else panelStyle.ButtonShape,
                     enabled = !busy && ready,
                     onClick = {
                         busy = true
@@ -613,7 +613,7 @@ internal fun OnlineAuthScreen(
                             else -> AuthPage.PARTICIPATION
                         }
                     }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("atrio-auth-toggle"),
-                        colors = if (stainedRegistration) ButtonDefaults.textButtonColors(contentColor = formHeading)
+                        colors = if (styledPanel) ButtonDefaults.textButtonColors(contentColor = formHeading)
                             else ButtonDefaults.textButtonColors()) {
                         Text(if (registering) "Já tenho conta" else "Ainda não tenho conta")
                     }
@@ -630,12 +630,14 @@ internal fun OnlineAuthScreen(
                                 else "Não foi possível solicitar a recuperação agora."
                             }
                         }
-                    }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    }, enabled = !busy, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.textButtonColors(contentColor = formHeading)
+                    ) {
                         Text("Esqueci minha senha")
                     }
                 }
                 if (!registering) Text("Cadastro por e-mail · Discussões compartilhadas · Respeito em primeiro lugar",
-                    fontSize = AtrioType.secondary, color = Muted, lineHeight = AtrioType.secondaryLine, textAlign = TextAlign.Center,
+                    fontSize = AtrioType.secondary, color = formText, lineHeight = AtrioType.secondaryLine, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth())
             }
         }
