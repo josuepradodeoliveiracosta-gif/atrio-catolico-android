@@ -1,7 +1,6 @@
 package br.com.atriocatolico
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,7 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -135,8 +135,34 @@ internal fun dailyLiturgyTeaser(text: String): String {
     return clean.take(end.coerceAtLeast(0)).trimEnd() + " […]"
 }
 
-internal fun dailyLiturgyReadMinutes(form: AnnualLiturgyForm): Int =
-    FeedDepthDraft("", listOfNotNull(form.first.text, form.second?.text).joinToString("\n")).minutes
+internal enum class DailyFeedChapter(val key: String, val label: String) {
+    FIRST("first", "Primeira Leitura"),
+    SECOND("second", "Segunda Leitura"),
+    SAINT("saint", "Santo do Dia"),
+}
+
+internal data class DailyFeedChapterEntry(
+    val kind: DailyFeedChapter,
+    val title: String?,
+    val reference: String? = null,
+    val unavailable: String? = null,
+)
+
+internal fun dailyFeedChapters(form: AnnualLiturgyForm, saintTitle: String?): List<DailyFeedChapterEntry> {
+    fun reading(kind: DailyFeedChapter, value: AnnualLiturgyExcerpt?): DailyFeedChapterEntry = when {
+        value == null -> DailyFeedChapterEntry(kind, null, unavailable = "Não há Segunda Leitura nesta celebração")
+        value.reference.isBlank() || value.text.isBlank() ->
+            DailyFeedChapterEntry(kind, null, unavailable = "${kind.label} indisponível")
+        else -> DailyFeedChapterEntry(kind, dailyLiturgyEditorialTitle(value.reference),
+            dailyLiturgyDisplayReference(value.reference))
+    }
+    return listOf(
+        reading(DailyFeedChapter.FIRST, form.first),
+        reading(DailyFeedChapter.SECOND, form.second),
+        saintTitle?.takeIf { it.isNotBlank() }?.let { DailyFeedChapterEntry(DailyFeedChapter.SAINT, it) }
+            ?: DailyFeedChapterEntry(DailyFeedChapter.SAINT, null, unavailable = "Santo do Dia indisponível"),
+    )
+}
 
 private val editorialFeedDate = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", dailyFeedLocale)
 private fun dailyLiturgyDateLabel(date: LocalDate): String =
@@ -144,10 +170,16 @@ private fun dailyLiturgyDateLabel(date: LocalDate): String =
 
 @Composable
 internal fun DailyLiturgyFeedCard(
-    date: LocalDate, day: AnnualLiturgyDay, form: AnnualLiturgyForm, focus: FocusRequester, onOpen: () -> Unit,
+    date: LocalDate,
+    day: AnnualLiturgyDay,
+    form: AnnualLiturgyForm,
+    saintTitle: String?,
+    focus: (DailyFeedChapter) -> FocusRequester,
+    onOpen: (DailyFeedChapter) -> Unit,
 ) {
+    val chapters = remember(form, saintTitle) { dailyFeedChapters(form, saintTitle) }
     OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-daily-readings-post")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DailyLiturgyBookIcon()
@@ -157,35 +189,43 @@ internal fun DailyLiturgyFeedCard(
                     Text(dailyLiturgyDateLabel(date), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Text("Leituras do dia", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
-            Text(day.celebration, style = MaterialTheme.typography.bodySmall,
+            Text(day.celebration, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
+            Text("Escolha um capítulo para ler.", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            HorizontalDivider()
-            DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = true)
-            form.second?.let { second ->
-                HorizontalDivider()
-                DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = true)
-            }
-            HorizontalDivider()
-            val minutes = remember(form) { dailyLiturgyReadMinutes(form) }
-            val estimate = "cerca de $minutes min"
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stacked = maxWidth < 280.dp || LocalDensity.current.fontScale > 1.3f
-                Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .focusRequester(focus).testTag("atrio-daily-readings-open")) {
-                    if (stacked) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Aprofundar", style = MaterialTheme.typography.labelLarge)
-                            Text(estimate, style = MaterialTheme.typography.labelMedium)
-                        }
-                    } else {
-                        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Aprofundar", style = MaterialTheme.typography.labelLarge)
-                            Text("· $estimate", style = MaterialTheme.typography.labelMedium)
-                        }
+            chapters.forEach { entry ->
+                val kind = entry.kind
+                val row = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .testTag("atrio-daily-chapter-${kind.key}")
+                if (entry.unavailable != null) {
+                    Column(row.padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(kind.label, style = MaterialTheme.typography.labelLarge)
+                        Text(entry.unavailable, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                } else {
+                    Button(
+                        onClick = { onOpen(kind) },
+                        modifier = row.focusRequester(focus(kind)),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFF8DC88), contentColor = Color(0xFF332015),
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(kind.label, style = MaterialTheme.typography.labelLarge)
+                            entry.title?.let {
+                                Text(it, Modifier.testTag("atrio-daily-readings-card-title-${kind.key}"),
+                                    style = MaterialTheme.typography.titleSmall)
+                            }
+                            entry.reference?.let {
+                                Text(it, Modifier.testTag("atrio-daily-readings-card-reference-${kind.key}"),
+                                    style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
+                            modifier = Modifier.padding(start = 8.dp))
+                    }
                 }
             }
         }
@@ -225,14 +265,21 @@ internal fun DailyLiturgyEditorialReading(
 }
 
 @Composable
-internal fun DailyLiturgyFeedPanel(date: LocalDate, day: AnnualLiturgyDay, form: AnnualLiturgyForm, onClose: () -> Unit) {
+internal fun DailyLiturgyFeedPanel(
+    date: LocalDate,
+    day: AnnualLiturgyDay,
+    form: AnnualLiturgyForm,
+    chapter: DailyFeedChapter? = null,
+    onClose: () -> Unit,
+) {
+    if (chapter == DailyFeedChapter.SAINT || (chapter == DailyFeedChapter.SECOND && form.second == null)) return
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val second = form.second
     FeedEditorialTheme {
-        DailyHomePanel("Aprofundar", "atrio-daily-readings-panel", "atrio-daily-readings-close", onClose,
+        DailyHomePanel(chapter?.label ?: "Aprofundar", "atrio-daily-readings-panel", "atrio-daily-readings-close", onClose,
             closeDescription = "Voltar ao post da Liturgia", bottomAligned = true) {
-            if (second != null) {
+            if (second != null && chapter == null) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(list.firstVisibleItemIndex < 2,
@@ -255,12 +302,12 @@ internal fun DailyLiturgyFeedPanel(date: LocalDate, day: AnnualLiturgyDay, form:
                         if (day.forms.size > 1) Text(form.name, style = MaterialTheme.typography.labelMedium)
                     }
                 }
-                item("first") {
+                if (chapter != DailyFeedChapter.SECOND) item("first") {
                     DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = false)
                 }
-                if (second != null) item("second") {
+                if (second != null && chapter != DailyFeedChapter.FIRST) item("second") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HorizontalDivider()
+                        if (chapter == null) HorizontalDivider()
                         DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = false)
                     }
                 }

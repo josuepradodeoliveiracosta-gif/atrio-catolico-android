@@ -2243,6 +2243,38 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithText("Última linha da reflexão.", substring = false).performScrollTo().assertIsDisplayed()
     }
 
+    @Test fun dailyLiturgyChaptersAllowFullWidthTargetsAt320DpAndDoubleFont() {
+        val excerpt = AnnualLiturgyExcerpt("At 6,8–10; 7,54–59", "Texto sintético de teste")
+        val form = AnnualLiturgyForm("p", "Principal", excerpt, excerpt)
+        val day = AnnualLiturgyDay("Celebração sintética", "p", listOf(form))
+        val selection = mutableStateOf<DailyFeedChapter?>(null)
+        compose.setContent {
+            MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                    val focus = androidx.compose.runtime.remember {
+                        DailyFeedChapter.entries.associateWith { androidx.compose.ui.focus.FocusRequester() }
+                    }
+                    LazyColumn(Modifier.width(320.dp).height(400.dp).testTag("liturgia-compacta")) {
+                        item {
+                            DailyLiturgyFeedCard(java.time.LocalDate.of(2026, 12, 25), day, form,
+                                "Santo de nome longo para testar a quebra", focus::getValue) { selection.value = it }
+                        }
+                    }
+                }
+            }
+        }
+        val list = compose.onNodeWithTag("liturgia-compacta")
+        for (kind in DailyFeedChapter.entries) {
+            val tag = "atrio-daily-chapter-${kind.key}"
+            list.performScrollToNode(hasTestTag(tag))
+            compose.onNodeWithTag(tag).assertIsDisplayed().assertHasClickAction()
+                .assertHeightIsAtLeast(48.dp).performTouchInput { click() }
+            compose.runOnIdle { assertEquals(kind, selection.value) }
+        }
+        capture("12-liturgia-320dp-fonte-dupla")
+    }
+
     @Test fun dailyLiturgyPostShowsFullCatalogOncePerForegroundAndCivilDay() {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
@@ -2303,7 +2335,9 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.runOnIdle { showFeed.value = true }
             val feed = compose.onNodeWithTag("atrio-community-feed")
             val post = "atrio-daily-readings-post"
-            val open = "atrio-daily-readings-open"
+            val open = "atrio-daily-chapter-first"
+            val second = "atrio-daily-chapter-second"
+            val saint = "atrio-daily-chapter-saint"
             val panel = "atrio-daily-readings-panel"
             val slotOrPost = hasTestTag("atrio-daily-readings-slot") or hasTestTag(post)
             fun scrollToToday() {
@@ -2312,21 +2346,22 @@ class AtrioNavigationPreviewEmulatorUiTest {
             }
             scrollToToday()
             assertEquals(date.toEpochDay(), await(receipt.get(Source.SERVER)).getLong("epochDay"))
-            assertTrue(dailyLiturgyTeaser(expected.first.text).length <= 152)
             val firstTitle = "Consolai o meu povo"
             val firstCardTitle = "atrio-daily-readings-card-title-first"
-            feed.performScrollToNode(hasTestTag(firstCardTitle))
-            compose.onNodeWithTag(firstCardTitle).assertTextEquals(firstTitle)
-            compose.onNodeWithTag("atrio-daily-readings-card-reference-first")
+            fun chapterRow(tag: String): SemanticsNodeInteraction {
+                feed.performScrollToNode(hasTestTag(tag))
+                return compose.onNodeWithTag(tag).assertIsDisplayed()
+            }
+            val firstButton = chapterRow(open)
+            compose.onNodeWithTag(firstCardTitle, useUnmergedTree = true).assertTextEquals(firstTitle)
+            compose.onNodeWithTag("atrio-daily-readings-card-reference-first", useUnmergedTree = true)
                 .assertTextEquals("Isaías 40,1–5.9–11")
             assertEquals(null, dailyLiturgyEditorialTitle("Abc 0,1"))
             assertEquals("Atos dos Apóstolos 6,8–10; 7,54–59",
                 dailyLiturgyDisplayReference("At 6,8–10; 7,54–59"))
-            feed.performScrollToNode(hasTestTag(open))
-            val depthButton = compose.onNodeWithTag(open)
-            depthButton.assertIsDisplayed().assertTextContains("cerca de ${dailyLiturgyReadMinutes(expected)} min")
-            capture("13-liturgia-feed")
-            depthButton.performClick()
+            capture("13-liturgia-tres-capitulos")
+            val firstBounds = firstButton.fetchSemanticsNode().boundsInRoot
+            firstButton.performTouchInput { click() }
             waitFor(panel)
             val textList = compose.onNodeWithTag("atrio-daily-readings-text-list")
             fun revealReading(key: String) {
@@ -2335,17 +2370,32 @@ class AtrioNavigationPreviewEmulatorUiTest {
             revealReading("first")
             compose.onNodeWithTag("atrio-daily-readings-title-first").assertTextEquals(firstTitle)
             compose.onNodeWithTag("atrio-daily-readings-text-first").assertTextEquals(expected.first.text)
-            compose.onNodeWithTag("atrio-daily-readings-jump-second").performClick()
-            compose.onNodeWithTag("atrio-daily-readings-title-second").assertIsDisplayed()
-            compose.onNodeWithTag("atrio-daily-readings-text-second")
-                .assertTextEquals(requireNotNull(expected.second).text)
-            compose.onNodeWithTag("atrio-daily-readings-jump-first").performClick()
-            compose.onNodeWithTag("atrio-daily-readings-title-first").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-daily-readings-reading-second").assertDoesNotExist()
+            compose.onNodeWithTag("atrio-daily-readings-jump-second").assertDoesNotExist()
             textList.performScrollToNode(hasTestTag("atrio-daily-readings-edition"))
             compose.onNodeWithTag("atrio-daily-readings-edition").assertTextEquals(BPM_LITURGY_EDITION)
-            compose.onNodeWithTag("atrio-daily-readings-close").performClick()
+            compose.onNodeWithTag("atrio-daily-readings-close").performTouchInput { click() }
             compose.onNodeWithTag(panel).assertDoesNotExist()
-            compose.onNodeWithTag(open).assertExists()
+            assertEquals("Fechar leitura não deve deslocar o cartão", firstBounds,
+                firstButton.fetchSemanticsNode().boundsInRoot)
+
+            chapterRow(second).performTouchInput { click() }
+            waitFor(panel)
+            revealReading("second")
+            compose.onNodeWithTag("atrio-daily-readings-text-second")
+                .assertTextEquals(requireNotNull(expected.second).text)
+            compose.onNodeWithTag("atrio-daily-readings-reading-first").assertDoesNotExist()
+            capture("14-liturgia-segunda-leitura")
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            compose.onNodeWithTag(panel).assertDoesNotExist()
+
+            chapterRow(saint).performTouchInput { click() }
+            waitFor("atrio-saint-screen")
+            compose.onNodeWithTag("atrio-saint-date").assertIsDisplayed()
+            compose.onNodeWithTag("atrio-saint-back").performTouchInput { click() }
+            compose.onNodeWithTag("atrio-saint-screen").assertDoesNotExist()
+            assertEquals(date.toEpochDay(), await(receipt.get(Source.SERVER)).getLong("epochDay"))
 
             compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
             compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
@@ -2360,14 +2410,16 @@ class AtrioNavigationPreviewEmulatorUiTest {
             } finally { await(db.enableNetwork()) }
             scrollToToday()
             assertEquals(date.plusDays(1).toEpochDay(), await(receipt.get(Source.SERVER)).getLong("epochDay"))
-            feed.performScrollToNode(hasTestTag(open))
-            compose.onNodeWithTag(open).performClick()
+            chapterRow(second).assertHasNoClickAction()
+            compose.onNodeWithText("Não há Segunda Leitura nesta celebração").assertIsDisplayed()
+            capture("15-liturgia-sem-segunda")
+            chapterRow(open).performTouchInput { click() }
             waitFor(panel)
             revealReading("first")
             compose.onNodeWithTag("atrio-daily-readings-text-first").assertTextEquals(weekday.first.text)
             compose.onNodeWithTag("atrio-daily-readings-reading-second").assertDoesNotExist()
             compose.onNodeWithTag("atrio-daily-readings-jump-second").assertDoesNotExist()
-            capture("14-liturgia-aprofundar")
+            capture("16-liturgia-primeira-leitura")
             compose.onNodeWithTag("atrio-daily-readings-close").performClick()
             compose.runOnIdle { dateState.value = java.time.LocalDate.of(2028, 1, 1) }
             compose.onNodeWithTag(post).assertDoesNotExist()
