@@ -2461,6 +2461,20 @@ class AtrioNavigationPreviewEmulatorUiTest {
             select("home")
             waitFor("atrio-community-feed")
             val feed = compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
+            val searchButton = compose.onNodeWithTag("atrio-top-search")
+            fun showSearch() {
+                feed.performScrollToNode(hasTestTag("atrio-feed-search-field"))
+                compose.onNodeWithTag("atrio-feed-search-field").assertIsDisplayed()
+            }
+            searchButton.performClick()
+            showSearch()
+            select("profile")
+            searchButton.assertIsDisplayed().performClick()
+            waitFor("atrio-community-feed")
+            showSearch()
+            compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("atrio-community-feed")
+            compose.onNodeWithTag("atrio-feed-search-field").assertDoesNotExist()
             feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
             compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
             val feedHeadingBounds = compose.onNodeWithTag("atrio-feed-header", useUnmergedTree = true)

@@ -1,6 +1,7 @@
 package br.com.atriocatolico
 
 import android.content.Context
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -10,7 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollTo
@@ -35,7 +36,7 @@ import org.junit.Test
  * testes autenticados da comunidade oficial têm escopo separado.
  */
 class ThreeBotsAndroidUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private lateinit var prefs: android.content.SharedPreferences
 
     @Before fun reset() {
@@ -430,6 +431,11 @@ class ThreeBotsAndroidUiTest {
         compose.onNodeWithTag("atrio-search-field").performTextInput("Lectio Divina")
         compose.onNodeWithText("Como começar a praticar a Lectio Divina?").assertIsDisplayed()
         compose.onNodeWithTag("atrio-post-1", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag("atrio-search-field").assertDoesNotExist()
+        compose.onNodeWithTag("atrio-home-feed", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("atrio-post-1"))
+        compose.onNodeWithTag("atrio-post-1", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test fun luciaAbreDiscussaoEEnviaRespostaComToques() {
@@ -439,6 +445,11 @@ class ThreeBotsAndroidUiTest {
             .performScrollToNode(hasTestTag("atrio-post-1"))
         compose.onNodeWithTag("atrio-post-1", useUnmergedTree = true).performClick()
         // A entrada de resposta V2 está ancorada fora da lista de rolagem.
+        compose.onNodeWithTag("atrio-open-reply-composer").assertIsDisplayed()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag("atrio-home-feed", useUnmergedTree = true)
+            .performScrollToNode(hasTestTag("atrio-post-1"))
+        compose.onNodeWithTag("atrio-post-1", useUnmergedTree = true).performClick()
         compose.onNodeWithTag("atrio-open-reply-composer").assertIsDisplayed().performClick()
         compose.onNodeWithTag("atrio-reply-submit").assertIsNotEnabled()
         compose.onNodeWithTag("atrio-reply-input")

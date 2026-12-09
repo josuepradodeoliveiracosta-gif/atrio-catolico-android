@@ -276,7 +276,8 @@ internal fun CommunityNewsFeedV2(
 
     val feedDate = LocalLiturgicalDate.current
     val feedEpoch = feedDate.toEpochDay()
-    val readingEligible = dailyReadings != null && !following && !searchOpen && search.isBlank()
+    // The saved query is inactive after closing the search, including for the daily reading card.
+    val readingEligible = dailyReadings != null && !following && !searchOpen
     val readingDay = if (readingEligible) {
         val entry = rememberBrazilCalendarYear(feedDate.year)?.getOrNull(feedDate.dayOfYear - 1)
         rememberAnnualLiturgyDay(feedDate, entry?.primary?.title)
@@ -398,7 +399,7 @@ internal fun CommunityNewsFeedV2(
                             )
                             if (searchOpen) OutlinedTextField(
                                 search, onTextSearch, label = { Text("Buscar no feed") },
-                                singleLine = true, modifier = Modifier.fillMaxWidth(),
+                                singleLine = true, modifier = Modifier.fillMaxWidth().testTag("atrio-feed-search-field"),
                             )
                         }
                     }
