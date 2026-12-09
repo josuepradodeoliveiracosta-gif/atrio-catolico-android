@@ -110,6 +110,15 @@ if [[ "$inbox_focal" == 1 || "$navigation_focal" == 1 ]]; then
   cp qa-parity.generated.rules firestore.rules
   sha256sum firestore.rules
 fi
+if [[ "${ATRIO_QA_LACOS_SPARK:-0}" == 1 ]]; then
+  [[ "$navigation_focal" == 1 && "$qa_apk" == qaGeral &&
+     "${ATRIO_QA_FIREBASE_PROJECT:-}" == demo-atrio-v11 &&
+     "${ATRIO_QA_LACOS_TRIGGER:-0}" != 1 &&
+     "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 ]] ||
+       { echo "Laços Spark: somente o emulador focal sem Functions"; exit 2; }
+  bash ../../firebase/qa-general/lacos-spark/render-rules.sh --parity
+  cp firestore.spark.generated.rules firestore.rules
+fi
 firebase_services=auth,firestore
 firebase_config=()
 firebase_cli=./node_modules/.bin/firebase
@@ -216,6 +225,9 @@ run_suite() {
   esac
   if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_LACOS_TRIGGER:-0}" == 1 ]]; then
     set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioLacosTrigger=true
+  fi
+  if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_LACOS_SPARK:-0}" == 1 ]]; then
+    set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioLacosSpark=true
   fi
   local full="br.com.atriocatolico.$suite"
   echo "QA Android: iniciando $suite (isolado)"

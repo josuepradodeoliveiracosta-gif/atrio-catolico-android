@@ -182,7 +182,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
     }
 
     private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
-        require(updateField == null || updateField in setOf("published", "likeCountsReady"))
+        require(updateField == null || updateField in setOf("published", "likeCountsReady", "sparkLikeWrites"))
         val mask = if (updateField == null) "" else "?updateMask.fieldPaths=$updateField"
         val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$document$mask"
         val conn = URL(endpoint).openConnection() as HttpURLConnection
@@ -1367,6 +1367,15 @@ class AtrioNavigationPreviewEmulatorUiTest {
 
     @Test fun lacosDuasSessoesRecebemContagemDoGatilhoLocal() {
         org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("atrioLacosTrigger") == "true")
+        checkLacosWithTwoClients(spark = false)
+    }
+
+    @Test fun lacosSparkDuasSessoesSemCloudFunctions() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("atrioLacosSpark") == "true")
+        checkLacosWithTwoClients(spark = true)
+    }
+
+    private fun checkLacosWithTwoClients(spark: Boolean) {
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
             !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
         val context = compose.activity.applicationContext
@@ -1397,6 +1406,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
             setFeedEnabled()
             patchEmulatorDocument("app_config/community_feed", """{"likeCountsReady":{"booleanValue":true}}""",
                 updateField = "likeCountsReady")
+            if (spark) patchEmulatorDocument("app_config/community_feed",
+                """{"sparkLikeWrites":{"stringValue":"atomic"}}""", updateField = "sparkLikeWrites")
             patchEmulatorDocument("feed_posts/$postId", """{
                 "authorUid":{"stringValue":"$b"},
                 "destination":{"stringValue":"channel"},"format":{"stringValue":"post"},

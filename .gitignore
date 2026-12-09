@@ -73,3 +73,5 @@ key.properties
 /app/src/qaGeral/google-services.json
 
 /generated-artifacts/
+
+/tests/security/firestore.spark.generated.rules

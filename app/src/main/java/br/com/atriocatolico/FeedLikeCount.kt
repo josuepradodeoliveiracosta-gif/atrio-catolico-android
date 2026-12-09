@@ -38,3 +38,29 @@ internal fun rememberFeedLikeCount(db: FirebaseFirestore, uid: String, postId: S
     }
     return count
 }
+
+
+// Não aceitar o modo Spark por configuração remota em variantes que não são QA Geral.
+@Composable
+internal fun rememberFeedSparkLikeMode(db: FirebaseFirestore, uid: String): String {
+    val qaProject = BuildConfig.ATRIO_QA_GERAL_CELULAR_FUNCTIONAL &&
+        db.app.options.projectId == "atrio-catolico-qa-general"
+    val localPreview = BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+        db.app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089"
+    if (!qaProject && !localPreview) return "off"
+    var mode by remember(db, uid) { mutableStateOf("freeze") }
+    DisposableEffect(db, uid) {
+        val listener = db.document("app_config/community_feed")
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                mode = if (error != null || snapshot == null || snapshot.metadata.isFromCache ||
+                    snapshot.metadata.hasPendingWrites()) "freeze"
+                else when (snapshot.get("sparkLikeWrites")) {
+                    null, "off" -> "off"
+                    "atomic" -> if (snapshot.getBoolean("likeCountsReady") == true) "atomic" else "freeze"
+                    else -> "freeze"
+                }
+            }
+        onDispose { listener.remove() }
+    }
+    return mode
+}

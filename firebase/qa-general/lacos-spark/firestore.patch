@@ -1,0 +1,45 @@
+--- a/firestore.rules
++++ b/firestore.rules
+@@ -1508,0 +1509,21 @@
++    function sparkConfig() {
++      return get(/databases/$(database)/documents/app_config/community_feed).data;
++    }
++    function sparkMode() { return sparkConfig().get('sparkLikeWrites', 'off'); }
++    function sparkAtomic() {
++      return sparkMode() == 'atomic' && sparkConfig().get('likeCountsReady', false) == true;
++    }
++    function sparkMetricPath(postId) {
++      return /databases/$(database)/documents/feed_posts/$(postId)/metrics/engagement;
++    }
++    function sparkActionPath(uid, postId) {
++      return /databases/$(database)/documents/feed_post_actions/$(uid)/items/$(postId);
++    }
++    function didLikeBefore(path) { return exists(path) && get(path).data.get('liked', false) == true; }
++    function didLikeAfter(path) { return getAfter(path).data.get('liked', false) == true; }
++    function sparkCountBefore(p) { return exists(p) ? get(p).data.likeCount : 0; }
++    function sparkCountMatches(oldLiked, newLiked, next, postId) {
++      return oldLiked != newLiked && next is int && next >= 0
++        && next == sparkCountBefore(sparkMetricPath(postId)) + (newLiked ? 1 : -1);
++    }
++
+@@ -1526,2 +1547,10 @@
+-      allow create, update: if maySetFeedPostAction();
+-      allow delete: if ownsFeedPostActions();
++      function likeWriteMatches() {
++        let previous = didLikeBefore(sparkActionPath(uid, postId));
++        let next = request.resource.data.get('liked', false);
++        return previous == next || sparkMode() == 'off' ||
++          (sparkAtomic() && sparkCountMatches(previous, next,
++             getAfter(sparkMetricPath(postId)).data.likeCount, postId));
++      }
++      allow create, update: if maySetFeedPostAction() && likeWriteMatches();
++      allow delete: if ownsFeedPostActions()
++        && (sparkMode() == 'off' || resource.data.get('liked', false) == false);
+@@ -1579 +1608,6 @@
+-        allow list, write: if false;
++        allow create, update: if metricId == 'engagement' && sparkAtomic()
++          && canReadEngagementPost() && getAfter(feedPostPath(postId)).data.published == true
++          && request.resource.data.keys().hasOnly(['likeCount'])
++          && sparkCountMatches(didLikeBefore(sparkActionPath(request.auth.uid, postId)),
++            didLikeAfter(sparkActionPath(request.auth.uid, postId)), request.resource.data.likeCount, postId);
++        allow list, delete: if false;
