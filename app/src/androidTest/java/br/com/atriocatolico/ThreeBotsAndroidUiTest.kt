@@ -1,6 +1,12 @@
 package br.com.atriocatolico
 
 import android.content.Context
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +60,21 @@ class ThreeBotsAndroidUiTest {
         compose.onNodeWithTag("atrio-welcome-name").performTextInput("Clara BOT DE TESTE")
         compose.onNodeWithTag("atrio-welcome-enter").assertIsEnabled().performClick()
         compose.onNodeWithText(", Clara!",substring=true).assertIsDisplayed()
+    }
+
+    @Test fun entradaDaDemonstracaoEmTelaCompactaComFonteDupla() {
+        compose.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                Box(Modifier.size(width = 320.dp, height = 430.dp)) { AtrioDemoApp(prefs) }
+            }
+        }
+        // Antes da correção a coluna não oferece rolagem; o cabeçalho ocupa o espaço do formulário.
+        val name = compose.onNodeWithTag("atrio-welcome-name").performScrollTo().assertIsDisplayed()
+        name.performTextInput("Clara BOT")
+        compose.onNodeWithTag("atrio-welcome-enter").performScrollTo().assertIsDisplayed()
+            .assertIsEnabled().performTouchInput { click() }
+        compose.onNodeWithTag("atrio-home-feed").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-welcome-enter").assertDoesNotExist()
     }
 
     @Test fun miguelNavegaPelasAbasEDescobreForuns() {
