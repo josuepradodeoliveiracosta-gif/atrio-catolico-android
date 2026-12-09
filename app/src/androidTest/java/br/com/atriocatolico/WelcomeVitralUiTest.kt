@@ -84,10 +84,34 @@ class WelcomeVitralUiTest {
                 compose.onAllNodesWithTag("atrio-welcome-season-" + asset, useUnmergedTree = true)
                     .fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
-            compose.onNodeWithTag("atrio-welcome-login").performScrollTo().performClick()
+            compose.onNodeWithTag("atrio-auth-panel-welcome").assertExists()
+            compose.onNodeWithTag("atrio-welcome-create").performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed().performClick()
         }
         compose.runOnIdle { assertEquals(6, creates); assertEquals(6, logins) }
+    }
+
+    @Test fun participationPanelKeepsAllChoicesReachableAtLargeFont() {
+        var choices = 0
+        var backs = 0
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
+                Box(Modifier.width(320.dp).height(440.dp)) {
+                    RegistrationParticipationScreen(onContinue = { choices++ }, onBack = { backs++ })
+                }
+            }
+        }
+        compose.onNodeWithTag("atrio-auth-panel-participation").assertExists()
+        listOf(
+            "Sou católico(a)",
+            "Quero conhecer melhor a fé católica",
+            "Nenhuma das opções se aplica a mim",
+        ).forEach {
+            compose.onNodeWithText(it).performScrollTo().assertIsDisplayed().performClick()
+        }
+        compose.onNodeWithTag("atrio-auth-back").performScrollTo().assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(3, choices); assertEquals(1, backs) }
     }
 
     @Test fun missingAssetKeepsDefaultActions() {
@@ -151,6 +175,7 @@ class WelcomeVitralUiTest {
             compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed()
             captureWelcome(label + "-acoes")
             compose.onNodeWithTag("atrio-welcome-login").assertIsEnabled().performClick()
+            compose.onNodeWithTag("atrio-auth-panel-login").assertExists()
             compose.onNodeWithTag("atrio-auth-email").performScrollTo().assertIsDisplayed()
             // LOGIN não possui RegistrationCompactHeader. Exercitar a tecla Voltar real,
             // sincronizada com a janela de instrumentação, sem comando shell assíncrono.
@@ -160,6 +185,7 @@ class WelcomeVitralUiTest {
             waitForTheme(season)
             compose.onNodeWithTag("atrio-auth-email").assertDoesNotExist()
             compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
+            compose.onNodeWithTag("atrio-auth-panel-participation").assertExists()
             compose.onNodeWithText("Como você quer participar?").assertExists()
             compose.onNodeWithText("Sou católico(a)").performScrollTo().performClick()
             compose.onNodeWithTag("atrio-auth-name").performScrollTo().assertIsDisplayed()

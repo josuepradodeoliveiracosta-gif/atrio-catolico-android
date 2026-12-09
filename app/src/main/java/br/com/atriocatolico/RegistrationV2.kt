@@ -3,6 +3,9 @@ package br.com.atriocatolico
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -40,9 +43,6 @@ internal fun RegistrationWelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit
 internal fun RegistrationWelcomeDefault(onCreate: () -> Unit, onLogin: () -> Unit) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF20171A) else Color(0xFFFAF5ED)
-    val titleColor = if (dark) Color(0xFFFFB2C6) else Color(0xFF701333)
-    val bodyColor = if (dark) Color(0xFFF8E8ED) else Color(0xFF31272A)
-    val outlineColor = if (dark) Color(0xFFE8BA62) else Color(0xFFA57926)
     BoxWithConstraints(
         Modifier.fillMaxSize().background(background).testTag("atrio-signup-welcome"),
         contentAlignment = Alignment.TopCenter
@@ -59,31 +59,56 @@ internal fun RegistrationWelcomeDefault(onCreate: () -> Unit, onLogin: () -> Uni
                 contentDescription = null,
                 modifier = Modifier.height(glassHeight).fillMaxWidth().testTag("atrio-welcome-vitral")
             )
-            Text(
-                "Átrio Católico", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-                color = titleColor, textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge
-            )
-            Text(
-                "Boas-vindas!", color = titleColor, fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall
-            )
-            Text(
-                "Aprenda mais sobre a fé católica, converse com respeito e viva a comunhão em comunidade.",
-                color = bodyColor, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge
-            )
-            Button(
-                onClick = onCreate, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .testTag("atrio-welcome-create"),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF701333), contentColor = Color.White),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("Criar conta") }
-            OutlinedButton(
-                onClick = onLogin, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .testTag("atrio-welcome-login"),
-                border = BorderStroke(1.dp, outlineColor),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("Entrar", color = titleColor) }
+            WelcomeEntryPanel(onCreate, onLogin)
         }
+    }
+}
+
+@Composable
+internal fun WelcomeEntryPanel(
+    onCreate: () -> Unit,
+    onLogin: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val createInteraction = remember { MutableInteractionSource() }
+    val loginInteraction = remember { MutableInteractionSource() }
+    val createPressed by createInteraction.collectIsPressedAsState()
+    val createFocused by createInteraction.collectIsFocusedAsState()
+    val loginPressed by loginInteraction.collectIsPressedAsState()
+    val loginFocused by loginInteraction.collectIsFocusedAsState()
+    val style = AuthEntryPanelStyle
+    AuthEntryPanel("atrio-auth-panel-welcome", modifier) {
+        AuthEntryPanelTitle("Átrio Católico")
+        Text(
+            "Boas-vindas!", color = style.Heading, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall
+        )
+        Text(
+            "Aprenda mais sobre a fé católica, converse com respeito e viva a comunhão em comunidade.",
+            color = style.Body, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge
+        )
+        Button(
+            onClick = onCreate,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-welcome-create"),
+            interactionSource = createInteraction,
+            colors = style.primaryColors(createPressed),
+            border = if (createFocused) BorderStroke(3.dp, style.Surface) else null,
+            shape = style.ButtonShape,
+        ) { Text("Criar conta", textAlign = TextAlign.Center) }
+        OutlinedButton(
+            onClick = onLogin,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("atrio-welcome-login"),
+            interactionSource = loginInteraction,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (loginPressed) style.Pressed else Color.Transparent,
+                contentColor = if (loginPressed) style.Surface else style.Heading
+            ),
+            border = BorderStroke(
+                if (loginFocused) 3.dp else 1.dp,
+                if (loginPressed) style.Surface else style.Outline,
+            ),
+            shape = style.ButtonShape,
+        ) { Text("Entrar", textAlign = TextAlign.Center) }
     }
 }
 
@@ -138,25 +163,20 @@ internal fun RegistrationParticipationScreen(onContinue: () -> Unit, onBack: () 
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         RegistrationCompactHeader(titleColor, outlineColor, onBack)
-        Text(
-            "Como você quer participar?",
-            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
-            color = titleColor, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineSmall
-        )
-        for (label in listOf(
-            "Sou católico(a)",
-            "Quero conhecer melhor a fé católica",
-            "Nenhuma das opções se aplica a mim"
-        )) {
-            Button(
-                onClick = onContinue,
-                modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF701333), contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text(label, textAlign = TextAlign.Center) }
+        AuthEntryPanel("atrio-auth-panel-participation", Modifier.widthIn(max = 440.dp)) {
+            AuthEntryPanelTitle("Como você quer participar?")
+            for (label in listOf(
+                "Sou católico(a)",
+                "Quero conhecer melhor a fé católica",
+                "Nenhuma das opções se aplica a mim"
+            )) {
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    colors = AuthEntryPanelStyle.primaryColors(),
+                    shape = AuthEntryPanelStyle.ButtonShape,
+                ) { Text(label, textAlign = TextAlign.Center) }
+            }
         }
     }
 }

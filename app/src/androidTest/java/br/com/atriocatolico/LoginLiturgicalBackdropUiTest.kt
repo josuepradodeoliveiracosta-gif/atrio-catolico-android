@@ -85,6 +85,7 @@ class LoginLiturgicalBackdropUiTest {
             }
         }
         compose.onNodeWithTag("atrio-login-backdrop").assertIsDisplayed()
+        compose.onNodeWithTag("atrio-auth-panel-login").assertExists()
         compose.onNodeWithTag("atrio-auth-email").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("atrio-auth-password").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("atrio-auth-submit").performScrollTo().assertIsNotEnabled()
