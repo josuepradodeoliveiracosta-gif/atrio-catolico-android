@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Button
@@ -207,6 +208,8 @@ internal fun DailyLiturgyFeedCard(
                     Button(
                         onClick = { onOpen(kind) },
                         modifier = row.focusRequester(focus(kind)),
+                        // A cápsula padrão recorta as letras dos cantos com fonte ampliada.
+                        shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFF8DC88), contentColor = Color(0xFF332015),
                         ),
