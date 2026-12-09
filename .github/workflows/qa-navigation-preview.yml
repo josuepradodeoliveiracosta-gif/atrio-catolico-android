@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   navigation:
-    if: github.event.pull_request.head.repo.full_name == github.repository && ((github.base_ref == 'main' && (github.head_ref == 'qa/navegacao-publicacao-preview' || github.head_ref == 'integracao/navegacao-qa-celular' || github.head_ref == 'integracao/feed-v2-qa-celular' || github.head_ref == 'integracao/chat-v2-marco1' || github.head_ref == 'feature/inicio-liturgico-compacto' || github.head_ref == 'integracao/chat-v2-marco2' || github.head_ref == 'integracao/chat-v2-marco3' || github.head_ref == 'feature/loja-qa-vitrine' || github.head_ref == 'feature/abertura-aurora-capela' || github.head_ref == 'feature/inicio-feed-controles' || github.head_ref == 'feature/chat-inbox-visual' || github.head_ref == 'feature/loja-vitrine-visual' || github.head_ref == 'feature/canais-seguindo-visual' || (github.head_ref == 'feat/mural-perguntas-qa' || github.head_ref == 'feat/mural-abas-editoriais') || (github.head_ref == 'feat/feed-conversa-editorial' || github.head_ref == 'feat/feed-liturgia-editorial' || github.head_ref == 'feat/atalho-liturgia-editorial' || github.head_ref == 'feat/lacos-editorial-20261208') || github.head_ref == 'feat/santo-do-dia' || github.head_ref == 'feat/santo-do-dia-vitrais' || github.head_ref == 'feat/liturgia-do-dia' || github.head_ref == 'feat/liturgia-referencias' || github.head_ref == 'feat/inicio-paineis-diarios' || github.head_ref == 'feat/inicio-sem-baloes' || github.head_ref == 'feat/inicio-atalhos-balanco-diario' || (github.head_ref == 'feat/inicio-feed-editorial' || github.head_ref == 'feat/feed-aprofundar' || github.head_ref == 'feat/leituras-anuais-2026-2027' || github.head_ref == 'feat/post-liturgia-diaria'))) || (github.base_ref == 'feat/liturgia-do-dia' && github.head_ref == 'feat/liturgia-referencias') || (github.base_ref == 'feat/inicio-feed-editorial' && github.head_ref == 'feat/feed-aprofundar') || (github.base_ref == 'feat/feed-aprofundar' && github.head_ref == 'feat/post-liturgia-diaria'))
+    if: github.event.pull_request.head.repo.full_name == github.repository && ((github.base_ref == 'main' && (github.head_ref == 'qa/navegacao-publicacao-preview' || github.head_ref == 'integracao/navegacao-qa-celular' || github.head_ref == 'integracao/feed-v2-qa-celular' || github.head_ref == 'integracao/chat-v2-marco1' || github.head_ref == 'feature/inicio-liturgico-compacto' || github.head_ref == 'integracao/chat-v2-marco2' || github.head_ref == 'integracao/chat-v2-marco3' || github.head_ref == 'feature/loja-qa-vitrine' || github.head_ref == 'feature/abertura-aurora-capela' || github.head_ref == 'feature/inicio-feed-controles' || github.head_ref == 'feature/chat-inbox-visual' || github.head_ref == 'feature/loja-vitrine-visual' || github.head_ref == 'feature/canais-seguindo-visual' || (github.head_ref == 'feat/mural-perguntas-qa' || github.head_ref == 'feat/mural-abas-editoriais') || (github.head_ref == 'feat/feed-conversa-editorial' || github.head_ref == 'feat/feed-liturgia-editorial' || github.head_ref == 'feat/atalho-liturgia-editorial' || github.head_ref == 'feat/lacos-editorial-20261208' || github.head_ref == 'feat/qa-lacos-spark') || github.head_ref == 'feat/santo-do-dia' || github.head_ref == 'feat/santo-do-dia-vitrais' || github.head_ref == 'feat/liturgia-do-dia' || github.head_ref == 'feat/liturgia-referencias' || github.head_ref == 'feat/inicio-paineis-diarios' || github.head_ref == 'feat/inicio-sem-baloes' || github.head_ref == 'feat/inicio-atalhos-balanco-diario' || (github.head_ref == 'feat/inicio-feed-editorial' || github.head_ref == 'feat/feed-aprofundar' || github.head_ref == 'feat/leituras-anuais-2026-2027' || github.head_ref == 'feat/post-liturgia-diaria'))) || (github.base_ref == 'feat/liturgia-do-dia' && github.head_ref == 'feat/liturgia-referencias') || (github.base_ref == 'feat/inicio-feed-editorial' && github.head_ref == 'feat/feed-aprofundar') || (github.base_ref == 'feat/feed-aprofundar' && github.head_ref == 'feat/post-liturgia-diaria'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -26,6 +26,7 @@ jobs:
       # A leitura offline usa conta verificada no Auth Emulator; nenhuma política real é alterada.
       ATRIO_QA_SUITE: AtrioNavigationPreviewEmulatorUiTest
       ATRIO_QA_LACOS_TRIGGER: ${{ github.head_ref == 'feat/lacos-editorial-20261208' && '1' || '0' }}
+      ATRIO_QA_LACOS_SPARK: ${{ github.head_ref == 'feat/qa-lacos-spark' && '1' || '0' }}
       ATRIO_QA_STARTUP_VIDEO: ${{ github.head_ref == 'feature/abertura-aurora-capela' && '1' || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -73,6 +74,14 @@ jobs:
           if [[ "$GITHUB_HEAD_REF" == "feat/post-liturgia-diaria" || "$GITHUB_HEAD_REF" == "feat/lacos-editorial-20261208" ]]; then suite="$suite && node daily-liturgy-feed.test.mjs"; fi
           if [[ "$GITHUB_HEAD_REF" == "feat/lacos-editorial-20261208" ]]; then suite="$suite && node feed-like-count.test.mjs"; fi
           npx --no-install firebase emulators:exec --only firestore --project demo-atrio-v11 "$suite"
+      - name: Verificar regras e votos do Spark sem Functions
+        if: github.head_ref == 'feat/qa-lacos-spark'
+        working-directory: tests/security
+        run: |
+          node --test ../../firebase/qa-general/lacos-spark/backfill.test.cjs
+          bash ../../firebase/qa-general/lacos-spark/render-rules.sh --parity
+          cp firestore.spark.generated.rules firestore.rules
+          npx --no-install firebase emulators:exec --only firestore --project demo-atrio-v11 "node feed-spark-count.test.mjs"
       - name: Habilitar Android Emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

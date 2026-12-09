@@ -5,12 +5,14 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 
 internal data class FeedPostFlags(val liked: Boolean = false, val saved: Boolean = false)
 internal enum class FeedPostAction(val field: String) { Like("liked"), Save("saved") }
@@ -19,6 +21,7 @@ internal enum class FeedPostAction(val field: String) { Like("liked"), Save("sav
 internal class FeedPostActions(
     private val db: FirebaseFirestore,
     private val uid: String,
+    private val sparkMode: () -> String,
 ) {
     private val items = db.collection("feed_post_actions").document(uid).collection("items")
     private var ready by mutableStateOf(emptySet<String>())
@@ -66,27 +69,60 @@ internal class FeedPostActions(
             FeedPostAction.Like -> !flags.liked
             FeedPostAction.Save -> !flags.saved
         }
+        val mode = if (action == FeedPostAction.Like) sparkMode() else "off"
+        if (mode != "off" && mode != "atomic") {
+            feedback = "Curtidas temporariamente indisponíveis. Tente novamente em instantes."
+            return
+        }
         pending = pending + id
         feedback = null
-        items.document(id).set(mapOf(action.field to next, "updatedAt" to FieldValue.serverTimestamp()),
-            SetOptions.merge()).addOnSuccessListener {
-                // A confirmação do servidor evita contagem/estado especulativos.
-                val current = known[id] ?: flags
-                known = known + (id to when (action) {
-                    FeedPostAction.Like -> current.copy(liked = next)
-                    FeedPostAction.Save -> current.copy(saved = next)
-                })
-                pending = pending - id
-            }.addOnFailureListener {
-                pending = pending - id
-                feedback = "Não foi possível atualizar a publicação. Tente novamente."
-            }
+        val item = items.document(id)
+        fun complete() {
+            val current = known[id] ?: flags
+            known = known + (id to when (action) {
+                FeedPostAction.Like -> current.copy(liked = next)
+                FeedPostAction.Save -> current.copy(saved = next)
+            })
+            pending = pending - id
+        }
+        fun fail() {
+            pending = pending - id
+            feedback = "Não foi possível atualizar a publicação. Tente novamente."
+        }
+        val changes = mapOf(action.field to next, "updatedAt" to FieldValue.serverTimestamp())
+        if (mode == "off") {
+            item.set(changes, SetOptions.merge()).addOnSuccessListener { complete() }
+                .addOnFailureListener { fail() }
+        } else {
+            // Preserva a intenção do toque sem repetir o incremento após uma reconexão.
+            // As regras exigem a mesma transição no voto e no total, no mesmo lote.
+            item.get(Source.SERVER).addOnSuccessListener { snapshot ->
+                if (snapshot.metadata.hasPendingWrites() || sparkMode() != "atomic") {
+                    fail()
+                } else if ((snapshot.getBoolean("liked") == true) == next) {
+                    complete()
+                } else {
+                    val metric = db.document("feed_posts/$id/metrics/engagement")
+                    db.batch().set(item, changes, SetOptions.merge())
+                        .set(metric, mapOf("likeCount" to FieldValue.increment(if (next) 1L else -1L)), SetOptions.merge())
+                        .commit().addOnSuccessListener { complete() }.addOnFailureListener {
+                            // Duas sessões da mesma conta podem atingir a mesma intenção.
+                            item.get(Source.SERVER).addOnSuccessListener { current ->
+                                if (!current.metadata.hasPendingWrites() &&
+                                    (current.getBoolean("liked") == true) == next) complete() else fail()
+                            }.addOnFailureListener { fail() }
+                        }
+                }
+            }.addOnFailureListener { fail() }
+        }
     }
 }
 
 @Composable
 internal fun rememberFeedPostActions(db: FirebaseFirestore, uid: String, ids: Set<String>): FeedPostActions {
-    val actions = remember(db, uid) { FeedPostActions(db, uid) }
+    val mode = rememberFeedSparkLikeMode(db, uid)
+    val latestMode = rememberUpdatedState(mode)
+    val actions = remember(db, uid) { FeedPostActions(db, uid) { latestMode.value } }
     DisposableEffect(actions, ids) {
         val remove = actions.listen(ids)
         onDispose { remove() }
