@@ -35,6 +35,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
@@ -64,11 +66,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -352,6 +357,9 @@ internal fun AtrioDemoApp(prefs: SharedPreferences) {
 @Composable
 private fun WelcomeScreen(onEnter: (String) -> Unit) {
     var nickname by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val dismissKeyboard = { focus.clearFocus(); keyboard?.hide(); Unit }
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Wine).statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
@@ -384,9 +392,11 @@ private fun WelcomeScreen(onEnter: (String) -> Unit) {
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(nickname, { if (it.length <= 35) nickname = it },
                         modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-name"),
-                        label = { Text("Seu nome") }, singleLine = true)
+                        label = { Text("Seu nome") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { dismissKeyboard() }))
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { onEnter(nickname) }, enabled = nickname.trim().length >= 2,
+                    Button(onClick = { dismissKeyboard(); onEnter(nickname) }, enabled = nickname.trim().length >= 2,
                         modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-enter"), shape = RoundedCornerShape(12.dp)) { Text("Entrar na comunidade  →") }
                     Spacer(Modifier.height(5.dp))
                     Text("Demonstração local · Sem cadastro real", fontSize = 10.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
