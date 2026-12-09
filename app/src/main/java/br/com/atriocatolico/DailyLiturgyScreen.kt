@@ -115,9 +115,9 @@ internal fun DailyLiturgyDialog(
                             Text("Referências ainda não disponíveis para esta data no Átrio.",
                                 Modifier.testTag("atrio-liturgy-readings-unavailable"))
                         } else {
-                            LiturgyReference("Primeira leitura", references.first, "first")
+                            LiturgyReference(DailyFeedChapter.FIRST.label, references.first, "first")
                             LiturgyReference("Salmo", references.psalm, "psalm")
-                            references.second?.let { LiturgyReference("Segunda leitura", it, "second") }
+                            references.second?.let { LiturgyReference(DailyFeedChapter.SECOND.label, it, "second") }
                             LiturgyReference("Evangelho", references.gospel, "gospel")
                             TextButton(onClick = {
                                 linkFailed = try { uri.openUri(references.source); false }
@@ -213,18 +213,18 @@ internal fun AnnualLiturgyReadingText(form: AnnualLiturgyForm, tagPrefix: String
     if (second != null) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistChip(onClick = { scope.launch { firstHeading.bringIntoView() } },
-                label = { Text("Primeira leitura") },
+                label = { Text(DailyFeedChapter.FIRST.label) },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("$tagPrefix-jump-first"))
             AssistChip(onClick = { scope.launch { secondHeading.bringIntoView() } },
-                label = { Text("Segunda leitura") },
+                label = { Text(DailyFeedChapter.SECOND.label) },
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("$tagPrefix-jump-second"))
         }
     }
-    DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = false, prefix = tagPrefix,
+    DailyLiturgyEditorialReading(form.first, "first", DailyFeedChapter.FIRST.label, teaser = false, prefix = tagPrefix,
         headingModifier = Modifier.bringIntoViewRequester(firstHeading))
     if (second != null) {
         HorizontalDivider()
-        DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = false, prefix = tagPrefix,
+        DailyLiturgyEditorialReading(second, "second", DailyFeedChapter.SECOND.label, teaser = false, prefix = tagPrefix,
             headingModifier = Modifier.bringIntoViewRequester(secondHeading))
     }
     Text(BPM_LITURGY_EDITION, Modifier.testTag("$tagPrefix-edition"),

@@ -47,9 +47,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.AccountBalance
@@ -412,70 +410,18 @@ internal fun AtrioTopBar(
     unreadCount: Int = 0, detailsTitle: String = "Discussão", profileMode: Boolean = false,
     onProfileSettings: (() -> Unit)? = null
 ) {
-    val wineHeader = profileMode && !details
-    val textTint = if (wineHeader) MaterialTheme.colorScheme.onPrimary else Wine
-    Surface(color = if (wineHeader) Wine else Paper, modifier = Modifier.statusBarsPadding()) {
-        Column {
-            Row(Modifier.fillMaxWidth().heightIn(min = if (wineHeader) 82.dp else 68.dp)
-                .padding(horizontal = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (details) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "Voltar", tint = Wine)
-                    }
-                    Text(detailsTitle, fontSize = 23.sp, fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif, color = Wine)
-                } else {
-                    Box(Modifier.size(if (wineHeader) 46.dp else 39.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (wineHeader) Gold else Wine),
-                        contentAlignment = Alignment.Center) {
-                        Text("✝", fontSize = 25.sp, fontFamily = FontFamily.Serif,
-                            color = if (wineHeader) Color(0xFF641F32) else MaterialTheme.colorScheme.onPrimary)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    if (wineHeader) {
-                        Column {
-                            Text("Átrio", fontSize = 28.sp, fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-                            Text("CATÓLICO", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 2.sp, fontSize = 10.sp)
-                        }
-                    } else Text("Átrio", fontSize = 26.sp, fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold, color = Wine)
-                }
-                Spacer(Modifier.weight(1f))
-                if (profileMode && !details) onProfileSettings?.let { openSettings ->
-                    IconButton(
-                        onClick = openSettings,
-                        modifier = Modifier.testTag("atrio-profile-settings")
-                    ) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Configurações do perfil",
-                            tint = textTint)
-                    }
-                }
-                IconButton(onClick = onSearch, modifier = Modifier.testTag("atrio-top-search")) {
-                    Icon(Icons.Outlined.Search, contentDescription = "Buscar", tint = textTint)
-                }
-                IconButton(onClick = onNotification, modifier = Modifier.testTag("atrio-top-notifications")) {
-                    BadgedBox(badge = {
-                        if (unreadCount > 0) Badge {
-                            Text(if (unreadCount > 99) "99+" else unreadCount.toString())
-                        }
-                    }) {
-                        Icon(Icons.Outlined.NotificationsNone, contentDescription = "Notificações",
-                            tint = textTint)
-                    }
-                }
-            }
-            if (wineHeader) HorizontalDivider(color = Gold, thickness = 2.dp)
-        }
-    }
+    AtrioAppHeader(
+        unread = unreadCount, onSearch = onSearch, onNotifications = onNotification,
+        title = if (details) detailsTitle else null,
+        onBack = onBack.takeIf { details },
+        onSettings = onProfileSettings.takeIf { profileMode && !details },
+    )
 }
 
 @Composable
 internal fun AtrioBottomBar(selected: Tab, onSelect: (Tab) -> Unit, forumRetired: Boolean = false) {
     val reduceMotion = AtrioMotion.reduced()
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+    AtrioShellNavigationBar {
         Tab.entries.filterNot { forumRetired && it in listOf(Tab.COMMUNITIES, Tab.SAVED) }.forEach { tab ->
             val opacity by animateFloatAsState(
                 targetValue = if (selected == tab) 1f else 0.8f,
@@ -493,11 +439,7 @@ internal fun AtrioBottomBar(selected: Tab, onSelect: (Tab) -> Unit, forumRetired
                 selected = selected == tab, onClick = { onSelect(tab) },
                 modifier = Modifier.testTag("atrio-tab-${tab.name.lowercase()}"),
                 icon = { Icon(icon, contentDescription = null, modifier = Modifier.graphicsLayer { alpha = opacity }) }, label = { Text(tab.label, fontSize = AtrioType.compact) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = if (tab == Tab.PROFILE) MaterialTheme.colorScheme.onPrimary else Wine,
-                    selectedTextColor = Wine,
-                    indicatorColor = if (tab == Tab.PROFILE) Wine else WineSoft
-                )
+                colors = atrioNavigationItemColors()
             )
         }
     }

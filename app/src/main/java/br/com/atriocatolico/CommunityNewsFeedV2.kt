@@ -368,9 +368,9 @@ internal fun CommunityNewsFeedV2(
         try { requester.requestFocus() } catch (_: IllegalStateException) { }
         returnToDaily = null
     }
-    FeedEditorialTheme {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-            FeedEditorialTopBar(unreadNotifications, onSearchToggle, onNotifications, onPublish)
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        FeedEditorialTopBar(unreadNotifications, onSearchToggle, onNotifications, onPublish)
+        FeedEditorialTheme {
             PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
                 LazyColumn(
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("atrio-community-feed"),
@@ -497,7 +497,7 @@ internal fun CommunityNewsFeedV2(
                     }
                     state.status?.let { status ->
                         item {
-                            FeedVisualState(status, onAction = {
+                            FeedVisualState(status, onRetry = refresh, onAction = {
                                 following = false
                                 resetFiltersPage()
                             })

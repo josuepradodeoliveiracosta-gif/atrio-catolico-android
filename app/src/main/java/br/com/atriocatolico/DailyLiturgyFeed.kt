@@ -287,11 +287,11 @@ internal fun DailyLiturgyFeedPanel(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(list.firstVisibleItemIndex < 2,
                         onClick = { scope.launch { list.scrollToItem(1) } },
-                        label = { Text("Primeira leitura") },
+                        label = { Text(DailyFeedChapter.FIRST.label) },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("atrio-daily-readings-jump-first"))
                     FilterChip(list.firstVisibleItemIndex >= 2,
                         onClick = { scope.launch { list.scrollToItem(2) } },
-                        label = { Text("Segunda leitura") },
+                        label = { Text(DailyFeedChapter.SECOND.label) },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("atrio-daily-readings-jump-second"))
                 }
             }
@@ -306,12 +306,12 @@ internal fun DailyLiturgyFeedPanel(
                     }
                 }
                 if (chapter != DailyFeedChapter.SECOND) item("first") {
-                    DailyLiturgyEditorialReading(form.first, "first", "Primeira leitura", teaser = false)
+                    DailyLiturgyEditorialReading(form.first, "first", DailyFeedChapter.FIRST.label, teaser = false)
                 }
                 if (second != null && chapter != DailyFeedChapter.FIRST) item("second") {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (chapter == null) HorizontalDivider()
-                        DailyLiturgyEditorialReading(second, "second", "Segunda leitura", teaser = false)
+                        DailyLiturgyEditorialReading(second, "second", DailyFeedChapter.SECOND.label, teaser = false)
                     }
                 }
                 item("edition") {

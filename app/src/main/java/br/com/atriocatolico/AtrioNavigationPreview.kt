@@ -82,7 +82,7 @@ internal fun AtrioNavigationPreviewBar(
     enabled: Boolean = true,
     onSelect: (AtrioNavigationDestination) -> Unit,
 ) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+    AtrioShellNavigationBar {
         destinations.forEach { destination ->
             val icon = when (destination) {
                 AtrioNavigationDestination.HOME -> Icons.Outlined.Home
@@ -98,9 +98,7 @@ internal fun AtrioNavigationPreviewBar(
                 modifier = Modifier.testTag("atrio-navigation-" + destination.name.lowercase()),
                 icon = { Icon(icon, contentDescription = null) },
                 label = { Text(destination.label, fontSize = AtrioType.compact) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Wine, selectedTextColor = Wine, indicatorColor = WineSoft
-                )
+                colors = atrioNavigationItemColors()
             )
         }
     }
@@ -287,13 +285,7 @@ internal fun ChannelsFollowingMessage(state: ChannelsLoadState, onRetry: () -> U
             Text("No Início, toque no nome do canal em uma publicação para conhecê-lo.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        ChannelsLoadState.Error -> Column {
-            Text("Não foi possível carregar os canais seguidos.",
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = AtrioDimensions.TouchTarget)) {
-                Text("Tentar novamente")
-            }
-        }
+        ChannelsLoadState.Error -> AtrioLoadError("Não foi possível carregar os canais seguidos.", onRetry)
         ChannelsLoadState.Ready -> Unit
     }
 }

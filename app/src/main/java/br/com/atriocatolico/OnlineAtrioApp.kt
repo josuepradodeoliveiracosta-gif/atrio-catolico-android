@@ -1688,15 +1688,12 @@ private fun OnlineCommunity(
         )
     }, bottomBar = {
         if (navigationPreview) {
-            val previewBar: @Composable () -> Unit = {
-                AtrioNavigationPreviewBar(
-                    destinations = availableNavigation,
-                    selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
-                    enabled = !previewNavigationLocked(),
-                    onSelect = ::selectNavigation
-                )
-            }
-            if (editorialHome) FeedEditorialTheme(content = previewBar) else previewBar()
+            AtrioNavigationPreviewBar(
+                destinations = availableNavigation,
+                selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
+                enabled = !previewNavigationLocked(),
+                onSelect = ::selectNavigation
+            )
         } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
     }) { inset ->
         Box(Modifier.padding(inset)) {
