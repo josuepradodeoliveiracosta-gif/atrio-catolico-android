@@ -101,11 +101,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -accel on -camera-back none
           script: |
-            if [ "$ATRIO_QA_SYSTEM_TRANSITIONS" = 1 ]; then
-              adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural
-              test "$(adb shell cmd overlay lookup android android:integer/config_navBarInteractionMode | tr -d '\r')" = 2
-            fi
+            bash -e -c 'if [ "$ATRIO_QA_SYSTEM_TRANSITIONS" = 1 ]; then adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural; test "$(adb shell cmd overlay lookup android android:integer/config_navBarInteractionMode | tr -d "\r")" = 2; fi'
             bash scripts/run-qa-navigation-preview.sh
+            bash -e -c 'if [ "$ATRIO_QA_SYSTEM_TRANSITIONS" = 1 ]; then adb logcat -d -s AtrioQaNavigation:I "*:S" > qa-android-suite-results/system-transitions.log; grep -F "SYSTEM_TRANSITIONS_OK" qa-android-suite-results/system-transitions.log; fi'
             bash -e -c 'case "$GITHUB_HEAD_REF" in feat/post-liturgia-diaria|feat/leituras-anuais-2026-2027) gradle :app:connectedQaGeralAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.atriocatolico.AnnualLiturgyCatalogTest --daemon --stacktrace ;; esac'
             bash -e -c 'if [ "$ATRIO_QA_STARTUP_VIDEO" = 1 ]; then gradle :app:connectedQaGeralAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=br.com.atriocatolico.StartupVideoGateUiTest --daemon --stacktrace; fi'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
