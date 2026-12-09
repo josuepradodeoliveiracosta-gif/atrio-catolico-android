@@ -23,3 +23,5 @@ Base revisada: `10a7163bc4f2d6dd3fb23303fd6ee8cc2a757f17`. Escopo: caminhos de e
 A correção limita o Voltar da busca à tela-base, preserva a prioridade dos destinos aninhados e ignora a consulta enquanto fechada. Não muda permissões, filtragem de quem pode ler dados nem a navegação de áreas não afetadas.
 
 O CI da PR deve provar os cenários acima na medida em que cada suíte é executada. Não confundir cobertura automatizada com homologação física. Gestos preditivos, retomada em aparelhos reais e integrações externas com configuração restrita exigem validação separada; não use contas reais para completar a matriz.
+
+O cenário de sistema optativo em `qa/transicoes-sistema-android` usa Android 35: apaga e reacende a tela do emulador, verifica que a busca continua aberta e realiza um gesto pela borda para fechá-la sem sair do Início. Não mede a animação preditiva nem simula um aparelho com senha. A suíte de avisos usa sinal sintético e toque na notificação em ambiente isolado; não testa a entrega real do FCM.

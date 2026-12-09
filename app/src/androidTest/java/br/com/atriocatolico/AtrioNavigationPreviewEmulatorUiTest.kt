@@ -2382,6 +2382,45 @@ class AtrioNavigationPreviewEmulatorUiTest {
         }
     }
 
+    private fun exerciseSearchThroughSystemTransitions(context: Context) {
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank() &&
+            Build.HARDWARE in setOf("ranchu", "goldfish") && Build.VERSION.SDK_INT >= 35)
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val power = requireNotNull(context.getSystemService(android.os.PowerManager::class.java))
+        val keyguard = requireNotNull(context.getSystemService(android.app.KeyguardManager::class.java))
+        check(!keyguard.isDeviceSecure) { "O emulador de QA não deve exigir credenciais de desbloqueio" }
+        fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+            automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+        fun awaitState(predicate: () -> Boolean) {
+            val deadline = android.os.SystemClock.elapsedRealtime() + 10_000
+            while (!predicate() && android.os.SystemClock.elapsedRealtime() < deadline) {
+                android.os.SystemClock.sleep(100)
+            }
+            assertTrue("A transição de tela do emulador não ocorreu", predicate())
+        }
+
+        try {
+            shell("input keyevent KEYCODE_SLEEP")
+            awaitState { !power.isInteractive }
+        } finally {
+            shell("input keyevent KEYCODE_WAKEUP")
+            awaitState { power.isInteractive }
+            shell("wm dismiss-keyguard")
+            awaitState { !keyguard.isKeyguardLocked }
+        }
+        waitFor("atrio-feed-search-field")
+        compose.onNodeWithTag("atrio-feed-search-field").assertIsDisplayed()
+        val bounds = compose.activity.windowManager.maximumWindowMetrics.bounds
+        val y = bounds.centerY()
+        shell("input swipe 1 $y ${bounds.width() / 3} $y 350")
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("atrio-feed-search-field").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true).assertIsDisplayed()
+        android.util.Log.i("AtrioQaNavigation", "SYSTEM_TRANSITIONS_OK: screen-off/on and edge back")
+    }
+
     @Test fun fiveTabsAndPublishReturnWithDraftInLocalQa() {
         assertEquals("br.com.atriocatolico.qageral", BuildConfig.APPLICATION_ID)
         check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
@@ -2475,6 +2514,11 @@ class AtrioNavigationPreviewEmulatorUiTest {
             compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
             waitFor("atrio-community-feed")
             compose.onNodeWithTag("atrio-feed-search-field").assertDoesNotExist()
+            if (InstrumentationRegistry.getArguments().getString("atrioSystemTransitions") == "true") {
+                searchButton.performClick()
+                showSearch()
+                exerciseSearchThroughSystemTransitions(context)
+            }
             feed.performScrollToNode(hasTestTag("atrio-feed-mural"))
             compose.onNodeWithTag("atrio-feed-mural").assertIsDisplayed()
             val feedHeadingBounds = compose.onNodeWithTag("atrio-feed-header", useUnmergedTree = true)
