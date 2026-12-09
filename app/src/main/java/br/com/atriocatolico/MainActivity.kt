@@ -11,6 +11,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.pm.PackageInfoCompat
@@ -261,6 +262,9 @@ internal fun AtrioDemoApp(prefs: SharedPreferences) {
                 prefs.edit().putString("name", name).apply()
             }
         } else {
+            BackHandler(enabled = detailId != null || (tab == Tab.HOME && searchOpen)) {
+                if (detailId != null) detailId = null else searchOpen = false
+            }
             Scaffold(
                 containerColor = Paper,
                 topBar = {
@@ -594,8 +598,10 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
         QaShopScreen(showCatalogBack = true, onClose = { shopOpen = false })
         return
     }
+    val activeSearch = search.takeIf { searchOpen }.orEmpty()
     val shown = posts.filter { (filter == "Todos" || it.category == filter) &&
-        (search.isBlank() || listOf(it.title, it.body, it.category, it.author).any { s -> s.contains(search, ignoreCase = true) }) }
+        (activeSearch.isBlank() || listOf(it.title, it.body, it.category, it.author)
+            .any { value -> value.contains(activeSearch, ignoreCase = true) }) }
     val showWelcome by welcomePreference(welcomeUid)
     LazyColumn(Modifier.fillMaxSize().testTag("atrio-home-feed"), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (showWelcome) item(key = "liturgical-welcome") { LiturgicalWelcome(name) }
@@ -642,7 +648,7 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
                 }
                 loadError -> EmptyState("⚠️", "Não foi possível carregar as discussões",
                     "Confira sua conexão e tente novamente.", "Tentar novamente", onRetry)
-                search.isNotBlank() -> EmptyState("🔎", "Nenhum resultado encontrado",
+                activeSearch.isNotBlank() -> EmptyState("🔎", "Nenhum resultado encontrado",
                     "Tente outros termos ou limpe a busca.", "Limpar busca", { onSearch("") })
                 filter != "Todos" -> EmptyState("🕊️", "Ainda não há discussões nesta categoria.",
                     "Seja o primeiro a iniciar uma conversa.", "Criar publicação", onCreate)
