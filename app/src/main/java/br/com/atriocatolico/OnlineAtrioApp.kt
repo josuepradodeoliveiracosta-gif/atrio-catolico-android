@@ -1596,6 +1596,12 @@ private fun OnlineCommunity(
                 }
             }
     }
+    val homeSurfaceVisible = tab == Tab.HOME && !showConversations &&
+        publicProfileTarget == null && detailId == null && !noticesOpen &&
+        !noticeBadgesOpen && !guardiaoAppealsOpen && activeExtraDestination == null &&
+        !profileSettingsMenuOpen
+    val homeSearchVisible = homeSurfaceVisible && searchOpen
+
     fun closeNoticeDestination() {
         if (previewNavigationLocked()) return
         if (feedNoticePost != null) {
@@ -1630,6 +1636,8 @@ private fun OnlineCommunity(
             publishSuccessVisible = false
         }
     }
+    // Child destinations (post details, dialogs, etc.) register later and keep Back priority.
+    BackHandler(enabled = homeSearchVisible && !previewNavigationLocked()) { searchOpen = false }
     BackHandler(enabled = profileSettingsMenuOpen) { profileSettingsMenuOpen = false }
     BackHandler(enabled = showConversations || publicProfileTarget != null || detailId != null ||
         noticesOpen || noticeBadgesOpen || guardiaoAppealsOpen ||
@@ -1645,7 +1653,12 @@ private fun OnlineCommunity(
         !showConversations && publicProfileTarget == null && detailId == null &&
         !noticesOpen && !noticeBadgesOpen && !guardiaoAppealsOpen && activeExtraDestination == null
     val searchFromTop: () -> Unit = {
-        if (!previewNavigationLocked()) { val open = !searchOpen; navigate(Tab.HOME); searchOpen = open }
+        if (!previewNavigationLocked()) {
+            // From an overlay or another tab, always show the search on Home.
+            val open = !homeSearchVisible
+            navigate(Tab.HOME)
+            searchOpen = open
+        }
     }
     val noticesFromTop: () -> Unit = notification@{
         if (previewNavigationLocked()) return@notification
@@ -1675,15 +1688,12 @@ private fun OnlineCommunity(
         )
     }, bottomBar = {
         if (navigationPreview) {
-            val previewBar: @Composable () -> Unit = {
-                AtrioNavigationPreviewBar(
-                    destinations = availableNavigation,
-                    selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
-                    enabled = !previewNavigationLocked(),
-                    onSelect = ::selectNavigation
-                )
-            }
-            if (editorialHome) FeedEditorialTheme(content = previewBar) else previewBar()
+            AtrioNavigationPreviewBar(
+                destinations = availableNavigation,
+                selected = atrioSelectedDestination(showConversations, activeExtraDestination, tab == Tab.PROFILE),
+                enabled = !previewNavigationLocked(),
+                onSelect = ::selectNavigation
+            )
         } else if (!showConversations) AtrioBottomBar(selected = tab, onSelect = ::navigate, forumRetired = forumRetired)
     }) { inset ->
         Box(Modifier.padding(inset)) {

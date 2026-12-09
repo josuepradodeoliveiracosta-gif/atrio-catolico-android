@@ -11,6 +11,7 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.core.content.pm.PackageInfoCompat
@@ -34,6 +35,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Add
@@ -44,9 +47,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.AccountBalance
@@ -63,11 +64,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -261,6 +265,9 @@ internal fun AtrioDemoApp(prefs: SharedPreferences) {
                 prefs.edit().putString("name", name).apply()
             }
         } else {
+            BackHandler(enabled = detailId != null || (tab == Tab.HOME && searchOpen)) {
+                if (detailId != null) detailId = null else searchOpen = false
+            }
             Scaffold(
                 containerColor = Paper,
                 topBar = {
@@ -347,40 +354,51 @@ internal fun AtrioDemoApp(prefs: SharedPreferences) {
 
 @Composable
 private fun WelcomeScreen(onEnter: (String) -> Unit) {
-    var nickname by remember { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().background(Wine)
-            .statusBarsPadding().padding(horizontal = 26.dp, vertical = 40.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+    var nickname by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val dismissKeyboard = { focus.clearFocus(); keyboard?.hide(); Unit }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Wine).statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
-        Column {
-            Box(Modifier.size(65.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-                Text("✝", fontSize = 40.sp, color = Gold, fontFamily = FontFamily.Serif)
+        val viewportHeight = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewportHeight)
+                .padding(horizontal = 26.dp, vertical = 40.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Box(Modifier.size(65.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                    Text("✝", fontSize = 40.sp, color = Gold, fontFamily = FontFamily.Serif)
+                }
+                Spacer(Modifier.height(36.dp))
+                Text("BEM-VINDO AO ÁTRIO CATÓLICO", color = MaterialTheme.colorScheme.onPrimary, fontSize = AtrioType.compact, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(14.dp))
+                Text("Uma comunidade.\nUma só fé.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 39.sp, lineHeight = 45.sp, fontFamily = FontFamily.Serif)
+                Spacer(Modifier.height(20.dp))
+                Text("Converse sobre a fé católica, encontre novos amigos e aprofunde seus conhecimentos.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp, lineHeight = 24.sp)
+                Spacer(Modifier.height(28.dp))
+                Text("“Onde dois ou três estiverem reunidos em meu nome, aí estou eu no meio deles.”\n— Mateus 18,20",
+                    color = MaterialTheme.colorScheme.onPrimary, fontFamily = FontFamily.Serif, lineHeight = 24.sp)
             }
-            Spacer(Modifier.height(36.dp))
-            Text("BEM-VINDO AO ÁTRIO CATÓLICO", color = MaterialTheme.colorScheme.onPrimary, fontSize = AtrioType.compact, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Spacer(Modifier.height(14.dp))
-            Text("Uma comunidade.\nUma só fé.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 39.sp, lineHeight = 45.sp, fontFamily = FontFamily.Serif)
-            Spacer(Modifier.height(20.dp))
-            Text("Converse sobre a fé católica, encontre novos amigos e aprofunde seus conhecimentos.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp, lineHeight = 24.sp)
-            Spacer(Modifier.height(28.dp))
-            Text("“Onde dois ou três estiverem reunidos em meu nome, aí estou eu no meio deles.”\n— Mateus 18,20",
-                color = MaterialTheme.colorScheme.onPrimary, fontFamily = FontFamily.Serif, lineHeight = 24.sp)
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = Paper), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.padding(20.dp)) {
-                Text("Vamos começar?", fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text("Escolha um nome para a demonstração. Não é necessário criar conta.", fontSize = AtrioType.secondary, color = Muted, lineHeight = AtrioType.secondaryLine)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(nickname, { if (it.length <= 35) nickname = it },
-                    modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-name"),
-                    label = { Text("Seu nome") }, singleLine = true)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = { onEnter(nickname) }, enabled = nickname.trim().length >= 2,
-                    modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-enter"), shape = RoundedCornerShape(12.dp)) { Text("Entrar na comunidade  →") }
-                Spacer(Modifier.height(5.dp))
-                Text("Demonstração local · Sem cadastro real", fontSize = 10.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(24.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Paper), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("Vamos começar?", fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(7.dp))
+                    Text("Escolha um nome para a demonstração. Não é necessário criar conta.", fontSize = AtrioType.secondary, color = Muted, lineHeight = AtrioType.secondaryLine)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(nickname, { if (it.length <= 35) nickname = it },
+                        modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-name"),
+                        label = { Text("Seu nome") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { dismissKeyboard() }))
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { dismissKeyboard(); onEnter(nickname) }, enabled = nickname.trim().length >= 2,
+                        modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-enter"), shape = RoundedCornerShape(12.dp)) { Text("Entrar na comunidade  →") }
+                    Spacer(Modifier.height(5.dp))
+                    Text("Demonstração local · Sem cadastro real", fontSize = 10.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -392,70 +410,18 @@ internal fun AtrioTopBar(
     unreadCount: Int = 0, detailsTitle: String = "Discussão", profileMode: Boolean = false,
     onProfileSettings: (() -> Unit)? = null
 ) {
-    val wineHeader = profileMode && !details
-    val textTint = if (wineHeader) MaterialTheme.colorScheme.onPrimary else Wine
-    Surface(color = if (wineHeader) Wine else Paper, modifier = Modifier.statusBarsPadding()) {
-        Column {
-            Row(Modifier.fillMaxWidth().heightIn(min = if (wineHeader) 82.dp else 68.dp)
-                .padding(horizontal = 17.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (details) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Outlined.ArrowBack, contentDescription = "Voltar", tint = Wine)
-                    }
-                    Text(detailsTitle, fontSize = 23.sp, fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Serif, color = Wine)
-                } else {
-                    Box(Modifier.size(if (wineHeader) 46.dp else 39.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (wineHeader) Gold else Wine),
-                        contentAlignment = Alignment.Center) {
-                        Text("✝", fontSize = 25.sp, fontFamily = FontFamily.Serif,
-                            color = if (wineHeader) Color(0xFF641F32) else MaterialTheme.colorScheme.onPrimary)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    if (wineHeader) {
-                        Column {
-                            Text("Átrio", fontSize = 28.sp, fontFamily = FontFamily.Serif,
-                                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
-                            Text("CATÓLICO", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 2.sp, fontSize = 10.sp)
-                        }
-                    } else Text("Átrio", fontSize = 26.sp, fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold, color = Wine)
-                }
-                Spacer(Modifier.weight(1f))
-                if (profileMode && !details) onProfileSettings?.let { openSettings ->
-                    IconButton(
-                        onClick = openSettings,
-                        modifier = Modifier.testTag("atrio-profile-settings")
-                    ) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Configurações do perfil",
-                            tint = textTint)
-                    }
-                }
-                IconButton(onClick = onSearch, modifier = Modifier.testTag("atrio-top-search")) {
-                    Icon(Icons.Outlined.Search, contentDescription = "Buscar", tint = textTint)
-                }
-                IconButton(onClick = onNotification, modifier = Modifier.testTag("atrio-top-notifications")) {
-                    BadgedBox(badge = {
-                        if (unreadCount > 0) Badge {
-                            Text(if (unreadCount > 99) "99+" else unreadCount.toString())
-                        }
-                    }) {
-                        Icon(Icons.Outlined.NotificationsNone, contentDescription = "Notificações",
-                            tint = textTint)
-                    }
-                }
-            }
-            if (wineHeader) HorizontalDivider(color = Gold, thickness = 2.dp)
-        }
-    }
+    AtrioAppHeader(
+        unread = unreadCount, onSearch = onSearch, onNotifications = onNotification,
+        title = if (details) detailsTitle else null,
+        onBack = onBack.takeIf { details },
+        onSettings = onProfileSettings.takeIf { profileMode && !details },
+    )
 }
 
 @Composable
 internal fun AtrioBottomBar(selected: Tab, onSelect: (Tab) -> Unit, forumRetired: Boolean = false) {
     val reduceMotion = AtrioMotion.reduced()
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+    AtrioShellNavigationBar {
         Tab.entries.filterNot { forumRetired && it in listOf(Tab.COMMUNITIES, Tab.SAVED) }.forEach { tab ->
             val opacity by animateFloatAsState(
                 targetValue = if (selected == tab) 1f else 0.8f,
@@ -473,11 +439,7 @@ internal fun AtrioBottomBar(selected: Tab, onSelect: (Tab) -> Unit, forumRetired
                 selected = selected == tab, onClick = { onSelect(tab) },
                 modifier = Modifier.testTag("atrio-tab-${tab.name.lowercase()}"),
                 icon = { Icon(icon, contentDescription = null, modifier = Modifier.graphicsLayer { alpha = opacity }) }, label = { Text(tab.label, fontSize = AtrioType.compact) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = if (tab == Tab.PROFILE) MaterialTheme.colorScheme.onPrimary else Wine,
-                    selectedTextColor = Wine,
-                    indicatorColor = if (tab == Tab.PROFILE) Wine else WineSoft
-                )
+                colors = atrioNavigationItemColors()
             )
         }
     }
@@ -594,8 +556,10 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
         QaShopScreen(showCatalogBack = true, onClose = { shopOpen = false })
         return
     }
+    val activeSearch = search.takeIf { searchOpen }.orEmpty()
     val shown = posts.filter { (filter == "Todos" || it.category == filter) &&
-        (search.isBlank() || listOf(it.title, it.body, it.category, it.author).any { s -> s.contains(search, ignoreCase = true) }) }
+        (activeSearch.isBlank() || listOf(it.title, it.body, it.category, it.author)
+            .any { value -> value.contains(activeSearch, ignoreCase = true) }) }
     val showWelcome by welcomePreference(welcomeUid)
     LazyColumn(Modifier.fillMaxSize().testTag("atrio-home-feed"), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (showWelcome) item(key = "liturgical-welcome") { LiturgicalWelcome(name) }
@@ -642,7 +606,7 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
                 }
                 loadError -> EmptyState("⚠️", "Não foi possível carregar as discussões",
                     "Confira sua conexão e tente novamente.", "Tentar novamente", onRetry)
-                search.isNotBlank() -> EmptyState("🔎", "Nenhum resultado encontrado",
+                activeSearch.isNotBlank() -> EmptyState("🔎", "Nenhum resultado encontrado",
                     "Tente outros termos ou limpe a busca.", "Limpar busca", { onSearch("") })
                 filter != "Todos" -> EmptyState("🕊️", "Ainda não há discussões nesta categoria.",
                     "Seja o primeiro a iniciar uma conversa.", "Criar publicação", onCreate)

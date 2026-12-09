@@ -16,12 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -110,9 +108,10 @@ internal fun QuestionsMuralScreen(
     val matching = state.posts.filter { filter.includes(counts[it.id]) }
     val countsPending = filter != MuralFilter.RECENT && state.posts.any { !counts.containsKey(it.id) }
     val countsFailed = state.posts.any { counts.containsKey(it.id) && counts[it.id] == null }
-    PullToRefreshBox(isRefreshing = refreshing, onRefresh = {
+    val refresh: () -> Unit = {
         if (!refreshing && !loading) { refreshing = true; retry++ }
-    }, modifier = Modifier.fillMaxSize()) {
+    }
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag("atrio-mural"), state = reading,
             contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "header") { MuralHeading("Mural de perguntas", back) }
@@ -147,14 +146,20 @@ internal fun QuestionsMuralScreen(
                     }
                 }
             }
+            val error = when {
+                state.status == FeedVisualStatus.ERROR -> "Não foi possível carregar todas as perguntas."
+                !loading && !countsPending && matching.isEmpty() && countsFailed ->
+                    "Não foi possível conferir todas as respostas."
+                else -> null
+            }
             val status = when {
-                state.status == FeedVisualStatus.ERROR -> "Não foi possível carregar todas as perguntas. Puxe para baixo para tentar novamente."
+                error != null -> null
                 countsPending || loading -> "Carregando perguntas…"
-                matching.isEmpty() && countsFailed -> "Não foi possível conferir todas as respostas. Puxe para baixo para tentar novamente."
                 matching.isEmpty() && state.canLoadMore -> "Nenhuma pergunta neste filtro nas páginas carregadas."
                 matching.isEmpty() -> "Nenhuma pergunta neste filtro."
                 else -> null
             }
+            if (error != null) item(key = "error") { AtrioLoadError(error, refresh) }
             if (status != null) item(key = "status") {
                 Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -169,12 +174,7 @@ internal fun QuestionsMuralScreen(
 
 @Composable
 private fun MuralHeading(title: String, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
-        }
-        Text(title, style = MaterialTheme.typography.headlineSmall)
-    }
+    AtrioAppHeader(unread = 0, title = title, onBack = onBack, applyStatusBarInsets = false)
 }
 
 @Composable

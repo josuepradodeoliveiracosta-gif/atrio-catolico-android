@@ -254,7 +254,7 @@ internal fun FeedDepthDialog(
                 }
                 current == FeedDepthRead.Retry -> {
                     Text("Não foi possível carregar o aprofundamento.", Modifier.testTag("atrio-depth-retry").semantics { liveRegion = LiveRegionMode.Polite })
-                    Button({ attempt++ }) { Text("Tentar novamente") }
+                    AtrioRetryButton(onRetry = { attempt++ })
                 }
                 current == FeedDepthRead.Loading -> Text("Carregando aprofundamento…",
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite })

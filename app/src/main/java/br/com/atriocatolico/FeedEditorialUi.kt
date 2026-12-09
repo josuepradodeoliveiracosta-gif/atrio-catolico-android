@@ -1,7 +1,6 @@
 package br.com.atriocatolico
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,17 +9,13 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -28,8 +23,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -68,56 +61,12 @@ internal fun FeedEditorialTheme(content: @Composable () -> Unit) {
 @Composable
 internal fun FeedEditorialTopBar(
     unread: Int, onSearch: () -> Unit, onNotifications: () -> Unit, onPublish: () -> Unit,
-) = FeedEditorialTheme {
-    Surface(color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.fillMaxWidth().testTag("atrio-editorial-top")) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            val stacked = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.3f
-            val publish: @Composable () -> Unit = {
-                Button(onClick = onPublish,
-                    modifier = (if (stacked) Modifier.fillMaxWidth() else Modifier)
-                        .heightIn(min = 48.dp).testTag("atrio-home-publish"),
-                    shape = RoundedCornerShape(12.dp)) { Text("Publicar") }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    val ink = MaterialTheme.colorScheme.primary
-                    Canvas(Modifier.size(24.dp)) {
-                        val edge = Path().apply {
-                            moveTo(size.width * .14f, size.height * .9f)
-                            lineTo(size.width * .14f, size.height * .5f)
-                            quadraticBezierTo(size.width * .14f, size.height * .23f, size.width * .5f, size.height * .08f)
-                            quadraticBezierTo(size.width * .86f, size.height * .23f, size.width * .86f, size.height * .5f)
-                            lineTo(size.width * .86f, size.height * .9f)
-                            close()
-                        }
-                        drawPath(edge, ink, style = Stroke(width = 1.5.dp.toPx()))
-                        drawLine(ink, Offset(size.width * .5f, size.height * .32f),
-                            Offset(size.width * .5f, size.height * .73f), 1.5.dp.toPx())
-                        drawLine(ink, Offset(size.width * .33f, size.height * .48f),
-                            Offset(size.width * .67f, size.height * .48f), 1.5.dp.toPx())
-                    }
-                    Text("Átrio", Modifier.weight(1f).padding(start = 6.dp),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold))
-                    IconButton(onClick = onSearch, modifier = Modifier.size(48.dp).testTag("atrio-top-search")) {
-                        Icon(Icons.Outlined.Search, contentDescription = "Buscar")
-                    }
-                    IconButton(onClick = onNotifications,
-                        modifier = Modifier.size(48.dp).testTag("atrio-top-notifications").semantics {
-                            if (unread > 0) stateDescription = "$unread avisos não lidos"
-                        }) {
-                        BadgedBox(badge = { if (unread > 0) Badge() }) {
-                            Icon(Icons.Outlined.NotificationsNone, contentDescription = "Notificações")
-                        }
-                    }
-                    if (!stacked) publish()
-                }
-                if (stacked) publish()
-            }
-        }
-    }
-}
+    applyStatusBarInsets: Boolean = false,
+) = AtrioAppHeader(
+    unread = unread, onSearch = onSearch, onNotifications = onNotifications, onPublish = onPublish,
+    modifier = Modifier.testTag("atrio-editorial-top"),
+    applyStatusBarInsets = applyStatusBarInsets,
+)
 
 @Composable
 internal fun FeedEditorialShortcut(
