@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.tasks.Tasks
@@ -116,11 +117,26 @@ class ThreeBotsOnlineEmulatorTest {
         return uid
     }
 
-    private fun enter(email: String, expectedName: String, expectedUid: String) {
+    private fun enter(email: String, expectedName: String, expectedUid: String, rejectWrongPassword: Boolean = false) {
         awaitScreen("Entrar na comunidade")
         compose.onNodeWithTag("atrio-auth-email").performTextInput(email)
-        compose.onNodeWithTag("atrio-auth-password").performTextInput("QaEmulator2026!")
+        val password = compose.onNodeWithTag("atrio-auth-password")
         val submit = compose.onNodeWithTag("atrio-auth-submit")
+        if (rejectWrongPassword) {
+            password.performTextInput("SenhaErradaQA2026!")
+            submit.performScrollTo().assertIsEnabled().performClick()
+            compose.waitUntil(30_000) {
+                auth.currentUser != null || compose.onAllNodesWithTag("atrio-auth-error")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals("Senha errada não deve iniciar uma sessão", null, auth.currentUser)
+            compose.onNodeWithTag("atrio-auth-error").performScrollTo()
+                .assertIsDisplayed().assertTextContains("Não foi possível entrar", substring = true)
+            compose.onNodeWithTag("atrio-auth-email").assertExists()
+            compose.onNodeWithTag("atrio-welcome-login").assertDoesNotExist()
+            password.performScrollTo().performTextClearance()
+        }
+        password.performTextInput("QaEmulator2026!")
         fun awaitLoginOutcome() {
             compose.waitUntil(30_000) {
                 auth.currentUser != null ||
@@ -182,7 +198,7 @@ class ThreeBotsOnlineEmulatorTest {
         compose.setContent { OnlineAtrioApp(compose.activity, onQaReplyBatch = { batchState.set(it) }) }
 
         // Clara entra pelo formulário real do Átrio e publica tocando na tela.
-        enter(claraEmail, "Clara", expectedClaraUid)
+        enter(claraEmail, "Clara", expectedClaraUid, rejectWrongPassword = true)
         val claraId=requireNotNull(auth.currentUser?.uid)
         // Controle: comprova que a mesma conta pode gravar um POST válido
         // diretamente nas regras Firestore do laboratório. Se falhar, a

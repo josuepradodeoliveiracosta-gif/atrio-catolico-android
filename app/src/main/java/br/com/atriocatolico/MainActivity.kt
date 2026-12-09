@@ -351,40 +351,46 @@ internal fun AtrioDemoApp(prefs: SharedPreferences) {
 
 @Composable
 private fun WelcomeScreen(onEnter: (String) -> Unit) {
-    var nickname by remember { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().background(Wine)
-            .statusBarsPadding().padding(horizontal = 26.dp, vertical = 40.dp),
-        verticalArrangement = Arrangement.SpaceBetween
+    var nickname by rememberSaveable { mutableStateOf("") }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Wine).statusBarsPadding().navigationBarsPadding().imePadding()
     ) {
-        Column {
-            Box(Modifier.size(65.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-                Text("✝", fontSize = 40.sp, color = Gold, fontFamily = FontFamily.Serif)
+        val viewportHeight = maxHeight
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewportHeight)
+                .padding(horizontal = 26.dp, vertical = 40.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Box(Modifier.size(65.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                    Text("✝", fontSize = 40.sp, color = Gold, fontFamily = FontFamily.Serif)
+                }
+                Spacer(Modifier.height(36.dp))
+                Text("BEM-VINDO AO ÁTRIO CATÓLICO", color = MaterialTheme.colorScheme.onPrimary, fontSize = AtrioType.compact, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.height(14.dp))
+                Text("Uma comunidade.\nUma só fé.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 39.sp, lineHeight = 45.sp, fontFamily = FontFamily.Serif)
+                Spacer(Modifier.height(20.dp))
+                Text("Converse sobre a fé católica, encontre novos amigos e aprofunde seus conhecimentos.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp, lineHeight = 24.sp)
+                Spacer(Modifier.height(28.dp))
+                Text("“Onde dois ou três estiverem reunidos em meu nome, aí estou eu no meio deles.”\n— Mateus 18,20",
+                    color = MaterialTheme.colorScheme.onPrimary, fontFamily = FontFamily.Serif, lineHeight = 24.sp)
             }
-            Spacer(Modifier.height(36.dp))
-            Text("BEM-VINDO AO ÁTRIO CATÓLICO", color = MaterialTheme.colorScheme.onPrimary, fontSize = AtrioType.compact, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Spacer(Modifier.height(14.dp))
-            Text("Uma comunidade.\nUma só fé.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 39.sp, lineHeight = 45.sp, fontFamily = FontFamily.Serif)
-            Spacer(Modifier.height(20.dp))
-            Text("Converse sobre a fé católica, encontre novos amigos e aprofunde seus conhecimentos.", color = MaterialTheme.colorScheme.onPrimary, fontSize = 15.sp, lineHeight = 24.sp)
-            Spacer(Modifier.height(28.dp))
-            Text("“Onde dois ou três estiverem reunidos em meu nome, aí estou eu no meio deles.”\n— Mateus 18,20",
-                color = MaterialTheme.colorScheme.onPrimary, fontFamily = FontFamily.Serif, lineHeight = 24.sp)
-        }
-        Card(colors = CardDefaults.cardColors(containerColor = Paper), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.padding(20.dp)) {
-                Text("Vamos começar?", fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(7.dp))
-                Text("Escolha um nome para a demonstração. Não é necessário criar conta.", fontSize = AtrioType.secondary, color = Muted, lineHeight = AtrioType.secondaryLine)
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(nickname, { if (it.length <= 35) nickname = it },
-                    modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-name"),
-                    label = { Text("Seu nome") }, singleLine = true)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = { onEnter(nickname) }, enabled = nickname.trim().length >= 2,
-                    modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-enter"), shape = RoundedCornerShape(12.dp)) { Text("Entrar na comunidade  →") }
-                Spacer(Modifier.height(5.dp))
-                Text("Demonstração local · Sem cadastro real", fontSize = 10.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(24.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Paper), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(20.dp)) {
+                    Text("Vamos começar?", fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(7.dp))
+                    Text("Escolha um nome para a demonstração. Não é necessário criar conta.", fontSize = AtrioType.secondary, color = Muted, lineHeight = AtrioType.secondaryLine)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(nickname, { if (it.length <= 35) nickname = it },
+                        modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-name"),
+                        label = { Text("Seu nome") }, singleLine = true)
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = { onEnter(nickname) }, enabled = nickname.trim().length >= 2,
+                        modifier = Modifier.fillMaxWidth().testTag("atrio-welcome-enter"), shape = RoundedCornerShape(12.dp)) { Text("Entrar na comunidade  →") }
+                    Spacer(Modifier.height(5.dp))
+                    Text("Demonstração local · Sem cadastro real", fontSize = 10.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                }
             }
         }
     }
