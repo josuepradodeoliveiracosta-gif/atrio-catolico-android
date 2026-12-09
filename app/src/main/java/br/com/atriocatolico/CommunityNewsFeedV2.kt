@@ -300,9 +300,18 @@ internal fun CommunityNewsFeedV2(
                 maxOf(slot.offset, layout.viewportStartOffset) >= (slot.size + 1) / 2
         }
     }
-    var readingPanel by remember(uid, feedDate, sessionGeneration, dailyReadings) { mutableStateOf(false) }
-    val readingFocus = remember(uid, feedDate) { FocusRequester() }
-    var restoreReadingFocus by remember(uid, feedDate, sessionGeneration) { mutableStateOf(false) }
+    val formId = readingPost?.second?.id
+    var readingChapter by remember(uid, feedDate, formId, sessionGeneration, dailyReadings) {
+        mutableStateOf<DailyFeedChapter?>(null)
+    }
+    val readingFocus = remember(uid, feedDate) { DailyFeedChapter.entries.associateWith { FocusRequester() } }
+    var restoreReadingFocus by remember(uid, feedDate, sessionGeneration) {
+        mutableStateOf<DailyFeedChapter?>(null)
+    }
+    val saintContent = rememberSaintHomeContent()
+    val saintTitle = saintContent.highlight?.title ?: saintContent.day?.primary?.title
+    val inputMode = LocalInputModeManager.current
+    var chapterOpenedWithKeyboard by remember(uid, feedDate, formId, sessionGeneration) { mutableStateOf(false) }
     val canClaimReading = offerReadingSlot && visibleReadingSlot && inForeground &&
         dailyReader == null && depthPost == null
     LaunchedEffect(receipt, feedEpoch, sessionGeneration, canClaimReading) {
@@ -313,25 +322,27 @@ internal fun CommunityNewsFeedV2(
             }
         }
     }
-    if (readingPanel && readingPost != null) {
+    val chapter = readingChapter
+    if (chapter != null && readingPost != null && dailyReader == null && depthPost == null) {
         val (day, form) = readingPost
-        FeedEditorialTheme {
-            DailyLiturgyFeedPanel(feedDate, day, form) {
-                readingPanel = false
-                restoreReadingFocus = true
-            }
+        val closeChapter: () -> Unit = {
+            restoreReadingFocus = chapter.takeIf { chapterOpenedWithKeyboard }
+            chapterOpenedWithKeyboard = false
+            readingChapter = null
+        }
+        if (chapter == DailyFeedChapter.SAINT) {
+            SaintOfDayDialog(saintContent, onClose = closeChapter)
+        } else {
+            DailyLiturgyFeedPanel(feedDate, day, form, chapter, onClose = closeChapter)
         }
     }
     LaunchedEffect(restoreReadingFocus) {
-        if (restoreReadingFocus) {
-            repeat(2) { withFrameNanos { } }
-            try { readingFocus.requestFocus() } catch (_: IllegalStateException) { }
-            restoreReadingFocus = false
-        }
+        val target = restoreReadingFocus ?: return@LaunchedEffect
+        repeat(2) { withFrameNanos { } }
+        try { readingFocus.getValue(target).requestFocus() } catch (_: IllegalStateException) { }
+        restoreReadingFocus = null
     }
 
-    val saintContent = rememberSaintHomeContent()
-    val inputMode = LocalInputModeManager.current
     var restoreDailyKeyboardFocus by rememberSaveable(uid) { mutableStateOf(false) }
     val openDaily = { reader: DailyHomeReader ->
         restoreDailyKeyboardFocus = inputMode.inputMode == InputMode.Keyboard
@@ -407,7 +418,12 @@ internal fun CommunityNewsFeedV2(
                         if (readingPost != null) {
                             val (day, form) = readingPost
                             Column {
-                                DailyLiturgyFeedCard(feedDate, day, form, readingFocus) { readingPanel = true }
+                                DailyLiturgyFeedCard(feedDate, day, form, saintTitle, readingFocus::getValue) { target ->
+                                    if (readingChapter == null && dailyReader == null && depthPost == null) {
+                                        chapterOpenedWithKeyboard = inputMode.inputMode == InputMode.Keyboard
+                                        readingChapter = target
+                                    }
+                                }
                                 TextButton(onClick = { toggleLiturgySave(feedDate) }) {
                                     Text(if (feedDate in savedLiturgy) "Remover dos Salvos" else "Salvar liturgia")
                                 }
