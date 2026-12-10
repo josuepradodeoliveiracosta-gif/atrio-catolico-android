@@ -1,5 +1,7 @@
 package br.com.atriocatolico
 
+import android.content.Context
+
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.autofill.ContentType
@@ -241,7 +244,8 @@ internal fun OnlineAuthScreen(
     onRegistrationCreated: (String) -> Unit = {},
     onVerificationSent: (String, Boolean) -> Unit = { _, _ -> },
     onRegistrationFailed: () -> Unit = {},
-    showWelcomeInIsolatedQa: Boolean = false
+    showWelcomeInIsolatedQa: Boolean = false,
+    welcomeVitralLoader: (Context, WelcomeVitralSpec, Int, Int) -> ImageBitmap? = ::decodeWelcomeVitral,
 ) {
     val isIsolatedQa = BuildConfig.DEBUG &&
         com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-atrio-v11"
@@ -249,6 +253,7 @@ internal fun OnlineAuthScreen(
     var page by rememberSaveable {
         mutableStateOf(if (startAtLogin) AuthPage.LOGIN else AuthPage.WELCOME)
     }
+    val welcomeFrames = remember { WelcomeVitralSession() }
     val registering = page == AuthPage.REGISTER
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -293,7 +298,9 @@ internal fun OnlineAuthScreen(
         AuthPage.WELCOME -> {
             RegistrationWelcomeScreen(
                 onCreate = { page = AuthPage.PARTICIPATION },
-                onLogin = { page = AuthPage.LOGIN }
+                onLogin = { page = AuthPage.LOGIN },
+                session = welcomeFrames,
+                loader = welcomeVitralLoader,
             )
             return
         }

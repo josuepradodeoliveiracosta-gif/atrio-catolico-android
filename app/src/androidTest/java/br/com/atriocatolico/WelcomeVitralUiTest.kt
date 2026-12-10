@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
@@ -36,6 +37,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicInteger
 
 class WelcomeVitralUiTest {
     @get:Rule val compose = createComposeRule()
@@ -145,11 +147,16 @@ class WelcomeVitralUiTest {
             "2026-11-28" to Season.ORDINARY, "2027-02-10" to Season.LENT,
             "2027-03-26" to Season.TRIDUUM, "2027-03-28" to Season.EASTER)
         val day = mutableStateOf(LiturgicalCalendarBR.day(LocalDate.parse(dates.first().first)))
+        val decodes = AtomicInteger()
+        val loader: (Context, WelcomeVitralSpec, Int, Int) -> ImageBitmap? = { context, spec, width, height ->
+            decodes.incrementAndGet()
+            decodeWelcomeVitral(context, spec, width, height)
+        }
         compose.setContent {
             AtrioTheme {
                 CompositionLocalProvider(LocalLiturgicalDay provides day.value) {
                     OnlineAuthScreen(FirebaseAuth.getInstance(app), FirebaseFirestore.getInstance(app),
-                        showWelcomeInIsolatedQa = true)
+                        showWelcomeInIsolatedQa = true, welcomeVitralLoader = loader)
                 }
             }
         }
@@ -160,6 +167,12 @@ class WelcomeVitralUiTest {
                     .fetchSemanticsNodes().size == 1
             }
             compose.onNodeWithTag("atrio-welcome-create").assertExists()
+        }
+        fun assertWarmReturn(season: Season, expectedDecodes: Int, route: String) {
+            val name = requireNotNull(WelcomeVitralPolicy.resolve("qaGeral", season)).assetName.substringAfterLast('/')
+            // Não espera nova decodificação: a árvore do retorno já deve expor o vitral do dia.
+            compose.onNodeWithTag("atrio-welcome-season-" + name, useUnmergedTree = true).assertExists()
+            assertEquals("Retorno de $route em $season iniciou nova decodificação", expectedDecodes, decodes.get())
         }
         var previous: Season? = null
         dates.forEach { (date, season) ->
@@ -174,6 +187,7 @@ class WelcomeVitralUiTest {
             captureWelcome(label + "-arte")
             compose.onNodeWithTag("atrio-welcome-login").performScrollTo().assertIsDisplayed()
             captureWelcome(label + "-acoes")
+            val decodesOnArrival = decodes.get()
             compose.onNodeWithTag("atrio-welcome-login").assertIsEnabled().performClick()
             compose.onNodeWithTag("atrio-auth-panel-login").assertExists()
             compose.onNodeWithTag("atrio-auth-email").performScrollTo().assertIsDisplayed()
@@ -182,7 +196,7 @@ class WelcomeVitralUiTest {
             compose.waitForIdle()
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             compose.waitForIdle()
-            waitForTheme(season)
+            assertWarmReturn(season, decodesOnArrival, "Entrar")
             compose.onNodeWithTag("atrio-auth-email").assertDoesNotExist()
             compose.onNodeWithTag("atrio-welcome-create").performScrollTo().performClick()
             compose.onNodeWithTag("atrio-auth-panel-participation").assertExists()
@@ -192,9 +206,10 @@ class WelcomeVitralUiTest {
             compose.onNodeWithTag("atrio-auth-back").performScrollTo().performClick()
             compose.onNodeWithText("Como você quer participar?").assertExists()
             compose.onNodeWithTag("atrio-auth-back").performScrollTo().performClick()
-            waitForTheme(season)
+            assertWarmReturn(season, decodesOnArrival, "Cadastrar")
             previous = season
         }
+        assertEquals("Cada tempo deve decodificar apenas a sua arte", dates.size, decodes.get())
     }
 
     @Test fun allSixWelcomeArtsLoadWithNetworkDisconnected() {

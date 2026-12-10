@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
@@ -35,8 +36,13 @@ import com.google.firebase.firestore.Source
  * O passo de boas-vindas não consulta Firebase e não solicita permissões.
  */
 @Composable
-internal fun RegistrationWelcomeScreen(onCreate: () -> Unit, onLogin: () -> Unit) {
-    WelcomeVitralEntry(onCreate, onLogin)
+internal fun RegistrationWelcomeScreen(
+    onCreate: () -> Unit,
+    onLogin: () -> Unit,
+    session: WelcomeVitralSession? = null,
+    loader: (android.content.Context, WelcomeVitralSpec, Int, Int) -> ImageBitmap? = ::decodeWelcomeVitral,
+) {
+    WelcomeVitralEntry(onCreate, onLogin, loader = loader, session = session)
 }
 
 @Composable
