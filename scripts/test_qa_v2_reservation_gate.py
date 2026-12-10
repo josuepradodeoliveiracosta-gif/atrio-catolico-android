@@ -116,12 +116,12 @@ class ReservationBridgeTest(unittest.TestCase):
                     reserve_once(env, identity=lambda _: TOKEN, clock=lambda: now)
                 api.assert_not_called()
 
-    def test_qa66_to_qa76_never_post_with_stale_preparation_or_short_window(self):
+    def test_qa66_to_qa77_never_post_with_stale_preparation_or_short_window(self):
         now = 1735689620
         for ready, end, error in (("", now + 100, "SIGNER_READINESS_EXPIRED"),
                                   (str(now), now + 100, "SIGNER_READINESS_EXPIRED"),
                                   (str(now + 20), now + 12, "RESERVATION_WINDOW_TOO_SHORT")):
-            for round_number in ("66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76"):
+            for round_number in ("66", "67", "68", "69", "70", "71", "72", "73", "74", "75", "76", "77"):
                 env = dict(QA_RESERVATION_MODE="qa-v2-approved", QA_ROUND=round_number, QA_READY_UNTIL=ready)
                 with self.subTest(round_number=round_number, error=error), patch(
                     "scripts.qa_v2_reservation_gate.verified_authorization", return_value={"expires": end}
