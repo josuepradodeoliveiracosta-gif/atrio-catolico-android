@@ -69,7 +69,7 @@ class ProfilePhotoUiTest {
                 }
                 fail("Imagem corrompida deveria ser recusada")
             } catch (expected: IllegalArgumentException) {
-                assertTrue(expected.message.orEmpty().contains("Imagem inválida"))
+                assertEquals(ProfilePhotoProblem.INVALID_IMAGE, (expected as ProfilePhotoInputException).problem)
             }
         } finally {
             original.recycle()

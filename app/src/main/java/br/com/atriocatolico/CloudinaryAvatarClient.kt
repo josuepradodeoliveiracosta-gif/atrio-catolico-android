@@ -163,12 +163,13 @@ internal object CloudinaryAvatarClient {
 
     private fun request(uid: String, path: String, method: String, image: ByteArray?,
                         jsonPayload: String? = null): String {
-        check(enabled) { "O serviço de fotografias públicas ainda não está configurado." }
+        if (!enabled) throw ProfilePhotoServiceException(ProfilePhotoProblem.UNAVAILABLE)
         val user = FirebaseAuth.getInstance().currentUser
-        check(user != null && user.uid == uid) { "Entre novamente na sua conta." }
+        if (user == null || user.uid != uid) throw ProfilePhotoServiceException(ProfilePhotoProblem.SIGN_IN)
         val token = Tasks.await(user.getIdToken(false), 15, TimeUnit.SECONDS).token
-        check(!token.isNullOrBlank()) { "Sua autenticação expirou." }
-        check(FirebaseAuth.getInstance().currentUser === user) { "Sessão inválida. Entre novamente." }
+        if (token.isNullOrBlank() || FirebaseAuth.getInstance().currentUser !== user) {
+            throw ProfilePhotoServiceException(ProfilePhotoProblem.SIGN_IN)
+        }
 
         // Host do Worker é validado em tempo de compilação no Gradle.
         val connection = URL(BuildConfig.AVATAR_WORKER_URL + path).openConnection() as HttpURLConnection
@@ -196,31 +197,12 @@ internal object CloudinaryAvatarClient {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val reply = stream?.use { readAvatarReply(it, 4096) }.orEmpty()
             val state = runCatching { JSONObject(reply).optString("status") }.getOrDefault("")
-            check(code in 200..299) {
-                when(code) {
-                    401 -> "Entre novamente na sua conta."
-                    403 -> "Sem permissão para moderar fotografias."
-                    409 -> "Outra alteração da foto está em andamento. Tente novamente."
-                    413 -> "Imagem inválida ou maior que o limite de 5 MB."
-                    429 -> "Aguarde um minuto para enviar outra foto."
-                    502 -> when (state) {
-                        "cloudinary_signature_invalid", "cloudinary_credentials_invalid" ->
-                            "Falha na configuração das chaves do Cloudinary. Informe o administrador."
-                        "cloudinary_protection_failed" ->
-                            "Envio cancelado por segurança: Cloudinary não confirmou proteção da imagem."
-                        "cloudinary_moderation_error" ->
-                            "Moderação Cloudinary não disponível ou mal configurada."
-                        "cloudinary_file_error" ->
-                            "O Cloudinary rejeitou o arquivo. Escolha outra foto."
-                        "cloudinary_preset_error" ->
-                            "Configuração de envio do Cloudinary inválida."
-                        else -> "Cloudinary rejeitou o envio ($state). Informe o administrador."
-                    }
-                    503 -> "O serviço de fotos apresentou erro interno. Informe o administrador."
-                    else -> "Serviço de fotos temporariamente indisponível."
-                }
+            if (code !in 200..299) {
+                throw ProfilePhotoServiceException(
+                    profilePhotoProblemForResponse(code, code == 502 && state == "cloudinary_file_error")
+                )
             }
-            check(state.isNotBlank()) { "Resposta inválida do serviço de fotos." }
+            if (state.isBlank()) throw ProfilePhotoServiceException(ProfilePhotoProblem.UNAVAILABLE)
             state
         } finally {
             connection.disconnect()

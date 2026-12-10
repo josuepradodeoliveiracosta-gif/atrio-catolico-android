@@ -36,8 +36,8 @@ internal object ProfilePhotoStore {
     private val supportedImageTypes = setOf("image/jpeg", "image/png", "image/webp")
 
     private fun requireSupportedInput(mime: String, length: Long) {
-        require(mime in supportedImageTypes) { "Escolha uma imagem JPG, PNG ou WebP." }
-        require(length in -1L..MAX_INPUT_BYTES) { "A imagem deve ter até 5 MB." }
+        if (mime !in supportedImageTypes) throw ProfilePhotoInputException(ProfilePhotoProblem.UNSUPPORTED_FORMAT)
+        if (length !in -1L..MAX_INPUT_BYTES) throw ProfilePhotoInputException(ProfilePhotoProblem.TOO_LARGE)
     }
 
     private fun file(context: Context, uid: String): File {
@@ -77,7 +77,7 @@ internal object ProfilePhotoStore {
             while (true) {
                 val read = input.read(block)
                 if (read < 0) break
-                require(output.size() + read <= MAX_INPUT_BYTES) { "A imagem deve ter até 5 MB." }
+                if (output.size() + read > MAX_INPUT_BYTES) throw ProfilePhotoInputException(ProfilePhotoProblem.TOO_LARGE)
                 output.write(block, 0, read)
             }
             output.toByteArray()
@@ -100,12 +100,11 @@ internal object ProfilePhotoStore {
         // Antes, o ?: error() rejeitava TODAS as fotos, mesmo as válidas.
         val boundsStream = openStream() ?: error("Não foi possível abrir a imagem.")
         boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
-        require(bounds.outWidth in 1..MAX_ORIGINAL_SIDE &&
-            bounds.outHeight in 1..MAX_ORIGINAL_SIDE) {
-            "Imagem inválida ou resolução não suportada."
+        if (bounds.outWidth !in 1..MAX_ORIGINAL_SIDE || bounds.outHeight !in 1..MAX_ORIGINAL_SIDE) {
+            throw ProfilePhotoInputException(ProfilePhotoProblem.INVALID_IMAGE)
         }
         // O tipo informado pelo provedor não comprova o formato real do arquivo.
-        require(bounds.outMimeType in supportedImageTypes) { "Escolha uma imagem JPG, PNG ou WebP." }
+        if (bounds.outMimeType !in supportedImageTypes) throw ProfilePhotoInputException(ProfilePhotoProblem.UNSUPPORTED_FORMAT)
         var sample = 1
         while (bounds.outWidth / sample > 1200 || bounds.outHeight / sample > 1200) sample *= 2
         val options = BitmapFactory.Options().apply {
@@ -147,7 +146,7 @@ internal object ProfilePhotoStore {
             check(bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output))
             output.toByteArray()
         }
-        require(image.size <= MAX_OUTPUT_BYTES) { "A imagem final excedeu 180 KB." }
+        if (image.size > MAX_OUTPUT_BYTES) throw ProfilePhotoInputException(ProfilePhotoProblem.INVALID_IMAGE)
         return image
     }
 

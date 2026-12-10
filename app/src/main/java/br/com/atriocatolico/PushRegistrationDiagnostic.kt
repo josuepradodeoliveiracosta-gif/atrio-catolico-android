@@ -16,24 +16,21 @@ internal enum class PushRegistrationProblem {
     TOPIC_SUBSCRIPTION_FAILED
 }
 
+/** Mensagens de interface; as categorias técnicas permanecem no diagnóstico interno. */
 internal fun pushRegistrationMessage(problem: PushRegistrationProblem?): String = when (problem) {
-    PushRegistrationProblem.SESSION_CHANGED ->
-        "Sua sessão mudou durante o cadastro. Entre na conta e tente novamente."
-    PushRegistrationProblem.TOKEN_UNAVAILABLE ->
-        "Etapa 1/3 — Token FCM: não foi possível obter o token. Verifique a conexão e tente novamente."
-    PushRegistrationProblem.PLAY_SERVICES_UNAVAILABLE ->
-        "Etapa 1/3 — Token FCM: Serviços do Google Play indisponíveis. Verifique se estão ativos e atualizados."
-    PushRegistrationProblem.TOKEN_SERVICE_UNAVAILABLE ->
-        "Etapa 1/3 — Token FCM: serviço temporariamente indisponível. Confira a internet e tente novamente."
+    PushRegistrationProblem.SESSION_CHANGED,
     PushRegistrationProblem.TOKEN_CONFIG_OR_AUTH ->
-        "Etapa 1/3 — Token FCM: falha de configuração ou autenticação do Firebase. É necessário conferir a configuração Android do projeto."
-    PushRegistrationProblem.FIRESTORE_PERMISSION_DENIED ->
-        "Etapa 2/3 — Firestore: token FCM obtido, mas o cadastro do aparelho foi negado por permissão. Confira as regras publicadas antes de alterá-las."
+        "Entre novamente na sua conta e tente ativar os avisos."
+    PushRegistrationProblem.PLAY_SERVICES_UNAVAILABLE ->
+        "Atualize os Serviços do Google Play e tente ativar os avisos novamente."
+    PushRegistrationProblem.TOKEN_UNAVAILABLE,
+    PushRegistrationProblem.TOKEN_SERVICE_UNAVAILABLE,
     PushRegistrationProblem.FIRESTORE_UNAVAILABLE ->
-        "Etapa 2/3 — Firestore: token FCM obtido, mas o banco está temporariamente indisponível. Verifique a conexão."
+        "Não foi possível ativar os avisos. Confira a conexão e tente novamente."
+    PushRegistrationProblem.FIRESTORE_PERMISSION_DENIED,
     PushRegistrationProblem.FIRESTORE_WRITE_FAILED ->
-        "Etapa 2/3 — Firestore: token FCM obtido, mas não foi possível salvar o aparelho no Firebase."
+        "Não foi possível ativar os avisos neste aparelho. Tente novamente mais tarde."
     PushRegistrationProblem.TOPIC_SUBSCRIPTION_FAILED ->
-        "Etapa 3/3 — Comunicados: token FCM obtido e aparelho registrado no Firestore, mas a inscrição nos comunicados falhou. Tente novamente."
-    null -> "O cadastro de notificações foi interrompido. Tente novamente."
+        "Não foi possível ativar os comunicados. Tente novamente."
+    null -> "A ativação dos avisos foi interrompida. Tente novamente."
 }

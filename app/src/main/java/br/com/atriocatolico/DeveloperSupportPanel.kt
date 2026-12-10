@@ -179,16 +179,20 @@ internal fun DeveloperSupportPanel(db: FirebaseFirestore, uid: String, founderAd
             // Desativar a publicação apaga valores bancários do documento público.
             val normalized = values.normalized()
             val update = if (normalized.enabled) normalized else DeveloperSupportData()
-            db.document("app_config/developer_support").set(mapOf(
+            val batch = db.batch()
+            batch.set(db.document("app_config/developer_support"), mapOf(
                 "enabled" to update.enabled,
                 "pixKey" to update.pixKey,
                 "bankName" to update.bankName,
                 "agency" to update.agency,
                 "account" to update.account,
-                "message" to update.message,
+                "message" to update.message
+            ))
+            batch.set(db.document("app_config/developer_support_audit"), mapOf(
                 "updatedBy" to uid,
                 "updatedAt" to FieldValue.serverTimestamp()
-            )).addOnCompleteListener { task -> complete(task.isSuccessful) }
+            ))
+            batch.commit().addOnCompleteListener { task -> complete(task.isSuccessful) }
         }
     )
 }

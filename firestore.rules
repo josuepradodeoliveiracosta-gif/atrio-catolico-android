@@ -31,21 +31,25 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list, create, update, delete: if false;
     }
-    // Pix/dados bancários opt-in: uma única configuração pública para usuários
-    // autenticados. A UI não é fronteira de segurança; regras validam fundador
-    // E administrador ativo. Nunca expor credenciais de autenticação.
+    // Apenas campos usados para apresentar apoio são legíveis por membros.
+    function supportDisplayFields() {
+      return ['enabled', 'pixKey', 'bankName', 'agency', 'account', 'message'];
+    }
+    function supportAuditPath() {
+      return /databases/$(database)/documents/app_config/developer_support_audit;
+    }
     match /app_config/developer_support {
-      allow get: if signedIn();
+      // A revisão antiga ainda pode conter metadados: falhar de modo fechado
+      // para membros até a separação. A edição autorizada pode normalizá-la.
+      allow get: if signedIn() && (
+        isFounderAdmin()
+        || !exists(/databases/$(database)/documents/app_config/developer_support)
+        || resource.data.keys().hasOnly(supportDisplayFields())
+      );
       allow list, delete: if false;
       allow create, update: if isFounderAdmin()
-        && request.resource.data.keys().hasOnly([
-          'enabled', 'pixKey', 'bankName', 'agency', 'account',
-          'message', 'updatedBy', 'updatedAt'
-        ])
-        && request.resource.data.keys().hasAll([
-          'enabled', 'pixKey', 'bankName', 'agency', 'account',
-          'message', 'updatedBy', 'updatedAt'
-        ])
+        && request.resource.data.keys().hasOnly(supportDisplayFields())
+        && request.resource.data.keys().hasAll(supportDisplayFields())
         && request.resource.data.enabled is bool
         && request.resource.data.pixKey is string
         && request.resource.data.pixKey.size() <= 140
@@ -80,6 +84,17 @@ service cloud.firestore {
             && request.resource.data.message.size() == 0
           )
         )
+        && existsAfter(supportAuditPath())
+        && getAfter(supportAuditPath()).data.updatedBy == request.auth.uid
+        && getAfter(supportAuditPath()).data.updatedAt == request.time;
+    }
+    // Metadados da última edição só são lidos pelo fundador administrador.
+    match /app_config/developer_support_audit {
+      allow get: if isFounderAdmin();
+      allow list, delete: if false;
+      allow create, update: if isFounderAdmin()
+        && request.resource.data.keys().hasOnly(['updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['updatedBy', 'updatedAt'])
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time;
     }
