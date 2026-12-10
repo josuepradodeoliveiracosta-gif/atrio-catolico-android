@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -128,10 +127,10 @@ internal fun QaShopCatalogControls(
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(category == null, { focus.clearFocus(); onCategoryChange(null) },
+            AtrioInteractionFilterChip(category == null, { focus.clearFocus(); onCategoryChange(null) },
                 label = { Text("Todos") }, modifier = Modifier.testTag("atrio-qa-shop-filter-all"))
             for (option in categories) {
-                FilterChip(category == option.categoryId, { focus.clearFocus(); onCategoryChange(option.categoryId) },
+                AtrioInteractionFilterChip(category == option.categoryId, { focus.clearFocus(); onCategoryChange(option.categoryId) },
                     label = { Text(if (option.categoryId == "lar" && option.category == "Artigos para o lar") "Para o lar" else option.category) },
                     modifier = Modifier.testTag("atrio-qa-shop-filter-${option.categoryId}"))
             }
@@ -174,10 +173,10 @@ internal fun QaShopCatalogCard(product: QaShopProduct, compact: Boolean = false,
                 else -> price
             }, modifier = Modifier.testTag("atrio-qa-shop-product-price-${product.id}"),
                 style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
-                color = palette.primary)
+                color = palette.onSurface)
             val statusColor = when (status) {
-                QaShopAvailability.IN_STOCK -> palette.onTertiaryContainer
-                QaShopAvailability.OUT_OF_STOCK -> palette.onErrorContainer
+                QaShopAvailability.IN_STOCK -> palette.onSurfaceVariant
+                QaShopAvailability.OUT_OF_STOCK -> palette.error
                 QaShopAvailability.UNKNOWN -> palette.onSurfaceVariant
             }
             Text(status.label, Modifier.testTag("atrio-qa-shop-product-status-${product.id}"),

@@ -18,6 +18,21 @@
   Sem Segunda Leitura, informa a ausência e não abre um painel de substituição.
   Os rótulos das leituras são os mesmos no post, no painel diário e nos salvos.
 
+## Aplicação nas outras abas
+- Chat: nomes abrem conversas e ficam neutros. Filtro ativo recebe lilás e
+  marca de seleção, e Enviar recebe lilás. Contagem, horário e solicitação
+  usam texto explícito; não foi criado atalho de perfil.
+- Loja: categorias e variantes selecionadas usam lilás e marca de seleção.
+  Adicionar ao carrinho e Confirmar pedido de teste são ações principais.
+  Preços e totais ficam neutros; esgotado, estoque incerto e alterações
+  de preço continuam explícitos. Nenhum meio de pagamento é habilitado.
+- Canais: títulos abrem canais, não perfis, e ficam neutros. Meu canal e
+  Seguir canal usam lilás. “Seguindo” aparece após confirmação; a ação
+  secundária “Deixar de seguir” não tem o mesmo destaque.
+- Perfil: Editar e Salvar usam lilás. Nome próprio, configurações e metadados
+  ficam neutros; selos, consentimento, privacidade e ações destrutivas preservam
+  estilo e significado próprios. Nenhum destino ou autorização é alterado.
+
 ## Listas e falhas
 - Feed editorial, Mural e catálogo da Loja: puxar para baixo dispara nova leitura.
   Não se acrescenta botão de recarga ao cabeçalho do Feed. A Loja conserva o botão

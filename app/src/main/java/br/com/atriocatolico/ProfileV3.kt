@@ -141,7 +141,8 @@ internal fun ProfileV3Editor(
     }
     Column {
         if (identity != null) {
-            Button(onClick = openEditor, modifier = editButtonModifier.fillMaxWidth().testTag("atrio-profile-edit")) {
+            Button(onClick = openEditor, colors = atrioInteractionButtonColors(),
+                modifier = editButtonModifier.fillMaxWidth().testTag("atrio-profile-edit")) {
                 Text("Editar perfil")
             }
         } else {
@@ -637,11 +638,12 @@ internal fun ProfileV3EditorDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
+                colors = atrioInteractionButtonColors(),
                 enabled = !busy && canSave && (!saveOptional || valid),
                 modifier = Modifier.testTag(if (identity == null) "atrio-profile-v3-save" else "atrio-profile-save"),
                 onClick = {
-                    if (!isCurrentEditor()) return@TextButton
+                    if (!isCurrentEditor()) return@Button
                     busy = true
                     message = ""
                     val current = draft

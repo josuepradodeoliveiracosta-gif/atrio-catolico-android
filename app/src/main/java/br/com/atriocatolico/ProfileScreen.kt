@@ -531,7 +531,7 @@ private fun ProfileSettingsDialog(
     )) {
         Surface(modifier = Modifier.fillMaxSize(), color = colors.surface) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Surface(modifier = Modifier.fillMaxWidth(), color = colors.primary, contentColor = colors.onPrimary) {
+                Surface(modifier = Modifier.fillMaxWidth(), color = colors.surfaceVariant, contentColor = colors.onSurface) {
                     Row(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
                             .padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
@@ -610,7 +610,7 @@ private fun ProfileSettingsRow(
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, tint = colors.primary)
+            Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
                 Text(settingsTitle(page), color = colors.onSurface,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -659,7 +659,8 @@ internal fun ProfileEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(modifier = Modifier.testTag("atrio-profile-save"), enabled = !busy && validName && changed, onClick = {
+            Button(modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-profile-save"),
+                colors = atrioInteractionButtonColors(), enabled = !busy && validName && changed, onClick = {
                 busy = true
                 failure = ""
                 onSave(draftName.trim(), draftBio.trim()) { successful ->

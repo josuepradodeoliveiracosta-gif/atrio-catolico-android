@@ -3,6 +3,8 @@ package br.com.atriocatolico
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -63,17 +65,23 @@ private fun ChatInboxFilter(
     label: String, key: String, selected: Boolean, fullWidth: Boolean, onClick: () -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
+    val accent = atrioSemanticColors
     val width = if (fullWidth) Modifier.fillMaxWidth() else Modifier
     Surface(
         selected = selected,
         onClick = onClick,
         modifier = width.heightIn(min = 48.dp).testTag("atrio-inbox-$key-filter"),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        color = if (selected) scheme.secondaryContainer else scheme.surface,
-        contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurface,
+        color = if (selected) accent.interactionContainer else scheme.surface,
+        contentColor = if (selected) accent.interaction else scheme.onSurface,
         border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, scheme.outline)
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            if (selected) {
+                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+            }
             Text(label, style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -108,7 +116,7 @@ internal fun ChatInboxRow(
                     if (preview.isNotBlank()) Text(preview, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodyMedium, color = muted)
                     if (pending) Text("Solicitação pendente", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
+                        color = muted)
                     if (largeText) ChatInboxRowStatus(time, unread, Alignment.Start)
                 }
                 if (!largeText) ChatInboxRowStatus(time, unread, Alignment.End)
