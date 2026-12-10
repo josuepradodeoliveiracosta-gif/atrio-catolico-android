@@ -1,12 +1,12 @@
 package br.com.atriocatolico
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 
 /** Intenção da ação, distinta da cor litúrgica e da cor da superfície. */
@@ -30,7 +30,8 @@ internal fun atrioSemanticPalette(dark: Boolean): AtrioSemanticPalette {
 }
 
 internal val atrioSemanticColors: AtrioSemanticPalette
-    @Composable get() = atrioSemanticPalette(isSystemInDarkTheme())
+    // A superfície do tema ativo é a fonte de verdade, inclusive em uma prévia ou painel local.
+    @Composable get() = atrioSemanticPalette(MaterialTheme.colorScheme.surface.luminance() < .35f)
 
 @Composable
 internal fun atrioEditorialButtonColors() = ButtonDefaults.filledTonalButtonColors(

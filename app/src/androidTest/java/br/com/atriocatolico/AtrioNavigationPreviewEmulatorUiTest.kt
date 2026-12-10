@@ -2424,6 +2424,13 @@ class AtrioNavigationPreviewEmulatorUiTest {
         for (kind in DailyFeedChapter.entries) {
             val tag = "atrio-daily-chapter-${kind.key}"
             list.performScrollToNode(hasTestTag(tag))
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(kind.label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    assertTrue(it(layouts))
+                }
+            assertEquals(atrioSemanticPalette(dark = true).editorialAction,
+                layouts.single().layoutInput.style.color)
             compose.onNodeWithTag(tag).assertIsDisplayed().assertHasClickAction()
                 .assertHeightIsAtLeast(48.dp).performTouchInput { click() }
             compose.runOnIdle { assertEquals(kind, selection.value) }

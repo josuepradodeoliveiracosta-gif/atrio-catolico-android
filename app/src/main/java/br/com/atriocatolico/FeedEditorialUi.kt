@@ -34,8 +34,9 @@ import androidx.compose.ui.text.style.TextAlign
 @Composable
 internal fun FeedEditorialTheme(content: @Composable () -> Unit) {
     val original = MaterialTheme.colorScheme
-    val accent = atrioSemanticColors
-    val colors = if (isSystemInDarkTheme()) original.copy(
+    val dark = isSystemInDarkTheme()
+    val accent = atrioSemanticPalette(dark)
+    val colors = if (dark) original.copy(
         background = Color(0xFF19141E),
         onBackground = Color(0xFFFFF1E4),
         surface = Color(0xFF19141E),
