@@ -15,7 +15,7 @@ import com.google.firebase.firestore.MetadataChanges
 
 internal fun authorizedRemoteTimeline(db: FirebaseFirestore): Boolean =
     BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.ATRIO_QA_GERAL_CELULAR_FUNCIONAL &&
-        BuildConfig.ATRIO_QA_TIMELINE_ORIGIN == "https://atrio-timeline-qa.atrio-catolico.workers.dev" &&
+        BuildConfig.ATRIO_QA_TIMELINE_ORIGIN == "https://atrio-qa-geral.atrio-catolico.workers.dev" &&
         db.app.options.projectId == "atrio-catolico-qa-general" &&
         db.app.options.applicationId == BuildConfig.ATRIO_QA_GERAL_APP_ID &&
         db.firestoreSettings.host == "firestore.googleapis.com" && db.firestoreSettings.isSslEnabled

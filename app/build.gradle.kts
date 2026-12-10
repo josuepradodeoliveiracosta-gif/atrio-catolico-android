@@ -50,7 +50,7 @@ val atrioQaGeralCelularFicticio = System.getenv("ATRIO_QA_GERAL_CELULAR_FICTICIO
 val atrioQaGeralCelularFunctional = System.getenv("ATRIO_QA_GERAL_CELULAR_FUNCIONAL") == "1"
 val atrioQaTimelineOrigin = System.getenv("ATRIO_QA_TIMELINE_ORIGIN").orEmpty()
 require(atrioQaTimelineOrigin.isEmpty() ||
-    (atrioQaTimelineOrigin == "https://atrio-timeline-qa.atrio-catolico.workers.dev" &&
+    (atrioQaTimelineOrigin == "https://atrio-qa-geral.atrio-catolico.workers.dev" &&
         atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
         !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaNavigationPreview)) {
     "Linha do tempo remota: somente APK QA Geral funcional e origem exclusiva aprovada."
