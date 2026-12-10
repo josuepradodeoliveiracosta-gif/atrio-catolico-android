@@ -28,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.semantics
@@ -203,6 +205,73 @@ class AtrioNavigationPreviewEmulatorUiTest {
         } finally { conn.disconnect() }
     }
 
+    @Test fun seasonalControlsChangeColorWithoutResettingNavigationFilterOrDraft() {
+        val ordinary = java.time.LocalDate.parse("2027-07-01")
+        val date = mutableStateOf(ordinary)
+        val dark = mutableStateOf(false)
+        compose.setContent {
+            // Simula a entrega da nova data pelo relógio, sem alterar o relógio do Android.
+            val scheme = liturgicalColors(LiturgicalCalendarBR.day(date.value), dark.value)
+            MaterialTheme(colorScheme = scheme) {
+                FeedEditorialTheme {
+                    var tab by rememberSaveable { mutableStateOf(AtrioNavigationDestination.HOME) }
+                    var requests by rememberSaveable { mutableStateOf(false) }
+                    var archived by rememberSaveable { mutableStateOf(false) }
+                    var draft by rememberSaveable { mutableStateOf("") }
+                    val density = LocalDensity.current.density
+                    CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
+                        Column(Modifier.width(320.dp)) {
+                            AtrioAppHeader(unread = 0, onPublish = {}, applyStatusBarInsets = false)
+                            ChatInboxFilters(requests, archived) { request, archive ->
+                                requests = request
+                                archived = archive
+                            }
+                            ChatThreadComposer(stackAction = true, field = { modifier ->
+                                androidx.compose.material3.OutlinedTextField(
+                                    value = draft, onValueChange = { draft = it },
+                                    modifier = modifier.testTag("liturgical-draft"), singleLine = true)
+                            }, action = { modifier ->
+                                androidx.compose.material3.Button(onClick = {}, modifier = modifier
+                                    .height(48.dp).testTag("liturgical-send")) { Text("Enviar") }
+                            })
+                            AtrioNavigationPreviewBar(
+                                listOf(AtrioNavigationDestination.HOME, AtrioNavigationDestination.CHAT),
+                                selected = tab, onSelect = { tab = it })
+                        }
+                    }
+                }
+            }
+        }
+        select("chat")
+        val selected = compose.onNodeWithTag("atrio-inbox-requests-filter").performClick()
+        val draft = compose.onNodeWithTag("liturgical-draft")
+        // Define o rascunho sem abrir o teclado, que esconderia a barra nas capturas.
+        draft.performSemanticsAction(SemanticsActions.SetText) {
+            assertTrue(it(androidx.compose.ui.text.AnnotatedString("Rascunho QA")))
+        }
+        fun expectFill(tag: String, expected: Color) {
+            val node = compose.onNodeWithTag(tag).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            val pixels = node.captureToImage().toPixelMap()
+            val y = pixels.height / 2
+            assertTrue("Cor de $tag: $expected", (0 until pixels.width).any { pixels[it, y] == expected })
+        }
+        val samples = listOf("comum" to ordinary, "advento" to java.time.LocalDate.parse("2027-11-28"),
+            "pentecostes" to java.time.LocalDate.parse("2027-05-16"))
+        for (night in listOf(false, true)) {
+            for ((label, day) in samples) {
+                compose.runOnIdle { date.value = day; dark.value = night }
+                val expected = liturgicalColors(LiturgicalCalendarBR.day(day), night)
+                expectFill("liturgical-send", expected.primary)
+                expectFill("atrio-home-publish", expected.primary)
+                expectFill("atrio-inbox-requests-filter", expected.primaryContainer)
+                selected.assertIsSelected()
+                compose.onNodeWithTag("atrio-navigation-chat").assertIsSelected()
+                draft.assertTextContains("Rascunho QA")
+                capture("tema-$label-${if (night) "escuro" else "claro"}")
+            }
+        }
+    }
+
     @Test fun chatInboxFiltersKeepWholeLabelsOnNarrowScreensAtTwoHundredPercent() {
         val filter = mutableStateOf(false to false)
         compose.setContent {
@@ -240,7 +309,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
             val selectedLayouts = mutableListOf<TextLayoutResult>()
             compose.onNodeWithText(label, useUnmergedTree = true)
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(selectedLayouts) }
-            assertEquals(atrioSemanticPalette(dark = true).interaction,
+            assertEquals(androidx.compose.material3.darkColorScheme().onPrimaryContainer,
                 selectedLayouts.single().layoutInput.style.color)
         }
         compose.onNodeWithTag("atrio-inbox-messages-filter").assertIsNotSelected()
@@ -2439,7 +2508,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
                 .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
                     assertTrue(it(layouts))
                 }
-            assertEquals(atrioSemanticPalette(dark = true).editorialAction,
+            assertEquals(Color(0xFFE8C581),
                 layouts.single().layoutInput.style.color)
             compose.onNodeWithTag(tag).assertIsDisplayed().assertHasClickAction()
                 .assertHeightIsAtLeast(48.dp).performTouchInput { click() }

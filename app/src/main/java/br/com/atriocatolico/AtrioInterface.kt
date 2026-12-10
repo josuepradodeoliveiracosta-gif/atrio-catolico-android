@@ -150,7 +150,7 @@ internal fun AtrioShellNavigationBar(content: @Composable RowScope.() -> Unit) {
 @Composable
 internal fun atrioNavigationItemColors() = with(atrioSemanticColors) {
     NavigationBarItemDefaults.colors(
-        selectedIconColor = interaction,
+        selectedIconColor = onInteractionContainer,
         selectedTextColor = interaction,
         indicatorColor = interactionContainer,
     )

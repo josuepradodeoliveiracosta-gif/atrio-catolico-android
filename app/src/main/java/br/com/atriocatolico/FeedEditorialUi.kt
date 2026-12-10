@@ -1,7 +1,6 @@
 package br.com.atriocatolico
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -30,23 +30,17 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 
-/** Paleta editorial somente no Início V2; os painéis e as demais abas mantêm o tema. */
+/** Superfícies de leitura próprias; ações e seleções herdam o tempo litúrgico. */
 @Composable
 internal fun FeedEditorialTheme(content: @Composable () -> Unit) {
     val original = MaterialTheme.colorScheme
-    val dark = isSystemInDarkTheme()
-    val accent = atrioSemanticPalette(dark)
-    val colors = if (dark) original.copy(
+    val colors = if (original.surface.luminance() < .35f) original.copy(
         background = Color(0xFF19141E),
         onBackground = Color(0xFFFFF1E4),
         surface = Color(0xFF19141E),
         onSurface = Color(0xFFFFF1E4),
         surfaceVariant = Color(0xFF302537),
         onSurfaceVariant = Color(0xFFDDCBDD),
-        primary = accent.interaction,
-        onPrimary = accent.onInteraction,
-        primaryContainer = accent.interactionContainer,
-        onPrimaryContainer = accent.interaction,
         secondaryContainer = Color(0xFF302537),
         onSecondaryContainer = Color(0xFFFFF1E4),
         outlineVariant = Color(0xFF55425C),
@@ -57,10 +51,6 @@ internal fun FeedEditorialTheme(content: @Composable () -> Unit) {
         onSurface = Color(0xFF241A26),
         surfaceVariant = Color(0xFFF0E6EE),
         onSurfaceVariant = Color(0xFF554357),
-        primary = accent.interaction,
-        onPrimary = accent.onInteraction,
-        primaryContainer = accent.interactionContainer,
-        onPrimaryContainer = accent.interaction,
         secondaryContainer = Color(0xFFF0E6EE),
         onSecondaryContainer = Color(0xFF39283B),
         outlineVariant = Color(0xFFD8C8DA),
