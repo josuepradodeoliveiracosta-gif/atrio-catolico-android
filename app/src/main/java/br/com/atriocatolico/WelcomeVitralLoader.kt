@@ -17,6 +17,27 @@ import kotlinx.coroutines.withContext
 /** A arte e a paleta só são publicadas juntas, após uma decodificação válida. */
 internal data class WelcomeVitralFrame(val spec: WelcomeVitralSpec, val bitmap: ImageBitmap)
 
+internal data class WelcomeVitralRequest(
+    val context: Context,
+    val spec: WelcomeVitralSpec,
+    val targetWidth: Int,
+    val targetHeight: Int,
+    val retry: Int,
+    val loader: (Context, WelcomeVitralSpec, Int, Int) -> ImageBitmap?,
+)
+
+/** Uma única arte da sessão de entrada, usada apenas na thread de composição. */
+internal class WelcomeVitralSession {
+    private var loaded: Pair<WelcomeVitralRequest, WelcomeVitralFrame>? = null
+
+    fun find(request: WelcomeVitralRequest): WelcomeVitralFrame? =
+        loaded?.takeIf { it.first == request }?.second
+
+    fun save(request: WelcomeVitralRequest, frame: WelcomeVitralFrame) {
+        loaded = request to frame
+    }
+}
+
 internal fun welcomeVitralSampleSize(
     sourceWidth: Int, sourceHeight: Int, targetWidth: Int, targetHeight: Int,
 ): Int {
@@ -54,9 +75,10 @@ internal fun decodeWelcomeVitral(
 }
 
 /**
- * Nulo = visual padrão completo. key cria uma nova célula de estado por tema,
- * dimensões e tentativa; a composição anterior é descartada e a cor antiga não
- * vaza para a arte nova. Sem rede, sem I/O na thread principal.
+ * Um retorno à mesma arte começa com o quadro já pronto. Uma chave diferente
+ * (contexto, tema, tamanho, tentativa ou decodificador) nunca usa o quadro antigo.
+ * No primeiro acesso ou se a arte não carregar, preserva o visual padrão.
+ * Sem rede, sem I/O na thread principal.
  */
 @Composable
 internal fun rememberWelcomeVitralFrame(
@@ -66,16 +88,24 @@ internal fun rememberWelcomeVitralFrame(
     buildType: String = BuildConfig.BUILD_TYPE,
     retry: Int = 0,
     loader: (Context, WelcomeVitralSpec, Int, Int) -> ImageBitmap? = ::decodeWelcomeVitral,
+    session: WelcomeVitralSession? = null,
 ): WelcomeVitralFrame? {
     val context = LocalContext.current
     val spec = WelcomeVitralPolicy.resolve(buildType, season) ?: return null
     if (targetWidth <= 0 || targetHeight <= 0) return null
-    return key(context, spec, targetWidth, targetHeight, retry, loader) {
-        val frame by produceState<WelcomeVitralFrame?>(initialValue = null) {
-            val bitmap = withContext(Dispatchers.IO) {
-                loader(context, spec, targetWidth, targetHeight)
+    val request = WelcomeVitralRequest(context, spec, targetWidth, targetHeight, retry, loader)
+    return key(session, request) {
+        val frame by produceState(initialValue = session?.find(request)) {
+            if (value == null) {
+                val bitmap = withContext(Dispatchers.IO) {
+                    loader(context, spec, targetWidth, targetHeight)
+                }
+                if (bitmap != null) {
+                    val ready = WelcomeVitralFrame(spec, bitmap)
+                    session?.save(request, ready)
+                    value = ready
+                }
             }
-            value = bitmap?.let { WelcomeVitralFrame(spec, it) }
         }
         frame
     }
