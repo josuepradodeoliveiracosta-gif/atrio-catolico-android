@@ -72,8 +72,8 @@ internal fun FeedDepthFields(draft: FeedDepthDraft, enabled: Boolean, onChange: 
 @Composable
 internal fun FeedDepthAction(minutes: Int, focus: FocusRequester, tag: String = "atrio-depth-open", onClick: () -> Unit) {
     FilledTonalButton(onClick, Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .focusRequester(focus).testTag(tag)) {
-        DailyLiturgyBookIcon()
+        .focusRequester(focus).testTag(tag), colors = atrioEditorialButtonColors()) {
+        DailyLiturgyBookIcon(color = atrioSemanticColors.editorialAction)
         Spacer(Modifier.width(8.dp))
         Text("Aprofundar · $minutes min")
     }

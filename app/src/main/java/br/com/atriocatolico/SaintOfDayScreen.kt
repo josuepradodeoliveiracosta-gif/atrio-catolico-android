@@ -39,8 +39,9 @@ import kotlinx.coroutines.withContext
 private val saintDayDate = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
 
 @Composable
-internal fun SaintHaloIcon(modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onSecondaryContainer
+internal fun SaintHaloIcon(modifier: Modifier = Modifier,
+    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer,
+) {
     Canvas(modifier.size(24.dp)) {
         val u = size.width / 24f
         val edge = Stroke(width = 1.7f * u, cap = StrokeCap.Round)

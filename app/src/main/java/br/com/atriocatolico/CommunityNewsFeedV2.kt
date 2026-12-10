@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Text
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -400,7 +401,12 @@ internal fun CommunityNewsFeedV2(
                             if (showWelcome) LiturgicalWelcome(memberName, compact = true)
                             Row {
                                 if (onLegacyForums != null) TextButton(onClick = onLegacyForums) { Text("Fóruns") }
-                                TextButton(onClick = { savedOpen = true }, modifier = Modifier.testTag("atrio-editorial-open-saved")) { Text("Salvos") }
+                                TextButton(onClick = { savedOpen = true },
+                                    modifier = Modifier.testTag("atrio-editorial-open-saved"),
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant)) {
+                                    Text("Salvos")
+                                }
                             }
                             FeedVisualFilters(
                                 following = following,

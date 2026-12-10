@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContactSupport
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -189,18 +190,23 @@ internal fun FeedVisualFilters(
     editorial: Boolean = false,
 ) {
     if (editorial) {
+        val accent = atrioSemanticColors.interaction
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Column(Modifier.fillMaxWidth().testTag("atrio-feed-filters")) {
             TabRow(selectedTabIndex = if (following) 1 else 0,
                 containerColor = MaterialTheme.colorScheme.background,
+                contentColor = accent,
                 modifier = Modifier.testTag("atrio-feed-source").semantics { isTraversalGroup = true },
             ) {
                 Tab(selected = !following, onClick = onRecent,
                     modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-recentes")
                         .semantics { traversalIndex = 0f },
+                    selectedContentColor = accent, unselectedContentColor = muted,
                     text = { Text("Recentes") })
                 Tab(selected = following, onClick = onFollowing,
                     modifier = Modifier.heightIn(min = 48.dp).testTag("atrio-feed-seguindo")
                         .semantics { traversalIndex = 1f },
+                    selectedContentColor = accent, unselectedContentColor = muted,
                     text = { Text("Seguindo") })
             }
         }
@@ -275,15 +281,23 @@ internal fun FeedVisualCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier.heightIn(min = 48.dp)
-                            .clickable(enabled = authorEnabled, role = Role.Button,
-                                onClickLabel = "Abrir perfil", onClick = onAuthor)
-                            .testTag("atrio-feed-author").padding(vertical = 4.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(author, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                            color = if (authorEnabled) scheme.primary else scheme.onSurfaceVariant)
+                    if (authorEnabled) {
+                        Row(
+                            Modifier.heightIn(min = 48.dp)
+                                .atrioOpenProfile(author, onAuthor)
+                                .testTag("atrio-feed-author").padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(author, Modifier.weight(1f, fill = false),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                color = atrioProfileNameColor(true))
+                            if (editorial) Icon(Icons.Filled.ChevronRight, contentDescription = null,
+                                modifier = Modifier.size(16.dp), tint = scheme.onSurfaceVariant)
+                        }
+                    } else {
+                        Text(author, Modifier.testTag("atrio-feed-author"),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                            color = atrioProfileNameColor(false))
                     }
                     if (dateLabel != null) Text(
                         dateLabel,

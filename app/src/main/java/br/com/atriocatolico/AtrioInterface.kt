@@ -56,8 +56,10 @@ internal fun AtrioAppHeader(
     onSettings: (() -> Unit)? = null,
     onPublish: (() -> Unit)? = null,
     applyStatusBarInsets: Boolean = true,
+    fullWidthPublish: Boolean = false,
 ) {
     val palette = MaterialTheme.colorScheme
+    val accent = atrioSemanticColors
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = palette.surface,
@@ -65,7 +67,7 @@ internal fun AtrioAppHeader(
     ) {
         val insets = if (applyStatusBarInsets) Modifier.statusBarsPadding() else Modifier
         BoxWithConstraints(insets.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            val stackPublish = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.3f
+            val stackPublish = fullWidthPublish || maxWidth < 340.dp || LocalDensity.current.fontScale > 1.3f
             val hasActions = onSearch != null || onNotifications != null || onSettings != null
             val actionsBelow = hasActions && title != null && (maxWidth < 340.dp || LocalDensity.current.fontScale >= 1.5f)
             val actions: @Composable () -> Unit = {
@@ -98,6 +100,8 @@ internal fun AtrioAppHeader(
                         modifier = (if (stackPublish) Modifier.fillMaxWidth() else Modifier)
                             .heightIn(min = AtrioDimensions.TouchTarget).testTag("atrio-home-publish"),
                         shape = RoundedCornerShape(12.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = accent.interaction, contentColor = accent.onInteraction),
                     ) { Text("Publicar") }
                 }
             }
@@ -144,11 +148,11 @@ internal fun AtrioShellNavigationBar(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-internal fun atrioNavigationItemColors() = with(MaterialTheme.colorScheme) {
+internal fun atrioNavigationItemColors() = with(atrioSemanticColors) {
     NavigationBarItemDefaults.colors(
-        selectedIconColor = onPrimaryContainer,
-        selectedTextColor = primary,
-        indicatorColor = primaryContainer,
+        selectedIconColor = interaction,
+        selectedTextColor = interaction,
+        indicatorColor = interactionContainer,
     )
 }
 

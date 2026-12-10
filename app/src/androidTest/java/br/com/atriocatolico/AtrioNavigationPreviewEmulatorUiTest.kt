@@ -2057,6 +2057,41 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertEquals(listOf("Mural", "Publicar"), actions) }
     }
 
+    @Test fun editorialProfileLinkIsGoldOnlyWhenItOpensAProfile() {
+        val opensProfile = mutableStateOf(true)
+        var opens = 0
+        lateinit var gold: androidx.compose.ui.graphics.Color
+        lateinit var plain: androidx.compose.ui.graphics.Color
+        compose.setContent {
+            FeedEditorialTheme {
+                gold = atrioSemanticColors.profileLink
+                plain = MaterialTheme.colorScheme.onSurface
+                FeedVisualCard(
+                    author = "Alice QA", authorEnabled = opensProfile.value,
+                    channelName = null, dateLabel = "09/12/2026",
+                    title = "Reflexão", body = "", question = false,
+                    onAuthor = { opens++ }, onChannel = {}, onOpen = {}, editorial = true,
+                )
+            }
+        }
+        fun renderedNameColor(): androidx.compose.ui.graphics.Color {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText("Alice QA", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    assertTrue(it(layouts))
+                }
+            return layouts.single().layoutInput.style.color
+        }
+        val author = compose.onNodeWithTag("atrio-feed-author")
+        author.assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        assertEquals("Abrir perfil de Alice QA", author.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        assertEquals(gold, renderedNameColor())
+        author.performClick()
+        compose.runOnIdle { assertEquals(1, opens); opensProfile.value = false }
+        author.assertHasNoClickAction()
+        assertEquals(plain, renderedNameColor())
+    }
+
     @Test fun feedCardKeepsReadingOrderAndSeparateTargetsAtTwoHundredPercent() {
         val author = "Maria Aparecida de Nossa Senhora"
         val longChannel = "Comunidade Nossa Senhora da Esperança"

@@ -11,9 +11,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -179,14 +178,16 @@ internal fun DailyLiturgyFeedCard(
     onOpen: (DailyFeedChapter) -> Unit,
 ) {
     val chapters = remember(form, saintTitle) { dailyFeedChapters(form, saintTitle) }
-    OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-daily-readings-post")) {
+    val palette = MaterialTheme.colorScheme
+    val gold = atrioSemanticColors.editorialAction
+    OutlinedCard(Modifier.fillMaxWidth().testTag("atrio-daily-readings-post"),
+        colors = CardDefaults.outlinedCardColors(containerColor = palette.surface)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DailyLiturgyBookIcon()
                 Column(Modifier.weight(1f)) {
-                    Text("Liturgia do Dia", style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary)
+                    Text("Liturgia do Dia", style = MaterialTheme.typography.labelLarge)
                     Text(dailyLiturgyDateLabel(date), style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -210,12 +211,13 @@ internal fun DailyLiturgyFeedCard(
                         modifier = row.focusRequester(focus(kind)),
                         // A cápsula padrão recorta as letras dos cantos com fonte ampliada.
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFF8DC88), contentColor = Color(0xFF332015),
-                        ),
+                        colors = atrioEditorialButtonColors(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (kind == DailyFeedChapter.SAINT) SaintHaloIcon(color = gold)
+                        else DailyLiturgyBookIcon(color = gold)
+                        Column(Modifier.weight(1f).padding(start = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(kind.label, style = MaterialTheme.typography.labelLarge)
                             entry.title?.let {
                                 Text(it, Modifier.testTag("atrio-daily-readings-card-title-${kind.key}"),
@@ -223,10 +225,10 @@ internal fun DailyLiturgyFeedCard(
                             }
                             entry.reference?.let {
                                 Text(it, Modifier.testTag("atrio-daily-readings-card-reference-${kind.key}"),
-                                    style = MaterialTheme.typography.labelMedium)
+                                    style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)
                             }
                         }
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
+                        Icon(Icons.Filled.ChevronRight, contentDescription = null,
                             modifier = Modifier.padding(start = 8.dp))
                     }
                 }
