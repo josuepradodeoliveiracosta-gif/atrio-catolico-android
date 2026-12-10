@@ -1,52 +1,48 @@
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,randomBytes} from 'node:crypto';
-import {FieldPath,Firestore,Timestamp} from '@google-cloud/firestore';
+import {randomBytes} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {Firestore,Timestamp} from '@google-cloud/firestore';
+import {initializeTestEnvironment} from '@firebase/rules-unit-testing';
 import {createQaWorker} from '../../firebase/qa-general/feed-community-timeline-rest.mjs';
+import {renderCommunityTimelineRules} from '../../firebase/qa-general/render-community-timeline.mjs';
 
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8089');
 const project = 'atrio-catolico-qa-general', demo = 'demo-atrio-v11';
 const admin = new Firestore({projectId:demo});
-const clock = () => 1_800_000_000_000;
+const base=readFileSync(new URL('../../firestore.rules',import.meta.url),'utf8');
+const testEnv=await initializeTestEnvironment({projectId:demo,firestore:{host:'127.0.0.1',port:8089,
+  rules:renderCommunityTimelineRules(base,{pilotOnly:true})}});
+const time=Date.now();
+const clock = () => time;
 const instant = Math.floor(clock()/1000);
-const {privateKey} = generateKeyPairSync('rsa',{modulusLength:2048});
 const config = {
   TIMELINE_QA_ENABLED:'true', TIMELINE_QA_START:new Date(clock()-2000).toISOString(),
   TIMELINE_QA_END:new Date(clock()+30000).toISOString(), TIMELINE_QA_MEMBERS:'["alice","bob"]',
-  TIMELINE_QA_CURSOR_KEY:randomBytes(32).toString('base64url'),TIMELINE_QA_FIREBASE_KEY:'F'.repeat(39),
+  TIMELINE_QA_CURSOR_KEY:randomBytes(32).toString('base64url'),
   TIMELINE_QA_RATE:{limit:async()=>({success:true})},
-  TIMELINE_QA_GOOGLE_CREDENTIAL:JSON.stringify({
-    type:'service_account',project_id:project,private_key_id:'f'.repeat(40),
-    client_email:'timeline-qa-reader@'+project+'.iam.gserviceaccount.com',token_uri:'https://oauth2.googleapis.com/token',
-    private_key:privateKey.export({type:'pkcs8',format:'pem'}),
-  }),
 };
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64url');
-const memberToken = (sub, p=project) => b64({alg:'RS256'})+'.'+b64({
+const memberToken = (sub,p=project) => b64({alg:'RS256'})+'.'+b64({
   aud:p,iss:'https://securetoken.google.com/'+p,sub,auth_time:instant-50,exp:instant+200,
   firebase:{sign_in_provider:'password'},
 })+'.signature';
-let inputs=[], revoked=false;
+let inputs=[], denyConfig=false;
 const fetcher = async (url,opts) => {
-  inputs.push(new URL(url).hostname);
-  assert.equal(opts.redirect,'error');
-  if (url.startsWith('https://identitytoolkit.googleapis.com/')) {
-    const token=JSON.parse(opts.body).idToken;
-    const localId=JSON.parse(Buffer.from(token.split('.')[1],'base64url')).sub;
-    return Response.json({users:[{localId, validSince:String(instant-(revoked ? 5 : 100)),emailVerified:true}]});
-  }
-  if (url === 'https://oauth2.googleapis.com/token') {
-    assert.equal(opts.body.get('grant_type'),'urn:ietf:params:oauth:grant-type:jwt-bearer');
-    const claims=JSON.parse(Buffer.from(opts.body.get('assertion').split('.')[1],'base64url'));
-    assert.equal(claims.scope,'https://www.googleapis.com/auth/datastore');
-    return Response.json({access_token:'fake-qa',token_type:'Bearer'});
-  }
   assert.match(url,new RegExp('^https://firestore.googleapis.com/v1/projects/'+project+'/databases/'));
-  assert.equal(opts.headers.Authorization,'Bearer fake-qa');
+  assert.equal(opts.redirect,'error');
+  const localId=JSON.parse(Buffer.from(opts.headers.Authorization.split('.')[1],'base64url')).sub;
+  inputs.push({url,method:opts.method,body:opts.body});
+  if (denyConfig && opts.method==='GET') return Response.json({error:'unavailable'},{status:401});
+  const testToken=b64({alg:'none',typ:'JWT'})+'.'+b64({
+    iat:instant,auth_time:instant,exp:instant+3600,
+    aud:demo,iss:'https://securetoken.google.com/'+demo,sub:localId,user_id:localId,email_verified:true,
+    firebase:{sign_in_provider:'custom',identities:{}},
+  })+'.';
   const response=await fetch(url.replace('https://firestore.googleapis.com','http://127.0.0.1:8089').replace(project,demo),{
-    ...opts,headers:{...opts.headers,Authorization:'Bearer owner'},body:opts.body.replaceAll(project,demo),
+    ...opts,headers:{...opts.headers,Authorization:'Bearer '+testToken},body:opts.body?.replaceAll(project,demo),
   });
   const body=(await response.text()).replaceAll(demo,project);
-  if (!response.ok) throw Error('emulator REST '+response.status+' '+body.slice(0,600));
+  if (!response.ok && response.status!==403) throw Error('emulator REST '+response.status+' '+body.slice(0,600));
   return new Response(body,{status:response.status});
 };
 const w=createQaWorker({fetcher,clock});
@@ -73,12 +69,14 @@ try {
   assert.equal((await request('outside')).status,403);
   assert.equal((await request('bob','',{},'other-project')).status,403);
   assert.deepEqual(inputs,[]);
-  revoked=true;
+  denyConfig=true;
   assert.equal((await request()).status,403);
-  assert.deepEqual(inputs,['identitytoolkit.googleapis.com']);
-  revoked=false;
+  assert.equal(inputs.length,1);
+  denyConfig=false;
   const res=await request();
   assert.equal(res.status,200);
+  assert.equal(inputs.slice(1).filter(x=>x.method==='POST').length,2);
+  assert.ok(inputs.filter(x=>x.method==='POST').every(x=>JSON.parse(x.body).structuredQuery.where.compositeFilter.filters.some(y=>y.fieldFilter.field.fieldPath==='authorUid' && y.fieldFilter.op==='EQUAL')));
   assert.equal(res.headers.get('cache-control'),'private, no-store');
   const first=await res.json();
   assert.deepEqual(Object.keys(first).sort(),['cursor','ids']);
@@ -95,11 +93,9 @@ try {
   assert.equal((await request()).status,403);
   await admin.doc('app_config/community_feed').update({communityTimelinePilotMembers:['alice','bob'],communityTimelineEnabled:false});
   assert.equal((await request()).status,403);
-  console.log('Worker QA: REST real no emulador, isolamento, expiração, revogação, paginação, bloqueio e rollback.');
+  console.log('Worker QA: REST real no emulador, isolamento, expiração, negação do token, paginação, bloqueio e rollback.');
 } finally {
-  for (const c of ['feed_posts','app_config','users']) {
-    const rows = await admin.collection(c).orderBy(FieldPath.documentId()).get();
-    await Promise.all(rows.docs.map(x=>x.ref.delete()));
-  }
   await admin.terminate();
+  await testEnv.clearFirestore();
+  await testEnv.cleanup();
 }
