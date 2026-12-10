@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -23,7 +22,6 @@ private data class RetainedCase(
  */
 @Composable
 internal fun GuardiaoAppealsScreen(db: FirebaseFirestore, uid: String) {
-    val context = LocalContext.current
     var cases by remember(uid) { mutableStateOf<List<RetainedCase>>(emptyList()) }
     var loading by remember(uid) { mutableStateOf(true) }
     var error by remember(uid) { mutableStateOf("") }
@@ -46,7 +44,7 @@ internal fun GuardiaoAppealsScreen(db: FirebaseFirestore, uid: String) {
             .addSnapshotListener { snapshot, failure ->
                 loading = false
                 if (failure != null || !GuardianUiPolicy.sameSession(uid, FirebaseAuth.getInstance().currentUser?.uid)) {
-                    error = "Não foi possível consultar os casos. Confira a sessão, conexão e regras."
+                    error = "Não foi possível consultar suas revisões. Confira a conexão e tente novamente."
                     cases = emptyList()
                     chosen = null
                 } else {
@@ -79,9 +77,6 @@ internal fun GuardiaoAppealsScreen(db: FirebaseFirestore, uid: String) {
             Text("Minhas revisões de moderação", style = MaterialTheme.typography.titleMedium)
             Text("Se uma discussão ou resposta for retida, você poderá solicitar revisão. " +
                 "Somente administradores decidem remover ou restaurar conteúdos.",
-                style = MaterialTheme.typography.bodySmall)
-            Text("Último diagnóstico da triagem no aparelho: " +
-                InstantPushRelay.lastGuardiaoStatus(context, uid),
                 style = MaterialTheme.typography.bodySmall)
         }
         item { GuardianNoticeFeed(db, uid) }

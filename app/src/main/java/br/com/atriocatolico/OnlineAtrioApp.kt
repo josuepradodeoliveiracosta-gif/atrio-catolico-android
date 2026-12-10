@@ -852,7 +852,7 @@ private fun OnlineUserScreen(
                     "displayName" to newName.trim(), "createdAt" to FieldValue.serverTimestamp()
                 )).addOnCompleteListener { task ->
                     saving = false
-                    if (!task.isSuccessful) error = task.exception?.localizedMessage ?: "Não foi possível salvar."
+                    if (!task.isSuccessful) error = "Não foi possível salvar seu perfil. Tente novamente."
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Começar") }
             TextButton(onClick = { BackgroundNoticeScheduler.disable(context, uid); PushRegistry.deactivate(context, uid, db); auth.signOut() }) { Text("Sair desta conta") }
@@ -1161,7 +1161,7 @@ private fun OnlineCommunity(
                 if (active) {
                     feedLoading = false
                     feedError = failure != null
-                    if (failure != null) message = "Não foi possível carregar o fórum: ${failure.localizedMessage}"
+                    if (failure != null) message = "Não foi possível carregar o fórum. Confira a conexão e tente novamente."
                     else {
                         feedMore = (data?.size() ?: 0) > feedLimit
                         sourcePosts = data?.documents?.take(feedLimit)?.mapNotNull { it.toAtrioPost(uid) } ?: emptyList()
@@ -1175,14 +1175,14 @@ private fun OnlineCommunity(
         savesError = false
         val likes = if (forumRetired) null else db.collection("users").document(uid).collection("likedPosts")
             .addSnapshotListener { data, failure ->
-                if (failure != null) message = "Curtidas indisponíveis: ${failure.localizedMessage}"
+                if (failure != null) message = "Não foi possível carregar suas curtidas. Tente novamente."
                 else likedIds = data?.documents?.map { it.id }?.toSet() ?: emptySet()
             }
         val saves = if (forumRetired) null else db.collection("users").document(uid).collection("savedPosts")
             .orderBy("createdAt", Query.Direction.DESCENDING).addSnapshotListener { data, failure ->
                 savesLoading = false
                 savesError = failure != null
-                if (failure != null) message = "Salvos indisponíveis: ${failure.localizedMessage}"
+                if (failure != null) message = "Não foi possível carregar suas publicações salvas. Tente novamente."
                 else {
                     savedOrder = data?.documents?.map { it.id } ?: emptyList()
                     savedIds = savedOrder.toSet()
@@ -1240,7 +1240,7 @@ private fun OnlineCommunity(
                     if (active) {
                         repliesLoading = false
                         repliesError = failure != null
-                        if (failure != null) message = "Respostas indisponíveis: ${failure.localizedMessage}"
+                        if (failure != null) message = "Não foi possível carregar as respostas. Tente novamente."
                         else {
                             repliesMore = (data?.size() ?: 0) > replyLimit
                             detailReplies = data?.documents?.take(replyLimit)?.map {
@@ -1356,7 +1356,7 @@ private fun OnlineCommunity(
         val likeData = mapOf<String, Any>("createdAt" to FieldValue.serverTimestamp()).toMutableMap()
             .apply { if (kind == "likedPosts") put("postId", id) }
         val request = if (currentlyActive) ref.delete() else ref.set(likeData)
-        request.addOnFailureListener { message = it.localizedMessage ?: "Não foi possível atualizar." }
+        request.addOnFailureListener { message = "Não foi possível atualizar. Tente novamente." }
     }
     fun canPublishWithCurrentSession(): Boolean {
         val current = FirebaseAuth.getInstance().currentUser
@@ -1822,7 +1822,7 @@ private fun OnlineCommunity(
                             runCatching {
                                 LocalFollowedDiscussions.toggle(context, uid, detail.id)
                             }.onSuccess { followedRevision++ }
-                                .onFailure { message = it.message ?: "Não foi possível acompanhar." }
+                                .onFailure { message = "Não foi possível atualizar o acompanhamento. Tente novamente." }
                         }
                     },
                     onReport = { reportPost = detail.id },
@@ -2027,7 +2027,7 @@ private fun OnlineCommunity(
                                 if (result.isSuccessful) {
                                     editingPostId = null
                                     Toast.makeText(context, "Discussão atualizada!", Toast.LENGTH_SHORT).show()
-                                } else message = result.exception?.localizedMessage ?: "Não foi possível editar. Confira as regras."
+                                } else message = "Não foi possível salvar a edição. Tente novamente."
                             }
                         }
                     }
@@ -2055,7 +2055,7 @@ private fun OnlineCommunity(
                             detailId = null
                             deletingPostId = null
                             Toast.makeText(context, "Discussão excluída do fórum.", Toast.LENGTH_SHORT).show()
-                        } else message = result.exception?.localizedMessage ?: "Não foi possível excluir. Confira as regras."
+                        } else message = "Não foi possível excluir a publicação. Tente novamente."
                     }
                 }) { Text(if (mutationBusy) "Excluindo..." else "Excluir", color = MaterialTheme.colorScheme.error) }
             },
@@ -2080,7 +2080,7 @@ private fun OnlineCommunity(
                             if (result.isSuccessful) {
                                 deletingReplyId = null
                                 Toast.makeText(context, "Resposta excluída!", Toast.LENGTH_SHORT).show()
-                            } else message = result.exception?.localizedMessage ?: "Não foi possível excluir resposta."
+                            } else message = "Não foi possível excluir a resposta. Tente novamente."
                         }
                 }) { Text(if (mutationBusy) "Excluindo..." else "Excluir", color = MaterialTheme.colorScheme.error) }
             },

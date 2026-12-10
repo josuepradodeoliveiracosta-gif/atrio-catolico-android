@@ -113,7 +113,7 @@ private fun ProfilePhotoManagerContent(
                     y = 0f
                     open = true
                 }.onFailure {
-                    error = it.message ?: "Não foi possível abrir a imagem."
+                    error = profilePhotoFeedback(it, "Não foi possível abrir a imagem. Escolha outra foto.")
                     open = true
                 }
             }
@@ -211,7 +211,7 @@ private fun ProfilePhotoManagerContent(
                                     if (!removed) error = "Foto publicada, mas não foi possível apagar a cópia local."
                                     onChanged()
                                 }
-                            }.onFailure { error = it.message ?: "Não foi possível verificar." }
+                            }.onFailure { error = profilePhotoFeedback(it, "Não foi possível verificar a aprovação. Tente novamente.") }
                             busy = false
                         }
                     }, enabled = !busy, modifier = Modifier.fillMaxWidth()
@@ -259,8 +259,8 @@ private fun ProfilePhotoManagerContent(
                                 }
                                 onChanged()
                             }.onFailure {
-                                error = it.message ?: "Não foi possível enviar a foto."
-                                Toast.makeText(context, "Falha ao enviar: " + error, Toast.LENGTH_LONG).show()
+                                error = profilePhotoFeedback(it, if (publicEnabled) "Não foi possível enviar a foto. Tente novamente."
+                                    else "Não foi possível salvar a foto neste aparelho. Tente novamente.")
                             }
                             busy = false
                         }

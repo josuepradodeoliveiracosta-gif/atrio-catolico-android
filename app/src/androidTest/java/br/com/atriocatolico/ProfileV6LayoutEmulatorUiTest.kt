@@ -105,7 +105,10 @@ class ProfileV6LayoutEmulatorUiTest {
             compose.onNode(hasText("Notificações") and heading).assertIsDisplayed()
             compose.onAllNodesWithTag("atrio-notification-settings-panel").assertCountEquals(1)
             compose.onNodeWithText("Abrir central de notificações").assertExists()
-            compose.onNodeWithText("Ferramentas avançadas de notificações").assertExists()
+            compose.onNodeWithText("Verificação em segundo plano").assertExists()
+            compose.onNodeWithText("Diagnóstico avançado").assertDoesNotExist()
+            compose.onNodeWithText("Copiar token para teste no Firebase").assertDoesNotExist()
+            compose.onNodeWithText("franquia Firestore", substring = true).assertDoesNotExist()
             back.performClick()
 
             compose.onNodeWithTag("atrio-profile-settings-help").performScrollTo().performClick()

@@ -1,53 +1,26 @@
 package br.com.atriocatolico
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PushRegistrationDiagnosticTest {
-    @Test fun tokenProblemsIdentifyStageOne() {
-        for (problem in listOf(
-            PushRegistrationProblem.TOKEN_UNAVAILABLE,
-            PushRegistrationProblem.PLAY_SERVICES_UNAVAILABLE,
-            PushRegistrationProblem.TOKEN_SERVICE_UNAVAILABLE,
-            PushRegistrationProblem.TOKEN_CONFIG_OR_AUTH
-        )) assertTrue(pushRegistrationMessage(problem).startsWith("Etapa 1/3"))
+    @Test fun actionableGuidanceDistinguishesSessionServicesAndConnection() {
+        assertTrue(pushRegistrationMessage(PushRegistrationProblem.SESSION_CHANGED).contains("Entre novamente"))
+        assertTrue(pushRegistrationMessage(PushRegistrationProblem.PLAY_SERVICES_UNAVAILABLE).contains("Google Play"))
+        assertTrue(pushRegistrationMessage(PushRegistrationProblem.FIRESTORE_UNAVAILABLE).contains("conexão"))
+        assertTrue(pushRegistrationMessage(PushRegistrationProblem.TOPIC_SUBSCRIPTION_FAILED).contains("comunicados"))
+        assertTrue(pushRegistrationMessage(null).contains("interrompida"))
     }
 
-    @Test fun firestoreProblemsIdentifyStageTwo() {
-        for (problem in listOf(
-            PushRegistrationProblem.FIRESTORE_PERMISSION_DENIED,
-            PushRegistrationProblem.FIRESTORE_UNAVAILABLE,
-            PushRegistrationProblem.FIRESTORE_WRITE_FAILED
-        )) {
-            val message = pushRegistrationMessage(problem)
-            assertTrue(message.startsWith("Etapa 2/3"))
-            assertTrue(message.contains("token FCM obtido"))
-        }
-    }
-
-    @Test fun topicProblemIdentifiesThirdStageNotTokenOrFirestoreFailure() {
-        val message = pushRegistrationMessage(PushRegistrationProblem.TOPIC_SUBSCRIPTION_FAILED)
-        assertTrue(message.startsWith("Etapa 3/3"))
-        assertTrue(message.contains("registrado no Firestore"))
-        assertTrue(message.contains("comunicados"))
-    }
-
-    @Test fun sessionAndUnexpectedStateHaveNeutralFeedback() {
-        assertTrue(pushRegistrationMessage(PushRegistrationProblem.SESSION_CHANGED).contains("sessão"))
-        assertTrue(pushRegistrationMessage(null).contains("interrompido"))
-    }
-
-    @Test fun allMessagesExcludeRawSensitiveValues() {
-        for (problem in PushRegistrationProblem.entries) {
+    @Test fun publicMessagesNeverExposeInfrastructureOrSecrets() {
+        for (problem in PushRegistrationProblem.entries + listOf(null)) {
             val message = pushRegistrationMessage(problem)
             assertFalse(message.isBlank())
-            assertFalse(message.contains("Bearer "))
-            assertFalse(message.contains("AIza"))
-            assertFalse(message.contains("projects/"))
-            assertFalse(message.contains("https://"))
+            for (internalTerm in listOf("Etapa", "token", "Firebase", "Firestore", "Cloudflare",
+                "permissão negada", "Bearer", "AIza", "projects/", "https://")) {
+                assertFalse("$problem trouxe um detalhe interno: $message", message.contains(internalTerm, ignoreCase = true))
+            }
         }
-        assertEquals(9, PushRegistrationProblem.entries.size)
     }
 }
