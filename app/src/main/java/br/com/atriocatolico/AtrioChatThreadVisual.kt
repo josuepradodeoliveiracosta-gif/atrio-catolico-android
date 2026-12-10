@@ -123,6 +123,14 @@ internal fun ChatThreadComposer(
     action: @Composable (Modifier) -> Unit,
 ) {
     val fontScale = LocalDensity.current.fontScale
+    val colors = MaterialTheme.colorScheme
+    val accent = atrioSemanticColors
+    // Limita o acento à ação. Campo, conversa e fluxo auditado não mudam.
+    val primaryAction: @Composable (Modifier) -> Unit = { modifier ->
+        MaterialTheme(colorScheme = colors.copy(primary = accent.interaction, onPrimary = accent.onInteraction)) {
+            action(modifier)
+        }
+    }
     Surface(color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth().testTag("atrio-thread-composer-bar")) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -130,12 +138,12 @@ internal fun ChatThreadComposer(
                 Row(verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     field(Modifier.weight(1f))
-                    action(Modifier)
+                    primaryAction(Modifier)
                 }
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     field(Modifier.fillMaxWidth())
-                    action(Modifier.fillMaxWidth())
+                    primaryAction(Modifier.fillMaxWidth())
                 }
             }
         }

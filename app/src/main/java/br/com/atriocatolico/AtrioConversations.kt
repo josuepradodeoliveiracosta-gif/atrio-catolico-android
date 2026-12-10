@@ -1390,7 +1390,6 @@ private fun AtrioChatThread(
                 val action: @Composable (Modifier) -> Unit = { layout ->
                     Button(onClick = { send() }, enabled = canWrite && !waitingForWrite && !directInFlight &&
                     !coolingDown && !revalidateWriteConflict && (retryingWrite || validDraft),
-                    colors = atrioInteractionButtonColors(),
                     modifier = layout.heightIn(min = 48.dp).testTag("atrio-chat-send")) {
                         Text(if (retryingWrite || directRetry) "Tentar novamente"
                             else if (directInFlight) "Enviando…"
