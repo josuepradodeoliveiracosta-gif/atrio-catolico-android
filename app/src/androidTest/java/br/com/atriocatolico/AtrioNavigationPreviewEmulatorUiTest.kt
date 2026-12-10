@@ -236,7 +236,12 @@ class AtrioNavigationPreviewEmulatorUiTest {
             assertEquals(details, label.length, layout.getLineEnd(0, visibleEnd = true))
             assertTrue(details, last.width > 0f && last.right <= pixels.width + 1f &&
                 last.bottom <= pixels.height + 1f)
-            chip.performClick().assertIsSelected()
+            chip.performClick().assertIsSelected().assertHeightIsAtLeast(48.dp)
+            val selectedLayouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(selectedLayouts) }
+            assertEquals(atrioSemanticPalette(dark = true).interaction,
+                selectedLayouts.single().layoutInput.style.color)
         }
         compose.onNodeWithTag("atrio-inbox-messages-filter").assertIsNotSelected()
         compose.onNodeWithTag("atrio-inbox-requests-filter").assertIsNotSelected()
@@ -854,6 +859,10 @@ class AtrioNavigationPreviewEmulatorUiTest {
         val price = "atrio-qa-shop-product-price-dark-compact"
         compose.onNodeWithTag(price, useUnmergedTree = true).assertIsDisplayed()
             .assertTextContains(formatQaShopPrice(2990, "BRL"))
+        val priceLayouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithTag(price, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(priceLayouts) }
+        assertEquals(palette.onSurface, priceLayouts.single().layoutInput.style.color)
         compose.onNodeWithTag("atrio-qa-shop-photo-fallback", useUnmergedTree = true).assertIsDisplayed()
         reveal(catalog, "atrio-qa-shop-product-dark-compact").performClick()
         reveal(detail, "atrio-qa-shop-detail-title").assertTextContains(product.name)
@@ -2323,6 +2332,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
         button.performClick().assertIsNotEnabled()
         compose.runOnIdle { assertEquals(2, actions); pending.value = false; following.value = true }
         button.assertTextContains("Deixar de seguir").assertIsEnabled()
+        compose.onNodeWithText("Seguindo", substring = false).assertIsDisplayed()
     }
 
     @Test fun channelFollowPersistsOnlyConfirmedChangesAndKeepsStateWhenWriteIsRejected() {

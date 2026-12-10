@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
@@ -111,7 +110,7 @@ internal fun QaShopVariantOptions(
             style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (variant in variants) {
-                FilterChip(
+                AtrioInteractionFilterChip(
                     selected = selected == variant.id,
                     enabled = enabled,
                     onClick = { onChoose(variant) },
@@ -147,15 +146,15 @@ internal fun QaShopDetailOffer(
             } else {
                 Text(formatQaShopPrice(variant.unitPriceMinor, variant.currency),
                     Modifier.testTag("atrio-qa-shop-price"),
-                    style = MaterialTheme.typography.headlineSmall, color = colors.primary,
+                    style = MaterialTheme.typography.headlineSmall, color = colors.onSurface,
                     fontWeight = FontWeight.Bold)
                 val available = variant.availability == QaShopAvailability.IN_STOCK
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = if (available) colors.tertiaryContainer else if (
+                    color = if (available) colors.surfaceVariant else if (
                         variant.availability == QaShopAvailability.OUT_OF_STOCK
                     ) colors.errorContainer else colors.surfaceVariant,
-                    contentColor = if (available) colors.onTertiaryContainer else if (
+                    contentColor = if (available) colors.onSurfaceVariant else if (
                         variant.availability == QaShopAvailability.OUT_OF_STOCK
                     ) colors.onErrorContainer else colors.onSurfaceVariant,
                 ) {

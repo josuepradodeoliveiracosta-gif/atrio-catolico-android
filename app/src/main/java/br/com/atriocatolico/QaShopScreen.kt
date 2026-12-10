@@ -310,6 +310,7 @@ internal fun QaShopScreen(
                     } else 0
                     Button(
                         enabled = limit > (existing?.quantity ?: 0),
+                        colors = atrioInteractionButtonColors(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                             .testTag("atrio-qa-shop-checkout"),
                         onClick = {

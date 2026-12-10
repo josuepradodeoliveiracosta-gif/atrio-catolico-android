@@ -117,7 +117,7 @@ internal fun ProfileChannel(
             }
             current == null -> Text("Carregando canal…")
             own && editing -> ChannelEditor(channel, current, onClose = { editing = false })
-            !current.exists() -> Button(onClick = { editing = true }) { Text("Criar canal") }
+            !current.exists() -> Button(onClick = { editing = true }, colors = atrioInteractionButtonColors()) { Text("Criar canal") }
             else -> {
                 FeedThumbnail(current.getBlob("imageJpeg"))
                 Text(current.getString("name").orEmpty(), style = MaterialTheme.typography.titleMedium)
@@ -125,7 +125,7 @@ internal fun ProfileChannel(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 current.getString("description")?.takeIf { it.isNotBlank() }?.let { Text(it) }
                 if (own) {
-                    OutlinedButton(onClick = { editing = true }) { Text("Editar canal") }
+                    Button(onClick = { editing = true }, colors = atrioInteractionButtonColors()) { Text("Editar canal") }
                     ProfilePublicationComposer(db, uid = ownerUid, destination = "channel")
                 } else {
                     FollowChannel(db, viewerUid, ownerUid)
@@ -178,7 +178,7 @@ internal fun ChannelEditor(ref: DocumentReference, initial: DocumentSnapshot, on
     if (image != null) {
         TextButton(enabled = !busy, onClick = { image = null }) { Text("Remover imagem") }
     }
-    Button(enabled = !busy && name.isNotBlank(), onClick = {
+    Button(enabled = !busy && name.isNotBlank(), colors = atrioInteractionButtonColors(), onClick = {
         busy = true
         error = ""
         val data = mutableMapOf<String, Any>(
@@ -312,9 +312,18 @@ internal fun ChannelFollowControls(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (following != null) {
-            OutlinedButton(enabled = !busy && !unavailable, onClick = onChange,
-                modifier = Modifier.heightIn(min = AtrioDimensions.TouchTarget).testTag("atrio-channel-follow")) {
-                Text(if (following) "Deixar de seguir" else "Seguir canal")
+            val action = Modifier.heightIn(min = AtrioDimensions.TouchTarget).testTag("atrio-channel-follow")
+            if (following) {
+                Text("Seguindo", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(enabled = !busy && !unavailable, onClick = onChange, modifier = action) {
+                    Text("Deixar de seguir")
+                }
+            } else {
+                Button(enabled = !busy && !unavailable, onClick = onChange, modifier = action,
+                    colors = atrioInteractionButtonColors()) {
+                    Text("Seguir canal")
+                }
             }
         }
         val message = when {

@@ -264,8 +264,8 @@ internal fun ChannelsHeader(onOpenOwn: () -> Unit) {
 
 @Composable
 private fun OwnChannelButton(onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedButton(onClick = onOpen, modifier = modifier.heightIn(min = AtrioDimensions.TouchTarget)
-        .testTag("atrio-channels-own")) {
+    Button(onClick = onOpen, colors = atrioInteractionButtonColors(),
+        modifier = modifier.heightIn(min = AtrioDimensions.TouchTarget).testTag("atrio-channels-own")) {
         Icon(Icons.Outlined.Podcasts, contentDescription = null)
         Spacer(Modifier.width(8.dp))
         Text("Meu canal")
@@ -370,7 +370,7 @@ internal fun ChannelsFollowingCard(title: String, description: String, image: Bl
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                 if (description.isNotBlank()) {
                     Text(description, style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

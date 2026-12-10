@@ -236,12 +236,12 @@ private fun QaShopCartSummary(
                 HorizontalDivider(color = colors.outlineVariant)
                 Text("Total simulado: ${formatQaShopPrice(totals.total, "BRL")}",
                     Modifier.testTag("qa-cart-total"), style = MaterialTheme.typography.titleLarge,
-                    color = colors.primary, fontWeight = FontWeight.Bold)
+                    color = colors.onSurface, fontWeight = FontWeight.Bold)
             }
             if (feedback != null) QaShopCartFeedback(feedback)
             TextButton(onClick = onRefresh, enabled = !checking) { Text("Atualizar preço e estoque") }
             Button(onClick = onConfirm, enabled = totals != null && !checking && !activeOrder,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("qa-cart-confirm")) {
+                colors = atrioInteractionButtonColors(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("qa-cart-confirm")) {
                 Text(if (checking) "Conferindo preço e estoque…" else "Confirmar pedido de teste")
             }
         }
