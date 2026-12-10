@@ -2060,8 +2060,8 @@ class AtrioNavigationPreviewEmulatorUiTest {
     @Test fun editorialProfileLinkIsGoldOnlyWhenItOpensAProfile() {
         val opensProfile = mutableStateOf(true)
         var opens = 0
-        lateinit var gold: androidx.compose.ui.graphics.Color
-        lateinit var plain: androidx.compose.ui.graphics.Color
+        var gold = androidx.compose.ui.graphics.Color.Unspecified
+        var plain = androidx.compose.ui.graphics.Color.Unspecified
         compose.setContent {
             FeedEditorialTheme {
                 gold = atrioSemanticColors.profileLink
