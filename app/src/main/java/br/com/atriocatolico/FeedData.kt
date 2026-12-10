@@ -119,6 +119,9 @@ internal fun observeCommunityFeed(
         }
     } else {
         publications += observeFeedPage(posts("channel"), uid, retry)
+        if (!questions && rememberCommunityTimelineEnabled(db, uid)) {
+            publications += observeCommunityTimeline(db, uid, blockedMembers, visibleCount, retry)
+        }
         // No Feed Editorial com Aprofundar, o autor precisa reencontrar seus
         // posts em Recentes para adicionar, editar e retirar o complemento.
         // O Mural e a rota sem a flag mantêm suas fontes anteriores.

@@ -119,6 +119,15 @@ if [[ "${ATRIO_QA_LACOS_SPARK:-0}" == 1 ]]; then
   bash ../../firebase/qa-general/lacos-spark/render-rules.sh --parity
   cp firestore.spark.generated.rules firestore.rules
 fi
+if [[ "${ATRIO_QA_COMMUNITY_TIMELINE:-0}" == 1 ]]; then
+  [[ "$navigation_focal" == 1 && "$qa_apk" == qaGeral &&
+     "${ATRIO_QA_LACOS_SPARK:-0}" == 1 && "${ATRIO_QA_FIREBASE_PROJECT:-}" == demo-atrio-v11 &&
+     "${ATRIO_QA_GERAL_REMOTE_BUILD:-}" != 1 && -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]] ||
+       { echo "Linha do tempo: somente os emuladores focais"; exit 2; }
+  rm -f -- firestore.community.generated.rules
+  node ../../firebase/qa-general/render-community-timeline.mjs firestore.rules firestore.community.generated.rules
+  cp firestore.community.generated.rules firestore.rules
+fi
 firebase_services=auth,firestore
 firebase_config=()
 firebase_cli=./node_modules/.bin/firebase
@@ -139,10 +148,15 @@ fi
   --project demo-atrio-v11 > ../../qa-firebase-emulators.log 2>&1 &
 FIREBASE_PID=$!
 inbox_pid=
+community_timeline_pid=
 notice_pid=
 profile_worker_pid=
 profile_tls_dir=
 cleanup() {
+  if [[ -n "$community_timeline_pid" ]]; then
+    kill "$community_timeline_pid" 2>/dev/null || true
+    adb reverse --remove tcp:8098 >/dev/null 2>&1 || true
+  fi
   if [[ -n "$inbox_pid" ]]; then kill "$inbox_pid" 2>/dev/null || true; fi
   if [[ -n "$notice_pid" ]]; then kill "$notice_pid" 2>/dev/null || true; fi
   if [[ -n "$profile_worker_pid" ]]; then kill "$profile_worker_pid" 2>/dev/null || true; fi
@@ -186,6 +200,17 @@ curl -sS --max-time 3 -o /dev/null http://127.0.0.1:8089/
 adb reverse tcp:9099 tcp:9099
 adb reverse tcp:8089 tcp:8089
 echo "Firebase QA: portas 9099/8089 encaminhadas via ADB reverse (localhost)"
+if [[ "${ATRIO_QA_COMMUNITY_TIMELINE:-0}" == 1 ]]; then
+  FIRESTORE_EMULATOR_HOST=127.0.0.1:8089 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 \
+    node tests/security/serve-feed-community-timeline-android-qa.mjs > qa-community-timeline.log 2>&1 &
+  community_timeline_pid=$!
+  for _ in $(seq 1 25); do
+    curl --fail --silent --max-time 1 http://127.0.0.1:8098/ready && break
+    sleep 1
+  done
+  curl --fail --silent --max-time 2 http://127.0.0.1:8098/ready
+  adb reverse tcp:8098 tcp:8098
+fi
 adb reverse --list
 echo "Iniciando toques e login reais pelo Compose em emulador Android"
 # Espera o build iniciado antes do boot; sem PID (Guardiao V2 focal), segue legado.
@@ -228,6 +253,9 @@ run_suite() {
   fi
   if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_LACOS_SPARK:-0}" == 1 ]]; then
     set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioLacosSpark=true
+  fi
+  if [[ "$suite" == AtrioNavigationPreviewEmulatorUiTest && "${ATRIO_QA_COMMUNITY_TIMELINE:-0}" == 1 ]]; then
+    set -- "$@" -Pandroid.testInstrumentationRunnerArguments.atrioCommunityTimeline=true
   fi
   local full="br.com.atriocatolico.$suite"
   echo "QA Android: iniciando $suite (isolado)"

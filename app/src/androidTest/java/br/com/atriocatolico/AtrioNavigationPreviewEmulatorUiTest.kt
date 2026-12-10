@@ -182,7 +182,7 @@ class AtrioNavigationPreviewEmulatorUiTest {
     }
 
     private fun patchEmulatorDocument(document: String, fields: String, updateField: String? = null) {
-        require(updateField == null || updateField in setOf("published", "likeCountsReady", "sparkLikeWrites"))
+        require(updateField == null || updateField in setOf("published", "likeCountsReady", "sparkLikeWrites", "communityTimelineEnabled"))
         val mask = if (updateField == null) "" else "?updateMask.fieldPaths=$updateField"
         val endpoint = "http://127.0.0.1:8089/v1/projects/demo-atrio-v11/databases/(default)/documents/$document$mask"
         val conn = URL(endpoint).openConnection() as HttpURLConnection
@@ -1418,6 +1418,72 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.onNodeWithTag("atrio-feed-saint").assertContentDescriptionEquals("Abrir Santo do Dia")
             .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)).performClick()
         compose.runOnIdle { assertEquals(listOf("liturgia", "santo"), clicks) }
+    }
+
+    @Test fun linhaDoTempoPublicaApareceSemAmizadeERecolheAoRestringir() {
+        org.junit.Assume.assumeTrue(InstrumentationRegistry.getArguments().getString("atrioCommunityTimeline") == "true")
+        check(BuildConfig.DEBUG && BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+            !BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val nonce = System.nanoTime().toString()
+        val options = FirebaseOptions.Builder().setApplicationId("1:1234567890:android:atrioqa")
+            .setApiKey("local-emulator-test").setProjectId("demo-atrio-v11").build()
+        val apps = listOf("author", "viewer").map {
+            FirebaseApp.initializeApp(compose.activity.applicationContext, options, "timeline-$it-$nonce")
+        }
+        fun client(app: FirebaseApp, name: String): Pair<FirebaseFirestore, String> {
+            val auth = FirebaseAuth.getInstance(app)
+            val db = FirebaseFirestore.getInstance(app)
+            auth.useEmulator("127.0.0.1", 9099)
+            db.useEmulator("127.0.0.1", 8089)
+            val address = "timeline.$name.$nonce@qa.invalid"
+            val password = "QaEmulator2026!"
+            val user = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(address, password),
+                20, TimeUnit.SECONDS).user)
+            verifyLocalQaEmail(db, user.uid)
+            auth.signOut()
+            requireNotNull(Tasks.await(auth.signInWithEmailAndPassword(address, password),
+                20, TimeUnit.SECONDS).user)
+            return db to user.uid
+        }
+        val showing = mutableStateOf(true)
+        val communityId = "timeline-open-$nonce"
+        val privateId = "timeline-friends-$nonce"
+        try {
+            val (alice, author) = client(apps[0], "author")
+            val (bob, viewer) = client(apps[1], "viewer")
+            setFeedEnabled()
+            patchEmulatorDocument("app_config/community_feed",
+                """{"communityTimelineEnabled":{"booleanValue":true}}""", updateField = "communityTimelineEnabled")
+            for ((id, audience) in listOf(communityId to true, privateId to false)) {
+                val data = mapOf(
+                    "authorUid" to author, "destination" to "timeline", "format" to "post",
+                    "published" to true, "body" to "Linha do tempo sintética $id",
+                    "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp(),
+                ) + if (audience) mapOf("audience" to "community") else emptyMap()
+                Tasks.await(alice.document("feed_posts/$id").set(data), 20, TimeUnit.SECONDS)
+            }
+            compose.setContent {
+                if (showing.value) {
+                    val found = observeCommunityFeed(bob, viewer, emptySet(), false, false, 20, 0,
+                        false, false, "")
+                    Column { for (item in found.posts) Text(item.id, Modifier.testTag("timeline-${item.id}")) }
+                }
+            }
+            compose.waitUntil(35_000) {
+                compose.onAllNodesWithTag("timeline-$communityId").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithTag("timeline-$privateId").assertDoesNotExist()
+            Tasks.await(alice.document("feed_posts/$communityId")
+                .update("audience", com.google.firebase.firestore.FieldValue.delete()), 20, TimeUnit.SECONDS)
+            compose.waitUntil(25_000) {
+                compose.onAllNodesWithTag("timeline-$communityId").fetchSemanticsNodes().isEmpty()
+            }
+        } finally {
+            compose.runOnIdle { showing.value = false }
+            compose.waitForIdle()
+            setFeedEnabled()
+            apps.forEach { FirebaseAuth.getInstance(it).signOut() }
+        }
     }
 
     @Test fun lacosDuasSessoesRecebemContagemDoGatilhoLocal() {
