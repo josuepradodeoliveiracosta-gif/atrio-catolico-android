@@ -48,6 +48,13 @@ require(!atrioQaConversationNoticeLab ||
 }
 val atrioQaGeralCelularFicticio = System.getenv("ATRIO_QA_GERAL_CELULAR_FICTICIO") == "1"
 val atrioQaGeralCelularFunctional = System.getenv("ATRIO_QA_GERAL_CELULAR_FUNCIONAL") == "1"
+val atrioQaTimelineOrigin = System.getenv("ATRIO_QA_TIMELINE_ORIGIN").orEmpty()
+require(atrioQaTimelineOrigin.isEmpty() ||
+    (atrioQaTimelineOrigin == "https://atrio-timeline-qa.atrio-catolico.workers.dev" &&
+        atrioQaGeralBuild && atrioQaGeralRemote && atrioQaGeralCelularFunctional &&
+        !atrioQaGeralCelularFicticio && !atrioQaGeralPush && !atrioQaNavigationPreview)) {
+    "Linha do tempo remota: somente APK QA Geral funcional e origem exclusiva aprovada."
+}
 // O CI confere a identidade da rodada sem usar a configuração do celular nem o fluxo protegido.
 val atrioQaGeralCelularRoundFixture = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA_FIXTURE") == "1"
 val atrioQaGeralCelularRound41 = System.getenv("ATRIO_QA_GERAL_CELULAR_RODADA") == "1"
@@ -431,6 +438,7 @@ android {
         versionName = "0.20.4"
         buildConfigField("String", "ATRIO_VISIBLE_VERSION", "\"0.20.4\"")
         buildConfigField("boolean", "ATRIO_QA_GERAL_REMOTE", "false")
+        buildConfigField("String", "ATRIO_QA_TIMELINE_ORIGIN", "\"\"")
         buildConfigField("boolean", "ATRIO_QA_PROFILE_V5", "false")
         buildConfigField("boolean", "ATRIO_QA_PROFILE_V6", "false")
         buildConfigField("boolean", "ATRIO_QA_PROFILE_V5_FUNCTIONAL", "false")
@@ -551,6 +559,7 @@ android {
             buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_RODADA", atrioQaGeralCelularRound.toString())
             if (atrioQaGeralRemote) {
                 buildConfigField("boolean", "ATRIO_QA_GERAL_REMOTE", "true")
+                buildConfigField("String", "ATRIO_QA_TIMELINE_ORIGIN", "\"$atrioQaTimelineOrigin\"")
                 buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_FICTICIO", atrioQaGeralCelularFicticio.toString())
                 buildConfigField("boolean", "ATRIO_QA_GERAL_CELULAR_FUNCIONAL", atrioQaGeralCelularFunctional.toString())
                 buildConfigField("boolean", "ATRIO_QA_GERAL_PUSH", atrioQaGeralPush.toString())

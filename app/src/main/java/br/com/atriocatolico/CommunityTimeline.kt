@@ -13,15 +13,29 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
 
+internal fun authorizedRemoteTimeline(db: FirebaseFirestore): Boolean =
+    BuildConfig.ATRIO_QA_GERAL_REMOTE && BuildConfig.ATRIO_QA_GERAL_CELULAR_FUNCIONAL &&
+        BuildConfig.ATRIO_QA_TIMELINE_ORIGIN == "https://atrio-timeline-qa.atrio-catolico.workers.dev" &&
+        db.app.options.projectId == "atrio-catolico-qa-general" &&
+        db.app.options.applicationId == BuildConfig.ATRIO_QA_GERAL_APP_ID &&
+        db.firestoreSettings.host == "firestore.googleapis.com" && db.firestoreSettings.isSslEnabled
+
 @Composable
 internal fun rememberCommunityTimelineEnabled(db: FirebaseFirestore, uid: String): Boolean {
+    val remote = authorizedRemoteTimeline(db)
+    val synthetic = BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW &&
+        db.app.options.projectId == "demo-atrio-v11" && db.firestoreSettings.host == "127.0.0.1:8089"
+    if (!remote && !synthetic) return false
     var active by remember(db, uid) { mutableStateOf(false) }
     DisposableEffect(db, uid) {
         var listening = true
         val sub = db.document("app_config/community_feed")
             .addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
                 if (listening) active = error == null && snap != null && !snap.metadata.isFromCache &&
-                    !snap.metadata.hasPendingWrites() && snap.getBoolean("communityTimelineEnabled") == true
+                    !snap.metadata.hasPendingWrites() && snap.getBoolean("communityTimelineEnabled") == true &&
+                    (!remote || ((snap.get("communityTimelinePilotMembers") as? List<*>)?.contains(uid) == true &&
+                        (snap.getTimestamp("communityTimelinePilotUntil")?.seconds ?: 0L) >
+                            System.currentTimeMillis() / 1000L))
             }
         onDispose { listening = false; sub.remove() }
     }

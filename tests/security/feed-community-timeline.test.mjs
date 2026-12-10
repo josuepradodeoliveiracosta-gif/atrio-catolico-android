@@ -12,11 +12,12 @@ assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8089');
 const projectId = 'demo-atrio-v11';
 const source = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
 const env = await initializeTestEnvironment({projectId, firestore:{host:'127.0.0.1',port:8089,
-  rules:renderCommunityTimelineRules(source)}});
+  rules:renderCommunityTimelineRules(source, {pilotOnly:process.env.ATRIO_TIMELINE_SCOPED === '1'})}});
 const admin = new Firestore({projectId});
 const alice = env.authenticatedContext('alice', {email_verified:true}).firestore();
 const bob = env.authenticatedContext('bob', {email_verified:true}).firestore();
 const guest = env.unauthenticatedContext().firestore();
+const outside = env.authenticatedContext('outside', {email_verified:true}).firestore();
 const path = id => 'feed_posts/' + id;
 const read = (db, ref) => getDocFromServer(doc(db, ref));
 const post = additions => ({authorUid:'alice', destination:'timeline', format:'post', body:'Conteúdo sintético',
@@ -40,7 +41,11 @@ try {
   await assertFails(read(bob,path('legacy')));
   assert.equal((await request('bob')).status,403);
 
-  await cfg.set({enabled:true,communityTimelineEnabled:true,depthEnabled:true});
+  await cfg.set({enabled:true,communityTimelineEnabled:true,depthEnabled:true,
+    communityTimelinePilotMembers:['alice','bob'],
+    communityTimelinePilotUntil:Timestamp.fromMillis(Date.now()+600000)});
+  if (process.env.ATRIO_TIMELINE_SCOPED === '1')
+    await assertFails(setDoc(doc(outside,path('outside')),post({authorUid:'outside',audience:'community'})));
   await assertFails(setDoc(doc(alice,path('question')),post({audience:'community',format:'question',title:'Pergunta'})));
   const open = path('visible');
   const batch = writeBatch(alice);
@@ -52,6 +57,7 @@ try {
   await assertSucceeds(read(bob,open+'/media/image'));
   await assertSucceeds(read(bob,open+'/extensions/depth'));
   await assertFails(read(guest,open));
+  if (process.env.ATRIO_TIMELINE_SCOPED === '1') await assertFails(read(outside,open));
   await assertFails(read(bob,path('legacy')));
   await assertFails(page(bob,false));
   assert.deepEqual((await assertSucceeds(page(bob,true))).docs.map(x=>x.id),['visible']);
@@ -94,6 +100,10 @@ try {
   assert.equal(second.ids.length,5);
   assert.deepEqual(first.ids.concat(second.ids),
     Array.from({length:25},(_,i)=>'page-'+String(i).padStart(2,'0')));
+  if (process.env.ATRIO_TIMELINE_SCOPED === '1') {
+    await cfg.update({communityTimelinePilotUntil:Timestamp.fromMillis(Date.now()-600000)});
+    await assertFails(read(bob,path('page-00')));
+  }
   await cfg.set({enabled:true,communityTimelineEnabled:false});
   assert.equal((await request('bob')).status,403);
   await assertFails(read(bob,path('page-00')));

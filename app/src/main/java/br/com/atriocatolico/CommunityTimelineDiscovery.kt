@@ -27,15 +27,15 @@ private val TimelineCursor = Regex("[A-Za-z0-9_-]{40,700}")
 private data class Discovery(val ids: List<String> = emptyList(), val loading: Boolean = true, val failed: Boolean = false)
 private data class DiscoveryPage(val ids: List<String>, val cursor: String?)
 
-private fun discoveryRequest(token: String, cursor: String?): DiscoveryPage {
+private fun discoveryRequest(origin: String, token: String, cursor: String?): DiscoveryPage {
     require(cursor == null || TimelineCursor.matches(cursor))
-    val request = URL("http://127.0.0.1:8098/v1/feed/community-timeline" +
+    val request = URL("$origin/v1/feed/community-timeline" +
         (cursor?.let { "?cursor=$it" } ?: "")).openConnection(Proxy.NO_PROXY) as HttpURLConnection
     try {
         request.instanceFollowRedirects = false
         request.useCaches = false
         request.connectTimeout = 4_000
-        request.readTimeout = 5_000
+        request.readTimeout = if (origin.startsWith("https://")) 12_000 else 5_000
         request.setRequestProperty("Authorization", "Bearer $token")
         request.setRequestProperty("Cache-Control", "no-store")
         check(request.responseCode == 200)
@@ -83,13 +83,14 @@ internal fun observeCommunityTimeline(
     visibleCount: Int,
     retry: Int,
 ): FeedPage<DocumentSnapshot> {
-    // Somente o APK de navegação sintético pode enviar um token a este
-    // endereço; o leitor remoto depende da revisão/ativação do serviço.
-    if (!BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW || db.app.options.projectId != "demo-atrio-v11" ||
-        db.firestoreSettings.host != "127.0.0.1:8089"
-    ) return FeedPage(loading = false)
+    val origin = when {
+        BuildConfig.ATRIO_QA_NAVIGATION_PREVIEW && db.app.options.projectId == "demo-atrio-v11" &&
+            db.firestoreSettings.host == "127.0.0.1:8089" -> "http://127.0.0.1:8098"
+        authorizedRemoteTimeline(db) -> BuildConfig.ATRIO_QA_TIMELINE_ORIGIN
+        else -> return FeedPage(loading = false)
+    }
 
-    val discovery by produceState(Discovery(), db, uid, listOf(blocked.toSet(), visibleCount, retry)) {
+    val discovery by produceState(Discovery(), db, uid, listOf(origin, blocked.toSet(), visibleCount, retry)) {
         value = Discovery()
         val auth = FirebaseAuth.getInstance(db.app)
         try {
@@ -99,7 +100,7 @@ internal fun observeCommunityTimeline(
                 var cursor: String? = null
                 repeat((visibleCount.coerceIn(20, 100) + 19) / 20 + 1) {
                     check(auth.currentUser?.uid == uid)
-                    val page = discoveryRequest(token, cursor)
+                    val page = discoveryRequest(origin, token, cursor)
                     ids += page.ids
                     cursor = page.cursor
                     if (cursor == null || ids.size > visibleCount) return@withContext ids.toList()
