@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +74,10 @@ internal fun ProfilePublicationComposer(
         return
     }
 
+    val communityTimeline = rememberCommunityTimelineEnabled(db, uid)
+    var communityAudience by rememberSaveable(uid, destination) { mutableStateOf(false) }
+    LaunchedEffect(communityTimeline) { if (!communityTimeline) communityAudience = false }
+    val sharingWithCommunity = communityTimeline && communityAudience && target == "timeline" && !question
     val confirmSend = rememberFeedSendConfirmation()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -115,7 +120,7 @@ internal fun ProfilePublicationComposer(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Destino", style = MaterialTheme.typography.titleMedium)
         FilterChip(selected = target == "timeline", onClick = { target = "timeline" },
-            enabled = !busy, label = { Text("Linha do tempo • Amigos") })
+            enabled = !busy, label = { Text(if (communityTimeline) "Linha do tempo" else "Linha do tempo • Amigos") })
         FilterChip(selected = target == "channel", onClick = { target = "channel" },
             enabled = !busy, label = { Text("Canal • Todos no Átrio") })
         if (target == "channel" && !canPublish) {
@@ -137,6 +142,14 @@ internal fun ProfilePublicationComposer(
                 enabled = !busy, label = { Text("Pergunta") })
         }
 
+        if (communityTimeline && target == "timeline" && !question) {
+            Text("Quem pode ver", style = MaterialTheme.typography.titleMedium)
+            FilterChip(selected = !communityAudience, onClick = { communityAudience = false },
+                enabled = !busy, label = { Text("Só amigos") })
+            FilterChip(selected = communityAudience, onClick = { communityAudience = true },
+                enabled = !busy, label = { Text("Toda a comunidade") },
+                modifier = Modifier.testTag("atrio-timeline-audience-community"))
+        }
         OutlinedTextField(title, { title = it.take(140) },
             label = { Text(if (question) "Pergunta" else "Título opcional") },
             enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("atrio-feed-composer-title"))
@@ -164,7 +177,7 @@ internal fun ProfilePublicationComposer(
         if (image != null) {
             TextButton(enabled = !busy, onClick = { image = null }) { Text("Remover imagem") }
         }
-        Text(if (target == "timeline") "Seus amigos poderão ver esta publicação."
+        Text(if (target == "timeline" && !sharingWithCommunity) "Seus amigos poderão ver esta publicação."
             else "Todos no Átrio poderão ver esta publicação.",
             color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -189,7 +202,8 @@ internal fun ProfilePublicationComposer(
                         "body" to body.trim(),
                         "published" to true,
                         "hasImage" to (attachment != null),
-                    ) + (submittedDepth?.let { feedDepthMetadata(it, revision) } ?: emptyMap())
+                    ) + (submittedDepth?.let { feedDepthMetadata(it, revision) } ?: emptyMap()) +
+                        (if (sharingWithCommunity) mapOf("audience" to "community") else emptyMap())
                     draftId = ref.id
                     busy = true
                     notice = ""
@@ -207,6 +221,7 @@ internal fun ProfilePublicationComposer(
                             title = ""
                             body = ""
                             deepOpen = false
+                            communityAudience = false
                             deepTitle = ""
                             deepBody = ""
                             image = null

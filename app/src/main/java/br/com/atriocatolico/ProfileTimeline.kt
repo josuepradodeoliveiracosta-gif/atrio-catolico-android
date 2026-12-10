@@ -76,7 +76,9 @@ private fun TimelineFriendship(db: FirebaseFirestore, ownerUid: String, viewerUi
     }
 
     val accepted = sent == "accepted" || received == "accepted"
+    val communityTimeline = rememberCommunityTimelineEnabled(db, viewerUid)
     if (accepted) ProfilePublications(db, ownerUid, viewerUid)
+    else if (communityTimeline) ProfilePublications(db, ownerUid, viewerUid, communityOnly = true)
     else Text("As publicações da linha do tempo são visíveis aos amigos.",
         color = MaterialTheme.colorScheme.onSurfaceVariant)
 
@@ -124,40 +126,45 @@ internal fun ProfilePublications(
     ownerUid: String,
     viewerUid: String,
     destination: String = "timeline",
+    communityOnly: Boolean = false,
 ) {
-    var entries by remember(db, ownerUid, viewerUid, destination) { mutableStateOf<List<DocumentSnapshot>>(emptyList()) }
-    var loading by remember(db, ownerUid, viewerUid, destination) { mutableStateOf(true) }
-    var failed by remember(db, ownerUid, viewerUid, destination) { mutableStateOf(false) }
-    var limit by rememberSaveable(ownerUid, viewerUid, destination) { mutableStateOf(10L) }
-    var attempt by remember(db, ownerUid, viewerUid, destination) { mutableStateOf(0) }
-    DisposableEffect(db, ownerUid, viewerUid, destination, limit, attempt) {
+    var entries by remember(db, ownerUid, viewerUid, destination, communityOnly) { mutableStateOf<List<DocumentSnapshot>>(emptyList()) }
+    var loading by remember(db, ownerUid, viewerUid, destination, communityOnly) { mutableStateOf(true) }
+    var failed by remember(db, ownerUid, viewerUid, destination, communityOnly) { mutableStateOf(false) }
+    var limit by rememberSaveable(ownerUid, viewerUid, destination, communityOnly) { mutableStateOf(10L) }
+    var attempt by remember(db, ownerUid, viewerUid, destination, communityOnly) { mutableStateOf(0) }
+    DisposableEffect(db, ownerUid, viewerUid, destination, communityOnly, limit, attempt) {
         loading = true
         failed = false
-        val listener = db.collection("feed_posts")
+        val publications = db.collection("feed_posts")
             .whereEqualTo("published", true)
             .whereEqualTo("destination", destination)
             .whereEqualTo("authorUid", ownerUid)
-            .orderBy("createdAt", Query.Direction.DESCENDING)
+        val allowed = if (communityOnly) publications.whereEqualTo("format", "post")
+            .whereEqualTo("audience", "community") else publications
+        val listener = allowed.orderBy("createdAt", Query.Direction.DESCENDING)
             .limit(limit)
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, failure ->
                 val confirmedSnapshot = snapshot?.takeUnless { it.metadata.isFromCache }
-                entries = confirmedSnapshot?.documents.orEmpty()
+                entries = if (failure == null) confirmedSnapshot?.documents.orEmpty() else emptyList()
                 loading = confirmedSnapshot == null && failure == null
                 failed = failure != null
             }
         onDispose { listener.remove() }
     }
-    var opened by rememberSaveable(ownerUid, viewerUid, destination) { mutableStateOf<String?>(null) }
+    var opened by rememberSaveable(ownerUid, viewerUid, destination, communityOnly) { mutableStateOf<String?>(null) }
     BackHandler(enabled = opened != null) { opened = null }
     if (opened != null) {
         TextButton(onClick = { opened = null }) { Text("Voltar às publicações") }
         val selected = feedDocument(db, "feed_posts", opened!!)
         if (selected != null && selected.getBoolean("published") == true) {
             FeedPublicationBody(selected, viewerUid)
+            RestrictTimelineAudience(selected, viewerUid)
             FeedConversation(db, selected, viewerUid)
         } else Text("Publicação indisponível.")
         return
     }
+    if (communityOnly) Text("Publicações para toda a comunidade", style = MaterialTheme.typography.labelMedium)
     for (entry in entries) {
         Card(onClick = { opened = entry.id }, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

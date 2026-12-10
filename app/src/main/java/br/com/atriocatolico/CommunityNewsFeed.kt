@@ -266,7 +266,10 @@ internal fun FeedPublicationDetail(
     val authorUid = post?.getString("authorUid")
     val visible = post != null && (!fromMural || post.getString("format") == "question") &&
         authorUid != null && authorUid !in blockedMembers &&
-        (post.getString("destination") == "channel" || authorUid == uid || authorUid in friends)
+        (post.getString("destination") == "channel" || authorUid == uid || authorUid in friends ||
+            (!fromMural && post.getString("destination") == "timeline" &&
+                post.getString("format") == "post" && post.getString("audience") == "community" &&
+                !post.metadata.hasPendingWrites()))
     if (v2Image && !fromMural && post != null && visible) {
         FeedEditorialTheme {
             FeedConversation(db, post, uid,
@@ -286,6 +289,7 @@ internal fun FeedPublicationDetail(
         item {
             if (post != null && visible) {
                 FeedPublicationBody(post, uid, v2Image)
+                RestrictTimelineAudience(post, uid)
                 extraActions()
                 FeedConversation(db, post, uid, questionMode = fromMural)
             } else Text("Publicação indisponível.")
@@ -314,6 +318,7 @@ private fun FeedConversationPostCard(
                 maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
             if (expanded && hasImage) FeedCardImage(post, uid)
             HorizontalDivider()
+            RestrictTimelineAudience(post, uid)
             actions()
             TextButton(onClick = { expanded = !expanded },
                 modifier = Modifier.testTag("atrio-feed-conversation-post-toggle")) {
