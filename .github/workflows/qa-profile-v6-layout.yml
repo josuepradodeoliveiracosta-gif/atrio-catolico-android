@@ -4,6 +4,7 @@ on:
     paths:
       - app/build.gradle.kts
       - app/src/main/java/br/com/atriocatolico/ProfileScreen.kt
+      - app/src/main/java/br/com/atriocatolico/AtrioSemanticColors.kt
       - app/src/androidTest/java/br/com/atriocatolico/ProfileV6LayoutEmulatorUiTest.kt
       - .github/workflows/qa-profile-v6-layout.yml
       - scripts/run-qa-android-emulator.sh

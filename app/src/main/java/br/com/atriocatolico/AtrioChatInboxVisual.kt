@@ -73,7 +73,7 @@ private fun ChatInboxFilter(
         modifier = width.heightIn(min = 48.dp).testTag("atrio-inbox-$key-filter"),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
         color = if (selected) accent.interactionContainer else scheme.surface,
-        contentColor = if (selected) accent.interaction else scheme.onSurface,
+        contentColor = if (selected) accent.onInteractionContainer else scheme.onSurface,
         border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, scheme.outline)
     ) {
         Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
