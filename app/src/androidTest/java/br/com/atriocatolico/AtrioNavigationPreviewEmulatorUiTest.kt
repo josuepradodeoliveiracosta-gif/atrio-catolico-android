@@ -2057,6 +2057,41 @@ class AtrioNavigationPreviewEmulatorUiTest {
         compose.runOnIdle { assertEquals(listOf("Mural", "Publicar"), actions) }
     }
 
+    @Test fun editorialProfileLinkIsGoldOnlyWhenItOpensAProfile() {
+        val opensProfile = mutableStateOf(true)
+        var opens = 0
+        var gold = androidx.compose.ui.graphics.Color.Unspecified
+        var plain = androidx.compose.ui.graphics.Color.Unspecified
+        compose.setContent {
+            FeedEditorialTheme {
+                gold = atrioSemanticColors.profileLink
+                plain = MaterialTheme.colorScheme.onSurface
+                FeedVisualCard(
+                    author = "Alice QA", authorEnabled = opensProfile.value,
+                    channelName = null, dateLabel = "09/12/2026",
+                    title = "Reflexão", body = "", question = false,
+                    onAuthor = { opens++ }, onChannel = {}, onOpen = {}, editorial = true,
+                )
+            }
+        }
+        fun renderedNameColor(): androidx.compose.ui.graphics.Color {
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText("Alice QA", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    assertTrue(it(layouts))
+                }
+            return layouts.single().layoutInput.style.color
+        }
+        val author = compose.onNodeWithTag("atrio-feed-author")
+        author.assertHasClickAction().assertHeightIsAtLeast(48.dp)
+        assertEquals("Abrir perfil de Alice QA", author.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        assertEquals(gold, renderedNameColor())
+        author.performClick()
+        compose.runOnIdle { assertEquals(1, opens); opensProfile.value = false }
+        author.assertHasNoClickAction()
+        assertEquals(plain, renderedNameColor())
+    }
+
     @Test fun feedCardKeepsReadingOrderAndSeparateTargetsAtTwoHundredPercent() {
         val author = "Maria Aparecida de Nossa Senhora"
         val longChannel = "Comunidade Nossa Senhora da Esperança"
@@ -2389,6 +2424,13 @@ class AtrioNavigationPreviewEmulatorUiTest {
         for (kind in DailyFeedChapter.entries) {
             val tag = "atrio-daily-chapter-${kind.key}"
             list.performScrollToNode(hasTestTag(tag))
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(kind.label, useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    assertTrue(it(layouts))
+                }
+            assertEquals(atrioSemanticPalette(dark = true).editorialAction,
+                layouts.single().layoutInput.style.color)
             compose.onNodeWithTag(tag).assertIsDisplayed().assertHasClickAction()
                 .assertHeightIsAtLeast(48.dp).performTouchInput { click() }
             compose.runOnIdle { assertEquals(kind, selection.value) }

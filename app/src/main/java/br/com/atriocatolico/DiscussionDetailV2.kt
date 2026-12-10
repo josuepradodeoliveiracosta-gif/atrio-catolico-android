@@ -55,7 +55,7 @@ internal fun DetailScreen(
     onEdit: (() -> Unit)? = null, onDelete: (() -> Unit)? = null,
     onDeleteReply: ((String) -> Unit)? = null,
     onReportReply: ((Reply) -> Unit)? = null,
-    onOpenProfile: (String, String) -> Unit = { _, _ -> },
+    onOpenProfile: ((String, String) -> Unit)? = null,
     repliesFooter: @Composable () -> Unit = {},
     moreReplies: Boolean = false,
     repliesLoading: Boolean = false,
@@ -194,18 +194,23 @@ internal fun DetailScreen(
                                 onLongClickLabel = "Reagir com emoji"
                             ).testTag("reaction-reply-" + r.id) else Modifier)
                     ) {
+                        val authorLink = onOpenProfile?.takeIf { r.ownerUid.isNotBlank() }?.let { open ->
+                            { open(r.ownerUid, r.author) }
+                        }
                         MemberAvatar(r.author, r.ownerUid, Modifier.size(36.dp)
-                            .clickable(enabled = r.ownerUid.isNotBlank()) { onOpenProfile(r.ownerUid, r.author) }
+                            .atrioOpenProfile(r.author, authorLink)
                             .testTag("atrio-open-reply-avatar-" + r.id))
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(r.author, fontSize = AtrioType.author, fontWeight = FontWeight.Bold,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    color = atrioProfileNameColor(authorLink != null),
                                     modifier = Modifier.weight(1f, fill = false)
-                                        .clickable(enabled = r.ownerUid.isNotBlank()) {
-                                            onOpenProfile(r.ownerUid, r.author)
-                                        }.testTag("atrio-open-reply-name-" + r.id))
+                                        .heightIn(min = if (authorLink != null) 48.dp else 0.dp)
+                                        .atrioOpenProfile(r.author, authorLink)
+                                        .wrapContentHeight(Alignment.CenterVertically)
+                                        .testTag("atrio-open-reply-name-" + r.id))
                                 val age = replyAgeLabel(r.createdAtMillis, System.currentTimeMillis())
                                 if (age.isNotBlank()) {
                                     Spacer(Modifier.width(7.dp))
@@ -233,18 +238,23 @@ internal fun DetailScreen(
                             MemberBadgeRow(r.ownerUid)
                             if (r.replyToId.isNotBlank()) {
                                 val target = post.replies.firstOrNull { it.id == r.replyToId }
-                                Text("↳ Em resposta a @" + (target?.author ?: "participante"),
-                                    fontSize = AtrioType.compact, color = Wine,
-                                    modifier = Modifier.clickable(enabled = target?.ownerUid?.isNotBlank() == true) {
-                                        target?.let { onOpenProfile(it.ownerUid, it.author) }
-                                    }.testTag("atrio-open-quoted-member-" + r.id))
+                                val name = target?.author ?: "participante"
+                                val quoteLink = if (target != null && target.ownerUid.isNotBlank()) {
+                                    onOpenProfile?.let { open -> { open(target.ownerUid, name) } }
+                                } else null
+                                Text("↳ Em resposta a @$name",
+                                    fontSize = AtrioType.compact, color = atrioProfileNameColor(quoteLink != null),
+                                    modifier = Modifier.atrioOpenProfile(name, quoteLink)
+                                        .testTag("atrio-open-quoted-member-" + r.id))
                             }
                             if (r.mentionUid.isNotBlank()) {
                                 val person = if (r.mentionUid == post.ownerUid) post.author
                                     else post.replies.firstOrNull { it.ownerUid == r.mentionUid }?.author
                                 if (!person.isNullOrBlank()) {
-                                    Text("Mencionou @" + person, fontSize = AtrioType.compact, color = Wine,
-                                        modifier = Modifier.clickable { onOpenProfile(r.mentionUid, person) }
+                                    val mentionLink = onOpenProfile?.let { open -> { open(r.mentionUid, person) } }
+                                    Text("Mencionou @" + person, fontSize = AtrioType.compact,
+                                        color = atrioProfileNameColor(mentionLink != null),
+                                        modifier = Modifier.atrioOpenProfile(person, mentionLink)
                                             .testTag("atrio-open-mentioned-member-" + r.id))
                                 }
                             }

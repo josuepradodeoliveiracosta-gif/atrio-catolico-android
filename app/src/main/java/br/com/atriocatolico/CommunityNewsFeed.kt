@@ -193,9 +193,11 @@ internal fun CommunityNewsFeed(
             val channelName = if (isChannel) feedChannelName(db, authorUid) else null
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { onAuthor(authorUid, author) }, enabled = authorUid.isNotEmpty()) {
-                        Text(author)
-                    }
+                    if (authorUid.isNotBlank()) {
+                        TextButton(onClick = { onAuthor(authorUid, author) },
+                            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                                contentColor = atrioProfileNameColor(true))) { Text(author) }
+                    } else Text(author, color = atrioProfileNameColor(false))
                     if (isChannel) TextButton(onClick = { channel = authorUid }) {
                         Text(channelName ?: "Canal")
                     } else Text("Linha do tempo", style = MaterialTheme.typography.labelMedium)

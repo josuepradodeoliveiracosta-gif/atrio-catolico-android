@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.FavoriteBorder
@@ -25,20 +26,27 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 
 /** Paleta editorial somente no Início V2; os painéis e as demais abas mantêm o tema. */
 @Composable
 internal fun FeedEditorialTheme(content: @Composable () -> Unit) {
     val original = MaterialTheme.colorScheme
-    val colors = if (isSystemInDarkTheme()) original.copy(
+    val dark = isSystemInDarkTheme()
+    val accent = atrioSemanticPalette(dark)
+    val colors = if (dark) original.copy(
         background = Color(0xFF19141E),
         onBackground = Color(0xFFFFF1E4),
         surface = Color(0xFF19141E),
         onSurface = Color(0xFFFFF1E4),
         surfaceVariant = Color(0xFF302537),
         onSurfaceVariant = Color(0xFFDDCBDD),
-        primary = Color(0xFFE9C47D),
-        onPrimary = Color(0xFF281901),
+        primary = accent.interaction,
+        onPrimary = accent.onInteraction,
+        primaryContainer = accent.interactionContainer,
+        onPrimaryContainer = accent.interaction,
         secondaryContainer = Color(0xFF302537),
         onSecondaryContainer = Color(0xFFFFF1E4),
         outlineVariant = Color(0xFF55425C),
@@ -49,8 +57,10 @@ internal fun FeedEditorialTheme(content: @Composable () -> Unit) {
         onSurface = Color(0xFF241A26),
         surfaceVariant = Color(0xFFF0E6EE),
         onSurfaceVariant = Color(0xFF554357),
-        primary = Color(0xFF735013),
-        onPrimary = Color.White,
+        primary = accent.interaction,
+        onPrimary = accent.onInteraction,
+        primaryContainer = accent.interactionContainer,
+        onPrimaryContainer = accent.interaction,
         secondaryContainer = Color(0xFFF0E6EE),
         onSecondaryContainer = Color(0xFF39283B),
         outlineVariant = Color(0xFFD8C8DA),
@@ -65,7 +75,7 @@ internal fun FeedEditorialTopBar(
 ) = AtrioAppHeader(
     unread = unread, onSearch = onSearch, onNotifications = onNotifications, onPublish = onPublish,
     modifier = Modifier.testTag("atrio-editorial-top"),
-    applyStatusBarInsets = applyStatusBarInsets,
+    applyStatusBarInsets = applyStatusBarInsets, fullWidthPublish = true,
 )
 
 @Composable
@@ -101,7 +111,7 @@ internal fun FeedEditorialActionBar(
     val countLabel = likeCount?.let { if (it == 1L) "1 curtida" else "$it curtidas" }
         ?: "Contagem indisponível"
     val buttons = listOfNotNull(
-        onLike?.let { FeedEditorialButton("like", "Curtir", countLabel,
+        onLike?.let { FeedEditorialButton("like", if (liked) "Curtido" else "Curtir", countLabel,
             if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder, it,
             enabled = state != null && !busy, selected = liked,
             state = if (liked) "Curtida" else "Não curtida", action = if (liked) "Desfazer curtida" else "Curtir",
@@ -110,11 +120,21 @@ internal fun FeedEditorialActionBar(
             } ?: "—") },
         onComment?.let { FeedEditorialButton("comment", "Comentar", "Abrir comentários", Icons.Outlined.ChatBubbleOutline, it) },
         onShare?.let { FeedEditorialButton("share", "Compartilhar", "Compartilhar publicação", Icons.Outlined.Share, it) },
-        onSave?.let { FeedEditorialButton("save", "Salvar", "Salvar publicação", Icons.Outlined.BookmarkBorder, it,
-            enabled = state != null && !busy, selected = saved, state = if (saved) "Salva" else "Não salva") },
+        onSave?.let { FeedEditorialButton("save", if (saved) "Salvo" else "Salvar", "Salvar publicação",
+            if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, it,
+            enabled = state != null && !busy, selected = saved,
+            state = if (saved) "Salva" else "Não salva",
+            action = if (saved) "Remover dos salvos" else "Salvar") },
     )
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("atrio-feed-actions")) {
-        val columnCount = if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.3f) 2 else 4
+        val density = LocalDensity.current
+        val labelStyle = MaterialTheme.typography.labelMedium
+        val measurer = rememberTextMeasurer()
+        val cellWidth = with(density) { ((maxWidth - 12.dp) / 4).toPx() }
+        val fits = buttons.all {
+            measurer.measure(AnnotatedString(it.label), style = labelStyle, maxLines = 1).size.width <= cellWidth
+        }
+        val columnCount = if (maxWidth < 300.dp || density.fontScale > 1.3f || !fits) 2 else 4
         Column {
             buttons.chunked(columnCount).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -155,13 +175,13 @@ private fun FeedEditorialAction(button: FeedEditorialButton, modifier: Modifier 
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(button.icon, contentDescription = null,
-                tint = if (button.selected) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                tint = if (button.selected) atrioSemanticColors.interaction else LocalContentColor.current)
             button.count?.let {
                 Text(it, Modifier.widthIn(max = 110.dp).clearAndSetSemantics {},
                     style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(button.label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            textAlign = TextAlign.Center)
     }
 }

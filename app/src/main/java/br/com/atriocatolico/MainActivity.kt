@@ -454,7 +454,10 @@ internal fun Avatar(name: String, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun DiscussionCard(post: Post, onOpen: (String) -> Unit, onLike: (String) -> Unit, onSave: (String) -> Unit, fullText: Boolean = false,
-    onOpenProfile: (String, String) -> Unit = { _, _ -> }) {
+    onOpenProfile: ((String, String) -> Unit)? = null) {
+    val profileAction = onOpenProfile?.takeIf { post.ownerUid.isNotBlank() }?.let { open ->
+        { open(post.ownerUid, post.author) }
+    }
     val reduceMotion = AtrioMotion.reduced()
     val savePulse = remember(post.id) { Animatable(1f) }
     var lastConfirmedSaved by remember(post.id) { mutableStateOf(post.saved) }
@@ -475,13 +478,13 @@ internal fun DiscussionCard(post: Post, onOpen: (String) -> Unit, onLike: (Strin
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable(enabled = post.ownerUid.isNotBlank()) {
-                    onOpenProfile(post.ownerUid, post.author)
-                }.testTag("atrio-open-author-${post.id}")) {
+                modifier = Modifier.heightIn(min = 48.dp).atrioOpenProfile(post.author, profileAction)
+                    .testTag("atrio-open-author-${post.id}")) {
                 MemberAvatar(post.author, post.ownerUid)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(post.author, fontSize = AtrioType.author, fontWeight = FontWeight.Bold)
+                    Text(post.author, fontSize = AtrioType.author, fontWeight = FontWeight.Bold,
+                        color = atrioProfileNameColor(profileAction != null))
                     MemberBadgeRow(post.ownerUid)
                     Text("${post.category} · ${post.age}", fontSize = AtrioType.compact, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -544,7 +547,7 @@ internal fun HomeScreen(name: String, posts: List<Post>, filter: String, search:
     onSearch: (String) -> Unit, onFilter: (String) -> Unit, onCreate: () -> Unit,
     onForums: () -> Unit, onOpen: (String) -> Unit, onLike: (String) -> Unit, onSave: (String) -> Unit,
     footer: @Composable () -> Unit = {},
-    onOpenProfile: (String, String) -> Unit = { _, _ -> },
+    onOpenProfile: ((String, String) -> Unit)? = null,
     loading: Boolean = false, loadError: Boolean = false, onRetry: () -> Unit = {},
     welcomeUid: String = "",
     listState: LazyListState = rememberLazyListState(),
@@ -739,7 +742,7 @@ internal fun PublishScreen(publishing: Boolean = false, onPublish: (String, Stri
 @Composable
 internal fun SavedScreen(posts: List<Post>, onDiscover: () -> Unit, onOpen: (String) -> Unit, onLike: (String) -> Unit, onSave: (String) -> Unit,
     loading: Boolean = false, footer: @Composable () -> Unit = {},
-    onOpenProfile: (String, String) -> Unit = { _, _ -> },
+    onOpenProfile: ((String, String) -> Unit)? = null,
     loadError: Boolean = false, onRetry: () -> Unit = {}) {
     LazyColumn(Modifier.fillMaxSize().testTag("atrio-saved-list"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { SectionTitle("Publicações salvas") }

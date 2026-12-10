@@ -32,8 +32,7 @@ private val liturgyDateFormat = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yy
 private const val cnbbLiturgyUrl = "https://www.cnbb.org.br/liturgia-diaria/"
 
 @Composable
-internal fun DailyLiturgyBookIcon() {
-    val color = MaterialTheme.colorScheme.onSecondaryContainer
+internal fun DailyLiturgyBookIcon(color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSecondaryContainer) {
     Canvas(Modifier.size(23.dp)) {
         val u = size.width / 24f
         val book = Path().apply {
