@@ -1,0 +1,159 @@
+name: QA - autorização assinada sintética
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: [main]
+    paths: ['.github/workflows/qa-supervised-signed-replay.yml']
+
+permissions: {}
+
+jobs:
+  supervisor:
+    name: Emitir autorização fictícia para um único run
+    if: github.event.action == 'opened' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-supervised-signed-replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Assinar sem chave ou segredo do projeto
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          mkdir -m 700 fixture
+          openssl genpkey -algorithm ED25519 -out "$key"
+          openssl pkey -in "$key" -pubout -out fixture/public.pem
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("fixture/auth.json")
+          path.write_text(json.dumps({"scope": "synthetic-only", "code": "fixture-supervised-once",
+                                      "repo": os.environ["GITHUB_REPOSITORY"], "run": os.environ["GITHUB_RUN_ID"],
+                                      "candidate": os.environ["GITHUB_SHA"], "attempt": "1"},
+                                     sort_keys=True) + "\n")
+          PY
+          openssl pkeyutl -sign -rawin -inkey "$key" -in fixture/auth.json -out fixture/auth.sig
+          cd fixture
+          sha256sum auth.json auth.sig public.pem
+      - name: Transportar somente dados públicos do teste
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: supervised-fixture-public
+          path: fixture/
+          if-no-files-found: error
+          retention-days: 1
+
+  exercise:
+    name: Verificar autorização, consumo e recuperação
+    needs: supervisor
+    if: >-
+      always() && github.run_attempt == 1 &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'test/qa-supervised-signed-replay' &&
+      ((github.event.action == 'opened' && needs.supervisor.result == 'success') ||
+      (github.event.action == 'synchronize' && needs.supervisor.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      actions: read
+    env:
+      ORIGIN_RUN: '47130550443'
+      ORIGIN_AUTH: 'a71207b8e500d7589b42db05ae1ef2b600c1c4a04f9b738fb004746333e59400'
+      ORIGIN_SIG: '562c914241f682fbd4290ca3eac995ffb97cfd8281aac26da59e52279fb7b27e'
+      ORIGIN_KEY: '7b413a84d1c2de77d23b26ca3e31e38eb7b4ce22471c534e021109dc667c430d'
+      MODE: ${{ github.event.action }}
+    steps:
+      - name: Buscar a evidência do ensaio pelo run exato
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$MODE" == opened ]]; then
+            source_run="$GITHUB_RUN_ID"
+          else
+            [[ "$ORIGIN_RUN" =~ ^[1-9][0-9]+$ && "$ORIGIN_RUN" != "$GITHUB_RUN_ID" ]]
+            source_run="$ORIGIN_RUN"
+          fi
+          gh run download "$source_run" -R "$GITHUB_REPOSITORY" -n supervised-fixture-public -D fixture
+      - name: Exercitar o gate fictício sem rede, build ou assinatura de APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, sqlite3, subprocess, tempfile
+          from contextlib import closing
+          from pathlib import Path
+
+          fixture = Path("fixture")
+          auth_path, sig, key = (fixture / n for n in ("auth.json", "auth.sig", "public.pem"))
+          mode = os.environ["MODE"]
+          run = os.environ["GITHUB_RUN_ID"]
+          if mode == "synchronize":
+              for p, n in [(auth_path, "ORIGIN_AUTH"), (sig, "ORIGIN_SIG"), (key, "ORIGIN_KEY")]:
+                  if hashlib.sha256(p.read_bytes()).hexdigest() != os.environ[n]:
+                      raise SystemExit(f"Prova de origem divergente: {p.name}")
+          with tempfile.TemporaryDirectory() as tmp:
+              root = Path(tmp)
+              db, witness, snapshot = (root / n for n in ("operational.db", "witness.db", "snapshot.db"))
+              for p, table in [(db, "reservations"), (witness, "consumed")]:
+                  with closing(sqlite3.connect(p)) as cx, cx:
+                      cx.execute(f"CREATE TABLE {table} (code TEXT PRIMARY KEY, run TEXT NOT NULL)")
+              shutil.copyfile(db, snapshot)
+
+              def rows(p, table):
+                  with closing(sqlite3.connect(p)) as cx:
+                      return cx.execute(f"SELECT code, run FROM {table}").fetchall()
+
+              def gate(path, signature):
+                  if subprocess.run(["openssl", "pkeyutl", "-verify", "-rawin", "-pubin",
+                                     "-inkey", str(key), "-in", str(path), "-sigfile", str(signature)],
+                                    capture_output=True).returncode != 0:
+                      return "bad_signature"
+                  permit = json.loads(path.read_text())
+                  if permit["run"] != run:
+                      return "wrong_run"
+                  if (permit["scope"], permit["code"], permit["repo"], permit["candidate"], permit["attempt"]) != (
+                      "synthetic-only", "fixture-supervised-once", os.environ["GITHUB_REPOSITORY"],
+                      os.environ["GITHUB_SHA"], os.environ["GITHUB_RUN_ATTEMPT"]):
+                      return "wrong_scope"
+                  if not witness.is_file():
+                      return "witness_missing"
+                  with closing(sqlite3.connect(witness)) as cx, cx:
+                      cur = cx.execute("INSERT OR IGNORE INTO consumed VALUES (?, ?)", (permit["code"], run))
+                      if cur.rowcount != 1:
+                          return "already_consumed"
+                  with closing(sqlite3.connect(db)) as cx, cx:
+                      cx.execute("INSERT INTO reservations VALUES (?, ?)", (permit["code"], run))
+                  return "allowed"
+
+              def check(label, got, expected):
+                  if got != expected:
+                      raise RuntimeError(f"{label}: {got!r}, esperado {expected!r}")
+                  print(f"PASS {label}: {got!r}")
+
+              if mode == "opened":
+                  bad = root / "tampered.json"
+                  bad.write_bytes(auth_path.read_bytes() + b" ")
+                  check("assinatura inválida negada", gate(bad, sig), "bad_signature")
+                  held = root / "held.db"
+                  witness.rename(held)
+                  check("testemunha ausente nega", gate(auth_path, sig), "witness_missing")
+                  check("negações não reservaram", rows(db, "reservations"), [])
+                  held.rename(witness)
+                  check("run autorizado passa", gate(auth_path, sig), "allowed")
+                  expected = [("fixture-supervised-once", run)]
+                  check("reserva única", rows(db, "reservations"), expected)
+                  shutil.copyfile(snapshot, db)
+                  check("banco de teste voltou ao estado anterior", rows(db, "reservations"), [])
+                  check("testemunha reteve consumo", rows(witness, "consumed"), expected)
+                  check("repetição após restauração negada", gate(auth_path, sig), "already_consumed")
+                  check("repetição não reservou", rows(db, "reservations"), [])
+              else:
+                  check("outro run não reutiliza autorização válida", gate(auth_path, sig), "wrong_run")
+                  check("segundo run não reservou nem consumiu",
+                        (rows(db, "reservations"), rows(witness, "consumed")), ([], []))
+              print("SUPERVISED_FIXTURE_COMPLETE", mode, run)
+          PY
