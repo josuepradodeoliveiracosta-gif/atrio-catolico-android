@@ -1,0 +1,30 @@
+name: QA - prova HTTPS descartável do recibo
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-v2-https-receipt-fixture.yml'
+      - 'scripts/qa_v2_https_receipt_fixture.py'
+permissions: {}
+concurrency:
+  group: atrio-qa-https-receipt-fixture-once
+  cancel-in-progress: false
+
+jobs:
+  receipt_https_fixture:
+    if: github.event.before == 'f3cb1948a22514b5940020fc3aa321e813418367' && github.event.pull_request.number == 574 && github.event_name == 'pull_request' && github.repository_id == 1432799501 && github.actor_id == 347622360 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-v2-https-receipt-once' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Registrar somente os identificadores GitHub públicos
+        run: |
+          printf 'QA_FIXTURE_CONTEXT RUN=%s WORKFLOW_SHA=%s EVENT_SHA=%s WORKFLOW_REF=%s\n' "$GITHUB_RUN_ID" "$GITHUB_WORKFLOW_SHA" "$GITHUB_SHA" "$GITHUB_WORKFLOW_REF"
+      - name: Verificar por HTTPS um recibo assinado no D1 fictício
+        run: python3 -m scripts.qa_v2_https_receipt_fixture
