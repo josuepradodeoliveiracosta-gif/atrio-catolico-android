@@ -1,0 +1,70 @@
+name: QA - reserva até assinatura descartável
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/qa-signing-reservation-e2e.yml'
+      - 'cloudflare/qa-emission-ledger-operacional/signing-fixture.mjs'
+permissions: {}
+jobs:
+  gate:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-signing-fixture-e2e' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+    outputs:
+      approved: ${{ steps.claim.outputs.approved }}
+      without_reservation: ${{ steps.claim.outputs.without_reservation }}
+      artifact_sha: ${{ steps.claim.outputs.artifact_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Exigir reserva e confirmação única para o hash exato
+        id: claim
+        run: node --experimental-sqlite cloudflare/qa-emission-ledger-operacional/signing-fixture.mjs fixture-only
+
+  fixture_sign:
+    needs: gate
+    if: needs.gate.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      EXPECTED: ${{ needs.gate.outputs.artifact_sha }}
+    steps:
+      - name: Assinar só o arquivo fictício de hash autorizado
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]
+          d=$(mktemp -d)
+          trap 'rm -rf -- "$d"' EXIT
+          printf '%s\n' 'Atrio QA: arquivo ficticio para ensaio de uso unico' > "$d/text"
+          printf '%s  %s\n' "$EXPECTED" "$d/text" | sha256sum --check --status
+          openssl genpkey -algorithm ED25519 -out "$d/key"
+          openssl pkey -in "$d/key" -pubout -out "$d/public"
+          openssl pkeyutl -sign -rawin -inkey "$d/key" -in "$d/text" -out "$d/sig"
+          openssl pkeyutl -verify -rawin -pubin -inkey "$d/public" -in "$d/text" -sigfile "$d/sig"
+          echo 'QA_E2E_DISPOSABLE_SIGNATURE_OK'
+
+  fixture_denied:
+    needs: gate
+    if: needs.gate.outputs.without_reservation == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: exit 1
+
+  audit:
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-signing-fixture-e2e' && github.run_attempt == 1
+    needs: [gate, fixture_sign, fixture_denied]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      GATE: ${{ needs.gate.result }}
+      SIGNED: ${{ needs.fixture_sign.result }}
+      DENIED: ${{ needs.fixture_denied.result }}
+    steps:
+      - run: test "$GATE $SIGNED $DENIED" = "success success skipped"
