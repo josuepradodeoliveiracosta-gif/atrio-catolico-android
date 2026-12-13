@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "2026-11-30-progresso-verificavel",
+  "date": "2026-11-30",
+  "kind": "work_review",
+  "work_sha": "fc14abed9ffe05d4574ae4fb650c739747a67b93",
+  "library_sha": "15998e26683eb614a4ec9bf49ffe6b9dc0bbed81",
+  "primary": "maestro",
+  "applied": [
+    "maestro",
+    "engenharia",
+    "qualidade",
+    "conhecimento"
+  ],
+  "evidence": [
+    {
+      "sha": "15998e26683eb614a4ec9bf49ffe6b9dc0bbed81",
+      "path": "docs/organizacao/SKILLS-ATRIO.md"
+    },
+    {
+      "sha": "15998e26683eb614a4ec9bf49ffe6b9dc0bbed81",
+      "path": ".agents/skills/atrio-maestro/SKILL.md"
+    }
+  ],
+  "finding": "O catálogo e Maestro exigem escopo autorizado, retomada e aceite comprovado, mas não explicitam continuar por marcos independentes quando um deles fica bloqueado, nem maximizar trabalho útil por execução. O responsável solicitou explicitar essa diretriz; não há medição empírica de ganho ainda.",
+  "outcome": "propose",
+  "reason": "Uma regra comum reduz duplicação entre manifestos e cobre todas as Skills; Maestro já coordena marcos e pesos. A proposta preserva critérios e limites, sem presumir ganho medido.",
+  "proposal": {
+    "target": "docs/organizacao/SKILLS-ATRIO.md",
+    "change": "Acrescentar uma regra comum de maximização do progresso verificável, priorização de dependências, paralelização segura, avanço independente de bloqueios e parada por risco, autorização ou recursos; manter pesos e aceite comprovado.",
+    "test_plan": "Comparar decisões antes/depois em cenários novos: etapas autorizadas independentes; dependências e escritas concorrentes; marco bloqueado e atividade independente; merge sem autorização; teste falho e progresso; recursos insuficientes. Exigir avanço útil sem ampliar escopo, autorizar operação ou inflar percentual; revisar independentemente.",
+    "risk": "low",
+    "rollback_sha": "15998e26683eb614a4ec9bf49ffe6b9dc0bbed81"
+  }
+}
