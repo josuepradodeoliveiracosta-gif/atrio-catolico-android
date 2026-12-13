@@ -1,0 +1,22 @@
+name: Teste isolado de registro duravel QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/qa_emission_ledger.py'
+      - 'scripts/test_qa_emission_ledger.py'
+      - '.github/workflows/qa-emission-ledger-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'qa/registro-duravel-emissoes-candidato'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Testar contrato somente com fixtures
+        run: python3 -m unittest scripts.test_qa_emission_ledger -v
