@@ -1,0 +1,389 @@
+package br.com.atriocatolico
+
+import android.content.Context
+import android.os.Bundle
+import android.os.Debug
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.view.FrameMetrics
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.time.Instant
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.TimeUnit
+import kotlin.math.ceil
+
+/**
+ * M0 / #517: exercita CommunityNewsFeed sem modificar o código do produto.
+ * Fixture criada/removida somente no Firestore Emulator local; acesso da UI
+ * e consultas de controle usam Firebase Auth comum, não o token de seed.
+ * Tempo medido é até texto visível (inclui sincronização Compose e scroll).
+ * Remontagem não equivale a inicialização fria do processo.
+ */
+internal class FeedM0Baseline(
+    private val compose: AndroidComposeTestRule<ActivityScenarioRule<ComponentActivity>, ComponentActivity>,
+) {
+    private val project = "demo-atrio-v11"
+    private val api = "http://127.0.0.1:8089/v1/projects/$project/databases/(default)"
+    private val root = "projects/$project/databases/(default)/documents/"
+    private val prefix = "m0-" + System.nanoTime().toString(36)
+    private val sources = (0 until 20).map { "$prefix-author-$it" }
+    private val blocked = "$prefix-blocked"
+    private val stranger = "$prefix-stranger"
+    private val created = linkedSetOf<String>()
+    private val frames = ConcurrentLinkedQueue<Long>()
+    private val droppedReports = java.util.concurrent.atomic.AtomicInteger()
+    private val trial = mutableStateOf<Trial?>(null)
+    private data class Trial(val uid: String, val sequence: Int)
+    private var seq = 0
+
+    private fun request(method: String, suffix: String, body: JSONObject? = null, allowMissing: Boolean = false): JSONObject? {
+        require(suffix.startsWith("/documents"))
+        val conn = URL(api + suffix).openConnection() as HttpURLConnection
+        try {
+            conn.instanceFollowRedirects = false
+            conn.requestMethod = method
+            conn.connectTimeout = 10_000
+            conn.readTimeout = 30_000
+            // Token reservado do emulador, nunca usado nas leituras da aplicação.
+            conn.setRequestProperty("Authorization", "Bearer owner")
+            if (body != null) {
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.doOutput = true
+                conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val code = conn.responseCode
+            if (allowMissing && code == 404) return null
+            check(code in 200..299) { "Feed M0: fixture local HTTP $code" }
+            val text = conn.inputStream.bufferedReader().use { it.readText() }
+            return if (text.isBlank()) JSONObject() else JSONObject(text)
+        } finally { conn.disconnect() }
+    }
+
+    private fun str(v: String) = JSONObject().put("stringValue", v)
+    private fun bool(v: Boolean) = JSONObject().put("booleanValue", v)
+    private fun time(v: Instant) = JSONObject().put("timestampValue", v.toString())
+    private fun fields(vararg pairs: Pair<String, JSONObject>) =
+        JSONObject().apply { pairs.forEach { (k, v) -> put(k, v) } }
+    private fun update(path: String, fields: JSONObject) = JSONObject().put(
+        "update", JSONObject().put("name", root + path).put("fields", fields),
+    )
+    private fun deletion(path: String) = JSONObject().put("delete", root + path)
+    private fun commit(writes: List<JSONObject>) {
+        for (batch in writes.chunked(200)) {
+            request("POST", "/documents:commit", JSONObject().put("writes", JSONArray(batch)))
+        }
+    }
+    private fun seed(path: String, fields: JSONObject): JSONObject {
+        require(path.contains(prefix))
+        check(created.add(path)) { "Fixture repetida" }
+        return update(path, fields)
+    }
+
+    private fun title(kind: String, author: Int, item: Int) = "QA M0 $kind $author $item"
+    private val epoch = Instant.parse("2090-01-01T00:00:00Z")
+
+    private fun seedPosts() {
+        val writes = mutableListOf<JSONObject>()
+        for ((index, author) in sources.withIndex()) {
+            writes += seed("public_profiles/$author", fields("displayName" to str("Autor QA $index")))
+            writes += seed("feed_channels/$author", fields("name" to str("Canal QA $index"), "updatedAt" to time(epoch)))
+            for (kind in listOf("channel", "timeline")) for (item in 0 until 60) {
+                // Datas determinísticas; os itens 10 e 11 empatam.
+                val offset = (if (kind == "timeline") 86_400 else 0) + (20 - index) * 120L - (if (item == 11) 10 else item)
+                val post = "$prefix-$kind-$index-" + item.toString().padStart(2, '0')
+                val hasImage = item == 59
+                writes += seed("feed_posts/$post", fields(
+                    "authorUid" to str(author), "destination" to str(kind),
+                    "published" to bool(true), "format" to str(if (item == 58) "question" else "post"),
+                    "title" to str(title(kind, index, item)), "body" to str("Conteúdo sintético de QA."),
+                    "hasImage" to bool(hasImage), "createdAt" to time(epoch.plusSeconds(offset)),
+                ))
+                if (hasImage) writes += seed("feed_posts/$post/media/image", fields(
+                    "contentType" to str("image/png"),
+                    "bytes" to JSONObject().put("bytesValue",
+                        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII="),
+                ))
+            }
+        }
+        for (author in listOf(blocked, stranger)) {
+            writes += seed("feed_posts/$author-timeline", fields(
+                "authorUid" to str(author), "destination" to str("timeline"), "published" to bool(true),
+                "format" to str("post"), "title" to str("QA M0 oculto"),
+                "body" to str("Fixture privada"), "createdAt" to time(epoch.plusSeconds(200_000)),
+            ))
+        }
+        commit(writes)
+    }
+
+    private fun addRelations(uid: String, from: Int, until: Int) {
+        val writes = mutableListOf<JSONObject>()
+        for (i in from until until) {
+            val author = sources[i]
+            writes += seed("feed_friendships/$uid/feed_friendship_edges/$author", fields(
+                "senderUid" to str(uid), "recipientUid" to str(author),
+                "status" to str("accepted"), "createdAt" to time(epoch),
+            ))
+            writes += seed("feed_following/$uid/channels/$author", fields("createdAt" to time(epoch)))
+        }
+        commit(writes)
+    }
+
+    private fun scrollTo(text: String) {
+        compose.waitUntil(30_000) {
+            try {
+                compose.onNodeWithTag("atrio-community-feed", useUnmergedTree = true)
+                    .performScrollToNode(hasText(text))
+                compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+            } catch (_: AssertionError) { false }
+        }
+        compose.onNodeWithText(text).assertIsDisplayed()
+    }
+
+    private fun millis(start: Long) = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+    private fun percentile(xs: List<Double>, p: Double): Double {
+        require(xs.isNotEmpty())
+        return xs.sorted()[(ceil(xs.size * p).toInt() - 1).coerceAtLeast(0)]
+    }
+
+    private fun countQueryResults(db: FirebaseFirestore, n: Int, following: Boolean, limit: Long): Int {
+        val queries = mutableListOf<Query>()
+        val kind = if (following) "channel" else "timeline"
+        fun q(destination: String): Query = db.collection("feed_posts")
+            .whereEqualTo("destination", destination).whereEqualTo("published", true)
+            .orderBy("createdAt", Query.Direction.DESCENDING).limit(limit)
+        if (!following) queries += q("channel")
+        for (author in sources.take(n)) queries += q(kind).whereEqualTo("authorUid", author)
+        return queries.sumOf { Tasks.await(it.get(Source.SERVER), 15, TimeUnit.SECONDS).size() }
+    }
+
+    private fun report(json: JSONObject) {
+        val text = "FEED_M0_METRIC " + json.toString()
+        android.util.Log.i("AtrioFeedM0", text)
+        println(text)
+        InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply { putString("stream", "\n$text\n") })
+    }
+
+    fun run() {
+        check(BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == "br.com.atriocatolico.qageral")
+        check(!BuildConfig.ATRIO_QA_GERAL_REMOTE && !BuildConfig.ATRIO_QA_GERAL_PUSH && BuildConfig.PUSH_RELAY_URL.isBlank())
+        val context = compose.activity.applicationContext
+        val app = requireNotNull(FirebaseApp.initializeApp(context, FirebaseOptions.Builder()
+            .setApplicationId("1:1234567890:android:atrioqa")
+            .setApiKey("local-emulator-test").setProjectId(project).build(), prefix))
+        val auth = FirebaseAuth.getInstance(app)
+        val db = FirebaseFirestore.getInstance(app)
+        auth.useEmulator("127.0.0.1", 9099)
+        db.useEmulator("127.0.0.1", 8089)
+        check(app.options.projectId == project && db.firestoreSettings.host == "127.0.0.1:8089" && !db.firestoreSettings.isSslEnabled)
+
+        val previous = request("GET", "/documents/app_config/community_feed", allowMissing = true)?.optJSONObject("fields")
+        val newConfig = JSONObject(previous?.toString() ?: "{}").put("enabled", bool(true))
+        val thread = HandlerThread("feed-m0-frames").apply { start() }
+        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, drops ->
+            val ns = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
+            if (ns > 0) frames.add(ns)
+            droppedReports.addAndGet(drops)
+        }
+        val window = compose.activity.window
+        var attached = false
+        try {
+            commit(listOf(update("app_config/community_feed", newConfig)))
+            val reader = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
+                "$prefix@qa.invalid", "FeedQaLocalOnly2026!"), 20, TimeUnit.SECONDS).user)
+            val uid = reader.uid
+            seedPosts()
+            commit(listOf(
+                seed("feed_friendships/$uid/feed_friendship_edges/$blocked", fields(
+                    "senderUid" to str(uid), "recipientUid" to str(blocked),
+                    "status" to str("accepted"), "createdAt" to time(epoch))),
+                seed("users/$uid/blockedMembers/$blocked", fields("createdAt" to time(epoch))),
+            ))
+            val prefs = context.getSharedPreferences("atrio.appearance", Context.MODE_PRIVATE)
+            // Reduz variância: preferência apenas da conta sintética.
+            val welcomeKey = "account.$uid.welcome"
+            check(prefs.edit().putBoolean(welcomeKey, false).commit())
+            try {
+                compose.setContent {
+                    val current = trial.value
+                    if (current != null) key(current.sequence) {
+                        LiturgicalTheme {
+                            CommunityNewsFeed(db, current.uid, "Leitor QA", setOf(blocked),
+                                false, {}, "", {}, { _, _ -> })
+                        }
+                    }
+                }
+                compose.runOnIdle {
+                    window.addOnFrameMetricsAvailableListener(listener, Handler(thread.looper))
+                    attached = true
+                }
+                @Suppress("DEPRECATION")
+                val refresh = compose.activity.windowManager.defaultDisplay.refreshRate.toDouble()
+                val budget = 1_000.0 / refresh
+                var prior = 0
+                for (n in listOf(0, 1, 5, 20)) {
+                    addRelations(uid, prior, n)
+                    prior = n
+                    for (following in listOf(false, true)) {
+                        val firstTimes = mutableListOf<Double>()
+                        for (rep in 0 until 5) {
+                            compose.runOnIdle { trial.value = null }
+                            compose.waitForIdle()
+                            frames.clear()
+                            droppedReports.set(0)
+                            val pssBefore = Debug.getPss()
+                            val start = SystemClock.elapsedRealtimeNanos()
+                            compose.runOnIdle { trial.value = Trial(uid, seq++) }
+                            if (following) compose.onNodeWithTag("atrio-feed-seguindo").performClick()
+                            val kind = if (following || n == 0) "channel" else "timeline"
+                            val empty = following && n == 0
+                            scrollTo(if (empty) "Ainda não há publicações de canais que você segue." else title(kind, 0, 0))
+                            val first = millis(start)
+                            firstTimes += first
+                            val next = mutableListOf<Double>()
+                            if (!empty) {
+                                for (page in listOf(20, 40)) {
+                                    scrollTo("Carregar mais")
+                                    val pageStart = SystemClock.elapsedRealtimeNanos()
+                                    compose.onNodeWithText("Carregar mais").performClick()
+                                    scrollTo(title(kind, 0, page))
+                                    next += millis(pageStart)
+                                }
+                                scrollTo(title(kind, 0, 59))
+                                compose.onNodeWithTag("atrio-community-feed").performTouchInput { swipeUp() }
+                                compose.waitForIdle()
+                            }
+                            val pssAfter = Debug.getPss()
+                            val measured = frames.toList().map { it / 1_000_000.0 }
+                            report(JSONObject().put("n", n).put("mode", if (following) "following" else "recent")
+                                .put("rep", rep).put("empty", empty).put("freshMountMs", first)
+                                .put("pagesMs", JSONArray(next)).put("pssBeforeKb", pssBefore).put("pssAfterKb", pssAfter)
+                                .put("frames", measured.size).put("overBudgetFrames", measured.count { it > budget })
+                                .put("frameP95Ms", if (measured.isEmpty()) JSONObject.NULL else percentile(measured, .95))
+                                .put("droppedMetricReports", droppedReports.get()).put("refreshHz", refresh)
+                                .put("sdk", android.os.Build.VERSION.SDK_INT).put("model", android.os.Build.MODEL))
+                        }
+                        // Controle separado, não instrumenta nem fatura os listeners da UI.
+                        compose.runOnIdle { trial.value = null }
+                        compose.waitForIdle()
+                        val counts = listOf(20L, 40L, 60L).map { countQueryResults(db, n, following, it) }
+                        report(JSONObject().put("n", n).put("mode", if (following) "following" else "recent")
+                            .put("mountP50Ms", percentile(firstTimes, .5)).put("mountP95Ms", percentile(firstTimes, .95))
+                            .put("mountSamplesMs", JSONArray(firstTimes)).put("serverQueryResultCounts", JSONArray(counts)))
+                    }
+                }
+                // Casos complementares separados das 40 amostras de desempenho.
+                compose.runOnIdle { trial.value = Trial(uid, seq++) }
+                val privateTitle = title("timeline", 0, 0)
+                scrollTo(privateTitle)
+                compose.onNodeWithText(privateTitle).performClick()
+                compose.waitUntil(30_000) {
+                    compose.onAllNodesWithText("Voltar ao feed").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText("Voltar ao feed").performClick()
+                scrollTo(privateTitle)
+                report(JSONObject().put("scenario", "detail-return").put("passed", true))
+
+                Tasks.await(db.disableNetwork(), 15, TimeUnit.SECONDS)
+                try {
+                    scrollTo("Carregando publicações…")
+                    compose.onNodeWithText(privateTitle).assertDoesNotExist()
+                } finally {
+                    Tasks.await(db.enableNetwork(), 15, TimeUnit.SECONDS)
+                }
+                scrollTo(privateTitle)
+                report(JSONObject().put("scenario", "offline-reconnect").put("passed", true))
+
+                // Negação no servidor com conta comum; nenhuma elevação da conta.
+                for (author in listOf(blocked, stranger)) {
+                    val denied = runCatching { Tasks.await(db.document("feed_posts/$author-timeline").get(Source.SERVER), 15, TimeUnit.SECONDS) }.exceptionOrNull()
+                    check(denied?.cause is com.google.firebase.firestore.FirebaseFirestoreException &&
+                        (denied.cause as com.google.firebase.firestore.FirebaseFirestoreException).code ==
+                        com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) { "Leitura privada não foi negada pelo servidor" }
+                }
+
+                // Troca de conta no mesmo FirebaseFirestore, após desmontar a UI
+                // como no limite de sessão. Não testa a navegação global do app.
+                val privatePath = "feed_posts/$prefix-timeline-0-00"
+                val mediaPath = "feed_posts/$prefix-timeline-0-59/media/image"
+                val beforePost = requireNotNull(request("GET", "/documents/$privatePath")?.optJSONObject("fields"))
+                val beforeMedia = requireNotNull(request("GET", "/documents/$mediaPath")?.optJSONObject("fields"))
+                compose.runOnIdle { trial.value = null }
+                compose.waitForIdle()
+                auth.signOut()
+                val second = requireNotNull(Tasks.await(auth.createUserWithEmailAndPassword(
+                    "$prefix-second@qa.invalid", "FeedQaLocalOnly2026!"), 20, TimeUnit.SECONDS).user)
+                check(second.uid != uid)
+                val secondWelcomeKey = "account.${second.uid}.welcome"
+                check(prefs.edit().putBoolean(secondWelcomeKey, false).commit())
+                try {
+                    compose.runOnIdle { trial.value = Trial(second.uid, seq++) }
+                    scrollTo(title("channel", 0, 0))
+                    compose.onNodeWithText(privateTitle).assertDoesNotExist()
+                    fun assertDenied(operation: () -> Unit) {
+                        val error = runCatching(operation).exceptionOrNull()
+                        val failure = generateSequence(error) { it.cause }
+                            .filterIsInstance<com.google.firebase.firestore.FirebaseFirestoreException>().firstOrNull()
+                        check(failure?.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            "Conta sem amizade obteve acesso ou a operação não retornou negação de autorização"
+                        }
+                    }
+                    assertDenied { Tasks.await(db.document(privatePath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    assertDenied { Tasks.await(db.document(mediaPath).get(Source.SERVER), 15, TimeUnit.SECONDS); Unit }
+                    assertDenied { Tasks.await(db.document(privatePath).update("published", false), 15, TimeUnit.SECONDS); Unit }
+                    val afterPost = requireNotNull(request("GET", "/documents/$privatePath")?.optJSONObject("fields"))
+                    val afterMedia = requireNotNull(request("GET", "/documents/$mediaPath")?.optJSONObject("fields"))
+                    fun sameFields(a: JSONObject, b: JSONObject): Boolean =
+                        a.length() == b.length() && a.keys().asSequence().all { k -> a.opt(k)?.toString() == b.opt(k)?.toString() }
+                    check(sameFields(beforePost, afterPost) && sameFields(beforeMedia, afterMedia)) { "Negação alterou o estado persistido" }
+                    report(JSONObject().put("scenario", "account-switch-denial").put("passed", true)
+                        .put("postAndMediaUnchanged", true))
+                } finally {
+                    compose.runOnIdle { trial.value = null }
+                    compose.waitForIdle()
+                    prefs.edit().remove(secondWelcomeKey).commit()
+                }
+            } finally {
+                compose.runOnIdle {
+                    trial.value = null
+                    if (attached) window.removeOnFrameMetricsAvailableListener(listener)
+                }
+                compose.waitForIdle()
+                prefs.edit().remove(welcomeKey).commit()
+            }
+        } finally {
+            thread.quitSafely()
+            try {
+                // Remoção pontual de documentos exclusivamente sintéticos; restaura a configuração local.
+                commit(created.toList().asReversed().map(::deletion))
+            } finally {
+                try {
+                    commit(listOf(if (previous == null) deletion("app_config/community_feed")
+                        else update("app_config/community_feed", previous)))
+                } finally {
+                    auth.signOut()
+                    Tasks.await(db.terminate(), 15, TimeUnit.SECONDS)
+                    app.delete()
+                }
+            }
+        }
+    }
+}
