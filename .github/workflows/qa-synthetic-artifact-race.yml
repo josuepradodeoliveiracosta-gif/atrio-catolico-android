@@ -1,0 +1,89 @@
+name: QA - disputa sintética de artefato temporário
+
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths: ['.github/workflows/qa-synthetic-artifact-race.yml']
+
+permissions: {}
+
+jobs:
+  window:
+    name: Fixar instante do ensaio
+    if: github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'test/qa-synthetic-artifact-race'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      start_at: ${{ steps.start.outputs.start_at }}
+    steps:
+      - id: start
+        run: echo "start_at=$(($(date -u +%s) + 50))" >> "$GITHUB_OUTPUT"
+
+  contender:
+    name: Disputar marca fictícia (${{ matrix.contender }})
+    needs: window
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        contender: [alpha, beta]
+    steps:
+      - name: Aguardar a mesma janela e preparar dados fictícios
+        shell: bash
+        env:
+          START_AT: ${{ needs.window.outputs.start_at }}
+          CONTENDER: ${{ matrix.contender }}
+        run: |
+          set -euo pipefail
+          [[ "$START_AT" =~ ^[0-9]{10}$ ]]
+          [[ "$CONTENDER" == alpha || "$CONTENDER" == beta ]]
+          now=$(date -u +%s)
+          delay=$((START_AT - now))
+          (( delay >= 2 && delay <= 70 )) || { echo 'Janela comum não comprovada'; exit 1; }
+          printf 'fixture=%s\n' "$CONTENDER" > fixture.txt
+          sleep "$delay"
+          printf 'FIXTURE_ATTEMPT contender=%s utc=%s\n' "$CONTENDER" "$(date -u +%FT%T)"
+      - name: Tentar gravar a mesma marca sem substituir
+        id: write
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: qa-fixture-one-claim
+          path: fixture.txt
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 1
+      - name: Registrar o resultado da tentativa
+        env:
+          OUTCOME: ${{ steps.write.outcome }}
+        run: printf 'FIXTURE_WRITE_OUTCOME=%s\n' "$OUTCOME"
+
+  audit:
+    name: Conferir se existe exatamente uma marca
+    if: always() && needs.window.result == 'success' && needs.contender.result == 'success' && github.run_attempt == 1
+    needs: [window, contender]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    steps:
+      - name: Contar apenas artefatos deste ensaio
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '{total_count, marks: [.artifacts[] | select(.name == "qa-fixture-one-claim" and .expired == false) | {id, name, digest}]}' \
+            > marks.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          result = json.loads(Path("marks.json").read_text())
+          if result["total_count"] != 1 or len(result["marks"]) != 1:
+              raise SystemExit("FIXTURE_FAILED: expected exactly one artifact")
+          print("FIXTURE_ONE_ARTIFACT", result["marks"][0])
+          PY
